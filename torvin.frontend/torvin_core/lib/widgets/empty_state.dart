@@ -51,10 +51,10 @@ class EmptyState extends StatelessWidget {
   final VoidCallback? onAction;
   final EmptyStateAction actionStyle;
 
-  /// Ikona ispred teksta akcije ("+" u 1i i 1n).
+  /// Ikona ispred teksta akcije ("+" u 1n).
   final IconData? actionIcon;
 
-  /// Koliko je sadržaj ekrana podignut od sredine: 64 (1n, 1r) ili 48 (ekran kartica, kao 1i).
+  /// Koliko je sadržaj ekrana podignut od sredine: 64 (1n, 1r) ili 48 (ekran kartica, kao 1i i 1j).
   final double bottomInset;
 
   final bool _screen;

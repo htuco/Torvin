@@ -29,24 +29,38 @@ class ErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.torvinColors;
-    final primary = theme.colorScheme.primary;
+    final scheme = theme.colorScheme;
+    final primary = scheme.primary;
+    // DS "Sekundarno": pod mišem i pritisnuto je tint primarne (pune boje), inače boja kartice
+    final background = WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)
+          ? scheme.primaryContainer
+          : scheme.surfaceContainerLowest,
+    );
     // DS: dugme greške je obrubljeno primarnom, ne neutralnom ivicom. Preko ekrana (1j) je 48 kao glavno dugme, a u
     // sekciji ekrana manje (DS: 40, padding 20, tekst 14, ikona 14), bez dodirne površine 48
     final retry = OutlinedButton.icon(
       onPressed: onRetry,
       icon: const Icon(LucideIcons.rotateCcw),
       label: const Text('Pokušaj ponovo'),
-      style: _screen
-          ? OutlinedButton.styleFrom(foregroundColor: primary, side: BorderSide(color: primary))
-          : OutlinedButton.styleFrom(
-              foregroundColor: primary,
-              side: BorderSide(color: primary),
-              minimumSize: const Size(0, AppConstants.compactButtonHeight),
-              padding: const EdgeInsets.symmetric(horizontal: AppConstants.secondaryActionPadding),
-              textStyle: theme.textTheme.labelLarge,
-              iconSize: AppConstants.compactButtonIconSize,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
+      // `styleFrom` bi iz boje teksta napravio providan sloj pri pritisku, pa je sloj isključen (DS: pune boje)
+      style: (_screen
+              ? OutlinedButton.styleFrom(
+                  foregroundColor: primary,
+                  side: BorderSide(color: primary),
+                  overlayColor: Colors.transparent,
+                )
+              : OutlinedButton.styleFrom(
+                  foregroundColor: primary,
+                  side: BorderSide(color: primary),
+                  overlayColor: Colors.transparent,
+                  minimumSize: const Size(0, AppConstants.compactButtonHeight),
+                  padding: const EdgeInsets.symmetric(horizontal: AppConstants.secondaryActionPadding),
+                  textStyle: theme.textTheme.labelLarge,
+                  iconSize: AppConstants.compactButtonIconSize,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ))
+          .copyWith(backgroundColor: background),
     );
 
     if (_screen) {

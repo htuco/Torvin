@@ -53,7 +53,7 @@ class AppConstants {
   static const double statusDotSize = 8;
   static const double chipHeight = 28;
 
-  /// Tačka ↔ riječ u status chipu.
+  /// Tačka ili ikona ↔ riječ u čipu (status, filter).
   static const double chipGap = 6;
   static const double iconSize = 18;
 
@@ -100,8 +100,9 @@ class AppConstants {
   /// DS v2: sjena dijaloga `0 8 24`, 10 % crne.
   static const BoxShadow dialogShadow = BoxShadow(color: Color(0x1A000000), offset: Offset(0, 8), blurRadius: 24);
 
-  /// Stranica QR koda za primanje.
+  /// Stranica QR koda za primanje: kod 220 u okviru s paddingom 16 i ivicom 1, pa je okvir 254 (toliki je skeleton).
   static const double qrSize = 220;
+  static const double qrFrameSize = qrSize + 2 * spacingMD + 2 * borderWidthThin;
 
   /// Malo dugme u zaglavlju ekrana ("Nova" na listi kartica): visina 40, padding 14.
   static const double compactButtonHeight = 40;
@@ -181,8 +182,32 @@ class AppConstants {
   /// višak odreže.
   static const int skeletonListRows = 8;
 
-  /// Status u redu liste (1o): tačka 7 uz riječ 12/500.
+  /// Status u redu liste (1o): tačka 7 uz riječ 12/500, a kad pređe u novi red, 2 ispod vremena.
   static const double statusLabelDotSize = 7;
+  static const double statusRowGap = 2;
+
+  /// Kartica iz paketa `u_credit_card`: 300 široka s omjerom 1,5789, pa je 190 visoka. Toliki je skeleton kartice, a tri
+  /// takve popune listu kartica na telefonu iz dizajna.
+  static const double packageCardHeight = 190;
+  static const int skeletonCards = 3;
+
+  /// Prazna lista kartica (1i): isprekidana kartica 240×148 s ikonom 32, naslov 24 ispod nje.
+  static const double noCardsWidth = 240;
+  static const double noCardsHeight = 148;
+  static const double noCardsIconSize = 32;
+  static const double noCardsTitleGap = 24;
+
+  /// Detalji kartice (1g): sadržaj 4 ispod zaglavlja i 20 između blokova (kartica, pločice, podaci, historija).
+  static const double detailsTopPadding = 4;
+  static const double detailsBlockGap = 20;
+
+  /// Dugme u zaglavlju historije (1o): kvadrat 44 s ikonom 20.
+  static const double headerButtonSize = 44;
+  static const double headerButtonIconSize = 20;
+
+  /// Čip filtera s ikonom (Period, Kartica, Iznos u 1o): padding 12, ikona i strelica 13.
+  static const double filterChipIconPadding = 12;
+  static const double filterChipIconSize = 13;
 
   /// Prazno stanje i greška preko cijelog ekrana (1i, 1j, 1n, 1r): naslov 20/28, poruka do 280, a glavno dugme je 20
   /// ispod poruke (ostala 16). Sadržaj je podignut donjim razmakom 48 (1i, 1j) ili 64 (1n, 1r).

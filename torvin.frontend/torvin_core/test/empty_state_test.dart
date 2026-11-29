@@ -132,7 +132,17 @@ void main() {
       expect(tester.getSize(find.byIcon(LucideIcons.rotateCcw)), const Size(14, 14));
       expect(textSize(), 14);
 
+      Color? overlay() =>
+          tester.widget<OutlinedButton>(find.byType(OutlinedButton)).style!.overlayColor!.resolve({WidgetState.pressed});
+      expect(overlay(), Colors.transparent);
+      // DS "Sekundarno": pod mišem tint primarne, inače boja kartice
+      final scheme = AppTheme.lightTheme.colorScheme;
+      final background = tester.widget<OutlinedButton>(find.byType(OutlinedButton)).style!.backgroundColor!;
+      expect(background.resolve({WidgetState.hovered}), scheme.primaryContainer);
+      expect(background.resolve({}), scheme.surfaceContainerLowest);
+
       await pumpScreen(tester, ErrorState.screen(message: 'Server ne odgovara.', onRetry: () {}));
+      expect(overlay(), Colors.transparent);
       expect(tester.getSize(find.byType(OutlinedButton)).height, AppConstants.buttonHeight);
       expect(tester.getSize(find.byIcon(LucideIcons.rotateCcw)), const Size(18, 18));
       expect(textSize(), 15);

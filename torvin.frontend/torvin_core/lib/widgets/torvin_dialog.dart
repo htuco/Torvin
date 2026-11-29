@@ -159,7 +159,12 @@ class TorvinDialog extends StatelessWidget {
                   Expanded(
                     child: FilledButton.icon(
                       style: destructive
-                          ? FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError)
+                          // Bez providnog sloja pri pritisku, koji bi `styleFrom` napravio iz boje teksta
+                          ? FilledButton.styleFrom(
+                              backgroundColor: scheme.error,
+                              foregroundColor: scheme.onError,
+                              overlayColor: Colors.transparent,
+                            )
                           : null,
                       onPressed: onConfirm,
                       icon: confirmIcon == null ? null : Icon(confirmIcon),

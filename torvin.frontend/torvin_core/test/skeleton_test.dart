@@ -49,7 +49,7 @@ void main() {
   });
 
   testWidgets('bez animacije i providnosti', (tester) async {
-    await pump(tester, const SkeletonList(block: true));
+    await pump(tester, const SkeletonList(blocks: 1));
 
     Finder inside(Type type) => find.descendant(of: find.byType(SkeletonList), matching: find.byType(type));
     expect(inside(Opacity), findsNothing);
@@ -62,7 +62,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await pump(tester, const SkeletonList(rows: 10, block: true));
+    await pump(tester, const SkeletonList(rows: 10, blocks: 1));
 
     expect(tester.takeException(), isNull);
     expect(find.bySemanticsLabel('Učitavanje'), findsOneWidget);
@@ -73,5 +73,16 @@ void main() {
 
     expect(find.byType(SkeletonRow), findsNWidgets(2));
     expect(find.bySemanticsLabel('Učitavanje'), findsOneWidget);
+  });
+
+  testWidgets('blokovi zadate veličine stoje lijevo, prije redova (npr. kartice 300 × 190)', (tester) async {
+    await pump(tester, const SkeletonList(rows: 1, blocks: 2, blockWidth: 300, blockHeight: 190, gap: 16));
+
+    final blocks = find.byType(SkeletonBlock);
+    expect(blocks, findsNWidgets(2));
+    expect(tester.getSize(blocks.first), const Size(300, 190));
+    expect(tester.getTopLeft(blocks.first).dx, 0);
+    expect(tester.getTopLeft(blocks.last).dy - tester.getBottomLeft(blocks.first).dy, 16);
+    expect(tester.getTopLeft(find.byType(SkeletonRow)).dy, greaterThan(tester.getBottomLeft(blocks.last).dy));
   });
 }
