@@ -6,6 +6,36 @@ import '../theme/torvin_colors.dart';
 /// Ton statusa. Koji status kartice, transakcije ili zahtjeva dobija koji ton odlučuje ekran tog featurea.
 enum StatusTone { success, warning, error, neutral }
 
+/// Boje tona: podloga chipa, tačka, riječ u chipu i riječ u redu liste. Neutralna tačka je `subdued` (DS), a riječ u
+/// redu je tamniji ton statusa (`*Text`), jer nema podloge chipa (1o).
+({Color tint, Color dot, Color chipText, Color labelText}) _toneColors(TorvinColors colors, StatusTone tone) =>
+    switch (tone) {
+      StatusTone.success => (
+          tint: colors.successTint,
+          dot: colors.successDot,
+          chipText: colors.successChip,
+          labelText: colors.successText,
+        ),
+      StatusTone.warning => (
+          tint: colors.warningTint,
+          dot: colors.warningDot,
+          chipText: colors.warningChip,
+          labelText: colors.warningText,
+        ),
+      StatusTone.error => (
+          tint: colors.errorTint,
+          dot: colors.errorDot,
+          chipText: colors.errorChip,
+          labelText: colors.errorText,
+        ),
+      StatusTone.neutral => (
+          tint: colors.neutralTint,
+          dot: colors.subdued,
+          chipText: colors.neutralChip,
+          labelText: colors.neutralChip,
+        ),
+    };
+
 /// Status uvijek tačkom i riječju (DS v2): boja nikad nije jedini nosilac značenja.
 class StatusChip extends StatelessWidget {
   const StatusChip({super.key, required this.label, required this.tone});
@@ -15,33 +45,53 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.torvinColors;
-    final (tint, dot, text) = switch (tone) {
-      StatusTone.success => (colors.successTint, colors.successDot, colors.successChip),
-      StatusTone.warning => (colors.warningTint, colors.warningDot, colors.warningChip),
-      StatusTone.error => (colors.errorTint, colors.errorDot, colors.errorChip),
-      StatusTone.neutral => (colors.neutralTint, colors.neutralChip, colors.neutralChip),
-    };
+    final colors = _toneColors(context.torvinColors, tone);
 
     return Container(
       height: AppConstants.chipHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingRow),
-      decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(AppConstants.radiusFull)),
+      decoration: BoxDecoration(color: colors.tint, borderRadius: BorderRadius.circular(AppConstants.radiusFull)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: AppConstants.statusDotSize,
             height: AppConstants.statusDotSize,
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: colors.dot, shape: BoxShape.circle),
           ),
           const SizedBox(width: AppConstants.chipGap),
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: text, fontWeight: FontWeight.w500),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.chipText, fontWeight: FontWeight.w500),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Status u redu liste (1o): tačka 7 i riječ 12/500, bez podloge, u istom redu s vremenom.
+class StatusLabel extends StatelessWidget {
+  const StatusLabel({super.key, required this.label, required this.tone});
+
+  final String label;
+  final StatusTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _toneColors(context.torvinColors, tone);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: AppConstants.statusLabelDotSize,
+          height: AppConstants.statusLabelDotSize,
+          decoration: BoxDecoration(color: colors.dot, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: AppConstants.spacingXS),
+        Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.labelText)),
+      ],
     );
   }
 }
