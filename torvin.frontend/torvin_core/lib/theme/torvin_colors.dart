@@ -32,6 +32,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     required this.cardSlate,
     required this.cardBlocked,
     required this.balanceGradient,
+    required this.carouselDot,
+    required this.subdued,
   });
 
   final Color successDot;
@@ -65,6 +67,12 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
   /// Jedini gradijent u dizajnu: kartica ukupnog balansa.
   final List<Color> balanceGradient;
 
+  /// Neaktivna tačka karusela kartica (1b).
+  final Color carouselDot;
+
+  /// Prigušena boja iz 1d i 1e: ikona onemogućene brze akcije i isprekidana ivica poziva na dodavanje kartice.
+  final Color subdued;
+
   static const TorvinColors light = TorvinColors(
     successDot: Color(0xFF2E9E5B),
     successText: Color(0xFF23824A),
@@ -92,6 +100,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     cardSlate: Color(0xFF45556C),
     cardBlocked: Color(0xFF62748E),
     balanceGradient: [Color(0xFF0A0A0A), Color(0xFF262626)],
+    carouselDot: Color(0xFFCAD5E2),
+    subdued: Color(0xFF90A1B9),
   );
 
   static const TorvinColors dark = TorvinColors(
@@ -119,7 +129,9 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     cardDark: Color(0xFF262626),
     cardSlate: Color(0xFF45556C),
     cardBlocked: Color(0xFF62748E),
-    balanceGradient: [Color(0xFF18181B), Color(0xFF262626)],
+    balanceGradient: [Color(0xFF18181B), Color(0xFF27272A)],
+    carouselDot: Color(0xFF525252),
+    subdued: Color(0xFF90A1B9),
   );
 
   @override
@@ -149,6 +161,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     Color? cardSlate,
     Color? cardBlocked,
     List<Color>? balanceGradient,
+    Color? carouselDot,
+    Color? subdued,
   }) {
     return TorvinColors(
       successDot: successDot ?? this.successDot,
@@ -176,6 +190,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       cardSlate: cardSlate ?? this.cardSlate,
       cardBlocked: cardBlocked ?? this.cardBlocked,
       balanceGradient: balanceGradient ?? this.balanceGradient,
+      carouselDot: carouselDot ?? this.carouselDot,
+      subdued: subdued ?? this.subdued,
     );
   }
 
@@ -214,6 +230,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       cardSlate: mix(cardSlate, other.cardSlate),
       cardBlocked: mix(cardBlocked, other.cardBlocked),
       balanceGradient: mixAll(balanceGradient, other.balanceGradient),
+      carouselDot: mix(carouselDot, other.carouselDot),
+      subdued: mix(subdued, other.subdued),
     );
   }
 }

@@ -21,19 +21,28 @@ class DateFormatter {
   /// `now` je za test, a inače je sada.
   static String dayHeader(DateTime value, {DateTime? now}) {
     final local = value.toLocal();
-    final clock = now ?? DateTime.now();
+    final near = _nearDay(local, now ?? DateTime.now());
+    return near == null ? date(local) : '$near · ${date(local)}';
+  }
+
+  /// Red zadnjih transakcija na Početnoj (1b): "Danas, 14:22", "Jučer, 09:15", a starije samo datum.
+  static String recent(DateTime value, {DateTime? now}) {
+    final local = value.toLocal();
+    final near = _nearDay(local, now ?? DateTime.now());
+    return near == null ? date(local) : '$near, ${time(local)}';
+  }
+
+  /// "Danas" ili "Jučer" kad je lokalni dan vrijednosti danas ili jučer, inače `null`.
+  static String? _nearDay(DateTime local, DateTime clock) {
     final day = DateTime(local.year, local.month, local.day);
-    final today = DateTime(clock.year, clock.month, clock.day);
     // DateTime sam preračuna dan 0 u zadnji dan prethodnog mjeseca
-    final yesterday = DateTime(clock.year, clock.month, clock.day - 1);
-    final text = date(local);
-    if (day == today) {
-      return 'Danas · $text';
+    if (day == DateTime(clock.year, clock.month, clock.day)) {
+      return 'Danas';
     }
-    if (day == yesterday) {
-      return 'Jučer · $text';
+    if (day == DateTime(clock.year, clock.month, clock.day - 1)) {
+      return 'Jučer';
     }
-    return text;
+    return null;
   }
 
   /// Kalendarski datum za API (`2026-05-05`). Izbor datuma daje lokalnu ponoć, pa se zona ne mijenja.

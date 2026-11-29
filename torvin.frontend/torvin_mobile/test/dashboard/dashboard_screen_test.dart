@@ -1,0 +1,241 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/app/router/app_router.dart';
+import 'package:torvin_mobile/features/cards/data/card_providers.dart';
+import 'package:torvin_mobile/features/cards/presentation/virtual_card_view.dart';
+import 'package:torvin_mobile/features/dashboard/presentation/dashboard_empty_states.dart';
+import 'package:torvin_mobile/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:torvin_mobile/features/dashboard/presentation/quick_actions.dart';
+
+import '../support/fake_api.dart';
+
+void main() {
+  FakeApi api(Map<String, dynamic> dashboard) => FakeApi({'GET /dashboard': (_) => json(200, dashboard)});
+
+  Map<String, dynamic> eurCard() =>
+      {
+        ...cardJson(id: 8, name: 'Putovanja', last4: '0937'),
+        'currencyCode': 'EUR',
+        'balance': 400.0,
+        'isDefault': false,
+      };
+
+  /// Pločica brze akcije je onemogućena kad njen `InkWell` nema `onTap`.
+  bool actionEnabled(WidgetTester tester, String label) =>
+      tester.widget<InkWell>(find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first).onTap != null;
+
+  testWidgets('prazno stanje: nula, poziv da se doda kartica i bez brzih akcija', (tester) async {
+    await pumpAt(tester, api(dashboardJson()), '/dashboard');
+
+    expect(find.text('Dobro došli,'), findsOneWidget);
+    expect(find.text('Amra Hodžić'), findsOneWidget);
+    expect(find.text('0,00 BAM'), findsOneWidget);
+    expect(find.text('Dodajte karticu da biste primali i slali novac.'), findsOneWidget);
+    expect(find.text('Još nemate karticu'), findsOneWidget);
+    expect(find.text('Još nema transakcija'), findsOneWidget);
+    // Prazna stanja su kartice iz 1d, a ne opšte prazno stanje
+    expect(find.byType(AddCardPrompt), findsOneWidget);
+    expect(find.byType(NoTransactionsCard), findsOneWidget);
+    expect(find.text('Pošalji'), findsNothing);
+    expect(find.text('Usluge'), findsNothing);
+    expect(find.byTooltip('Sakrij iznose'), findsNothing);
+
+    await tester.tap(find.text('Dodaj virtuelnu karticu'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Nova kartica'), findsOneWidget);
+  });
+
+  testWidgets('s podacima: balans po valuti, kartice, transakcije i usluge, bez modula koji još ne rade',
+      (tester) async {
+    await pumpAt(
+      tester,
+      api(dashboardJson(
+        balances: [balanceJson('BAM', 3475.78), balanceJson('EUR', 400)],
+        cards: [cardJson(), eurCard()],
+        transactions: [transactionJson()],
+      )),
+      '/dashboard',
+    );
+
+    expect(find.text('Dobro došli,'), findsNothing);
+    expect(find.text('Amra Hodžić'), findsOneWidget);
+    // Zaglavlje je visoko kao avatar (1b: 44), i s dugmadi teme i odjave
+    expect(tester.getSize(find.byTooltip('Odjava')).height, AppConstants.greetingAvatarSize);
+    expect(find.text('3.475,78 BAM'), findsOneWidget);
+    // EUR je u kartici balansa i ispod EUR kartice
+    expect(find.text('400,00 EUR'), findsNWidgets(2));
+    expect(find.byType(VirtualCardView), findsNWidgets(2));
+    expect(find.text('Marko Petrović'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Omiljeni primaoci'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Omiljeni primaoci'), findsOneWidget);
+    expect(find.text(DateFormatter.recent(DateTime.parse('2026-11-20T09:15:00Z'))), findsOneWidget);
+    // Privremena dugmad stare Početne su nestala, a moduli koji još ne rade se ne prikazuju
+    for (final missing in ['Pošalji novac', 'Obavijesti', 'Zatraži', 'Asistent', 'Štednja', 'Budžet']) {
+      expect(find.text(missing), findsNothing, reason: missing);
+    }
+  });
+
+  testWidgets('oko sakrije ukupan balans i balanse kartica, a drugi dodir ih vrati', (tester) async {
+    await pumpAt(
+      tester,
+      api(dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()], transactions: [transactionJson()])),
+      '/dashboard',
+    );
+    expect(find.text('1.245,00 BAM'), findsNWidgets(2));
+    // Oko je veliko kao u 1b, bez dodirne površine 48 koja bi povisila karticu balansa
+    expect(tester.getSize(find.byTooltip('Sakrij iznose')), const Size.square(AppConstants.iconSize));
+
+    await tester.tap(find.byTooltip('Sakrij iznose'));
+    await tester.pumpAndSettle();
+    expect(find.text('1.245,00 BAM'), findsNothing);
+    expect(find.text('${MoneyText.hiddenDigits} BAM'), findsNWidgets(2));
+
+    await tester.tap(find.byTooltip('Prikaži iznose'));
+    await tester.pumpAndSettle();
+    expect(find.text('1.245,00 BAM'), findsNWidgets(2));
+  });
+
+  testWidgets('bez aktivne kartice Pošalji i QR su onemogućeni uz jedan razlog', (tester) async {
+    await pumpAt(
+      tester,
+      api(dashboardJson(
+        balances: [balanceJson('BAM', 0)],
+        cards: [cardJson(status: 'Pending', statusName: 'Na čekanju')],
+      )),
+      '/dashboard',
+    );
+
+    expect(actionEnabled(tester, 'Pošalji'), isFalse);
+    expect(actionEnabled(tester, 'QR'), isFalse);
+    expect(actionEnabled(tester, 'Dodaj karticu'), isTrue);
+    expect(find.text(noActiveCardMessage), findsOneWidget);
+  });
+
+  testWidgets('QR s aktivnom karticom otvara QR za primanje te kartice', (tester) async {
+    final fake = FakeApi({
+      'GET /dashboard': (_) => json(200, dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()])),
+      'GET /cards/7': (_) => json(200, cardJson()),
+      'GET /cards/7/receive-code': (_) =>
+          json(200, {'code': 'torvin:v1:kod', 'amount': null, 'expiresAt': '2026-11-20T09:30:00Z'}),
+    });
+    await pumpAt(tester, fake, '/dashboard');
+    expect(actionEnabled(tester, 'QR'), isTrue);
+    expect(find.text(noActiveCardMessage), findsNothing);
+
+    await tester.tap(find.text('QR'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'QR za primanje'), findsOneWidget);
+    expect(fake.sent('GET', '/cards/7/receive-code'), hasLength(1));
+  });
+
+  testWidgets('pet otvorenih kartica onemogućava "Dodaj karticu" uz razlog', (tester) async {
+    await pumpAt(
+      tester,
+      api(dashboardJson(
+        balances: [balanceJson('BAM', 100)],
+        cards: [for (var i = 0; i < maxOpenCards; i++) cardJson(id: i + 1, last4: '000$i')],
+      )),
+      '/dashboard',
+    );
+
+    expect(actionEnabled(tester, 'Dodaj karticu'), isFalse);
+    expect(actionEnabled(tester, 'Pošalji'), isTrue);
+    expect(find.text(tooManyCardsMessage), findsOneWidget);
+  });
+
+  testWidgets('samo prijavljene kartice: balans ostaje, a nudi se dodavanje otvorene', (tester) async {
+    await pumpAt(tester, api(dashboardJson(balances: [balanceJson('BAM', 120)])), '/dashboard');
+
+    expect(find.text('120,00 BAM'), findsOneWidget);
+    expect(find.text('Nemate otvorenu karticu'), findsOneWidget);
+    expect(find.text('Dobro došli,'), findsNothing);
+    expect(find.text('Pošalji'), findsNothing);
+  });
+
+  testWidgets('greška pokazuje poruku backenda, a "Pokušaj ponovo" traži Početnu opet', (tester) async {
+    final fake = FakeApi({'GET /dashboard': (_) => json(503, {'message': 'Servis trenutno nije dostupan.'})});
+    await pumpAt(tester, fake, '/dashboard');
+
+    expect(find.text('Servis trenutno nije dostupan.'), findsOneWidget);
+    expect(find.text('Amra Hodžić'), findsOneWidget);
+    await tester.tap(find.text('Pokušaj ponovo'));
+    await tester.pumpAndSettle();
+    expect(fake.sent('GET', '/dashboard'), hasLength(2));
+  });
+
+  testWidgets('povlačenje nadolje traži Početnu ponovo', (tester) async {
+    final fake = api(dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()]));
+    await pumpAt(tester, fake, '/dashboard');
+
+    await tester.fling(find.text('Ukupan balans'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(fake.sent('GET', '/dashboard'), hasLength(2));
+  });
+
+  testWidgets('povlačenje kad server ne odgovara pokaže grešku, bez neuhvaćenog izuzetka', (tester) async {
+    var status = 200;
+    final fake = FakeApi({
+      'GET /dashboard': (_) => status == 200
+          ? json(200, dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()]))
+          : json(503, {'message': 'Servis trenutno nije dostupan.'}),
+    });
+    await pumpAt(tester, fake, '/dashboard');
+
+    status = 503;
+    await tester.fling(find.text('Ukupan balans'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Servis trenutno nije dostupan.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('poslije odjave i prijave drugog korisnika nema balansa prethodnog', (tester) async {
+    var total = 1245.0;
+    final fake = FakeApi({
+      'GET /dashboard': (_) => json(200, dashboardJson(balances: [balanceJson('BAM', total)])),
+      'POST /auth/logout': (_) => http.Response('', 204),
+      'POST /auth/login': (_) => json(200, {
+            'token': 'token-456',
+            'expiresAt': DateTime.now().toUtc().add(const Duration(hours: 1)).toIso8601String(),
+            'role': 'User',
+            'firstName': 'Tarik',
+            'lastName': 'Hadžić',
+          }),
+    });
+    final container = await pumpAt(tester, fake, '/dashboard');
+    expect(find.text('Amra Hodžić'), findsOneWidget);
+
+    await container.read(authControllerProvider.notifier).signOut();
+    await tester.pumpAndSettle();
+    total = 50;
+    await container
+        .read(authControllerProvider.notifier)
+        .signIn(login: 'tarik', password: 'Lozinka1!', app: ClientApp.mobile);
+    await tester.pumpAndSettle();
+    container.read(routerProvider).go('/dashboard');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tarik Hadžić'), findsOneWidget);
+    expect(find.text('1.245,00 BAM'), findsNothing);
+    expect(find.text('50,00 BAM'), findsOneWidget);
+  });
+
+  group('greeting', () {
+    DateTime at(int hour, int minute) => DateTime(2026, 11, 29, hour, minute);
+
+    test('po satu: jutro od 4, dan od 12, veče od 18', () {
+      expect(greeting(at(3, 59), isNewUser: false), 'Dobro veče');
+      expect(greeting(at(4, 0), isNewUser: false), 'Dobro jutro');
+      expect(greeting(at(11, 59), isNewUser: false), 'Dobro jutro');
+      expect(greeting(at(12, 0), isNewUser: false), 'Dobar dan');
+      expect(greeting(at(17, 59), isNewUser: false), 'Dobar dan');
+      expect(greeting(at(18, 0), isNewUser: false), 'Dobro veče');
+    });
+
+    test('korisnik bez ijedne kartice dobija "Dobro došli" u bilo koje doba', () {
+      expect(greeting(at(9, 0), isNewUser: true), 'Dobro došli');
+      expect(greeting(at(22, 0), isNewUser: true), 'Dobro došli');
+    });
+  });
+}

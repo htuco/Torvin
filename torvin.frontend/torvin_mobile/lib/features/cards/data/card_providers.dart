@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../dashboard/data/dashboard_providers.dart';
 import '../../transactions/data/transactions_repository.dart';
 import 'cards_repository.dart';
 
@@ -104,12 +105,13 @@ final openCardCountProvider = FutureProvider.autoDispose<int>((ref) async {
   return counts.fold<int>(0, (sum, count) => sum + count);
 }, retry: noRetry);
 
-/// Poslije svake promjene kartice ili balansa: lista (svi filteri), aktivne kartice, broj otvorenih i, kad je data,
-/// ta kartica s historijom.
+/// Poslije svake promjene kartice ili balansa: lista (svi filteri), aktivne kartice, broj otvorenih, Početna (balans,
+/// karusel, zadnje transakcije) i, kad je data, ta kartica s historijom.
 void refreshCards(WidgetRef ref, {int? cardId}) {
   ref.invalidate(cardListProvider);
   ref.invalidate(activeCardsProvider);
   ref.invalidate(openCardCountProvider);
+  ref.invalidate(dashboardProvider);
   if (cardId != null) {
     ref.invalidate(cardProvider(cardId));
     // Historija se osvježi za svaki filter smjera

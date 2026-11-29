@@ -1,16 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+/// Kako red pokazuje kad je transakcija bila.
+enum TransactionTileDate {
+  /// "05.05.2026 · 14:22": historija kartice (1g).
+  dateTime,
+
+  /// "14:22 · •••• 4821": historija grupisana po danu, gdje je datum u zaglavlju dana (1o).
+  time,
+
+  /// "Danas, 14:22", "Jučer, 09:15" ili datum: zadnje transakcije na Početnoj (1b).
+  recent,
+}
+
 /// Red historije: smjer kao ikona, druga strana, vrijeme i iznos s predznakom. Status se prikazuje samo kad
 /// transakcija nije izvršena, jer je izvršena uobičajen slučaj. Dodir otvara detalje.
 class TransactionTile extends StatelessWidget {
-  const TransactionTile({super.key, required this.transaction, required this.onTap, this.timeOnly = false});
+  const TransactionTile({
+    super.key,
+    required this.transaction,
+    required this.onTap,
+    this.date = TransactionTileDate.dateTime,
+  });
 
   final TransactionResponse transaction;
   final VoidCallback onTap;
 
-  /// U listi grupisanoj po danu datum je u zaglavlju, pa red ima vrijeme i moju karticu ("14:22 · •••• 4821").
-  final bool timeOnly;
+  final TransactionTileDate date;
 
   @override
   Widget build(BuildContext context) {
@@ -18,9 +34,12 @@ class TransactionTile extends StatelessWidget {
     final colors = context.torvinColors;
     final sent = transaction.direction == TransactionDirection.sent;
     final myCard = transaction.myCardLast4Digits;
-    final subtitle = timeOnly
-        ? [DateFormatter.time(transaction.createdAt), if (myCard != null) CardResponse.mask(myCard)].join(' · ')
-        : DateFormatter.dateTime(transaction.createdAt);
+    final subtitle = switch (date) {
+      TransactionTileDate.dateTime => DateFormatter.dateTime(transaction.createdAt),
+      TransactionTileDate.time =>
+        [DateFormatter.time(transaction.createdAt), if (myCard != null) CardResponse.mask(myCard)].join(' · '),
+      TransactionTileDate.recent => DateFormatter.recent(transaction.createdAt),
+    };
 
     return InkWell(
       onTap: onTap,

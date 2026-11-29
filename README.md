@@ -81,25 +81,35 @@ Mobilna ima prijavu, registraciju s potvrdom emaila (kod stiže u Mailpit, `http
 lozinku i reset. Novi kod za potvrdu stiže pri pokušaju prijave nepotvrđenim računom. Prijava radi samo za korisnike,
 a administrator dobija poruku da koristi desktop aplikaciju.
 
-Kartice se otvaraju s Početne ("Moje kartice"): lista s filterom po statusu, detalji s historijom kartice (filter
-poslano/primljeno), dodavanje (tip, valuta, broj, mjesec i godina isteka, pa kod iz emaila), blokiranje uz potvrdu,
-deblokiranje, prijava gubitka ili krađe i QR kod za primanje. Akcija koja za status kartice nije moguća je
-onemogućena, a ispod piše zašto. Za probu dodavanja radi testni broj `4111111111111111`. Polje forme javlja grešku
-tek kad ga korisnik promijeni, a sva polja se provjere pri slanju.
+Aplikacija ima donju traku s tri taba: Početna, Kartice i Transakcije. Svaki tab pamti ekran na kojem je korisnik
+stao, a ponovni dodir na aktivan tab vraća na njegov prvi ekran. Android "Nazad" na prvom ekranu Kartica ili
+Transakcija vodi na Početnu. Tab Obavijesti dolazi s notifikacijama.
 
-Novac se šalje s Početne ("Pošalji novac"): kartica (samo aktivne, uz dostupan balans), iznos (`1.245,00`: tačka za
-hiljade, zarez za decimale, uz brze sume 20/50/100/200), primalac i napomena. Primalac se bira iz reda omiljenih,
-pretragom (od 3 znaka) ili skeniranjem QR koda, koji popuni primaoca i iznos iz koda. Prije slanja dijalog pokazuje
-sažetak, a poslije slanja ekran potvrde pokazuje iznos, primaoca i broj reference. Bez aktivne kartice forma se ne
-otvara. QR za primanje (detalji kartice) može nositi iznos. Skeniranje traži dozvolu kamere, a bez nje ekran
-objašnjava kako je dati.
+Početna jednim pozivom (`GET /dashboard`) pokazuje pozdrav, ukupan balans po valuti (oko sakriva iznose), brze akcije
+(Pošalji, Dodaj karticu, QR za primanje na aktivnoj kartici, glavnoj kad je aktivna), otvorene kartice, zadnjih 5
+transakcija i "Usluge" (zasad Omiljeni primaoci). Povlačenje nadolje je osvježava, a osvježi se i sama poslije slanja
+novca i svake promjene kartice. Bez ijedne kartice nudi samo dodavanje kartice. Akcija koja nije moguća (slanje i QR
+bez aktivne kartice, dodavanje na pet otvorenih) je siva, a ispod piše zašto.
 
-Historija ("Transakcije" na Početnoj) ima pretragu (ime, napomena, referenca), smjer, period, karticu i iznos od–do,
-grupisana je po danu i učitava sljedeću stranicu pri skrolanju. Dodir na transakciju (i u historiji kartice) otvara
-detalje: datum, tip, smjer, kartice (zadnje 4 cifre), napomenu, kategoriju i referencu, uz "Dodaj u omiljene".
-"Omiljeni primaoci" imaju pretragu, izmjenu nadimka, uklanjanje uz potvrdu i slanje novca jednim dodirom. Materialovi
-tekstovi (izbor datuma, Nazad) su na bosanskom. Poznato ograničenje: filter perioda server računa po UTC danima, pa
-transakcija iz prvog sata poslije ponoći po našem vremenu pada u prethodni dan.
+Kartice (tab Kartice): lista s filterom po statusu, detalji s historijom kartice (filter poslano/primljeno), dodavanje
+(tip, valuta, broj, mjesec i godina isteka, pa kod iz emaila), blokiranje uz potvrdu, deblokiranje, prijava gubitka
+ili krađe i QR kod za primanje. Akcija koja za status kartice nije moguća je onemogućena, a ispod piše zašto. Za probu
+dodavanja radi testni broj `4111111111111111`. Polje forme javlja grešku tek kad ga korisnik promijeni, a sva polja se
+provjere pri slanju.
+
+Novac se šalje s Početne ("Pošalji") ili iz taba Transakcije: kartica (samo aktivne, uz dostupan balans), iznos
+(`1.245,00`: tačka za hiljade, zarez za decimale, uz brze sume 20/50/100/200), primalac i napomena. Primalac se bira
+iz reda omiljenih, pretragom (od 3 znaka) ili skeniranjem QR koda, koji popuni primaoca i iznos iz koda. Prije slanja
+dijalog pokazuje sažetak, a poslije slanja ekran potvrde pokazuje iznos, primaoca i broj reference. Bez aktivne
+kartice forma se ne otvara. QR za primanje (detalji kartice) može nositi iznos. Skeniranje traži dozvolu kamere, a bez
+nje ekran objašnjava kako je dati.
+
+Historija (tab Transakcije) ima pretragu (ime, napomena, referenca), smjer, period, karticu i iznos od–do, grupisana
+je po danu i učitava sljedeću stranicu pri skrolanju. Dodir na transakciju (i u historiji kartice) otvara detalje:
+datum, tip, smjer, kartice (zadnje 4 cifre), napomenu, kategoriju i referencu, uz "Dodaj u omiljene". "Omiljeni
+primaoci" (Usluge na Početnoj) imaju pretragu, izmjenu nadimka, uklanjanje uz potvrdu i slanje novca jednim dodirom.
+Materialovi tekstovi (izbor datuma, Nazad) su na bosanskom. Poznato ograničenje: filter perioda server računa po UTC
+danima, pa transakcija iz prvog sata poslije ponoći po našem vremenu pada u prethodni dan.
 
 ### Desktop aplikacija
 

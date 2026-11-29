@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/painting.dart';
 
 /// Razmaci, zaobljenja, visine i sjene iz dizajn sistema v2.
@@ -106,4 +108,35 @@ class AppConstants {
   static const double favoriteTileWidth = 56;
   static const double favoriteAvatarSize = 48;
   static const double favoriteNameGap = 6;
+
+  /// Donja traka mobilne (TabBar2): indikator 56×32 oko ikone 22.
+  static const double tabIndicatorWidth = 56;
+  static const double tabIndicatorHeight = 32;
+
+  /// Početna (1b): avatar u zaglavlju 44, pločica brze akcije 56, kartica u karuselu 300 (najveća širina koju paket
+  /// kartice crta), tačke karusela 6 s razmakom 6 (aktivna 20 široka) i valuta ukupnog balansa 20 uz iznos 36.
+  static const double greetingAvatarSize = 44;
+  static const double quickActionSize = 56;
+  static const double carouselCardWidth = 300;
+  static const double carouselDotSize = 6;
+  static const double carouselDotGap = 6;
+  static const double carouselDotActiveWidth = 20;
+  static const double balanceCurrencySize = 20;
+
+  /// Gradijent kartice balansa (1b: `linear-gradient(135deg, … 0%, … 70%)`). CSS 135° je pravac dolje desno pod 45°
+  /// bez obzira na oblik kartice, a druga boja počinje na 70 %.
+  static const double balanceGradientAngle = math.pi / 4;
+  static const double balanceGradientEndStop = 0.7;
+
+  /// Prazna stanja Početne (1d). Poziv na dodavanje kartice: isprekidana ivica 1,5 (crtica i razmak 3 debljine, kao
+  /// `dashed` u browseru), ikona 56 s ikonom 24, poruka najviše 260 i "+" 18 u dugmetu. Prazne transakcije: ikona 48
+  /// s ikonom 22.
+  static const double dashedBorderWidth = 1.5;
+  static const double dashLength = 4.5;
+  static const double promptIconBox = 56;
+  static const double promptIconSize = 24;
+  static const double promptMessageWidth = 260;
+  static const double buttonIconSize = 18;
+  static const double emptyCardIconBox = 48;
+  static const double emptyCardIconSize = 22;
 }

@@ -27,6 +27,7 @@ class TorvinCard extends StatelessWidget {
     this.currency = MoneyFormatter.defaultCurrency,
     this.blocked = false,
     this.network,
+    this.hideBalance = false,
   });
 
   final String last4Digits;
@@ -48,6 +49,9 @@ class TorvinCard extends StatelessWidget {
 
   /// Logo mreže (Visa, Mastercard) crta paket. Bez mreže kartica nema logo.
   final CardNetwork? network;
+
+  /// Balans bez cifara, kad korisnik sakrije iznose (`MoneyText.hidden`).
+  final bool hideBalance;
 
   /// Paket prikaže prve 4 i zadnje 4 cifre, a ostalo maskira. Zvjezdice na mjestu prve četiri daju `**** **** **** 4821`.
   static String maskedNumber(String last4Digits) => '${'*' * 12}$last4Digits';
@@ -91,7 +95,7 @@ class TorvinCard extends StatelessWidget {
             Text(typeName, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             if (blocked) Icon(LucideIcons.lock, size: AppConstants.iconSize, color: theme.colorScheme.onSurfaceVariant),
             StatusChip(label: statusLabel, tone: statusTone),
-            MoneyText(balance, currency: currency),
+            MoneyText(balance, currency: currency, hidden: hideBalance),
           ],
         ),
       ],

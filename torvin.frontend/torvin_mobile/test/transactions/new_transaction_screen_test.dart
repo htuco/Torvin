@@ -27,6 +27,7 @@ void main() {
             : json(favoritesStatus, {'message': 'Došlo je do greške. Pokušajte ponovo.'}),
         'GET /recipients/search': (_) => json(searchStatus, searchBody ?? page([recipientJson()])),
         'POST /transactions': (_) => json(createStatus, createBody ?? transactionJson()),
+        'GET /dashboard': (_) => json(200, dashboardJson()),
         'POST /recipients/resolve-code': (request) {
           final code = (jsonDecode(request.body) as Map<String, dynamic>)['code'];
           return code == expectedCode
@@ -129,6 +130,11 @@ void main() {
     expect(find.text('Poslali ste 120,00 BAM'), findsOneWidget);
     expect(find.text('Primalac: Marko Petrović'), findsOneWidget);
     expect(find.text('TRV-261120-0001'), findsOneWidget);
+    // Početna je učitana pri startu. Tab koji se ne vidi pauzira svoje providere (Riverpod 3), pa se osvježen balans
+    // traži kad se Početna ponovo prikaže
+    await tester.tap(find.text('Na početnu'));
+    await tester.pumpAndSettle();
+    expect(fake.sent('GET', '/dashboard'), hasLength(2));
   });
 
   testWidgets('greška iznosa sa servera stoji ispod polja, a forma ostaje', (tester) async {
