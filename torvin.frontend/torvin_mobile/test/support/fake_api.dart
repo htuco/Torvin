@@ -130,6 +130,16 @@ Map<String, dynamic> favoriteJson({int id = 3, int userId = 6, String? nickname 
       'createdAt': '2026-09-01T10:00:00Z',
     };
 
+Map<String, dynamic> balanceJson(String currencyCode, double total) => {'currencyCode': currencyCode, 'total': total};
+
+/// Odgovor `GET /dashboard`. Bez argumenata je korisnik bez ijedne kartice i transakcije.
+Map<String, dynamic> dashboardJson({
+  List<Map<String, dynamic>> balances = const [],
+  List<Map<String, dynamic>> cards = const [],
+  List<Map<String, dynamic>> transactions = const [],
+}) =>
+    {'balances': balances, 'cards': cards, 'recentTransactions': transactions};
+
 const List<Map<String, dynamic>> cardStatusesJson = [
   {'id': 1, 'code': 'Pending', 'name': 'Na čekanju'},
   {'id': 2, 'code': 'Active', 'name': 'Aktivna'},
@@ -147,6 +157,12 @@ Future<ProviderContainer> pumpAt(
   String location, {
   List<Override> overrides = const [],
 }) async {
+  // Visina telefona iz dizajna (844) umjesto testnih 600, jer donja traka uzima dio visine kao na telefonu. Širina
+  // ostaje testna (800), jer je testni font (kvadratni znakovi) širi od Intera
+  tester.view.physicalSize = const Size(800, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
   final container = ProviderContainer(overrides: [
     sessionStorageProvider.overrideWithValue(FakeSessionStorage(AuthSession(
       token: 'token-123',

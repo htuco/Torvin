@@ -81,6 +81,13 @@ void main() {
       expect(DateFormatter.dayHeader(DateTime(2026, 5, 30, 12, 0), now: now), '30.05.2026');
     });
 
+    test('red zadnjih transakcija: danas i jučer s vremenom, starije samo datum', () {
+      final now = DateTime(2026, 6, 1, 10, 0);
+      expect(DateFormatter.recent(DateTime(2026, 6, 1, 0, 5), now: now), 'Danas, 00:05');
+      expect(DateFormatter.recent(DateTime(2026, 5, 31, 23, 50), now: now), 'Jučer, 23:50');
+      expect(DateFormatter.recent(DateTime(2026, 5, 30, 12, 0), now: now), '30.05.2026');
+    });
+
     test('datum za API je kalendarski dan', () {
       expect(DateFormatter.isoDate(DateTime(2026, 5, 5)), '2026-05-05');
     });
