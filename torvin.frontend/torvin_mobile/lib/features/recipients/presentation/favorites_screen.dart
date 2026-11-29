@@ -103,8 +103,10 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
           ),
           Expanded(
             child: favorites.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => ErrorState(
+              loading: () => const SkeletonList(
+                padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+              ),
+              error: (error, _) => ErrorState.screen(
                 title: 'Omiljeni se nisu učitali',
                 message: ApiException.messageOf(error),
                 onRetry: () => ref.invalidate(favoriteListProvider(_fts)),
@@ -118,12 +120,12 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   }
 
   Widget _empty() => _fts.isEmpty
-      ? const EmptyState(
+      ? const EmptyState.screen(
           icon: LucideIcons.star,
           title: 'Nemate omiljenih primalaca',
           message: 'Primaoca dodajete iz detalja transakcije.',
         )
-      : EmptyState(
+      : EmptyState.screen(
           icon: LucideIcons.searchX,
           title: 'Nema rezultata',
           message: 'Nema omiljenih primalaca za „$_fts”.',
