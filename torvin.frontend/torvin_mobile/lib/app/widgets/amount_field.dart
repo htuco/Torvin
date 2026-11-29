@@ -15,6 +15,7 @@ class AmountField extends StatelessWidget {
     this.helper,
     this.forceErrorText,
     this.onChanged,
+    this.optional = false,
   });
 
   final TextEditingController controller;
@@ -28,6 +29,9 @@ class AmountField extends StatelessWidget {
   final String? forceErrorText;
   final ValueChanged<String>? onChanged;
 
+  /// Labela s "(opciono)" (npr. iznos na QR kodu za primanje).
+  final bool optional;
+
   static final _allowed = FilteringTextInputFormatter.allow(RegExp('[0-9.,]'));
 
   @override
@@ -36,6 +40,7 @@ class AmountField extends StatelessWidget {
     return TorvinTextField(
       controller: controller,
       label: label,
+      optional: optional,
       hint: hint,
       helper: helper,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),

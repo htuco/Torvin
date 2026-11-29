@@ -74,9 +74,9 @@ class _ReceiveCodeScreenState extends ConsumerState<ReceiveCodeScreen> {
                   onRetry: () => ref.invalidate(receiveCodeProvider(_request)),
                 ),
               AsyncError() => const SizedBox.shrink(),
-              _ => const SizedBox(
-                  height: AppConstants.qrSize,
-                  child: Center(child: CircularProgressIndicator()),
+              // Blok veličine okvira koda, da se sadržaj ne pomjeri kad kod stigne
+              _ => const Center(
+                  child: SkeletonBlock(width: AppConstants.qrFrameSize, height: AppConstants.qrFrameSize),
                 ),
             },
             const SizedBox(height: AppConstants.spacingLG),
@@ -84,7 +84,8 @@ class _ReceiveCodeScreenState extends ConsumerState<ReceiveCodeScreen> {
               key: _formKey,
               child: AmountField(
                 controller: _amount,
-                label: 'Iznos (opciono)',
+                label: 'Iznos',
+                optional: true,
                 hint: 'npr. 50,00',
                 helper: 'Pošiljalac dobija popunjen iznos.',
                 currency: card?.currencyCode,
