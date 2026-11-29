@@ -107,6 +107,9 @@ class AppConstants {
   static const double compactButtonHeight = 40;
   static const double compactButtonPadding = 14;
 
+  /// Ikona u malom dugmetu 40 ("Pokušaj ponovo" u sekciji ekrana, DS).
+  static const double compactButtonIconSize = 14;
+
   /// Omiljeni primalac u redu iznad pretrage (1k): pločica 56 s avatarom 48 i imenom 6 ispod.
   static const double favoriteTileWidth = 56;
   static const double favoriteAvatarSize = 48;
@@ -158,4 +161,35 @@ class AppConstants {
   /// Kartica greške ispod liste (1s): red naslova i "Pokušaj" visine 20, a ikona 2 niže da stoji uz prvi red.
   static const double alertRowLineHeight = 20;
   static const double alertIconOffset = 2;
+
+  /// Zaglavlje podekrana mobilne (1g, 1k, 1p): naslov 17/600 u sredini i strelica 24 u kvadratu 44, 12 od ivice.
+  /// Mjesto za strelicu je široko 68 (12 + 44 + 12), da joj je centar 34 od ivice kao u dizajnu.
+  static const double subpageTitleSize = 17;
+  static const double subpageBackIconSize = 24;
+  static const double subpageLeadingWidth = 68;
+
+  /// Skeleton učitavanja (DS "Učitavanje", 1s): blok 88, a red ima kvadrat 40, linije 12 i 10 (zaobljenja 8 i 5)
+  /// s razmakom 6 i iznos 12 desno. Širine se smjenjuju po redu: naslov i podnaslov kao dio širine, iznos u pikselima.
+  static const double skeletonBlockHeight = 88;
+  static const double skeletonLineHeight = 12;
+  static const double skeletonSubLineHeight = 10;
+  static const double skeletonSubLineRadius = 5;
+  static const double skeletonLineGap = 6;
+  static const List<(double, double, double)> skeletonRowWidths = [(0.7, 0.4, 64), (0.55, 0.35, 56)];
+
+  /// Redova skeletona u listi: toliko (40 + razmak 12) popuni listu na telefonu iz dizajna (844), a na nižem ekranu se
+  /// višak odreže.
+  static const int skeletonListRows = 8;
+
+  /// Status u redu liste (1o): tačka 7 uz riječ 12/500.
+  static const double statusLabelDotSize = 7;
+
+  /// Prazno stanje i greška preko cijelog ekrana (1i, 1j, 1n, 1r): naslov 20/28, poruka do 280, a glavno dugme je 20
+  /// ispod poruke (ostala 16). Sadržaj je podignut donjim razmakom 48 (1i, 1j) ili 64 (1n, 1r).
+  static const double screenStateTitleSize = 20;
+  static const double screenStateTitleLineHeight = 28;
+  static const double screenStateMessageWidth = 280;
+  static const double screenStatePrimaryActionGap = 20;
+  static const double screenStateBottomInset = 48;
+  static const double screenStateBottomInsetLarge = 64;
 }
