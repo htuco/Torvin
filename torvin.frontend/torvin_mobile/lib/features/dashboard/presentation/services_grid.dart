@@ -55,34 +55,41 @@ class _ServiceTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(service.route),
-        child: Padding(
-          padding: const EdgeInsets.all(AppConstants.spacingMD),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: AppConstants.listIconBox,
-                height: AppConstants.listIconBox,
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+    // Sjena kartice iz DS-a (Card iz teme je bez sjene, a dijeli ga i desktop)
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.circular(AppConstants.radiusCard)),
+        boxShadow: [AppConstants.cardShadow],
+      ),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push(service.route),
+          child: Padding(
+            padding: const EdgeInsets.all(AppConstants.spacingMD),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: AppConstants.listIconBox,
+                  height: AppConstants.listIconBox,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+                  ),
+                  child: Icon(service.icon, size: AppConstants.listIconSize, color: scheme.onPrimaryContainer),
                 ),
-                child: Icon(service.icon, size: AppConstants.listIconSize, color: scheme.onPrimaryContainer),
-              ),
-              const SizedBox(height: AppConstants.spacingRow),
-              Text(service.label, style: theme.textTheme.titleSmall),
-              Text(
-                service.subtitle,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w400,
-                  color: scheme.onSurfaceVariant,
+                const SizedBox(height: AppConstants.spacingRow),
+                Text(service.label, style: theme.textTheme.titleSmall),
+                Text(
+                  service.subtitle,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

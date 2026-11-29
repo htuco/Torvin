@@ -135,7 +135,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, AppConstants.spacingLG),
         children: [
-          DetailsPanel(
+          DetailsPanel.list(
             children: [
               for (final favorite in page.items)
                 _FavoriteRow(
@@ -147,7 +147,11 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                 ),
             ],
           ),
-          PagedListFooter(page: page, onRetry: () => ref.read(favoriteListProvider(_fts).notifier).loadMore()),
+          PagedListFooter(
+            page: page,
+            title: 'Ostali primaoci se nisu učitali',
+            onRetry: () => ref.read(favoriteListProvider(_fts).notifier).loadMore(),
+          ),
         ],
       ),
     );

@@ -1,30 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-/// Bijeli panel s ivicom i razdjelnicima između redova. Boja je na `Material`, pa se vidi talas dodira na redu.
+/// Bijeli panel s ivicom, sjenom kartice i razdjelnicima između redova. Boja je na `Material`, pa se vidi talas
+/// dodira na redu. Redovi podataka (1g, 1l, 1p) imaju svjetliji razdjelnik od liste zapisa.
 class DetailsPanel extends StatelessWidget {
-  const DetailsPanel({super.key, required this.children});
+  const DetailsPanel({super.key, required this.children}) : list = false;
+
+  /// Lista zapisa (transakcije, omiljeni): razdjelnik liste iz 1b i 1o.
+  const DetailsPanel.list({super.key, required this.children}) : list = true;
 
   final List<Widget> children;
+  final bool list;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-        side: BorderSide(color: scheme.outline),
+    final divider = list ? context.torvinColors.listDivider : scheme.surfaceContainerHigh;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.circular(AppConstants.radiusCard)),
+        boxShadow: [AppConstants.cardShadow],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(),
-            children[i],
+      child: Material(
+        color: scheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+          side: BorderSide(color: scheme.outline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) Divider(color: divider),
+              children[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

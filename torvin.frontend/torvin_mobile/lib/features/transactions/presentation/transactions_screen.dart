@@ -156,6 +156,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         message: 'Pokušajte s drugim periodom ili uklonite filtere.',
         actionLabel: 'Ukloni filtere',
         onAction: _clearFilters,
+        actionStyle: EmptyStateAction.outlined,
       );
     }
 
@@ -165,6 +166,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       message: 'Ovdje će se pojaviti uplate i isplate.',
       actionLabel: 'Pošalji novac',
       onAction: () => context.push(AppRoutes.newTransaction),
+      actionStyle: EmptyStateAction.compact,
     );
   }
 
@@ -183,7 +185,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           for (final MapEntry(key: day, value: transactions) in days.entries) ...[
             SectionHeader(title: day),
             const SizedBox(height: AppConstants.spacingSM),
-            DetailsPanel(
+            DetailsPanel.list(
               children: [
                 for (final transaction in transactions)
                   TransactionTile(
@@ -197,6 +199,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ],
           PagedListFooter(
             page: page,
+            title: 'Starije transakcije se nisu učitale',
             onRetry: () => ref.read(transactionHistoryProvider(_filter).notifier).loadMore(),
           ),
         ],

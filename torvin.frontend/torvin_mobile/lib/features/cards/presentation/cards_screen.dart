@@ -108,6 +108,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
           ],
           PagedListFooter(
             page: page,
+            title: 'Ostale kartice se nisu učitale',
             onRetry: () => ref.read(cardListProvider(_statusId).notifier).loadMore(),
           ),
         ],
@@ -133,7 +134,8 @@ class _NewCardButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return TextButton.icon(
       onPressed: onPressed,
       icon: const Icon(LucideIcons.plus, size: AppConstants.iconSize),
@@ -141,6 +143,8 @@ class _NewCardButton extends StatelessWidget {
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size(0, AppConstants.compactButtonHeight)),
         padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.compactButtonPadding)),
+        // Dugme 40 ima tekst 14 (1f), a tema daje 15 samo dugmetu 48
+        textStyle: WidgetStatePropertyAll(theme.textTheme.labelLarge),
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled) ? scheme.surfaceContainerHigh : scheme.primaryContainer,
         ),

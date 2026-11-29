@@ -31,8 +31,11 @@ class TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final colors = context.torvinColors;
     final sent = transaction.direction == TransactionDirection.sent;
+    // Naslov i iznos su 15 s visinom reda 20, kao red liste u dizajnu
+    final rowHeight = AppConstants.listRowLineHeight / theme.textTheme.bodyLarge!.fontSize!;
     final myCard = transaction.myCardLast4Digits;
     final subtitle = switch (date) {
       TransactionTileDate.dateTime => DateFormatter.dateTime(transaction.createdAt),
@@ -51,13 +54,14 @@ class TransactionTile extends StatelessWidget {
               width: AppConstants.listIconBox,
               height: AppConstants.listIconBox,
               decoration: BoxDecoration(
-                color: sent ? colors.errorTint : colors.successTint,
+                // Poslana je neutralna, a primljena zelena (1b, 1o)
+                color: sent ? scheme.surfaceContainerHigh : colors.successTint,
                 borderRadius: BorderRadius.circular(AppConstants.radiusControl),
               ),
               child: Icon(
                 sent ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft,
                 size: AppConstants.listIconSize,
-                color: sent ? colors.errorText : colors.successText,
+                color: sent ? scheme.onSurface : colors.successText,
               ),
             ),
             const SizedBox(width: AppConstants.spacingRow),
@@ -69,7 +73,7 @@ class TransactionTile extends StatelessWidget {
                     transaction.counterpartyName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500, height: rowHeight),
                   ),
                   Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                   if (!transaction.isCompleted) ...[
@@ -87,7 +91,7 @@ class TransactionTile extends StatelessWidget {
               transaction.signedAmount,
               currency: transaction.currencyCode,
               signed: true,
-              style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600, height: rowHeight),
             ),
           ],
         ),

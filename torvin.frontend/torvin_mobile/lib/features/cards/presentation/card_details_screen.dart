@@ -167,8 +167,8 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
           FilterChips<TransactionDirection?>(
             options: const [
               ('Sve', null),
-              ('Poslano', TransactionDirection.sent),
               ('Primljeno', TransactionDirection.received),
+              ('Poslano', TransactionDirection.sent),
             ],
             selected: _direction,
             onSelected: (direction) => setState(() => _direction = direction),
@@ -197,7 +197,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      DetailsPanel(
+                      DetailsPanel.list(
                         children: [
                           for (final transaction in page.items)
                             TransactionTile(
@@ -208,6 +208,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
                       ),
                       PagedListFooter(
                         page: page,
+                        title: 'Starije transakcije se nisu učitale',
                         onRetry: () => ref.read(cardTransactionsProvider(_history).notifier).loadMore(),
                       ),
                     ],
@@ -236,27 +237,34 @@ class _ActionTile extends StatelessWidget {
     final iconColor = !enabled ? scheme.onSurfaceVariant : (destructive ? scheme.error : scheme.primary);
     final textColor = !enabled ? scheme.onSurfaceVariant : (destructive ? scheme.error : scheme.onSurface);
 
-    return Material(
-      color: enabled ? scheme.surfaceContainerLowest : scheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-        side: BorderSide(color: scheme.outline),
+    // Sjena kartice iz DS-a (1g)
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.circular(AppConstants.radiusCard)),
+        boxShadow: [AppConstants.cardShadow],
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingRow, horizontal: AppConstants.spacingSM),
-          child: Column(
-            children: [
-              Icon(icon, size: AppConstants.actionTileIconSize, color: iconColor),
-              const SizedBox(height: AppConstants.spacingSM),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: textColor),
-              ),
-            ],
+      child: Material(
+        color: enabled ? scheme.surfaceContainerLowest : scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+          side: BorderSide(color: scheme.outline),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingRow, horizontal: AppConstants.spacingSM),
+            child: Column(
+              children: [
+                Icon(icon, size: AppConstants.actionTileIconSize, color: iconColor),
+                const SizedBox(height: AppConstants.spacingSM),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: textColor),
+                ),
+              ],
+            ),
           ),
         ),
       ),

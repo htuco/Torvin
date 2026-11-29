@@ -32,6 +32,15 @@ void main() {
     expect(filtered.url.queryParameters['cardStatusId'], '3');
   });
 
+  testWidgets('dugme "Nova" je kompaktno: visina 40 i tekst 14 (1f)', (tester) async {
+    await pumpAt(tester, api((_) => json(200, page([cardJson()]))), '/cards');
+
+    final button = find.ancestor(of: find.text('Nova'), matching: find.byType(TextButton));
+    final style = tester.widget<TextButton>(button).style!;
+    expect(style.minimumSize!.resolve({})!.height, AppConstants.compactButtonHeight);
+    expect(style.textStyle!.resolve({})!.fontSize, 14);
+  });
+
   testWidgets('filter čip je visok 36', (tester) async {
     await pumpAt(tester, api((_) => json(200, page([]))), '/cards');
 

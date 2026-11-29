@@ -34,6 +34,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     required this.balanceGradient,
     required this.carouselDot,
     required this.subdued,
+    required this.listDivider,
+    required this.errorBorder,
   });
 
   final Color successDot;
@@ -73,6 +75,12 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
   /// Prigušena boja iz 1d i 1e: ikona onemogućene brze akcije i isprekidana ivica poziva na dodavanje kartice.
   final Color subdued;
 
+  /// Razdjelnik između redova liste (transakcije, kartice). Redovi podataka imaju svjetliji razdjelnik iz teme.
+  final Color listDivider;
+
+  /// Ivica kartice greške ispod liste (1s), na podlozi `errorTint`.
+  final Color errorBorder;
+
   static const TorvinColors light = TorvinColors(
     successDot: Color(0xFF2E9E5B),
     successText: Color(0xFF23824A),
@@ -102,6 +110,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     balanceGradient: [Color(0xFF0A0A0A), Color(0xFF262626)],
     carouselDot: Color(0xFFCAD5E2),
     subdued: Color(0xFF90A1B9),
+    listDivider: Color(0xFFE2E8F0),
+    errorBorder: Color(0xFFFFC9C9),
   );
 
   static const TorvinColors dark = TorvinColors(
@@ -132,6 +142,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     balanceGradient: [Color(0xFF18181B), Color(0xFF27272A)],
     carouselDot: Color(0xFF525252),
     subdued: Color(0xFF90A1B9),
+    listDivider: Color(0xFF27272A),
+    errorBorder: Color(0xFF5C1A1D),
   );
 
   @override
@@ -163,6 +175,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     List<Color>? balanceGradient,
     Color? carouselDot,
     Color? subdued,
+    Color? listDivider,
+    Color? errorBorder,
   }) {
     return TorvinColors(
       successDot: successDot ?? this.successDot,
@@ -192,6 +206,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       balanceGradient: balanceGradient ?? this.balanceGradient,
       carouselDot: carouselDot ?? this.carouselDot,
       subdued: subdued ?? this.subdued,
+      listDivider: listDivider ?? this.listDivider,
+      errorBorder: errorBorder ?? this.errorBorder,
     );
   }
 
@@ -232,6 +248,8 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       balanceGradient: mixAll(balanceGradient, other.balanceGradient),
       carouselDot: mix(carouselDot, other.carouselDot),
       subdued: mix(subdued, other.subdued),
+      listDivider: mix(listDivider, other.listDivider),
+      errorBorder: mix(errorBorder, other.errorBorder),
     );
   }
 }

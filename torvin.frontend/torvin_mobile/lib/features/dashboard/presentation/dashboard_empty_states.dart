@@ -76,6 +76,7 @@ class NoTransactionsCard extends StatelessWidget {
         color: scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppConstants.radiusCard),
         border: Border.all(color: scheme.outline),
+        boxShadow: const [AppConstants.cardShadow],
       ),
       child: Column(
         children: [
