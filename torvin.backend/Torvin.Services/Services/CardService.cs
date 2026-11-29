@@ -24,6 +24,8 @@ public interface ICardService
 
     Task<CardResponse> GetMineByIdAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<CardResponse>> GetMineOpenAsync(CancellationToken cancellationToken = default);
+
     Task<CardResponse> CreateAsync(CardInsertRequest request, CancellationToken cancellationToken = default);
 
     Task<CardResponse> VerifyAsync(int id, CardVerifyRequest request, CancellationToken cancellationToken = default);
@@ -91,6 +93,21 @@ public sealed class CardService(
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(NotFound);
         return (await WithAdminBlockAsync([card], cancellationToken))[0];
+    }
+
+    // Kartice za Početnu: glavna je prva, a Take drži listu ograničenom i kad istovremeno dodavanje pređe granicu
+    public async Task<IReadOnlyList<CardResponse>> GetMineOpenAsync(CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        var cards = await context.Cards.AsNoTracking()
+            .Where(c => c.UserId == userId && OpenStatuses.Contains(c.CardStatus.Code))
+            .OrderByDescending(c => c.IsDefault)
+            .ThenByDescending(c => c.CreatedAt)
+            .ThenByDescending(c => c.Id)
+            .Take(MaxOpenCards)
+            .ProjectToType<CardResponse>()
+            .ToListAsync(cancellationToken);
+        return await WithAdminBlockAsync(cards, cancellationToken);
     }
 
     public async Task<CardResponse> CreateAsync(CardInsertRequest request, CancellationToken cancellationToken = default)
