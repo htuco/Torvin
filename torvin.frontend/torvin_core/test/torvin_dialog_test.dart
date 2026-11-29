@@ -83,4 +83,23 @@ void main() {
     expect(tester.getSize(icon), const Size(18, 18));
     expect(tester.getRect(icon).right + 8, tester.getRect(find.text('Potvrdi i pošalji')).left);
   });
+
+  testWidgets('nepovratna potvrda je u boji greške, bez providnog sloja pri pritisku', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: TorvinDialog(
+          icon: LucideIcons.triangleAlert,
+          title: 'Prijaviti karticu?',
+          confirmLabel: 'Prijavi',
+          destructive: true,
+          onConfirm: () {},
+        ),
+      ),
+    ));
+
+    final style = tester.widget<FilledButton>(find.byType(FilledButton)).style!;
+    expect(style.overlayColor!.resolve({WidgetState.pressed}), Colors.transparent);
+    expect(style.backgroundColor!.resolve({}), AppTheme.lightTheme.colorScheme.error);
+  });
 }

@@ -45,7 +45,8 @@ class _NicknameDialogState extends State<_NicknameDialog> {
         key: _formKey,
         child: TorvinTextField(
           controller: _nickname,
-          label: 'Nadimak (opciono)',
+          label: 'Nadimak',
+          optional: true,
           hint: 'npr. Cimerka',
           helper: 'Prazno polje briše nadimak.',
           textCapitalization: TextCapitalization.sentences,

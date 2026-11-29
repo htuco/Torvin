@@ -94,8 +94,9 @@ class AppTheme {
     );
   }
 
-  /// Boja primarnog dugmeta pod mišem ili pritisnutog: puna, tamnija nijansa umjesto providnog sloja.
-  static Color _primaryPressed(ColorScheme scheme) =>
+  /// Boja primarnog dugmeta pod mišem ili pritisnutog: puna, tamnija nijansa umjesto providnog sloja. Koristi je i
+  /// primarno dugme ikone (npr. "+" u zaglavlju historije).
+  static Color primaryPressed(ColorScheme scheme) =>
       scheme.brightness == Brightness.light ? const Color(0xFFC10007) : const Color(0xFFE7000B);
 
   static ThemeData theme(ColorScheme scheme, TorvinColors colors, double controlHeight) {
@@ -140,7 +141,7 @@ class AppTheme {
               return scheme.surfaceContainerHigh;
             }
             if (states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)) {
-              return _primaryPressed(scheme);
+              return primaryPressed(scheme);
             }
             return scheme.primary;
           }),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/features/transactions/presentation/transactions_screen.dart';
 
 import '../support/fake_api.dart';
 
@@ -73,6 +74,13 @@ void main() {
     expect(lastQuery(fake)['amountTo'], '300.0');
     expect(find.text('200,00 – 300,00'), findsOneWidget);
 
+    // X se dodiruje na cijelom desnom dijelu čipa (razmak 6, X 13, padding 12), u visini čipa
+    expect(tester.getSize(find.byTooltip('Ukloni filter')), const Size(6 + 13 + 12, AppConstants.filterChipHeight));
+    // Aktivan čip je pun tamni, pa nema svijetlog hovera koji bi sakrio tekst i X
+    final chip = find.ancestor(of: find.text('200,00 – 300,00'), matching: find.byType(InkWell)).first;
+    expect(tester.widget<InkWell>(chip).hoverColor, Colors.transparent);
+    final clear = find.descendant(of: find.byTooltip('Ukloni filter'), matching: find.byType(InkResponse));
+    expect(tester.widget<InkResponse>(clear).hoverColor, Colors.transparent);
     await tester.tap(find.byTooltip('Ukloni filter'));
     await tester.pumpAndSettle();
     expect(lastQuery(fake).containsKey('amountFrom'), isFalse);
@@ -85,5 +93,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Detalji transakcije'), findsOneWidget);
     expect(find.text('Večera'), findsOneWidget);
+  });
+
+  testWidgets('tab nema AppBar: naslov 28/36 i "+" 44 koje otvara formu slanja (1o)', (tester) async {
+    await pumpAt(tester, api(), '/transactions');
+
+    expect(find.descendant(of: find.byType(TransactionsScreen), matching: find.byType(AppBar)), findsNothing);
+    final title = find.descendant(of: find.byType(TransactionsScreen), matching: find.text('Transakcije'));
+    expect(tester.widget<Text>(title).style!.fontSize, 28);
+    final send = find.byTooltip('Pošalji novac');
+    expect(tester.getSize(send), const Size.square(AppConstants.headerButtonSize));
+
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Nova transakcija'), findsOneWidget);
+  });
+
+  testWidgets('zaglavlje dana je 13/16, 500, sekundarno (1o)', (tester) async {
+    await pumpAt(tester, api(), '/transactions');
+
+    final day = tester.widget<Text>(find.text(DateFormatter.dayHeader(DateTime.parse(createdAt)))).style!;
+    expect((day.fontSize, day.fontSize! * day.height!, day.fontWeight), (13, 16, FontWeight.w500));
+    expect(day.color, AppTheme.lightTheme.colorScheme.onSurfaceVariant);
+  });
+
+  testWidgets('bez transakcija: tekst iz DS-a, ikona inbox i "Pošalji novac"', (tester) async {
+    final fake = FakeApi({
+      'GET /transactions': (_) => json(200, page([])),
+      'GET /cards': (_) => json(200, page([cardJson()])),
+    });
+    await pumpAt(tester, fake, '/transactions');
+
+    expect(find.text('Kada pošaljete ili primite novac, pojaviće se ovdje.'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.inbox), findsOneWidget);
+  });
+
+  testWidgets('čip perioda ima kalendar i strelicu, a aktivan filter X koji ga uklanja (1o, 1r)', (tester) async {
+    await pumpAt(tester, api(), '/transactions');
+
+    final period = find.ancestor(of: find.text('Period'), matching: find.byType(InkWell)).first;
+    expect(find.descendant(of: period, matching: find.byIcon(LucideIcons.calendar)), findsOneWidget);
+    expect(find.descendant(of: period, matching: find.byIcon(LucideIcons.chevronDown)), findsOneWidget);
+    expect(tester.getSize(period).height, AppConstants.filterChipHeight);
+    expect(find.byTooltip('Ukloni filter'), findsNothing);
+  });
+
+  testWidgets('"+" pod mišem i pritisnut je tamnija puna boja, bez providnog sloja (DS)', (tester) async {
+    await pumpAt(tester, api(), '/transactions');
+
+    final style = tester
+        .widget<IconButton>(find.ancestor(of: find.byIcon(LucideIcons.plus), matching: find.byType(IconButton)))
+        .style!;
+    final scheme = AppTheme.lightTheme.colorScheme;
+    expect(style.overlayColor!.resolve({WidgetState.pressed}), Colors.transparent);
+    expect(style.backgroundColor!.resolve({WidgetState.pressed}), AppTheme.primaryPressed(scheme));
+    expect(style.backgroundColor!.resolve({}), scheme.primary);
   });
 }

@@ -31,7 +31,8 @@ class StateIconBox extends StatelessWidget {
 }
 
 /// Raspored stanja preko cijelog ekrana (1i, 1j, 1n, 1r): ikona, naslov 20/28, poruka 15/22 do 280 i akcija.
-/// Razmaci su 16 do naslova i 12 do poruke, a sadržaj je centriran iznad donjeg razmaka, pa stoji malo iznad sredine.
+/// Razmaci su 16 do naslova i 12 do poruke (1i: 24 i 16), a sadržaj je centriran iznad donjeg razmaka, pa stoji malo
+/// iznad sredine.
 class ScreenStateLayout extends StatelessWidget {
   const ScreenStateLayout({
     super.key,
@@ -41,6 +42,8 @@ class ScreenStateLayout extends StatelessWidget {
     required this.bottomInset,
     this.action,
     this.actionGap = AppConstants.spacingMD,
+    this.iconGap = AppConstants.spacingMD,
+    this.messageGap = AppConstants.spacingRow,
   });
 
   final Widget icon;
@@ -51,6 +54,12 @@ class ScreenStateLayout extends StatelessWidget {
 
   /// Razmak od poruke do akcije: 16, a glavno dugme 20 (1n).
   final double actionGap;
+
+  /// Razmak od ikone do naslova: 16, a ispod isprekidane kartice 24 (1i).
+  final double iconGap;
+
+  /// Razmak od naslova do poruke: 12, a u 1i 16.
+  final double messageGap;
 
   /// Naslov stanja preko cijelog ekrana: 20/28, 600.
   static TextStyle? titleStyle(ThemeData theme) => theme.textTheme.titleLarge?.copyWith(
@@ -74,9 +83,9 @@ class ScreenStateLayout extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             icon,
-            const SizedBox(height: AppConstants.spacingMD),
+            SizedBox(height: iconGap),
             Text(title, style: titleStyle(theme), textAlign: TextAlign.center),
-            const SizedBox(height: AppConstants.spacingRow),
+            SizedBox(height: messageGap),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: AppConstants.screenStateMessageWidth),
               child: Text(message, style: messageStyle(theme), textAlign: TextAlign.center),

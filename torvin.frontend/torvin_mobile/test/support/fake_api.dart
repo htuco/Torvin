@@ -38,13 +38,21 @@ class FakeThemeModeStorage implements ThemeModeStorage {
 /// API koji odgovara po "METODA /putanja" i bilježi svaki zahtjev. Ruta koja nije zadana vraća 404, da test
 /// odmah pokaže poziv koji nije očekivao.
 class FakeApi {
-  FakeApi(this.routes);
+  FakeApi(this.routes, {this.delay = Duration.zero});
 
   final Map<String, http.Response Function(http.Request request)> routes;
   final List<http.Request> requests = [];
 
+  /// Koliko odgovor kasni, da test vidi ekran dok se podaci učitavaju (skeleton).
+  final Duration delay;
+
   http.Client get client => MockClient((request) async {
         requests.add(request);
+        // Tajmer samo kad je zakašnjenje zadato: test koji direktno čeka poziv (bez `pump`) ne pomjera testno vrijeme,
+        // pa bi i tajmer od nula čekao zauvijek
+        if (delay > Duration.zero) {
+          await Future<void>.delayed(delay);
+        }
         final handler = routes['${request.method} ${request.url.path}'];
         return handler == null
             ? json(404, {'message': 'Ruta ${request.method} ${request.url.path} nije zadana u testu.'})
@@ -156,6 +164,7 @@ Future<ProviderContainer> pumpAt(
   FakeApi api,
   String location, {
   List<Override> overrides = const [],
+  bool settle = true,
 }) async {
   // Visina telefona iz dizajna (844) umjesto testnih 600, jer donja traka uzima dio visine kao na telefonu. Širina
   // ostaje testna (800), jer je testni font (kvadratni znakovi) širi od Intera
@@ -180,6 +189,11 @@ Future<ProviderContainer> pumpAt(
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const TorvinApp()));
   await tester.pumpAndSettle();
   container.read(routerProvider).go(location);
-  await tester.pumpAndSettle();
+  // Bez čekanja ostaje ekran dok se podaci učitavaju (uz `FakeApi.delay`)
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
   return container;
 }

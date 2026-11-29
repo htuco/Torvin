@@ -1,7 +1,7 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
+
+import '../../../app/widgets/dashed_border.dart';
 
 /// Poziv na dodavanje kartice kad korisnik nema otvorenu karticu (1d): isprekidana ivica, ikona kartice, naslov,
 /// poruka i dugme s "+".
@@ -19,7 +19,7 @@ class AddCardPrompt extends StatelessWidget {
 
     // Ivica se crta preko kartice, jer bi je pozadina kartice inače prekrila
     return CustomPaint(
-      foregroundPainter: _DashedBorder(color: context.torvinColors.subdued),
+      foregroundPainter: DashedBorder(color: context.torvinColors.subdued),
       child: Container(
         padding: const EdgeInsets.all(AppConstants.spacingLG),
         decoration: BoxDecoration(
@@ -105,35 +105,4 @@ class NoTransactionsCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Isprekidana ivica zaobljenog pravougaonika. Flutter `Border` nema isprekidanu liniju, pa se crtice režu s putanje
-/// ivice: crtica i razmak iste dužine.
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const inset = AppConstants.dashedBorderWidth / 2;
-    final border = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Rect.fromLTWH(inset, inset, size.width - 2 * inset, size.height - 2 * inset),
-        const Radius.circular(AppConstants.radiusCard),
-      ));
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = AppConstants.dashedBorderWidth;
-
-    for (final PathMetric metric in border.computeMetrics()) {
-      for (var start = 0.0; start < metric.length; start += 2 * AppConstants.dashLength) {
-        canvas.drawPath(metric.extractPath(start, start + AppConstants.dashLength), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder oldDelegate) => oldDelegate.color != color;
 }

@@ -97,7 +97,8 @@ class _ReportCardDialogState extends State<_ReportCardDialog> {
             const SizedBox(height: AppConstants.spacingSM),
             TorvinTextField(
               controller: _note,
-              label: 'Napomena (opciono)',
+              label: 'Napomena',
+              optional: true,
               hint: 'npr. Izgubljena u tramvaju',
               textCapitalization: TextCapitalization.sentences,
               validator: Validators.note,

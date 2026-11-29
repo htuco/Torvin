@@ -35,4 +35,47 @@ void main() {
     await tester.tap(find.text('Pokušaj'));
     expect(retried, isTrue);
   });
+
+  testWidgets('dok stiže sljedeća stranica, kartica skeletona 16 ispod liste, a ne spinner (1s)', (tester) async {
+    const page = PagedList<int>(items: [1], totalCount: 2, page: 1, hasMore: true, loadingMore: true);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: Column(
+          children: [
+            const SizedBox(height: 100),
+            PagedListFooter(page: page, title: 'Starije transakcije se nisu učitale', onRetry: () {}),
+          ],
+        ),
+      ),
+    ));
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(SkeletonRow), findsNWidgets(2));
+    expect(tester.getTopLeft(find.byType(SkeletonPanel)).dy, 100 + AppConstants.spacingMD);
+  });
+
+  testWidgets('kartica greške je 16 ispod liste (1s)', (tester) async {
+    const page = PagedList<int>(
+      items: [1],
+      totalCount: 2,
+      page: 1,
+      hasMore: true,
+      loadMoreError: ApiException(statusCode: 0, message: 'Server nije dostupan.'),
+    );
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: Column(
+          children: [
+            const SizedBox(height: 100),
+            PagedListFooter(page: page, title: 'Starije transakcije se nisu učitale', onRetry: () {}),
+          ],
+        ),
+      ),
+    ));
+
+    final card = find.ancestor(of: find.text('Pokušaj'), matching: find.byType(Container)).last;
+    expect(tester.getTopLeft(card).dy, 100 + AppConstants.spacingMD);
+  });
 }

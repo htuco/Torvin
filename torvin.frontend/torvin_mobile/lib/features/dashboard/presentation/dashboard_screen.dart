@@ -57,17 +57,13 @@ class DashboardScreen extends ConsumerWidget {
               _inset(_Header(isNewUser: dashboard.value?.isNewUser ?? false)),
               const SizedBox(height: AppConstants.spacingLG),
               ...dashboard.when(
-                loading: () => const [
-                  Padding(
-                    padding: EdgeInsets.only(top: AppConstants.spacingXL),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                ],
+                // Blok balansa i redovi, kao DS "Učitavanje"
+                loading: () => [_inset(const SkeletonList(blocks: 1))],
                 error: (error, _) => [
-                  _inset(ErrorState(
+                  ErrorState.screen(
                     message: ApiException.messageOf(error),
                     onRetry: () => ref.invalidate(dashboardProvider),
-                  )),
+                  ),
                 ],
                 data: (data) => _sections(context, data),
               ),

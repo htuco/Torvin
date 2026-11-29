@@ -22,7 +22,7 @@ class AddCardScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Nova kartica')),
       body: switch ((types.value, currencies.value)) {
-        _ when error != null && !loading => ErrorState(
+        _ when error != null && !loading => ErrorState.screen(
             title: 'Forma se nije učitala',
             message: ApiException.messageOf(error),
             onRetry: () {
@@ -30,13 +30,13 @@ class AddCardScreen extends ConsumerWidget {
               ref.invalidate(currenciesProvider);
             },
           ),
-        (final types?, final currencies?) when types.isEmpty || currencies.isEmpty => const EmptyState(
+        (final types?, final currencies?) when types.isEmpty || currencies.isEmpty => const EmptyState.screen(
             icon: LucideIcons.creditCard,
             title: 'Dodavanje trenutno nije moguće',
             message: 'Nema tipova kartica ili valuta. Obratite se podršci.',
           ),
         (final types?, final currencies?) => _AddCardForm(types: types, currencies: currencies),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const SkeletonList(padding: EdgeInsets.all(AppConstants.spacingLG)),
       },
     );
   }
@@ -140,7 +140,8 @@ class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_A
             const SizedBox(height: AppConstants.spacingMD),
             TorvinTextField(
               controller: _name,
-              label: 'Naziv (opciono)',
+              label: 'Naziv',
+              optional: true,
               hint: 'npr. Putovanja',
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,

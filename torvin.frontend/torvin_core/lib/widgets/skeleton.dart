@@ -84,18 +84,28 @@ class SkeletonRow extends StatelessWidget {
   }
 }
 
-/// Lista koja se učitava: opcioni blok iznad (npr. balans) i redovi s razmakom 12. Ne skrola, pa se na niskom ekranu
-/// odreže, a ne prelije. Čitač ekrana čuje "Učitavanje".
+/// Lista koja se učitava: blokovi iznad (npr. balans ili kartice) i redovi, s razmakom 12. Ne skrola, pa se na niskom
+/// ekranu odreže, a ne prelije. Čitač ekrana čuje "Učitavanje".
 class SkeletonList extends StatelessWidget {
   const SkeletonList({
     super.key,
     this.rows = AppConstants.skeletonListRows,
-    this.block = false,
+    this.blocks = 0,
+    this.blockHeight = AppConstants.skeletonBlockHeight,
+    this.blockWidth,
+    this.gap = AppConstants.spacingRow,
     this.padding = EdgeInsets.zero,
   });
 
   final int rows;
-  final bool block;
+  final int blocks;
+  final double blockHeight;
+
+  /// Širina bloka (npr. kartica 300), a bez nje blok ide preko cijele širine.
+  final double? blockWidth;
+
+  /// Razmak između blokova i redova: 12 (DS), a između kartica 16 (1f).
+  final double gap;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -109,10 +119,15 @@ class SkeletonList extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           padding: padding,
           children: [
-            if (block) ...[const SkeletonBlock(), const SizedBox(height: AppConstants.spacingRow)],
-            for (var i = 0; i < rows; i++) ...[
-              if (i > 0) const SizedBox(height: AppConstants.spacingRow),
-              SkeletonRow(index: i),
+            for (var i = 0; i < blocks + rows; i++) ...[
+              if (i > 0) SizedBox(height: gap),
+              if (i < blocks)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SkeletonBlock(height: blockHeight, width: blockWidth),
+                )
+              else
+                SkeletonRow(index: i - blocks),
             ],
           ],
         ),
