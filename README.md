@@ -297,6 +297,21 @@ Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoj
   ne radi. Pošiljalac vidi samo zadnje 4 cifre kartice. Prenos zatim ide kao i svaki drugi, na `toUserId`: novac
   ide na primaočevu karticu u valuti pošiljaoca.
 
+## Početna (mobilna)
+
+Mobilna Početna dobija sve jednim pozivom. Korak 35 u `torvin.backend/Torvin.API/Torvin.API.http`.
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /dashboard` | korisnik | ukupan balans po valuti, otvorene kartice i zadnjih 5 transakcija |
+
+- **Ukupan balans je zbir svih mojih kartica, po valuti.** Konverzije nema, pa BAM, EUR i USD imaju svaki svoj red.
+  Ulaze i izgubljene i ukradene kartice, jer novac na njima ostaje korisnikov (zatvorena kartica ima balans 0).
+  Zbir računa baza jednim grupisanim upitom. Valuta podrazumijevane kartice je prva.
+- **Kartice** su otvorene (na čekanju, aktivne i blokirane), podrazumijevana prva pa najnovije, najviše 5.
+  Ostale su na `GET /cards`.
+- **Transakcije** su zadnjih 5 iz moje historije, iz mog pogleda (poslana ili primljena), kao na `GET /transactions`.
+
 ## Notifikacije
 
 Notifikacije pravi Worker iz događaja koje objavi API, i upisuje ih u tabelu `Notifications` (nepročitane). Čitanje
