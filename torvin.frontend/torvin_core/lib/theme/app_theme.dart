@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'app_constants.dart';
 import 'torvin_colors.dart';
@@ -103,10 +104,11 @@ class AppTheme {
     final controlSize = WidgetStatePropertyAll(Size(controlHeight, controlHeight));
     const controlPadding = WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.spacingLG));
     const noOverlay = WidgetStatePropertyAll<Color>(Colors.transparent);
+    final mobile = controlHeight == AppConstants.buttonHeight;
     // Dugme visine 48 (mobilna) ima tekst 15/600 kao DS, a desktop dugme visine 40 ostaje 14/600
-    final buttonText = WidgetStatePropertyAll(controlHeight == AppConstants.buttonHeight
-        ? textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600)
-        : textTheme.labelLarge);
+    final buttonText = WidgetStatePropertyAll(
+      mobile ? textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600) : textTheme.labelLarge,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -129,6 +131,10 @@ class AppTheme {
           textStyle: buttonText,
           elevation: const WidgetStatePropertyAll(0),
           overlayColor: noOverlay,
+          // DS: onemogućeno dugme je muted s ivicom
+          side: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled) ? BorderSide(color: scheme.outline) : BorderSide.none,
+          ),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
               return scheme.surfaceContainerHigh;
@@ -151,9 +157,12 @@ class AppTheme {
           textStyle: buttonText,
           overlayColor: noOverlay,
           side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.hovered) ? scheme.surfaceContainer : scheme.surfaceContainerLowest,
-          ),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return scheme.surfaceContainerHigh;
+            }
+            return states.contains(WidgetState.hovered) ? scheme.surfaceContainer : scheme.surfaceContainerLowest;
+          }),
           foregroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.disabled) ? scheme.onSurfaceVariant : scheme.onSurface,
           ),
@@ -215,14 +224,24 @@ class AppTheme {
           side: BorderSide(color: scheme.outline),
         ),
       ),
+      // Mobilna: zaglavlje podekrana iz dizajna (naslov 17/600 u sredini, strelica 12 od ivice). Desktop ostaje Material
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleTextStyle: textTheme.titleLarge,
+        centerTitle: mobile,
+        leadingWidth: mobile ? AppConstants.subpageLeadingWidth : null,
+        titleTextStyle: mobile
+            ? textTheme.titleLarge!.copyWith(fontSize: AppConstants.subpageTitleSize)
+            : textTheme.titleLarge,
       ),
+      actionIconTheme: mobile
+          ? ActionIconThemeData(
+              backButtonIconBuilder: (_) =>
+                  const Icon(LucideIcons.chevronLeft, size: AppConstants.subpageBackIconSize),
+            )
+          : null,
       listTileTheme: ListTileThemeData(
         shape: controlShape,
         iconColor: scheme.onSurfaceVariant,
@@ -270,9 +289,12 @@ class AppTheme {
     );
   }
 
+  /// `gapPadding` je razmak oko Material labele u ivici, koje nemamo. Material 3 ga dodaje i na početak teksta, pa
+  /// je 0, da tekst stoji 16 od ivice kao u dizajnu (DS polja).
   static OutlineInputBorder _inputBorder(Color color, double width) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(AppConstants.radiusControl),
     borderSide: BorderSide(color: color, width: width),
+    gapPadding: 0,
   );
 
   /// Tipografska skala DS v2 (veličina/visina linije). `height` je visina linije podijeljena veličinom.

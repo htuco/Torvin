@@ -73,6 +73,7 @@ class TorvinDialog extends StatelessWidget {
     this.note,
     this.destructive = false,
     this.child,
+    this.confirmIcon,
   });
 
   final IconData icon;
@@ -86,6 +87,9 @@ class TorvinDialog extends StatelessWidget {
   final String? note;
   final String confirmLabel;
   final VoidCallback onConfirm;
+
+  /// Ikona ispred teksta potvrde ("Potvrdi i pošalji" sa štitom, 1l).
+  final IconData? confirmIcon;
 
   /// Nepovratna akcija: ikona i dugme potvrde su u boji greške.
   final bool destructive;
@@ -153,12 +157,13 @@ class TorvinDialog extends StatelessWidget {
                   ),
                   const SizedBox(width: AppConstants.spacingRow),
                   Expanded(
-                    child: FilledButton(
+                    child: FilledButton.icon(
                       style: destructive
                           ? FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError)
                           : null,
                       onPressed: onConfirm,
-                      child: Text(confirmLabel),
+                      icon: confirmIcon == null ? null : Icon(confirmIcon),
+                      label: Text(confirmLabel),
                     ),
                   ),
                 ],

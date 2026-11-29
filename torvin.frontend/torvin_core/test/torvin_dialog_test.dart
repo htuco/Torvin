@@ -62,4 +62,25 @@ void main() {
       expect(barrier.color, anyOf(isNull, Colors.transparent));
     }
   });
+
+  testWidgets('dugme potvrde može imati ikonu ispred teksta (1l)', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: TorvinDialog(
+          icon: LucideIcons.send,
+          title: 'Poslati 120,00 BAM?',
+          confirmLabel: 'Potvrdi i pošalji',
+          confirmIcon: LucideIcons.shieldCheck,
+          onConfirm: () {},
+        ),
+      ),
+    ));
+
+    final button = find.byType(FilledButton);
+    final icon = find.descendant(of: button, matching: find.byIcon(LucideIcons.shieldCheck));
+    expect(icon, findsOneWidget);
+    expect(tester.getSize(icon), const Size(18, 18));
+    expect(tester.getRect(icon).right + 8, tester.getRect(find.text('Potvrdi i pošalji')).left);
+  });
 }

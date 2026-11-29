@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart';
 
-/// Datumi kao u dizajnu: `05.05.2026`, `14:22`, `05.05.2026 · 14:22`.
+/// Datumi kao u dizajnu: `05.05.2026`, `14:22`, `05.05.2026 · 14:22`, `05.05.2026, 14:22`.
 ///
 /// API vraća UTC, a korisnik čita svoje vrijeme, pa se sve formatira u lokalnoj zoni uređaja.
 class DateFormatter {
@@ -16,6 +16,9 @@ class DateFormatter {
   static String time(DateTime value) => _time.format(value.toLocal());
 
   static String dateTime(DateTime value) => '${date(value)} · ${time(value)}';
+
+  /// Datum i vrijeme u redu podataka detalja (1p): "04.05.2026, 09:15".
+  static String dateTimeComma(DateTime value) => '${date(value)}, ${time(value)}';
 
   /// Zaglavlje dana u historiji: "Danas · 05.05.2026", "Jučer · 04.05.2026" ili samo datum. Dan je lokalni.
   /// `now` je za test, a inače je sada.

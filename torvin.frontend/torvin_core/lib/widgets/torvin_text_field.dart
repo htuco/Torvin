@@ -28,7 +28,9 @@ class TorvinTextField extends FormField<String> {
     List<TextInputFormatter>? inputFormatters,
     Iterable<String>? autofillHints,
     bool obscureText = false,
+    Widget? prefix,
     Widget? suffix,
+    bool optional = false,
     super.enabled,
   }) : super(
           initialValue: controller.text,
@@ -42,7 +44,17 @@ class TorvinTextField extends FormField<String> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(label, style: FieldNote.labelStyle(theme)),
+                // "(opciono)" je tanji od labele (1k)
+                Text.rich(
+                  TextSpan(
+                    text: label,
+                    children: [
+                      if (optional)
+                        const TextSpan(text: ' (opciono)', style: TextStyle(fontWeight: FontWeight.w400)),
+                    ],
+                  ),
+                  style: FieldNote.labelStyle(theme),
+                ),
                 const SizedBox(height: AppConstants.spacingSM),
                 TextField(
                   controller: controller,
@@ -61,6 +73,18 @@ class TorvinTextField extends FormField<String> {
                   onSubmitted: onFieldSubmitted,
                   decoration: InputDecoration(
                     hintText: hint,
+                    // Ikona lijevo (lupa) stoji 16 od ivice i 8 od teksta, bez Materialovog kvadrata 48. Material 3
+                    // sam dodaje 4 između ikone i teksta (`prefixToInputGap`), pa je ovdje desno samo 4
+                    prefixIcon: prefix == null
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.only(
+                              left: AppConstants.spacingMD,
+                              right: AppConstants.spacingXS,
+                            ),
+                            child: prefix,
+                          ),
+                    prefixIconConstraints: prefix == null ? null : const BoxConstraints(),
                     suffixIcon: suffix,
                     // Greška ne ide u Material red ispod polja nego u `FieldNote`, pa se ivica bira ovdje
                     enabledBorder: hasError ? inputTheme.errorBorder : null,

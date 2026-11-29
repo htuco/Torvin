@@ -42,6 +42,55 @@ void main() {
     expect(AppTheme.darkTheme.extension<TorvinColors>(), TorvinColors.dark);
   });
 
+  test('zaglavlje podekrana mobilne: naslov 17/600 u sredini i strelica 12 od ivice; desktop ostaje Material', () {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      final appBar = theme.appBarTheme;
+      expect(appBar.centerTitle, isTrue);
+      expect(appBar.leadingWidth, AppConstants.subpageLeadingWidth);
+      expect((appBar.titleTextStyle!.fontSize, appBar.titleTextStyle!.fontWeight), (17, FontWeight.w600));
+      expect(theme.actionIconTheme?.backButtonIconBuilder, isNotNull);
+    }
+    for (final theme in [AppTheme.desktopLightTheme, AppTheme.desktopDarkTheme]) {
+      expect(theme.appBarTheme.centerTitle, isFalse);
+      expect(theme.appBarTheme.leadingWidth, isNull);
+      expect(theme.appBarTheme.titleTextStyle!.fontSize, 18);
+      expect(theme.actionIconTheme, isNull);
+    }
+  });
+
+  test('onemogućeno dugme je muted s ivicom (DS), u obje aplikacije i obje teme', () {
+    const disabled = {WidgetState.disabled};
+    for (final theme in [
+      AppTheme.lightTheme,
+      AppTheme.darkTheme,
+      AppTheme.desktopLightTheme,
+      AppTheme.desktopDarkTheme,
+    ]) {
+      final scheme = theme.colorScheme;
+      for (final style in [theme.filledButtonTheme.style!, theme.outlinedButtonTheme.style!]) {
+        expect(style.backgroundColor!.resolve(disabled), scheme.surfaceContainerHigh);
+        expect(style.side!.resolve(disabled), BorderSide(color: scheme.outline));
+      }
+      // Dostupno glavno dugme i dalje nema ivicu
+      expect(theme.filledButtonTheme.style!.side!.resolve({}), BorderSide.none);
+    }
+  });
+
+  testWidgets('strelica Nazad na mobilnoj je chevron-left 24', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: const Scaffold(body: SizedBox()),
+    ));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(MaterialPageRoute<void>(builder: (_) => Scaffold(appBar: AppBar(title: const Text('Detalji')))));
+    await tester.pumpAndSettle();
+
+    final icon = tester.widget<Icon>(find.descendant(of: find.byType(BackButton), matching: find.byType(Icon)));
+    expect((icon.icon, icon.size), (LucideIcons.chevronLeft, 24));
+    // Centar strelice je 34 od lijeve ivice, kao kvadrat 44 na 12 u dizajnu
+    expect(tester.getCenter(find.byType(BackButton)).dx, 34);
+  });
+
   test('desktop tema ima niža dugmad od mobilne', () {
     double height(ThemeData theme) => theme.filledButtonTheme.style!.minimumSize!.resolve({})!.height;
 
