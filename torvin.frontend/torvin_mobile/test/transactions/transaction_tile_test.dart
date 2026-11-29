@@ -46,4 +46,33 @@ void main() {
     final amount = tester.widget<Text>(find.text('${MoneyFormatter.minus}120,00 BAM')).style!;
     expect(amount.fontSize! * amount.height!, AppConstants.listRowLineHeight);
   });
+
+  testWidgets('status je tačka i riječ u istom redu s vremenom, a ne chip ispod (1o)', (tester) async {
+    final reversed = transactionJson()
+      ..['transactionStatusCode'] = 'Reversed'
+      ..['transactionStatusName'] = 'Poništena';
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: TransactionTile(
+          transaction: TransactionResponse.fromJson(reversed),
+          date: TransactionTileDate.time,
+          onTap: () {},
+        ),
+      ),
+    ));
+
+    expect(find.byType(StatusChip), findsNothing);
+    final status = find.widgetWithText(StatusLabel, 'Poništena');
+    expect(status, findsOneWidget);
+    final time = tester.getRect(find.textContaining(DateFormatter.time(DateTime.parse('2026-11-20T09:15:00Z'))));
+    expect(tester.getRect(status).center.dy, closeTo(time.center.dy, 1));
+    expect(tester.getRect(status).left - time.right, AppConstants.spacingSM);
+  });
+
+  testWidgets('izvršena transakcija nema status u redu', (tester) async {
+    await pump(tester, 'Sent', AppTheme.lightTheme);
+
+    expect(find.byType(StatusLabel), findsNothing);
+  });
 }

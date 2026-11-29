@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/router/app_router.dart';
 import 'package:torvin_mobile/app/router/app_routes.dart';
+import 'package:torvin_mobile/features/cards/presentation/cards_screen.dart';
+import 'package:torvin_mobile/features/transactions/presentation/transactions_screen.dart';
 
 import '../support/fake_api.dart';
 
@@ -43,9 +45,9 @@ void main() {
     expect(find.text('Obavijesti'), findsNothing);
 
     await tapTab(tester, 'Kartice');
-    expect(find.widgetWithText(AppBar, 'Kartice'), findsOneWidget);
+    expect(find.byType(CardsScreen), findsOneWidget);
     await tapTab(tester, 'Transakcije');
-    expect(find.widgetWithText(AppBar, 'Transakcije'), findsOneWidget);
+    expect(find.byType(TransactionsScreen), findsOneWidget);
     await tapTab(tester, 'Početna');
     expect(find.text('Ukupan balans'), findsOneWidget);
   });
@@ -63,7 +65,7 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Glavna'), findsOneWidget);
 
     await tapTab(tester, 'Kartice');
-    expect(find.widgetWithText(AppBar, 'Kartice'), findsOneWidget);
+    expect(find.byType(CardsScreen), findsOneWidget);
   });
 
   testWidgets('Nazad na detaljima kartice vraća na listu, a na listi vodi na Početnu', (tester) async {
@@ -73,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await back(tester);
-    expect(find.widgetWithText(AppBar, 'Kartice'), findsOneWidget);
+    expect(find.byType(CardsScreen), findsOneWidget);
 
     await back(tester);
     expect(find.text('Ukupan balans'), findsOneWidget);
@@ -91,7 +93,7 @@ void main() {
     expect(find.text('Ukupan balans'), findsOneWidget);
 
     await tapTab(tester, 'Transakcije');
-    expect(find.widgetWithText(AppBar, 'Transakcije'), findsOneWidget);
+    expect(find.byType(TransactionsScreen), findsOneWidget);
     expect(find.text('Novac je poslan'), findsNothing);
   });
 

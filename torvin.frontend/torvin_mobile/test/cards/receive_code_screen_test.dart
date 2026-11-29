@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -53,5 +54,19 @@ void main() {
     await newCode(tester);
     expect(amounts(fake), [null, '50.0']);
     expect(find.text('Kod traži 50,00 BAM.'), findsOneWidget);
+  });
+
+  testWidgets('dok se kod pravi, skeleton je veličine okvira koda (254), da se sadržaj ne pomjeri', (tester) async {
+    final slow = FakeApi({
+      'GET /cards/7': (_) => json(200, cardJson()),
+      'GET /cards/7/receive-code': (_) => json(200, {'code': 'torvin:v1:kod', 'amount': null, 'expiresAt': expiresAt}),
+    }, delay: const Duration(seconds: 1));
+    await pumpAt(tester, slow, '/cards/7/receive', settle: false);
+    await tester.pump();
+
+    expect(tester.getSize(find.byType(SkeletonBlock)), const Size.square(AppConstants.qrFrameSize));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    final frame = find.ancestor(of: find.byType(QrImageView), matching: find.byType(Container)).first;
+    expect(tester.getSize(frame), const Size.square(AppConstants.qrFrameSize));
   });
 }
