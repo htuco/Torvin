@@ -188,7 +188,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 for (final transaction in transactions)
                   TransactionTile(
                     transaction: transaction,
-                    timeOnly: true,
+                    date: TransactionTileDate.time,
                     onTap: () => context.push(AppRoutes.transactionDetails(transaction.id)),
                   ),
               ],

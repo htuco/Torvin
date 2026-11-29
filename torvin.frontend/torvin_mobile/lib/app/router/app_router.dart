@@ -21,6 +21,7 @@ import '../../features/transactions/presentation/new_transaction_screen.dart';
 import '../../features/transactions/presentation/transaction_details_screen.dart';
 import '../../features/transactions/presentation/transaction_sent_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
+import '../shell/main_shell.dart';
 import 'app_routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -47,49 +48,62 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.resetPassword,
         builder: (_, state) => ResetPasswordScreen(step: state.extra as EmailStep? ?? const EmailStep()),
       ),
-      GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
-      GoRoute(
-        path: AppRoutes.cards,
-        builder: (_, _) => const CardsScreen(),
-        routes: [
-          // "new" je prije ":id", da se ne pročita kao ID kartice
-          GoRoute(path: 'new', builder: (_, _) => const AddCardScreen()),
-          GoRoute(
-            path: ':id',
-            builder: (context, state) => _withId(context, state, (id) => CardDetailsScreen(cardId: id)),
-            routes: [
-              GoRoute(
-                path: 'activate',
-                builder: (context, state) => _withId(context, state, (id) => ActivateCardScreen(cardId: id)),
-              ),
-              GoRoute(
-                path: 'receive',
-                builder: (context, state) => _withId(context, state, (id) => ReceiveCodeScreen(cardId: id)),
-              ),
-            ],
-          ),
+      // Prijavljen korisnik: tri taba donje trake. Ekran otvoren kroz push ostaje u tabu iz kojeg je otvoren
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, navigationShell) => MainShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
+            GoRoute(path: AppRoutes.favorites, builder: (_, _) => const FavoritesScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.cards,
+              builder: (_, _) => const CardsScreen(),
+              routes: [
+                // "new" je prije ":id", da se ne pročita kao ID kartice
+                GoRoute(path: 'new', builder: (_, _) => const AddCardScreen()),
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) => _withId(context, state, (id) => CardDetailsScreen(cardId: id)),
+                  routes: [
+                    GoRoute(
+                      path: 'activate',
+                      builder: (context, state) => _withId(context, state, (id) => ActivateCardScreen(cardId: id)),
+                    ),
+                    GoRoute(
+                      path: 'receive',
+                      builder: (context, state) => _withId(context, state, (id) => ReceiveCodeScreen(cardId: id)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: AppRoutes.transactions, builder: (_, _) => const TransactionsScreen()),
+            GoRoute(
+              path: AppRoutes.newTransaction,
+              builder: (_, state) => NewTransactionScreen(recipient: state.extra as Recipient?),
+            ),
+            // Potvrda dobija poslanu transakciju od forme. Bez nje (npr. otvorena adresa) nema šta prikazati
+            GoRoute(
+              path: AppRoutes.transactionSent,
+              builder: (context, state) => switch (state.extra) {
+                final TransactionResponse transaction => TransactionSentScreen(transaction: transaction),
+                _ => NotFoundPage(onBack: () => context.go(AppRoutes.root)),
+              },
+            ),
+            // Poslije "new" i "sent", da se ne pročitaju kao ID transakcije
+            GoRoute(
+              path: '${AppRoutes.transactions}/:id',
+              builder: (context, state) => _withId(context, state, (id) => TransactionDetailsScreen(transactionId: id)),
+            ),
+          ]),
         ],
       ),
-      GoRoute(path: AppRoutes.transactions, builder: (_, _) => const TransactionsScreen()),
-      GoRoute(
-        path: AppRoutes.newTransaction,
-        builder: (_, state) => NewTransactionScreen(recipient: state.extra as Recipient?),
-      ),
-      // Potvrda dobija poslanu transakciju od forme. Bez nje (npr. otvorena adresa) nema šta prikazati
-      GoRoute(
-        path: AppRoutes.transactionSent,
-        builder: (context, state) => switch (state.extra) {
-          final TransactionResponse transaction => TransactionSentScreen(transaction: transaction),
-          _ => NotFoundPage(onBack: () => context.go(AppRoutes.root)),
-        },
-      ),
-      // Poslije "new" i "sent", da se ne pročitaju kao ID transakcije
-      GoRoute(
-        path: '${AppRoutes.transactions}/:id',
-        builder: (context, state) => _withId(context, state, (id) => TransactionDetailsScreen(transactionId: id)),
-      ),
+      // Van taba, pa kamera ide preko cijelog ekrana, bez donje trake
       GoRoute(path: AppRoutes.scanCode, builder: (_, _) => const ScanCodeScreen()),
-      GoRoute(path: AppRoutes.favorites, builder: (_, _) => const FavoritesScreen()),
     ],
     errorBuilder: (context, _) => NotFoundPage(onBack: () => context.go(AppRoutes.root)),
   );

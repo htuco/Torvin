@@ -12,6 +12,14 @@ class TransactionSentScreen extends StatelessWidget {
 
   final TransactionResponse transaction;
 
+  // Tab pamti svoj stog, pa bi go na Početnu ostavio ovu potvrdu u tabu iz kojeg je otvorena. Zato se tab prvo
+  // vrati na svoj prvi ekran, pa se prelazi na Početnu
+  void _toDashboard(BuildContext context) {
+    final shell = StatefulNavigationShell.of(context);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    shell.goBranch(0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -57,7 +65,7 @@ class TransactionSentScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppConstants.spacingLG),
-            FilledButton(onPressed: () => context.go(AppRoutes.dashboard), child: const Text('Na početnu')),
+            FilledButton(onPressed: () => _toDashboard(context), child: const Text('Na početnu')),
             const SizedBox(height: AppConstants.spacingRow),
             OutlinedButton(
               onPressed: () => context.pushReplacement(AppRoutes.newTransaction),

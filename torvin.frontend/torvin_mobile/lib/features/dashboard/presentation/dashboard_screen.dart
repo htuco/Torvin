@@ -4,61 +4,198 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/details_panel.dart';
+import '../../../app/widgets/initials_avatar.dart';
+import '../../transactions/presentation/transaction_tile.dart';
+import '../data/dashboard_models.dart';
+import '../data/dashboard_providers.dart';
+import 'balance_card.dart';
+import 'card_carousel.dart';
+import 'dashboard_empty_states.dart';
+import 'quick_actions.dart';
+import 'services_grid.dart';
 
+/// Pozdrav u zaglavlju po lokalnom satu uređaja (prikaz, ne vrijeme zapisa). Korisnik bez ijedne kartice dobija
+/// "Dobro došli", kao 1d.
+String greeting(DateTime now, {required bool isNewUser}) {
+  if (isNewUser) {
+    return 'Dobro došli';
+  }
+  final hour = now.hour;
+  if (hour >= 4 && hour < 12) {
+    return 'Dobro jutro';
+  }
+  if (hour >= 12 && hour < 18) {
+    return 'Dobar dan';
+  }
+  return 'Dobro veče';
+}
+
+/// Početna (1b): ukupan balans, brze akcije, otvorene kartice, zadnje transakcije i usluge, sve iz jednog poziva.
+/// Štednja i budžet se prikazuju kad ti moduli budu radili.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(authControllerProvider).value;
+    final dashboard = ref.watch(dashboardProvider);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Torvin'),
-        actions: [
-          const ThemeModeButton(),
-          IconButton(
-            tooltip: 'Odjava',
-            icon: const Icon(LucideIcons.logOut),
-            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+      body: SafeArea(
+        child: RefreshIndicator(
+          // Bez Materialove sjene, jer je DS nema
+          elevation: 0,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+          // Greška osvježavanja je već u stanju providera (ekran greške), pa se ovdje samo ne propušta dalje
+          onRefresh: () => ref.refresh(dashboardProvider.future).then((_) {}, onError: (Object _) {}),
+          child: ListView(
+            // Povlačenje radi i kad je sadržaj kraći od ekrana (prazno stanje, greška)
+            physics: const AlwaysScrollableScrollPhysics(),
+            // Gore 8 kao u 1b. Bočni razmak imaju sekcije, a ne lista, da karusel ide do ivice ekrana
+            padding: const EdgeInsets.only(top: AppConstants.spacingSM, bottom: AppConstants.spacingLG),
+            children: [
+              _inset(_Header(isNewUser: dashboard.value?.isNewUser ?? false)),
+              const SizedBox(height: AppConstants.spacingLG),
+              ...dashboard.when(
+                loading: () => const [
+                  Padding(
+                    padding: EdgeInsets.only(top: AppConstants.spacingXL),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                ],
+                error: (error, _) => [
+                  _inset(ErrorState(
+                    message: ApiException.messageOf(error),
+                    onRetry: () => ref.invalidate(dashboardProvider),
+                  )),
+                ],
+                data: (data) => _sections(context, data),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(AppConstants.spacingLG),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              session == null ? 'Početna' : 'Dobrodošli, ${session.firstName}',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppConstants.spacingLG),
-            OutlinedButton.icon(
-              onPressed: () => context.push(AppRoutes.cards),
-              icon: const Icon(LucideIcons.creditCard),
-              label: const Text('Moje kartice'),
-            ),
-            const SizedBox(height: AppConstants.spacingRow),
-            FilledButton.icon(
-              onPressed: () => context.push(AppRoutes.newTransaction),
-              icon: const Icon(LucideIcons.send),
-              label: const Text('Pošalji novac'),
-            ),
-            const SizedBox(height: AppConstants.spacingRow),
-            OutlinedButton.icon(
-              onPressed: () => context.push(AppRoutes.transactions),
-              icon: const Icon(LucideIcons.arrowLeftRight),
-              label: const Text('Transakcije'),
-            ),
-            const SizedBox(height: AppConstants.spacingRow),
-            OutlinedButton.icon(
-              onPressed: () => context.push(AppRoutes.favorites),
-              icon: const Icon(LucideIcons.star),
-              label: const Text('Omiljeni primaoci'),
-            ),
-          ],
         ),
       ),
+    );
+  }
+
+  static Widget _inset(Widget child) =>
+      Padding(padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG), child: child);
+
+  List<Widget> _sections(BuildContext context, DashboardResponse data) {
+    const gap = SizedBox(height: AppConstants.spacingLG);
+    return [
+      _inset(BalanceCard(balances: data.balances)),
+      gap,
+      if (data.cards.isNotEmpty) ...[
+        _inset(QuickActions(cards: data.cards)),
+        gap,
+        _inset(SectionHeader(title: 'Moje kartice', onSeeAll: () => context.go(AppRoutes.cards))),
+        const SizedBox(height: AppConstants.spacingRow),
+        CardCarousel(cards: data.cards),
+      ] else
+        // Bez otvorene kartice nema slanja ni primanja, pa je jedina ponuđena akcija dodavanje (1d)
+        _inset(AddCardPrompt(
+          title: data.isNewUser ? 'Još nemate karticu' : 'Nemate otvorenu karticu',
+          message: data.isNewUser
+              ? 'Dodajte karticu i potvrdite je kodom iz emaila.'
+              : 'Izgubljene, ukradene i zatvorene kartice su u tabu Kartice.',
+          onAdd: () => context.push(AppRoutes.newCard),
+        )),
+      gap,
+      _inset(_RecentTransactions(transactions: data.recentTransactions)),
+      if (!data.isNewUser) ...[gap, _inset(const ServicesGrid())],
+    ];
+  }
+}
+
+class _Header extends ConsumerWidget {
+  const _Header({required this.isNewUser});
+
+  final bool isNewUser;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final session = ref.watch(authControllerProvider).value;
+    final firstName = session?.firstName ?? '';
+    final lastName = session?.lastName ?? '';
+
+    return Row(
+      children: [
+        InitialsAvatar(
+          firstName: firstName,
+          lastName: lastName,
+          size: AppConstants.greetingAvatarSize,
+          currentUser: true,
+        ),
+        const SizedBox(width: AppConstants.spacingRow),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${greeting(DateTime.now(), isNewUser: isNewUser)},',
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              Text('$firstName $lastName', style: theme.textTheme.titleLarge),
+            ],
+          ),
+        ),
+        // Prekidač teme i odjava su ovdje dok ne postoji ekran profila. Visoki su kao avatar (44), da zaglavlje ne
+        // bude više nego u 1b
+        IconButtonTheme(
+          data: IconButtonThemeData(
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(AppConstants.greetingAvatarSize),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ).merge(theme.iconButtonTheme.style),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ThemeModeButton(),
+              IconButton(
+                tooltip: 'Odjava',
+                icon: const Icon(LucideIcons.logOut),
+                onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RecentTransactions extends StatelessWidget {
+  const _RecentTransactions({required this.transactions});
+
+  final List<TransactionResponse> transactions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: 'Posljednje transakcije',
+          onSeeAll: transactions.isEmpty ? null : () => context.go(AppRoutes.transactions),
+        ),
+        const SizedBox(height: AppConstants.spacingRow),
+        if (transactions.isEmpty)
+          const NoTransactionsCard()
+        else
+          DetailsPanel(
+            children: [
+              for (final transaction in transactions)
+                TransactionTile(
+                  transaction: transaction,
+                  date: TransactionTileDate.recent,
+                  onTap: () => context.push(AppRoutes.transactionDetails(transaction.id)),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }
