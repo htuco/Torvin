@@ -185,7 +185,7 @@ class _RecentTransactions extends StatelessWidget {
         if (transactions.isEmpty)
           const NoTransactionsCard()
         else
-          DetailsPanel(
+          DetailsPanel.list(
             children: [
               for (final transaction in transactions)
                 TransactionTile(
