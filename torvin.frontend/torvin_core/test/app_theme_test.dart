@@ -25,6 +25,18 @@ void main() {
     }
   });
 
+  test('dugme visine 48 (mobilna) ima tekst 15/600, a dugme visine 40 (desktop) 14/600', () {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      final style = theme.filledButtonTheme.style!.textStyle!.resolve({})!;
+      expect((style.fontSize, style.fontWeight), (15, FontWeight.w600));
+      expect(theme.outlinedButtonTheme.style!.textStyle!.resolve({})!.fontSize, 15);
+    }
+    for (final theme in [AppTheme.desktopLightTheme, AppTheme.desktopDarkTheme]) {
+      final style = theme.filledButtonTheme.style!.textStyle!.resolve({})!;
+      expect((style.fontSize, style.fontWeight), (14, FontWeight.w600));
+    }
+  });
+
   test('obje teme registruju TorvinColors', () {
     expect(AppTheme.lightTheme.extension<TorvinColors>(), TorvinColors.light);
     expect(AppTheme.darkTheme.extension<TorvinColors>(), TorvinColors.dark);
