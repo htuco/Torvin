@@ -62,6 +62,7 @@ void main() {
       expect(DateFormatter.date(local), '05.05.2026');
       expect(DateFormatter.time(local), '14:22');
       expect(DateFormatter.dateTime(local), '05.05.2026 · 14:22');
+      expect(DateFormatter.dateTimeComma(local), '05.05.2026, 14:22');
     });
 
     test('UTC vrijeme s API-ja prikazuje se u lokalnoj zoni', () {
