@@ -94,6 +94,9 @@ class AppConstants {
   /// DS v2: pozadina iza dijaloga se zatamni filterom svjetline, bez providnog sloja.
   static const double dialogBackdropBrightness = 0.42;
 
+  /// DS v2: sjena kartice i panela `0 1 4`, 6 % crne.
+  static const BoxShadow cardShadow = BoxShadow(color: Color(0x0F000000), offset: Offset(0, 1), blurRadius: 4);
+
   /// DS v2: sjena dijaloga `0 8 24`, 10 % crne.
   static const BoxShadow dialogShadow = BoxShadow(color: Color(0x1A000000), offset: Offset(0, 8), blurRadius: 24);
 
@@ -139,4 +142,20 @@ class AppConstants {
   static const double buttonIconSize = 18;
   static const double emptyCardIconBox = 48;
   static const double emptyCardIconSize = 22;
+
+  /// Red liste transakcija (1b, 1g, 1o): naslov i iznos 15 s visinom reda 20.
+  static const double listRowLineHeight = 20;
+
+  /// Link "Sve ›" u zaglavlju sekcije: strelica 14, razmak 2 od teksta.
+  static const double seeAllIconSize = 14;
+  static const double seeAllIconGap = 2;
+
+  /// Sporedna akcija praznog stanja: obrubljeno dugme 44 ("Ukloni filtere", 1o i 1r) i kompaktno dugme 40 iz DS-a,
+  /// oba s paddingom 20 i tekstom 14.
+  static const double secondaryActionHeight = 44;
+  static const double secondaryActionPadding = 20;
+
+  /// Kartica greške ispod liste (1s): red naslova i "Pokušaj" visine 20, a ikona 2 niže da stoji uz prvi red.
+  static const double alertRowLineHeight = 20;
+  static const double alertIconOffset = 2;
 }

@@ -26,7 +26,8 @@ class SectionHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('Sve', style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
-                Icon(LucideIcons.chevronRight, size: AppConstants.iconSize, color: theme.colorScheme.primary),
+                const SizedBox(width: AppConstants.seeAllIconGap),
+                Icon(LucideIcons.chevronRight, size: AppConstants.seeAllIconSize, color: theme.colorScheme.primary),
               ],
             ),
           ),

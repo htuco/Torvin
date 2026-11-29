@@ -103,6 +103,10 @@ class AppTheme {
     final controlSize = WidgetStatePropertyAll(Size(controlHeight, controlHeight));
     const controlPadding = WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.spacingLG));
     const noOverlay = WidgetStatePropertyAll<Color>(Colors.transparent);
+    // Dugme visine 48 (mobilna) ima tekst 15/600 kao DS, a desktop dugme visine 40 ostaje 14/600
+    final buttonText = WidgetStatePropertyAll(controlHeight == AppConstants.buttonHeight
+        ? textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600)
+        : textTheme.labelLarge);
 
     return ThemeData(
       useMaterial3: true,
@@ -122,7 +126,7 @@ class AppTheme {
           minimumSize: controlSize,
           padding: controlPadding,
           shape: WidgetStatePropertyAll(controlShape),
-          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          textStyle: buttonText,
           elevation: const WidgetStatePropertyAll(0),
           overlayColor: noOverlay,
           backgroundColor: WidgetStateProperty.resolveWith((states) {
@@ -144,7 +148,7 @@ class AppTheme {
           minimumSize: controlSize,
           padding: controlPadding,
           shape: WidgetStatePropertyAll(controlShape),
-          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          textStyle: buttonText,
           overlayColor: noOverlay,
           side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
           backgroundColor: WidgetStateProperty.resolveWith(
@@ -159,7 +163,7 @@ class AppTheme {
         style: ButtonStyle(
           minimumSize: controlSize,
           shape: WidgetStatePropertyAll(controlShape),
-          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          textStyle: buttonText,
           overlayColor: noOverlay,
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.hovered) ? scheme.primaryContainer : Colors.transparent,

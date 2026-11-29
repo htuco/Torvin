@@ -2,6 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_constants.dart';
 
+/// Kako izgleda akcija praznog stanja.
+enum EmptyStateAction {
+  /// Glavna akcija 48 s tekstom 15 ("Dodaj virtuelnu karticu", 1i i 1n).
+  primary,
+
+  /// Kompaktna glavna akcija 40 s tekstom 14 (prazno stanje iz DS-a, "Pošalji novac").
+  compact,
+
+  /// Obrubljena neutralna akcija 44 s tekstom 14 ("Ukloni filtere", 1o i 1r).
+  outlined,
+}
+
 /// Lista ili ekran bez podataka: ikona, naslov, objašnjenje i (ako ima smisla) akcija koja to mijenja.
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -11,6 +23,7 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.actionStyle = EmptyStateAction.primary,
   });
 
   final IconData icon;
@@ -18,6 +31,7 @@ class EmptyState extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final EmptyStateAction actionStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -53,11 +67,30 @@ class EmptyState extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppConstants.spacingMD),
-              FilledButton(onPressed: onAction, child: Text(actionLabel)),
+              switch (actionStyle) {
+                EmptyStateAction.primary => FilledButton(onPressed: onAction, child: Text(actionLabel)),
+                EmptyStateAction.compact => FilledButton(
+                    onPressed: onAction,
+                    style: _secondaryStyle(theme, AppConstants.compactButtonHeight),
+                    child: Text(actionLabel),
+                  ),
+                EmptyStateAction.outlined => OutlinedButton(
+                    onPressed: onAction,
+                    style: _secondaryStyle(theme, AppConstants.secondaryActionHeight),
+                    child: Text(actionLabel),
+                  ),
+              },
             ],
           ],
         ),
       ),
     );
   }
+
+  /// Manja akcija od dugmeta 48: zadata visina, padding 20 i tekst 14/600, a boje ostaju iz teme dugmeta.
+  static ButtonStyle _secondaryStyle(ThemeData theme, double height) => ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size(0, height)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.secondaryActionPadding)),
+        textStyle: WidgetStatePropertyAll(theme.textTheme.labelLarge),
+      );
 }
