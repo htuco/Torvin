@@ -214,3 +214,7 @@ Authorization: Bearer {{amina.response.body.token}}
 Content-Type: application/json
 
 { "code": "torvin:v1:OTl8fDE4OTM0OTkyMDA.AAAA" }
+
+### 35. Početna mobilne: balans po valuti, otvorene kartice, zadnjih 5 transakcija (200)
+GET {{baseUrl}}/dashboard
+Authorization: Bearer {{mobile.response.body.token}}
