@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-/// Dno paginirane liste: indikator dok stiže sljedeća stranica, ili kartica greške s "Pokušaj" kad nije stigla (1s).
-/// Već učitani redovi ostaju iznad.
+/// Dno paginirane liste, 16 ispod zadnjeg reda (1s): kartica skeletona dok stiže sljedeća stranica, ili kartica greške
+/// s "Pokušaj" kad nije stigla. Već učitani redovi ostaju iznad.
 class PagedListFooter extends StatelessWidget {
   const PagedListFooter({super.key, required this.page, required this.title, required this.onRetry});
 
@@ -21,17 +21,14 @@ class PagedListFooter extends StatelessWidget {
     final error = page.loadMoreError;
 
     if (page.loadingMore) {
-      return const Padding(
-        padding: EdgeInsets.all(AppConstants.spacingMD),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const Padding(padding: EdgeInsets.only(top: AppConstants.spacingMD), child: SkeletonPanel());
     }
 
     if (error != null) {
       final colors = context.torvinColors;
       final retryStyle = theme.textTheme.bodySmall!;
       return Padding(
-        padding: const EdgeInsets.only(top: AppConstants.spacingSM),
+        padding: const EdgeInsets.only(top: AppConstants.spacingMD),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.spacingRow),
           decoration: BoxDecoration(

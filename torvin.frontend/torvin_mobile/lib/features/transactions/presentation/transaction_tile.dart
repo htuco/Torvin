@@ -14,7 +14,8 @@ enum TransactionTileDate {
 }
 
 /// Red historije: smjer kao ikona, druga strana, vrijeme i iznos s predznakom. Status se prikazuje samo kad
-/// transakcija nije izvršena, jer je izvršena uobičajen slučaj. Dodir otvara detalje.
+/// transakcija nije izvršena, jer je izvršena uobičajen slučaj, i to u istom redu s vremenom (1o). Dodir otvara
+/// detalje.
 class TransactionTile extends StatelessWidget {
   const TransactionTile({
     super.key,
@@ -75,14 +76,20 @@ class TransactionTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500, height: rowHeight),
                   ),
-                  Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                  if (!transaction.isCompleted) ...[
-                    const SizedBox(height: AppConstants.spacingXS),
-                    StatusChip(
-                      label: transaction.transactionStatusName,
-                      tone: TransactionAppearance.tone(transaction.transactionStatusCode),
-                    ),
-                  ],
+                  // Na uskom ekranu status prelazi u novi red umjesto da izađe preko ivice
+                  Wrap(
+                    spacing: AppConstants.spacingSM,
+                    runSpacing: AppConstants.statusRowGap,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                      if (!transaction.isCompleted)
+                        StatusLabel(
+                          label: transaction.transactionStatusName,
+                          tone: TransactionAppearance.tone(transaction.transactionStatusCode),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

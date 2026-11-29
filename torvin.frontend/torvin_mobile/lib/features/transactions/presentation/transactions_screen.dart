@@ -9,12 +9,14 @@ import '../../../app/widgets/filter_chips.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/search_field.dart';
+import '../../../app/widgets/tab_header.dart';
 import '../../cards/data/card_providers.dart';
 import '../data/transaction_providers.dart';
 import 'amount_range_dialog.dart';
 import 'transaction_tile.dart';
 
-/// Historija mojih transakcija s pretragom i filterima (smjer, period, kartica, iznos), grupisana po danu.
+/// Historija mojih transakcija (1o) s pretragom i filterima (smjer, period, kartica, iznos), grupisana po danu. Tab
+/// nema `AppBar`, nego zaglavlje 28/36 u sadržaju s dugmetom "+" za slanje.
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
 
@@ -73,84 +75,107 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final cardsState = ref.watch(cardListProvider(null));
     final cards = cardsState.value?.items ?? const <CardResponse>[];
     final filter = _filter;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Transakcije'),
-        actions: [
-          IconButton(
-            tooltip: 'Pošalji novac',
-            icon: const Icon(LucideIcons.send),
-            onPressed: () => context.push(AppRoutes.newTransaction),
-          ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppConstants.spacingLG,
-              0,
-              AppConstants.spacingLG,
-              AppConstants.spacingRow,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Dugme PDF izvoda se prikazuje kad izvod bude radio
+            TabHeader(
+              title: 'Transakcije',
+              action: IconButton(
+                tooltip: 'Pošalji novac',
+                icon: const Icon(LucideIcons.plus),
+                onPressed: () => context.push(AppRoutes.newTransaction),
+                // Primarno dugme ikone: pod mišem i pritisnuto je tamnija puna boja, bez providnog sloja (DS)
+                style: ButtonStyle(
+                  fixedSize: const WidgetStatePropertyAll(Size.square(AppConstants.headerButtonSize)),
+                  iconSize: const WidgetStatePropertyAll(AppConstants.headerButtonIconSize),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                  foregroundColor: WidgetStatePropertyAll(scheme.onPrimary),
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)
+                        ? AppTheme.primaryPressed(scheme)
+                        : scheme.primary,
+                  ),
+                ),
+              ),
             ),
-            child: SearchField(
-              controller: _search,
-              label: 'Pretraga',
-              hint: 'Ime, napomena ili referenca',
-              onSearch: (text) => _update(filter.withFts(text.isEmpty ? null : text)),
-            ),
-          ),
-          FilterChips<TransactionDirection?>(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
-            options: const [
-              ('Sve', null),
-              ('Primljeno', TransactionDirection.received),
-              ('Poslano', TransactionDirection.sent),
-            ],
-            selected: filter.direction,
-            onSelected: (direction) => _update(filter.withDirection(direction)),
-          ),
-          const SizedBox(height: AppConstants.spacingSM),
-          _MoreFilters(
-            filter: filter,
-            cards: cards,
-            onPeriod: _choosePeriod,
-            onAmount: _chooseAmount,
-            onChanged: _update,
-          ),
-          // Bez kartica filter nudi samo "Sve kartice", pa ekran kaže zašto
-          if (cardsState.hasError)
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppConstants.spacingLG,
-                AppConstants.spacingSM,
-                AppConstants.spacingLG,
                 0,
+                AppConstants.spacingLG,
+                AppConstants.spacingMD,
               ),
-              child: InfoNote('Kartice za filter se nisu učitale. ${ApiException.messageOf(cardsState.error!)}'),
-            ),
-          const SizedBox(height: AppConstants.spacingMD),
-          Expanded(
-            child: history.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => ErrorState(
-                title: 'Transakcije se nisu učitale',
-                message: ApiException.messageOf(error),
-                onRetry: () => ref.invalidate(transactionHistoryProvider(filter)),
+              child: SearchField(
+                controller: _search,
+                label: 'Pretraga',
+                hint: 'Ime, napomena ili referenca',
+                onSearch: (text) => _update(filter.withFts(text.isEmpty ? null : text)),
               ),
-              data: (page) => page.items.isEmpty ? _empty() : _list(page),
             ),
-          ),
-        ],
+            FilterChips<TransactionDirection?>(
+              padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+              options: const [
+                ('Sve', null),
+                ('Primljeno', TransactionDirection.received),
+                ('Poslano', TransactionDirection.sent),
+              ],
+              selected: filter.direction,
+              onSelected: (direction) => _update(filter.withDirection(direction)),
+            ),
+            const SizedBox(height: AppConstants.spacingSM),
+            _MoreFilters(
+              filter: filter,
+              cards: cards,
+              onPeriod: _choosePeriod,
+              onAmount: _chooseAmount,
+              onChanged: _update,
+            ),
+            // Bez kartica filter nudi samo "Sve kartice", pa ekran kaže zašto
+            if (cardsState.hasError)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppConstants.spacingLG,
+                  AppConstants.spacingSM,
+                  AppConstants.spacingLG,
+                  0,
+                ),
+                child: InfoNote('Kartice za filter se nisu učitale. ${ApiException.messageOf(cardsState.error!)}'),
+              ),
+            const SizedBox(height: AppConstants.spacingMD),
+            Expanded(
+              child: history.when(
+                loading: () => const SkeletonList(padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG)),
+                error: (error, _) => _state(
+                  ErrorState.screen(
+                    title: 'Transakcije se nisu učitale',
+                    message: ApiException.messageOf(error),
+                    onRetry: () => ref.invalidate(transactionHistoryProvider(filter)),
+                  ),
+                ),
+                data: (page) => page.items.isEmpty ? _state(_empty()) : _list(page),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
+  /// Stanje preko ekrana stoji iznad dna sadržaja taba (16), kao lista (1r).
+  static Widget _state(Widget state) => Padding(
+    padding: const EdgeInsets.only(bottom: AppConstants.spacingMD),
+    child: state,
+  );
+
   Widget _empty() {
     if (!_filter.isEmpty) {
-      return EmptyState(
+      return EmptyState.screen(
         icon: LucideIcons.searchX,
         title: 'Nema rezultata',
         message: 'Pokušajte s drugim periodom ili uklonite filtere.',
@@ -160,10 +185,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       );
     }
 
-    return EmptyState(
-      icon: LucideIcons.arrowLeftRight,
+    return EmptyState.screen(
+      icon: LucideIcons.inbox,
       title: 'Još nema transakcija',
-      message: 'Ovdje će se pojaviti uplate i isplate.',
+      message: 'Kada pošaljete ili primite novac, pojaviće se ovdje.',
       actionLabel: 'Pošalji novac',
       onAction: () => context.push(AppRoutes.newTransaction),
       actionStyle: EmptyStateAction.compact,
@@ -180,10 +205,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     return LoadMoreListener(
       onLoadMore: () => ref.read(transactionHistoryProvider(_filter).notifier).loadMore(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, AppConstants.spacingLG),
+        padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, AppConstants.spacingMD),
         children: [
-          for (final MapEntry(key: day, value: transactions) in days.entries) ...[
-            SectionHeader(title: day),
+          for (final (index, MapEntry(key: day, value: transactions)) in days.entries.indexed) ...[
+            if (index > 0) const SizedBox(height: AppConstants.spacingMD),
+            // Zaglavlje dana je 13/16, 500, sekundarno, kao labela polja (1o)
+            Text(day, style: FieldNote.labelStyle(Theme.of(context))),
             const SizedBox(height: AppConstants.spacingSM),
             DetailsPanel.list(
               children: [
@@ -195,7 +222,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   ),
               ],
             ),
-            const SizedBox(height: AppConstants.spacingMD),
           ],
           PagedListFooter(
             page: page,
@@ -246,6 +272,7 @@ class _MoreFilters extends StatelessWidget {
       child: Row(
         children: [
           _FilterChip(
+            icon: LucideIcons.calendar,
             label: period == null
                 ? 'Period'
                 : '${DateFormatter.date(period.start)} – ${DateFormatter.date(period.end)}',
@@ -278,28 +305,81 @@ class _MoreFilters extends StatelessWidget {
   }
 }
 
+/// Čip filtera iz 1o: visina 36, padding 12, ikona i strelica 13 s razmakom 6. Neaktivan ima boju kartice, ivicu i
+/// strelicu dolje, a aktivan je pun tamni s vrijednošću i X koji uklanja filter, bez ikone ispred (1r). X se dodiruje
+/// na cijelom desnom dijelu čipa (razmak, X i padding), jer bi sama ikona 13 bila premala za prst.
 class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label, required this.active, required this.onPressed, required this.onClear});
+  const _FilterChip({
+    required this.label,
+    required this.active,
+    required this.onPressed,
+    required this.onClear,
+    this.icon,
+  });
 
   final String label;
   final bool active;
   final VoidCallback onPressed;
   final VoidCallback onClear;
 
+  /// Ikona ispred teksta (kalendar za period).
+  final IconData? icon;
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final foreground = active ? scheme.onInverseSurface : scheme.onSurface;
+    final icon = active ? null : this.icon;
+    const gap = SizedBox(width: AppConstants.chipGap);
+    // Desni dio čipa: razmak 6, X ili strelica 13 i padding 12
+    const trailingPadding = EdgeInsets.only(left: AppConstants.chipGap, right: AppConstants.filterChipIconPadding);
+
     return Padding(
       padding: const EdgeInsets.only(right: AppConstants.spacingSM),
-      child: SizedBox(
-        height: AppConstants.filterChipHeight,
-        child: InputChip(
-          label: Text(label),
-          selected: active,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          onPressed: onPressed,
-          onDeleted: active ? onClear : null,
-          deleteButtonTooltipMessage: 'Ukloni filter',
-          deleteIcon: const Icon(LucideIcons.x, size: AppConstants.iconSize),
+      child: Material(
+        color: active ? scheme.inverseSurface : scheme.surfaceContainerLowest,
+        shape: StadiumBorder(side: active ? BorderSide.none : BorderSide(color: scheme.outline)),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const StadiumBorder(),
+          // Svijetli hover iz teme bi preko punog tamnog čipa sakrio tekst, pa aktivan čip nema hover
+          hoverColor: active ? Colors.transparent : null,
+          child: Container(
+            height: AppConstants.filterChipHeight,
+            padding: const EdgeInsets.only(left: AppConstants.filterChipIconPadding),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[Icon(icon, size: AppConstants.filterChipIconSize, color: foreground), gap],
+                Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: foreground,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+                if (active)
+                  Tooltip(
+                    message: 'Ukloni filter',
+                    child: InkResponse(
+                      onTap: onClear,
+                      hoverColor: Colors.transparent,
+                      child: Container(
+                        height: AppConstants.filterChipHeight,
+                        padding: trailingPadding,
+                        child: Icon(LucideIcons.x, size: AppConstants.filterChipIconSize, color: foreground),
+                      ),
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: trailingPadding,
+                    child: Icon(LucideIcons.chevronDown, size: AppConstants.filterChipIconSize, color: foreground),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
