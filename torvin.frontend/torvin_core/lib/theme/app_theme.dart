@@ -113,6 +113,9 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      // Ista gustina na svim platformama: bez nje Flutter na Windowsu i macOS-u uzima kompaktnu, pa je svako dugme 8
+      // niže od dizajna (48 → 40, desktop 40 → 32)
+      visualDensity: VisualDensity.standard,
       brightness: scheme.brightness,
       colorScheme: scheme,
       fontFamily: fontFamily,

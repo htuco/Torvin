@@ -91,6 +91,28 @@ void main() {
     expect(tester.getCenter(find.byType(BackButton)).dx, 34);
   });
 
+  testWidgets(
+    'dugme je 48 (mobilna) i 40 (desktop) i na Windowsu i macOS-u, ne 8 niže',
+    (tester) async {
+      // Bez gustine u temi Flutter na desktop platformama uzima kompaktnu, koja smanji svako dugme za 8
+      for (final (theme, height) in [
+        (AppTheme.lightTheme, AppConstants.buttonHeight),
+        (AppTheme.desktopDarkTheme, AppConstants.buttonHeightDesktop),
+      ]) {
+        expect(theme.visualDensity, VisualDensity.standard);
+        await tester.pumpWidget(MaterialApp(
+          theme: theme,
+          themeAnimationDuration: Duration.zero,
+          home: Scaffold(
+            body: Center(child: FilledButton(onPressed: () {}, child: const Text('Nastavi'))),
+          ),
+        ));
+        expect(tester.getSize(find.byType(FilledButton)).height, height);
+      }
+    },
+    variant: TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.macOS}),
+  );
+
   test('desktop tema ima niža dugmad od mobilne', () {
     double height(ThemeData theme) => theme.filledButtonTheme.style!.minimumSize!.resolve({})!.height;
 
