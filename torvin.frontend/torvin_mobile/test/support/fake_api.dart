@@ -76,6 +76,9 @@ Map<String, dynamic> cardJson({
   String? name = 'Glavna',
   String last4 = '4821',
   bool blockedByAdmin = false,
+  String currency = 'BAM',
+  double balance = 1245.0,
+  bool isDefault = true,
 }) =>
     {
       'id': id,
@@ -89,12 +92,12 @@ Map<String, dynamic> cardJson({
       'cardStatusCode': status,
       'cardStatusName': statusName,
       'currencyId': 1,
-      'currencyCode': 'BAM',
+      'currencyCode': currency,
       'network': 'Visa',
       'last4Digits': last4,
       'expiresAt': '2029-08-31',
-      'balance': 1245.0,
-      'isDefault': true,
+      'balance': balance,
+      'isDefault': isDefault,
       'createdAt': '2026-11-20T09:15:00Z',
       'isBlockedByAdmin': blockedByAdmin,
     };

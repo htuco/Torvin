@@ -89,7 +89,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Nova transakcija'), findsOneWidget);
     expect(find.text('@selma · Cimerka'), findsOneWidget);
-    expect(find.text('Promijeni'), findsOneWidget);
+    expect(find.byTooltip('Promijeni primaoca'), findsOneWidget);
   });
 
   testWidgets('bez omiljenih pokazuje kako se dodaju', (tester) async {

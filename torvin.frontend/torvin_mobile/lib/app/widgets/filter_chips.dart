@@ -10,6 +10,7 @@ class FilterChips<T> extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.padding = EdgeInsets.zero,
+    this.compact = false,
   });
 
   /// Naziv čipa i vrijednost filtera. `null` je obično "Sve".
@@ -17,6 +18,9 @@ class FilterChips<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onSelected;
   final EdgeInsetsGeometry padding;
+
+  /// Brze sume u kartici iznosa (1k): čip 32 s paddingom 12, a ne 36 s paddingom 14 kao filter iznad liste.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +33,10 @@ class FilterChips<T> extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: AppConstants.spacingSM),
               child: SizedBox(
-                height: AppConstants.filterChipHeight,
+                height: compact ? AppConstants.quickAmountHeight : AppConstants.filterChipHeight,
                 child: ChoiceChip(
                   label: Text(label),
+                  padding: compact ? const EdgeInsets.symmetric(horizontal: AppConstants.amountPillPadding) : null,
                   selected: selected == value,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onSelected: (_) => onSelected(value),

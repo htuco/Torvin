@@ -2,14 +2,22 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/app/widgets/initials_avatar.dart';
 
 import '../support/fake_api.dart';
 
 void main() {
-  FakeApi api({List<Map<String, dynamic>> favorites = const [], int status = 200, bool canReceive = true}) =>
-      FakeApi({
+  FakeApi api({
+    List<Map<String, dynamic>> favorites = const [],
+    int status = 200,
+    bool canReceive = true,
+    String direction = 'Sent',
+    Duration delay = Duration.zero,
+  }) =>
+      FakeApi(delay: delay, {
         'GET /transactions/1': (_) => status == 200
-            ? json(200, transactionJson(note: 'Večera'))
+            ? json(200, transactionJson(note: 'Večera', direction: direction))
             : json(status, {'message': 'Transakcija nije pronađena.'}),
         'GET /favorite-recipients': (_) => json(200, page(favorites)),
         'POST /favorite-recipients': (_) => canReceive
@@ -29,7 +37,8 @@ void main() {
   testWidgets('pokazuje podatke transakcije, a nijedan ID', (tester) async {
     await pumpAt(tester, api(), '/transactions/1');
 
-    expect(find.text('Marko Petrović'), findsOneWidget);
+    // Ime je u zaglavnoj kartici i u redu "Primalac"
+    expect(find.text('Marko Petrović'), findsNWidgets(2));
     expect(find.text('−120,00 BAM'), findsOneWidget);
     expect(find.text('Izvršena'), findsOneWidget);
     expect(find.text('Prenos'), findsOneWidget);
@@ -82,5 +91,49 @@ void main() {
 
     expect(find.text('Transakcija se nije učitala'), findsOneWidget);
     expect(find.text('Transakcija nije pronađena.'), findsOneWidget);
+  });
+
+  testWidgets('zaglavna kartica i redovi po 1p: avatar 56, iznos 32/40, datum sa zarezom, bez reda Smjer',
+      (tester) async {
+    await pumpAt(tester, api(), '/transactions/1');
+
+    final avatar = tester.widget<InitialsAvatar>(find.byType(InitialsAvatar));
+    expect(avatar.size, AppConstants.transactionAvatarSize);
+    expect(avatar.initialsSize, AppConstants.transactionInitialsSize);
+    final amount = tester.widget<Text>(find.text('−120,00 BAM'));
+    expect(amount.style?.fontSize, 32);
+    expect(amount.style!.fontSize! * amount.style!.height!, 40);
+    expect(find.text(DateFormatter.dateTimeComma(DateTime.parse('2026-11-20T09:15:00Z'))), findsOneWidget);
+    expect(find.text('Sa kartice'), findsOneWidget);
+    expect(find.text('Primalac'), findsOneWidget);
+    expect(find.text('Kartica primaoca'), findsOneWidget);
+    expect(find.text('Smjer'), findsNothing);
+    expect(find.text('Poslano'), findsNothing);
+  });
+
+  testWidgets('primljena transakcija: "Na karticu" i "Pošiljalac"', (tester) async {
+    await pumpAt(tester, api(direction: 'Received'), '/transactions/1');
+
+    expect(find.text('Na karticu'), findsOneWidget);
+    expect(find.text('Pošiljalac'), findsOneWidget);
+    expect(find.text('Kartica pošiljaoca'), findsOneWidget);
+    expect(find.text('Primalac'), findsNothing);
+  });
+
+  testWidgets('dok se učitava, ekran je skeleton, a ne spinner', (tester) async {
+    await pumpAt(tester, api(delay: const Duration(milliseconds: 100)), '/transactions/1', settle: false);
+    expect(find.byType(SkeletonList), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    // Poslije transakcije se traži i provjera omiljenih, pa se vrijeme pusti za oba zahtjeva
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(find.text('Dodaj u omiljene'), findsOneWidget);
+  });
+
+  testWidgets('greška puni ekran (1j)', (tester) async {
+    await pumpAt(tester, api(status: 404), '/transactions/1');
+    expect(find.byType(ErrorState), findsOneWidget);
+    expect(tester.widget<Text>(find.text('Transakcija se nije učitala')).style?.fontSize,
+        AppConstants.screenStateTitleSize);
   });
 }

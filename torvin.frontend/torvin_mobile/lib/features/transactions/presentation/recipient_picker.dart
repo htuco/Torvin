@@ -59,31 +59,63 @@ class _RecipientPickerState extends ConsumerState<RecipientPicker> {
     super.dispose();
   }
 
+  void _selectFavorite(FavoriteRecipientResponse favorite) {
+    widget.onEdited();
+    widget.onSelected(Recipient.fromFavorite(favorite));
+  }
+
   @override
   Widget build(BuildContext context) {
     final selected = widget.selected;
-    if (selected != null) {
-      return _SelectedRecipient(
-        recipient: selected,
-        error: widget.error,
-        onChange: () {
-          widget.onEdited();
-          // Pretraga se odgađa u polju, koje nestane čim je primalac izabran. Poslije "Promijeni" se zato rezultati
-          // traže za tekst koji je ostao u polju
-          setState(() => _search = _query.text.trim());
-          widget.onSelected(null);
-        },
-      );
-    }
-
     final favorites = widget.favorites;
     final favoritesError = widget.favoritesError;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (selected != null)
+          _SelectedRecipient(
+            recipient: selected,
+            error: widget.error,
+            onChange: () {
+              widget.onEdited();
+              // Pretraga se odgađa u polju, koje nestane čim je primalac izabran. Poslije X se zato rezultati traže
+              // za tekst koji je ostao u polju
+              setState(() => _search = _query.text.trim());
+              widget.onSelected(null);
+            },
+          )
+        else ...[
+          SearchField(
+            controller: _query,
+            label: 'Primalac',
+            hint: 'Ime, korisničko ime ili email',
+            helper: 'Unesite od ${RecipientPicker.minQueryLength} do ${SearchField.maxLength} znakova.',
+            forceErrorText: widget.error,
+            onChanged: (_) => widget.onEdited(),
+            onSearch: (text) => setState(() => _search = text),
+            // Upisano ime nije izbor: primalac je izabran tek dodirom na rezultat, omiljenog ili QR kod
+            validator: (_) => 'Izaberite primaoca iz rezultata, omiljenih ili QR koda.',
+            suffix: widget.scanning
+                ? const Padding(
+                    padding: EdgeInsets.all(AppConstants.spacingRow),
+                    child: SizedBox.square(
+                      dimension: AppConstants.iconSize,
+                      child: CircularProgressIndicator(strokeWidth: AppConstants.borderWidthMedium),
+                    ),
+                  )
+                : IconButton(
+                    tooltip: 'Skeniraj QR kod',
+                    icon: const Icon(LucideIcons.scanLine, size: AppConstants.iconSize),
+                    onPressed: widget.onScan,
+                  ),
+          ),
+          if (_search.length >= RecipientPicker.minQueryLength)
+            _Results(query: _search, onSelected: widget.onSelected),
+        ],
+        // Omiljeni su ispod polja i kad je primalac izabran, pa se drugi bira jednim dodirom (1k)
         if (favorites.isNotEmpty) ...[
-          Text('Omiljeni', style: FieldNote.labelStyle(Theme.of(context))),
-          const SizedBox(height: AppConstants.spacingSM),
+          const SizedBox(height: AppConstants.spacingRow),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -91,45 +123,17 @@ class _RecipientPickerState extends ConsumerState<RecipientPicker> {
                 for (final favorite in favorites)
                   _FavoriteAvatar(
                     favorite: favorite,
-                    onTap: () {
-                      widget.onEdited();
-                      widget.onSelected(Recipient.fromFavorite(favorite));
-                    },
+                    selected: selected?.userId == favorite.recipientUserId,
+                    onTap: () => _selectFavorite(favorite),
                   ),
               ],
             ),
           ),
-          const SizedBox(height: AppConstants.spacingMD),
         ],
         if (favoritesError != null) ...[
+          const SizedBox(height: AppConstants.spacingRow),
           InfoNote('Omiljeni primaoci se nisu učitali. $favoritesError'),
-          const SizedBox(height: AppConstants.spacingMD),
         ],
-        SearchField(
-          controller: _query,
-          label: 'Primalac',
-          hint: 'Ime, korisničko ime ili email',
-          helper: 'Unesite od ${RecipientPicker.minQueryLength} do ${SearchField.maxLength} znakova.',
-          forceErrorText: widget.error,
-          onChanged: (_) => widget.onEdited(),
-          onSearch: (text) => setState(() => _search = text),
-          // Upisano ime nije izbor: primalac je izabran tek dodirom na rezultat, omiljenog ili QR kod
-          validator: (_) => 'Izaberite primaoca iz rezultata, omiljenih ili QR koda.',
-          suffix: widget.scanning
-              ? const Padding(
-                  padding: EdgeInsets.all(AppConstants.spacingRow),
-                  child: SizedBox.square(
-                    dimension: AppConstants.iconSize,
-                    child: CircularProgressIndicator(strokeWidth: AppConstants.borderWidthMedium),
-                  ),
-                )
-              : IconButton(
-                  tooltip: 'Skeniraj QR kod',
-                  icon: const Icon(LucideIcons.scanLine, size: AppConstants.iconSize),
-                  onPressed: widget.onScan,
-                ),
-        ),
-        if (_search.length >= RecipientPicker.minQueryLength) _Results(query: _search, onSelected: widget.onSelected),
       ],
     );
   }
@@ -167,7 +171,7 @@ class _Results extends ConsumerWidget {
         AsyncError(:final error) => FieldNote(
             error: error is ApiException ? error.fieldError('fts') ?? error.message : ApiException.messageOf(error),
           ),
-        _ => const LinearProgressIndicator(),
+        _ => const SkeletonRow(),
       },
     );
   }
@@ -196,24 +200,18 @@ class _RecipientRow extends StatelessWidget {
 
 /// Avatar, ime i prezime, a ispod korisničko ime i ostalo što se zna o primaocu.
 class _RecipientSummary extends StatelessWidget {
-  const _RecipientSummary({
-    required this.firstName,
-    required this.lastName,
-    required this.subtitle,
-    this.avatarSize = AppConstants.listIconBox,
-  });
+  const _RecipientSummary({required this.firstName, required this.lastName, required this.subtitle});
 
   final String firstName;
   final String lastName;
   final String subtitle;
-  final double avatarSize;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Row(
       children: [
-        InitialsAvatar(firstName: firstName, lastName: lastName, size: avatarSize),
+        InitialsAvatar(firstName: firstName, lastName: lastName),
         const SizedBox(width: AppConstants.spacingRow),
         Expanded(
           child: Column(
@@ -229,10 +227,12 @@ class _RecipientSummary extends StatelessWidget {
   }
 }
 
+/// Omiljeni u redu ispod polja (1k): avatar 48 s inicijalima 14 i ime 12/16 ispod. Izabran je pun primarni.
 class _FavoriteAvatar extends StatelessWidget {
-  const _FavoriteAvatar({required this.favorite, required this.onTap});
+  const _FavoriteAvatar({required this.favorite, required this.selected, required this.onTap});
 
   final FavoriteRecipientResponse favorite;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
@@ -251,17 +251,16 @@ class _FavoriteAvatar extends StatelessWidget {
                 firstName: favorite.firstName,
                 lastName: favorite.lastName,
                 size: AppConstants.favoriteAvatarSize,
+                initialsSize: AppConstants.favoriteInitialsSize,
+                selected: selected,
               ),
               const SizedBox(height: AppConstants.favoriteNameGap),
               Text(
-                favorite.displayName,
+                favorite.shortName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                style: theme.textTheme.labelMedium?.copyWith(color: context.torvinColors.neutralChip),
               ),
             ],
           ),
@@ -271,7 +270,8 @@ class _FavoriteAvatar extends StatelessWidget {
   }
 }
 
-/// Izabran primalac s "Promijeni". Nadimak se zna samo iz omiljenih, a kartica samo iz QR koda.
+/// Izabran primalac (1k): red 56 s ivicom 2 primarne, avatar 32, ime i podnaslov, a X vraća pretragu. Nadimak se zna
+/// samo iz omiljenih, a kartica samo iz QR koda.
 class _SelectedRecipient extends StatelessWidget {
   const _SelectedRecipient({required this.recipient, required this.error, required this.onChange});
 
@@ -283,7 +283,6 @@ class _SelectedRecipient extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final hasError = error != null;
     final subtitle = ['@${recipient.username}', ?recipient.nickname, ?recipient.cardLabel].join(' · ');
 
     return Column(
@@ -292,26 +291,51 @@ class _SelectedRecipient extends StatelessWidget {
         Text('Primalac', style: FieldNote.labelStyle(theme)),
         const SizedBox(height: AppConstants.spacingSM),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingRow, vertical: AppConstants.spacingSM),
+          height: AppConstants.selectedRecipientHeight,
+          // Desno je dugme X sa svojom dodirnom površinom, pa ono daje razmak do ivice
+          padding: const EdgeInsetsDirectional.only(start: AppConstants.selectedRecipientPadding),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(AppConstants.radiusControl),
             border: Border.all(
-              color: hasError ? scheme.error : scheme.outline,
-              width: hasError ? AppConstants.borderWidthMedium : AppConstants.borderWidthThin,
+              color: error != null ? scheme.error : scheme.primary,
+              width: AppConstants.borderWidthMedium,
             ),
           ),
           child: Row(
             children: [
+              InitialsAvatar(
+                firstName: recipient.firstName,
+                lastName: recipient.lastName,
+                size: AppConstants.avatarSize,
+                initialsSize: AppConstants.recipientInitialsSize,
+              ),
+              const SizedBox(width: AppConstants.spacingRow),
               Expanded(
-                child: _RecipientSummary(
-                  firstName: recipient.firstName,
-                  lastName: recipient.lastName,
-                  subtitle: subtitle,
-                  avatarSize: AppConstants.avatarSize,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      recipient.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: FieldNote.captionStyle(theme),
+                    ),
+                  ],
                 ),
               ),
-              TextButton(onPressed: onChange, child: const Text('Promijeni')),
+              IconButton(
+                tooltip: 'Promijeni primaoca',
+                icon: Icon(LucideIcons.x, size: AppConstants.iconSize, color: scheme.onSurfaceVariant),
+                onPressed: onChange,
+              ),
             ],
           ),
         ),

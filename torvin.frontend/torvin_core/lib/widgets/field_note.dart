@@ -43,4 +43,11 @@ class FieldNote extends StatelessWidget {
         fontWeight: FontWeight.w500,
         color: theme.colorScheme.onSurfaceVariant,
       );
+
+  /// Podnaslov u redu ili pločici ("Dostupno …" u biraču kartice, podnaslov primaoca i Usluga): 12/16, 400,
+  /// sekundarna boja.
+  static TextStyle? captionStyle(ThemeData theme) => theme.textTheme.labelMedium?.copyWith(
+        fontWeight: FontWeight.w400,
+        color: theme.colorScheme.onSurfaceVariant,
+      );
 }

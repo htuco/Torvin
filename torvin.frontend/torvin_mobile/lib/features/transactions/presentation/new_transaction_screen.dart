@@ -10,6 +10,7 @@ import '../../cards/data/card_providers.dart';
 import '../../recipients/data/recipient_models.dart';
 import '../../recipients/data/recipient_providers.dart';
 import '../data/transaction_providers.dart';
+import 'card_picker_field.dart';
 import 'confirm_transaction_dialog.dart';
 import 'recipient_picker.dart';
 
@@ -21,6 +22,14 @@ class NewTransactionScreen extends ConsumerWidget {
   /// Primalac izabran prije forme (npr. iz omiljenih).
   final Recipient? recipient;
 
+  /// Sadržaj 4 ispod zaglavlja, 24 sa strane i 16 do dna (1k).
+  static const EdgeInsets padding = EdgeInsets.fromLTRB(
+    AppConstants.spacingLG,
+    AppConstants.detailsTopPadding,
+    AppConstants.spacingLG,
+    AppConstants.spacingMD,
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Kartice i omiljeni se traže paralelno. Omiljeni nisu preduslov, pa njihova greška ne ruši formu, nego stoji
@@ -31,16 +40,17 @@ class NewTransactionScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Nova transakcija')),
       body: switch (cards) {
-        AsyncError(:final error) when !cards.isLoading => ErrorState(
+        AsyncError(:final error) when !cards.isLoading => ErrorState.screen(
             title: 'Forma se nije učitala',
             message: ApiException.messageOf(error),
             onRetry: () => ref.invalidate(activeCardsProvider),
           ),
-        AsyncData(:final value) when value.isEmpty => EmptyState(
-            icon: LucideIcons.creditCard,
+        AsyncData(:final value) when value.isEmpty => EmptyState.screen(
+            icon: LucideIcons.send,
             title: 'Za slanje je potrebna kartica',
             message: 'Novac se šalje s aktivne virtuelne kartice. Dodajte karticu ili aktivirajte postojeću.',
             actionLabel: 'Dodaj virtuelnu karticu',
+            actionIcon: LucideIcons.plus,
             onAction: () => context.push(AppRoutes.newCard),
           ),
         AsyncData(:final value) => _NewTransactionForm(
@@ -49,7 +59,7 @@ class NewTransactionScreen extends ConsumerWidget {
             favoritesError: favorites.hasError ? ApiException.messageOf(favorites.error!) : null,
             recipient: recipient,
           ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const SkeletonList(padding: NewTransactionScreen.padding),
       },
     );
   }
@@ -196,92 +206,111 @@ class _NewTransactionFormState extends ConsumerState<_NewTransactionForm> with A
     final currencyDiffers =
         recipient?.currencyCode != null && recipient?.currencyCode != card.currencyCode;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppConstants.spacingLG),
-      child: Form(
-        key: formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TorvinDropdownField<int>(
-              key: _cardField,
-              label: 'Sa kartice',
-              initialValue: _cardId,
-              helper: 'Dostupno ${MoneyFormatter.format(card.balance, currency: card.currencyCode)}',
-              items: [
-                for (final card in widget.cards) DropdownMenuItem(value: card.id, child: Text(card.label)),
-              ],
-              forceErrorText: serverError('fromCardId'),
-              validator: (value) => value == null ? 'Kartica je obavezna.' : null,
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => _cardId = value);
-                }
-                clearServerError('fromCardId');
-              },
+    const padding = NewTransactionScreen.padding;
+    // "Nastavi" je na dnu ekrana kad forma ne puni ekran (1k), a ispod napomene kad ga puni ili kad je tastatura
+    // otvorena. Forma je obična lista, a samo dugme popuni ostatak visine
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: padding.copyWith(bottom: 0),
+          sliver: SliverToBoxAdapter(
+            child: Form(
+              key: formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CardPickerField(
+                    key: _cardField,
+                    label: 'Sa kartice',
+                    cards: widget.cards,
+                    initialValue: _cardId,
+                    forceErrorText: serverError('fromCardId'),
+                    onChanged: (value) {
+                      setState(() => _cardId = value);
+                      clearServerError('fromCardId');
+                    },
+                  ),
+                  const SizedBox(height: AppConstants.spacingMD),
+                  AmountCardField(
+                    controller: _amount,
+                    label: 'Iznos',
+                    currency: card.currencyCode,
+                    forceErrorText: serverError('amount'),
+                    onChanged: (_) {
+                      clearServerError('amount');
+                      // Brza suma je izabrana dok iznos u polju odgovara njoj
+                      setState(() {});
+                    },
+                    validator: Validators.combine([
+                      Validators.required('Iznos je obavezan.'),
+                      Validators.amount,
+                      Validators.amountAtMost(
+                        MoneyFormatter.roundToCents(card.balance),
+                        Validators.insufficientFundsMessage(card.last4Digits),
+                      ),
+                    ]),
+                    child: FilterChips<int?>(
+                      compact: true,
+                      options: [
+                        for (final amount in _quickAmounts) ('$amount', amount * MoneyFormatter.centsPerUnit),
+                      ],
+                      selected: MoneyFormatter.parseCents(_amount.text),
+                      onSelected: (cents) {
+                        _amount.text = MoneyFormatter.centsText(cents!);
+                        clearServerError('amount');
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: AppConstants.spacingMD),
+                  RecipientPicker(
+                    selected: recipient,
+                    favorites: widget.favorites,
+                    favoritesError: widget.favoritesError,
+                    scanning: _scanning,
+                    error: serverError('toUserId') ?? _codeError,
+                    onEdited: _clearRecipientError,
+                    onScan: _scan,
+                    onSelected: (value) => setState(() => _recipient = value),
+                  ),
+                  if (currencyDiffers) ...[
+                    const SizedBox(height: AppConstants.spacingSM),
+                    const InfoNote('Novac stiže na primaočevu karticu u valuti vaše kartice.'),
+                  ],
+                  const SizedBox(height: AppConstants.spacingMD),
+                  TorvinTextField(
+                    controller: _note,
+                    label: 'Napomena',
+                    optional: true,
+                    hint: 'npr. Kirija za maj',
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: clearServerError,
+                    forceErrorText: serverError('note'),
+                    validator: Validators.note,
+                  ),
+                  if (apiError != null) ...[
+                    const SizedBox(height: AppConstants.spacingSM),
+                    FormErrorText(apiError?.message),
+                  ],
+                ],
+              ),
             ),
-            const SizedBox(height: AppConstants.spacingMD),
-            AmountField(
-              controller: _amount,
-              label: 'Iznos',
-              currency: card.currencyCode,
-              forceErrorText: serverError('amount'),
-              onChanged: (_) {
-                clearServerError('amount');
-                // Brza suma je izabrana dok iznos u polju odgovara njoj
-                setState(() {});
-              },
-              validator: Validators.combine([
-                Validators.required('Iznos je obavezan.'),
-                Validators.amount,
-                Validators.amountAtMost(
-                  MoneyFormatter.roundToCents(card.balance),
-                  Validators.insufficientFundsMessage(card.last4Digits),
-                ),
-              ]),
-            ),
-            const SizedBox(height: AppConstants.spacingSM),
-            FilterChips<int?>(
-              options: [for (final amount in _quickAmounts) ('$amount', amount * MoneyFormatter.centsPerUnit)],
-              selected: MoneyFormatter.parseCents(_amount.text),
-              onSelected: (cents) {
-                _amount.text = MoneyFormatter.centsText(cents!);
-                clearServerError('amount');
-                setState(() {});
-              },
-            ),
-            const SizedBox(height: AppConstants.spacingMD),
-            RecipientPicker(
-              selected: recipient,
-              favorites: widget.favorites,
-              favoritesError: widget.favoritesError,
-              scanning: _scanning,
-              error: serverError('toUserId') ?? _codeError,
-              onEdited: _clearRecipientError,
-              onScan: _scan,
-              onSelected: (value) => setState(() => _recipient = value),
-            ),
-            if (currencyDiffers) ...[
-              const SizedBox(height: AppConstants.spacingSM),
-              const InfoNote('Novac stiže na primaočevu karticu u valuti vaše kartice.'),
-            ],
-            const SizedBox(height: AppConstants.spacingMD),
-            TorvinTextField(
-              controller: _note,
-              label: 'Napomena (opciono)',
-              hint: 'npr. Kirija za maj',
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: clearServerError,
-              forceErrorText: serverError('note'),
-              validator: Validators.note,
-            ),
-            const SizedBox(height: AppConstants.spacingSM),
-            FormErrorText(apiError?.message),
-            const SizedBox(height: AppConstants.spacingLG),
-            SubmitButton(label: 'Nastavi', busy: busy, onPressed: _continue),
-          ],
+          ),
         ),
-      ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: padding.copyWith(top: AppConstants.spacingMD),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SubmitButton(label: 'Nastavi', icon: LucideIcons.arrowRight, busy: busy, onPressed: _continue),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
