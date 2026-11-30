@@ -53,6 +53,9 @@ class FavoriteRecipientResponse {
 
   /// Nadimak kad postoji, inače ime i prezime.
   String get displayName => nickname ?? fullName;
+
+  /// Ime ispod avatara u redu omiljenih (1k): nadimak, a bez njega ime i početno slovo prezimena ("Marko P.").
+  String get shortName => nickname ?? (lastName.isEmpty ? firstName : '$firstName ${lastName[0]}.');
 }
 
 /// Primalac iz skeniranog QR koda (`ReceiveCodeRecipientResponse` na backendu). Kartica je samo maskirana.

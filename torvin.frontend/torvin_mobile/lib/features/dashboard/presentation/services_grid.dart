@@ -81,13 +81,7 @@ class _ServiceTile extends StatelessWidget {
                 ),
                 const SizedBox(height: AppConstants.spacingRow),
                 Text(service.label, style: theme.textTheme.titleSmall),
-                Text(
-                  service.subtitle,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w400,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
+                Text(service.subtitle, style: FieldNote.captionStyle(theme)),
               ],
             ),
           ),
