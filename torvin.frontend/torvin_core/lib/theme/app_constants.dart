@@ -197,7 +197,8 @@ class AppConstants {
   static const double noCardsIconSize = 32;
   static const double noCardsTitleGap = 24;
 
-  /// Detalji kartice (1g): sadržaj 4 ispod zaglavlja i 20 između blokova (kartica, pločice, podaci, historija).
+  /// Podekran (1g, 1k, 1p): sadržaj 4 ispod zaglavlja. Na detaljima kartice (1g) je 20 između blokova (kartica,
+  /// pločice, podaci, historija).
   static const double detailsTopPadding = 4;
   static const double detailsBlockGap = 20;
 
@@ -217,4 +218,31 @@ class AppConstants {
   static const double screenStatePrimaryActionGap = 20;
   static const double screenStateBottomInset = 48;
   static const double screenStateBottomInsetLarge = 64;
+
+  /// Birač kartice u novoj transakciji (1k): red 60 s minijaturom kartice 40×28 (zaobljenje 8) i strelicom 20.
+  static const double cardPickerHeight = 60;
+  static const double cardThumbnailWidth = 40;
+  static const double cardThumbnailHeight = 28;
+  static const double pickerChevronSize = 20;
+
+  /// Kartica iznosa (1k): valuta u pilu 36 i brze sume 32, oba s paddingom 12.
+  static const double currencyPillHeight = 36;
+  static const double quickAmountHeight = 32;
+  static const double amountPillPadding = 12;
+
+  /// Izabran primalac (1k): red 56 s ivicom 2 i paddingom 14, avatar 32 s inicijalima 12. Omiljeni u redu ispod
+  /// imaju inicijale 14.
+  static const double selectedRecipientHeight = 56;
+  static const double selectedRecipientPadding = 14;
+  static const double recipientInitialsSize = 12;
+  static const double favoriteInitialsSize = 14;
+
+  /// Savjet bez podloge (1l): ikona 18, pa 10 do teksta 13/18.
+  static const double hintIconGap = 10;
+
+  /// Zaglavna kartica detalja transakcije (1p): avatar 56 s inicijalima 18 i iznos 32/40.
+  static const double transactionAvatarSize = 56;
+  static const double transactionInitialsSize = 18;
+  static const double transactionAmountSize = 32;
+  static const double transactionAmountLineHeight = 40;
 }

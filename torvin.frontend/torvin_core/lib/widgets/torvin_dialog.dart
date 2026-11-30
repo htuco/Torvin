@@ -74,6 +74,8 @@ class TorvinDialog extends StatelessWidget {
     this.destructive = false,
     this.child,
     this.confirmIcon,
+    this.cancelLabel = 'Odustani',
+    this.stackedActions = false,
   });
 
   final IconData icon;
@@ -94,6 +96,13 @@ class TorvinDialog extends StatelessWidget {
   /// Nepovratna akcija: ikona i dugme potvrde su u boji greške.
   final bool destructive;
 
+  /// Dugme koje zatvara dijalog bez potvrde ("Uredi" u potvrdi transfera, 1l, jer vraća na formu).
+  final String cancelLabel;
+
+  /// Dugmad jedno ispod drugog (1l): potvrda preko cijele širine, a ispod tekstualno dugme 44. Inače stoje jedno do
+  /// drugog (1h).
+  final bool stackedActions;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -102,6 +111,19 @@ class TorvinDialog extends StatelessWidget {
     final message = this.message;
     final child = this.child;
     final note = this.note;
+    final confirm = FilledButton.icon(
+      style: destructive
+          // Bez providnog sloja pri pritisku, koji bi `styleFrom` napravio iz boje teksta
+          ? FilledButton.styleFrom(
+              backgroundColor: scheme.error,
+              foregroundColor: scheme.onError,
+              overlayColor: Colors.transparent,
+            )
+          : null,
+      onPressed: onConfirm,
+      icon: confirmIcon == null ? null : Icon(confirmIcon),
+      label: Text(confirmLabel),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -150,29 +172,28 @@ class TorvinDialog extends StatelessWidget {
               if (child != null) ...[const SizedBox(height: AppConstants.spacingMD), child],
               if (note != null) ...[const SizedBox(height: AppConstants.spacingMD), InfoNote(note)],
               const SizedBox(height: AppConstants.spacingMD),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Odustani')),
+              if (stackedActions) ...[
+                confirm,
+                const SizedBox(height: AppConstants.spacingSM),
+                TextButton(
+                  // 44 bez Flutterove dodirne površine 48, da razmak do potvrde bude 8 kao u dizajnu
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size.fromHeight(AppConstants.secondaryActionHeight),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  const SizedBox(width: AppConstants.spacingRow),
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: destructive
-                          // Bez providnog sloja pri pritisku, koji bi `styleFrom` napravio iz boje teksta
-                          ? FilledButton.styleFrom(
-                              backgroundColor: scheme.error,
-                              foregroundColor: scheme.onError,
-                              overlayColor: Colors.transparent,
-                            )
-                          : null,
-                      onPressed: onConfirm,
-                      icon: confirmIcon == null ? null : Icon(confirmIcon),
-                      label: Text(confirmLabel),
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(cancelLabel),
+                ),
+              ] else
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(cancelLabel)),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: AppConstants.spacingRow),
+                    Expanded(child: confirm),
+                  ],
+                ),
             ],
           ),
         ),

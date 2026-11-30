@@ -84,6 +84,31 @@ void main() {
     expect(tester.getRect(icon).right + 8, tester.getRect(find.text('Potvrdi i pošalji')).left);
   });
 
+  testWidgets('dugmad jedno ispod drugog (1l): potvrda 48 preko cijele širine, ispod tekstualno 44', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: TorvinDialog(
+          icon: LucideIcons.send,
+          title: 'Poslati 120,00 BAM?',
+          confirmLabel: 'Potvrdi i pošalji',
+          cancelLabel: 'Uredi',
+          stackedActions: true,
+          onConfirm: () {},
+        ),
+      ),
+    ));
+
+    final confirm = tester.getRect(find.byType(FilledButton));
+    final cancel = tester.getRect(find.widgetWithText(TextButton, 'Uredi'));
+    expect(confirm.height, AppConstants.buttonHeight);
+    expect(cancel.height, AppConstants.secondaryActionHeight);
+    expect(cancel.top, confirm.bottom + AppConstants.spacingSM);
+    expect(cancel.width, confirm.width);
+    expect(find.text('Odustani'), findsNothing);
+    expect(find.byType(OutlinedButton), findsNothing);
+  });
+
   testWidgets('nepovratna potvrda je u boji greške, bez providnog sloja pri pritisku', (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.lightTheme,
