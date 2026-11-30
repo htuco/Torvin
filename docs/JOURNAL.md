@@ -230,3 +230,11 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Polje iznosa bez okvira je i dalje dobijalo visinu 48 i razmak 16 iz teme. Deblja ivica greške bi povećala karticu iznosa za 2 piksela. "Potvrdi i pošalji" sa štitom ne stane u pola širine dijaloga. Dugme na dnu ne smije pobjeći ispod tastature ni prekriti napomenu na niskom ekranu.
 - Rjesenje/odluke: Polje iznosa poništava visinu, razmak i ivice iz teme. Kod greške je razmak u kartici manji za onoliko koliko je ivica deblja, a test mjeri da je kartica iste visine. Dugmad potvrde su jedno ispod drugog, a drugo se zove "Uredi", jer vraća na formu. Forma je obična lista, a samo dugme popuni ostatak visine, pa je na dnu kad ima mjesta, a 16 ispod napomene kad ga nema. Za svaku od pet glavnih tvrdnji test bez popravke pada. Red "Smjer" je uklonjen, jer smjer već kažu predznak iznosa i "Sa kartice" ili "Na karticu". Ostale razlike od dizajna (nema "1/2", "Podijeli" ni naziva kartice u detaljima) su zapisane uz razlog.
 - Sljedece: Release sprinta 1 (`development` → `main`) i provjera cijelog projekta naspram uputa.
+
+### [2026-11-30] Ista visina dugmadi na Windowsu i Androidu
+- Kontekst: Pri usklađivanju s dizajnom sam primijetio da tema ne kaže kolika je gustina kontrola. Flutter tada na Windowsu i macOS-u sam uzima kompaktnu gustinu, pa je svako dugme 8 piksela niže od dizajna (mobilna 48 → 40, admin 40 → 32). Windows build je ono što se predaje, pa bi profesor vidio niža dugmad nego što su u dizajnu i na Androidu.
+- Danas uradjeno: Tema ima standardnu gustinu na svim platformama. Test glumi Windows i macOS i mjeri dugme mobilne i desktop teme.
+- Problemi/blokade: Testovi se pokreću kao Android, pa razliku nikad nisu vidjeli. Test s dvije teme je prvo čitao visinu prethodne teme, jer aplikacija animira promjenu teme.
+- Rjesenje/odluke: Jedan red u zajedničkoj temi, a test bez njega pada (gustina −2 i dugme 40 umjesto 48). Na Androidu se ništa ne mijenja. Test mijenja temu bez animacije.
+- Sljedece: Release sprinta 1 (`development` → `main`) i provjera cijelog projekta naspram uputa.
+
