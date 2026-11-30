@@ -14,14 +14,22 @@ class TransactionDetailsScreen extends ConsumerWidget {
 
   final int transactionId;
 
+  /// Sadržaj 4 ispod zaglavlja, 24 sa strane i 16 do dna (1p).
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(
+    AppConstants.spacingLG,
+    AppConstants.detailsTopPadding,
+    AppConstants.spacingLG,
+    AppConstants.spacingMD,
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final transaction = ref.watch(transactionProvider(transactionId));
     return Scaffold(
       appBar: AppBar(title: const Text('Detalji transakcije')),
       body: transaction.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
+        loading: () => const SkeletonList(blocks: 1, padding: _padding),
+        error: (error, _) => ErrorState.screen(
           title: 'Transakcija se nije učitala',
           message: ApiException.messageOf(error),
           onRetry: () => ref.invalidate(transactionProvider(transactionId)),
@@ -39,7 +47,6 @@ class _Details extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final myCard = transaction.myCardLast4Digits;
     final otherCard = transaction.counterpartyCardLast4Digits;
     final note = transaction.note;
@@ -47,53 +54,30 @@ class _Details extends StatelessWidget {
     final sent = transaction.direction == TransactionDirection.sent;
 
     return ListView(
-      padding: const EdgeInsets.all(AppConstants.spacingLG),
+      padding: TransactionDetailsScreen._padding,
       children: [
-        Center(
-          child: InitialsAvatar(
-            firstName: transaction.counterpartyFirstName,
-            lastName: transaction.counterpartyLastName,
-            size: AppConstants.favoriteAvatarSize,
-          ),
-        ),
-        const SizedBox(height: AppConstants.spacingRow),
-        Text(transaction.counterpartyName, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
-        const SizedBox(height: AppConstants.spacingXS),
-        Center(
-          child: MoneyText(
-            transaction.signedAmount,
-            currency: transaction.currencyCode,
-            signed: true,
-            style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ),
-        const SizedBox(height: AppConstants.spacingSM),
-        Center(
-          child: StatusChip(
-            label: transaction.transactionStatusName,
-            tone: TransactionAppearance.tone(transaction.transactionStatusCode),
-          ),
-        ),
-        const SizedBox(height: AppConstants.spacingLG),
+        _Header(transaction: transaction),
+        const SizedBox(height: AppConstants.spacingMD),
+        // Smjer se ne piše posebno: kaže ga predznak iznosa i labele "Sa kartice" / "Na karticu"
         DetailsPanel(
           children: [
             DetailsRow.text(
               icon: LucideIcons.calendarClock,
               label: 'Datum i vrijeme',
-              text: DateFormatter.dateTime(transaction.createdAt),
+              text: DateFormatter.dateTimeComma(transaction.createdAt),
             ),
             DetailsRow.text(icon: LucideIcons.arrowLeftRight, label: 'Tip', text: transaction.transactionTypeName),
-            DetailsRow.text(
-              icon: sent ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft,
-              label: 'Smjer',
-              text: sent ? 'Poslano' : 'Primljeno',
-            ),
             if (myCard != null)
               DetailsRow.text(
                 icon: LucideIcons.creditCard,
                 label: sent ? 'Sa kartice' : 'Na karticu',
                 text: CardResponse.mask(myCard),
               ),
+            DetailsRow.text(
+              icon: LucideIcons.user,
+              label: sent ? 'Primalac' : 'Pošiljalac',
+              text: transaction.counterpartyName,
+            ),
             if (otherCard != null)
               DetailsRow.text(
                 icon: LucideIcons.creditCard,
@@ -105,9 +89,64 @@ class _Details extends StatelessWidget {
             DetailsRow.text(icon: LucideIcons.hash, label: 'Referenca', text: transaction.referenceNumber),
           ],
         ),
-        const SizedBox(height: AppConstants.spacingLG),
+        const SizedBox(height: AppConstants.spacingMD),
         _AddFavorite(transaction: transaction),
       ],
+    );
+  }
+}
+
+/// Zaglavna kartica (1p): avatar 56, ime 15/500, iznos 32/40 i status, s razmakom 8.
+class _Header extends StatelessWidget {
+  const _Header({required this.transaction});
+
+  final TransactionResponse transaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    const gap = SizedBox(height: AppConstants.spacingSM);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingLG, horizontal: AppConstants.spacingMD),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+        border: Border.all(color: scheme.outline),
+        boxShadow: const [AppConstants.cardShadow],
+      ),
+      child: Column(
+        children: [
+          InitialsAvatar(
+            firstName: transaction.counterpartyFirstName,
+            lastName: transaction.counterpartyLastName,
+            size: AppConstants.transactionAvatarSize,
+            initialsSize: AppConstants.transactionInitialsSize,
+          ),
+          gap,
+          Text(
+            transaction.counterpartyName,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+          ),
+          gap,
+          MoneyText(
+            transaction.signedAmount,
+            currency: transaction.currencyCode,
+            signed: true,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontSize: AppConstants.transactionAmountSize,
+              height: AppConstants.transactionAmountLineHeight / AppConstants.transactionAmountSize,
+            ),
+          ),
+          gap,
+          StatusChip(
+            label: transaction.transactionStatusName,
+            tone: TransactionAppearance.tone(transaction.transactionStatusCode),
+          ),
+        ],
+      ),
     );
   }
 }
