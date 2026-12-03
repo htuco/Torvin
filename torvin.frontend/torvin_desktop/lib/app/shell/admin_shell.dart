@@ -6,7 +6,6 @@ import 'package:torvin_core/torvin_core.dart';
 import '../router/app_routes.dart';
 
 /// Okvir admin aplikacije (DS v2): sidebar s modulima lijevo, top bar i sadržaj rute desno.
-/// Moduli se dodaju u sidebar s taskovima koji ih prave.
 class AdminShell extends ConsumerWidget {
   const AdminShell({super.key, required this.location, required this.child});
 

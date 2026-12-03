@@ -8,7 +8,6 @@ import '../../cards/data/card_providers.dart';
 const String noActiveCardMessage = 'Slanje i QR za primanje traže aktivnu karticu.';
 
 /// Brze akcije Početne (1b). Nedostupna akcija je siva, a razlog stoji ispod reda, kao pločice detalja kartice.
-/// "Zatraži" dolazi sa zahtjevima za novac.
 class QuickActions extends StatelessWidget {
   const QuickActions({super.key, required this.cards});
 

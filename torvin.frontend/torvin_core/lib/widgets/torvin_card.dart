@@ -70,7 +70,7 @@ class TorvinCard extends StatelessWidget {
           cardHolderFullName: holderName,
           cardNumber: maskedNumber(last4Digits),
           validThru: DateFormatter.cardExpiry(expiresAt),
-          // Iste boje daju ravnu karticu; gradijent je opcija za kasnije
+          // Iste boje daju ravnu karticu, bez gradijenta paketa
           topLeftColor: cardColor,
           bottomRightColor: cardColor,
           // Paket bi napisao engleski "Credit"/"Debit" i balans kao "$1245.00", pa tip i balans idu ispod

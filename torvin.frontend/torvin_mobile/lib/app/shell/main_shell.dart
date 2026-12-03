@@ -6,7 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 typedef _Tab = ({String label, IconData icon});
 
 /// Okvir prijavljenog korisnika: tab u tijelu i donja traka (TabBar2). Svaki tab je grana `StatefulShellRoute`, pa
-/// pamti svoj stog ekrana dok se korisnik prebacuje između tabova. Tab Obavijesti dolazi s notifikacijama.
+/// pamti svoj stog ekrana dok se korisnik prebacuje između tabova.
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.navigationShell});
 
