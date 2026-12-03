@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_constants.dart';
+import 'info_note.dart';
 import 'state_layout.dart';
 
 /// Kako izgleda akcija praznog stanja.
@@ -15,7 +16,8 @@ enum EmptyStateAction {
   outlined,
 }
 
-/// Lista ili ekran bez podataka: ikona, naslov, objašnjenje i (ako ima smisla) akcija koja to mijenja.
+/// Lista ili ekran bez podataka: ikona, naslov, objašnjenje i (ako ima smisla) akcija koja to mijenja. Akcija bez
+/// `onAction` je onemogućena, a `actionNote` ispod nje kaže zašto (§6).
 ///
 /// Podrazumijevano je prazno stanje iz DS-a (naslov 16/24, poruka 14/20 do 240), za sekciju ekrana. `EmptyState.screen`
 /// puni cijeli ekran kao 1n i 1r (`ScreenStateLayout`).
@@ -29,6 +31,7 @@ class EmptyState extends StatelessWidget {
     this.onAction,
     this.actionStyle = EmptyStateAction.primary,
     this.actionIcon,
+    this.actionNote,
   })  : _screen = false,
         bottomInset = 0;
 
@@ -41,6 +44,7 @@ class EmptyState extends StatelessWidget {
     this.onAction,
     this.actionStyle = EmptyStateAction.primary,
     this.actionIcon,
+    this.actionNote,
     this.bottomInset = AppConstants.screenStateBottomInsetLarge,
   }) : _screen = true;
 
@@ -54,6 +58,9 @@ class EmptyState extends StatelessWidget {
   /// Ikona ispred teksta akcije ("+" u 1n).
   final IconData? actionIcon;
 
+  /// Razlog zašto akcija nije dostupna, ispod nje (npr. granica otvorenih kartica).
+  final String? actionNote;
+
   /// Koliko je sadržaj ekrana podignut od sredine: 64 (1n, 1r) ili 48 (ekran kartica, kao 1i i 1j).
   final double bottomInset;
 
@@ -63,13 +70,26 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final actionLabel = this.actionLabel;
-    final onAction = this.onAction;
     final iconBox = StateIconBox(
       icon: icon,
       background: theme.colorScheme.primaryContainer,
       color: theme.colorScheme.primary,
     );
-    final action = actionLabel != null && onAction != null ? _action(theme, actionLabel, onAction) : null;
+    final actionNote = this.actionNote;
+    final button = actionLabel == null ? null : _action(theme, actionLabel);
+    final action = button == null || actionNote == null
+        ? button
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              button,
+              const SizedBox(height: AppConstants.spacingSM),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppConstants.screenStateMessageWidth),
+                child: InfoNote(actionNote),
+              ),
+            ],
+          );
 
     if (_screen) {
       return ScreenStateLayout(
@@ -110,7 +130,7 @@ class EmptyState extends StatelessWidget {
   }
 
   /// Dugme akcije. Ikona (ako je zadata) stoji ispred teksta: 18 s razmakom 8 iz dugmeta s ikonom.
-  Widget _action(ThemeData theme, String label, VoidCallback onAction) {
+  Widget _action(ThemeData theme, String label) {
     final icon = actionIcon == null ? null : Icon(actionIcon);
     final text = Text(label);
 

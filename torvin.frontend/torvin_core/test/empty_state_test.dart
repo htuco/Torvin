@@ -39,6 +39,28 @@ void main() {
     expect(fontSize(tester), 14);
   });
 
+  testWidgets('akcija bez onAction je onemogućena, a razlog stoji ispod nje', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: const Scaffold(
+        body: EmptyState.screen(
+          icon: LucideIcons.send,
+          title: 'Za slanje je potrebna kartica',
+          message: 'Novac se šalje s aktivne kartice.',
+          actionLabel: 'Dodaj virtuelnu karticu',
+          actionNote: 'Možete imati najviše 5 kartica.',
+        ),
+      ),
+    ));
+
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    expect(find.widgetWithText(InfoNote, 'Možete imati najviše 5 kartica.'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(InfoNote)).dy,
+      tester.getBottomLeft(find.byType(FilledButton)).dy + AppConstants.spacingSM,
+    );
+  });
+
   group('preko cijelog ekrana (1i, 1j, 1n, 1r)', () {
     const message = 'Novac se šalje s virtuelne kartice. Dodajte karticu ili aktivirajte postojeću karticu.';
 
