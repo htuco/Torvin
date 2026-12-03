@@ -30,6 +30,7 @@ export 'theme/torvin_colors.dart';
 export 'transactions/transaction_appearance.dart';
 export 'transactions/transaction_response.dart';
 export 'transactions/transaction_status_codes.dart';
+export 'transactions/transaction_type_codes.dart';
 export 'validation/validators.dart';
 export 'widgets/empty_state.dart';
 export 'widgets/error_state.dart';

@@ -90,6 +90,10 @@ void main() {
     expect(sent.note, isNull);
     expect(sent.transactionCategoryName, isNull);
     expect(sent.counterpartyCardLast4Digits, isNull);
+    expect(sent.transactionTypeCode, 'Transfer');
+    expect(sent.isOwnCardTransfer, isFalse);
+    final own = TransactionResponse.fromJson({...json('Sent', 'Completed'), 'transactionTypeCode': 'OwnCardTransfer'});
+    expect(own.isOwnCardTransfer, isTrue);
   });
 
   test('stranica zna ima li još redova', () {

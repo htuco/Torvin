@@ -1,4 +1,5 @@
 import 'transaction_status_codes.dart';
+import 'transaction_type_codes.dart';
 
 /// Smjer iz pogleda prijavljenog korisnika, isto kao `TransactionDirection` na backendu.
 enum TransactionDirection {
@@ -23,6 +24,7 @@ class TransactionResponse {
     required this.direction,
     required this.amount,
     required this.currencyCode,
+    required this.transactionTypeCode,
     required this.transactionTypeName,
     required this.transactionStatusCode,
     required this.transactionStatusName,
@@ -42,6 +44,7 @@ class TransactionResponse {
         direction: TransactionDirection.fromApi(json['direction'] as String),
         amount: (json['amount'] as num).toDouble(),
         currencyCode: json['currencyCode'] as String,
+        transactionTypeCode: json['transactionTypeCode'] as String,
         transactionTypeName: json['transactionTypeName'] as String,
         transactionStatusCode: json['transactionStatusCode'] as String,
         transactionStatusName: json['transactionStatusName'] as String,
@@ -64,6 +67,7 @@ class TransactionResponse {
   /// Uvijek pozitivan. Predznak daje smjer.
   final double amount;
   final String currencyCode;
+  final String transactionTypeCode;
   final String transactionTypeName;
   final String transactionStatusCode;
   final String transactionStatusName;
@@ -81,6 +85,9 @@ class TransactionResponse {
   final DateTime createdAt;
 
   String get counterpartyName => '$counterpartyFirstName $counterpartyLastName';
+
+  /// Prenos između mojih kartica: druga strana sam ja, pa se prikazuju kartice, a ne ime.
+  bool get isOwnCardTransfer => transactionTypeCode == TransactionTypeCodes.ownCardTransfer;
 
   bool get isCompleted => transactionStatusCode == TransactionStatusCodes.completed;
 
