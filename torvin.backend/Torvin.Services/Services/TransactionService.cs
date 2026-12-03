@@ -146,7 +146,7 @@ public sealed class TransactionService(
         var transaction = await NewTransactionAsync(fromCard, toCard, amount, TransactionTypeCodes.OwnCardTransfer,
             cancellationToken);
         return await PostAsync(dbTransaction, transaction, fromCard, toCard, string.Create(CultureInfo.InvariantCulture,
-            $"Prebacivanje balansa {amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} ({fromCard.CardStatus.Code}) na karticu •••• {toCard.Last4Digits}."),
+            $"Prebacivanje balansa {amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} ({fromCard.CardStatus.Name}) na karticu •••• {toCard.Last4Digits}."),
             cancellationToken);
     }
 
