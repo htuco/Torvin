@@ -149,9 +149,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
 
   Widget _details(CardResponse card, AsyncValue<PagedList<TransactionResponse>> history) {
     // Ciljne kartice se traže samo kad se balans može prebaciti: moje aktivne kartice iste valute
-    final canMove = (card.cardStatusCode == CardStatusCodes.lost || card.cardStatusCode == CardStatusCodes.stolen) &&
-        card.balance > 0;
-    final activeCards = canMove ? ref.watch(activeCardsProvider) : null;
+    final activeCards = canMoveBalance(card.cardStatusCode, card.balance) ? ref.watch(activeCardsProvider) : null;
     final targets = activeCards?.value?.where((c) => c.currencyCode == card.currencyCode).toList();
     final actions = cardActionsFor(
       card.cardStatusCode,

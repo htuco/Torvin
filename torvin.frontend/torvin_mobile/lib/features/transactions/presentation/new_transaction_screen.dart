@@ -36,6 +36,10 @@ class NewTransactionScreen extends ConsumerWidget {
     // iznad pretrage
     final cards = ref.watch(activeCardsProvider);
     final favorites = ref.watch(favoritesRowProvider);
+    // Bez aktivne kartice nova kartica poštuje granicu otvorenih kartica, kao lista kartica. Dok broj nije poznat,
+    // dugme je dostupno, a granicu i dalje čuva server
+    final limitReached = (cards.value?.isEmpty ?? false) &&
+        (ref.watch(openCardCountProvider).value ?? 0) >= maxOpenCards;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nova transakcija')),
@@ -51,7 +55,8 @@ class NewTransactionScreen extends ConsumerWidget {
             message: 'Novac se šalje s aktivne virtuelne kartice. Dodajte karticu ili aktivirajte postojeću.',
             actionLabel: 'Dodaj virtuelnu karticu',
             actionIcon: LucideIcons.plus,
-            onAction: () => context.push(AppRoutes.newCard),
+            onAction: limitReached ? null : () => context.push(AppRoutes.newCard),
+            actionNote: limitReached ? tooManyCardsMessage : null,
           ),
         AsyncData(:final value) => _NewTransactionForm(
             cards: value,

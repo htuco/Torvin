@@ -419,6 +419,8 @@ public class TransactionServiceTests
         Assert.Equal(AuditActions.TransactionCompleted, audit.Action);
         Assert.Equal("""{"FromCardBalance":"120.00","ToCardBalance":"30.00"}""", audit.OldValues);
         Assert.Equal("""{"FromCardBalance":"0.00","ToCardBalance":"150.00"}""", audit.NewValues);
+        // Opis je za čovjeka, pa nosi naziv statusa, a ne kod
+        Assert.Contains(statusCode == CardStatusCodes.Lost ? "(Izgubljena)" : "(Ukradena)", audit.Description);
 
         var completed = Assert.IsType<TransactionCompleted>(Assert.Single(fixture.Publisher.Published).Message);
         Assert.Equal(fixture.Sender.Id, completed.FromUserId);
