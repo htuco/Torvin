@@ -136,4 +136,25 @@ void main() {
     expect(tester.widget<Text>(find.text('Transakcija se nije učitala')).style?.fontSize,
         AppConstants.screenStateTitleSize);
   });
+
+  testWidgets('prenos između mojih kartica: obje kartice, bez druge strane i bez omiljenih', (tester) async {
+    await pumpAt(
+      tester,
+      FakeApi({
+        'GET /transactions/1': (_) =>
+            json(200, transactionJson(typeCode: 'OwnCardTransfer', typeName: 'Prenos između mojih kartica')),
+      }),
+      '/transactions/1',
+    );
+
+    // Naziv tipa je u zaglavnoj kartici i u redu "Tip"
+    expect(find.text('Prenos između mojih kartica'), findsNWidgets(2));
+    expect(find.text('120,00 BAM'), findsOneWidget);
+    expect(find.text('Sa kartice'), findsOneWidget);
+    expect(find.text('Na karticu'), findsOneWidget);
+    expect(find.text('Primalac'), findsNothing);
+    expect(find.text('Marko Petrović'), findsNothing);
+    expect(find.byType(InitialsAvatar), findsNothing);
+    expect(find.text('Dodaj u omiljene'), findsNothing);
+  });
 }

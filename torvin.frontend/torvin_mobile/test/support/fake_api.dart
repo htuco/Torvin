@@ -102,14 +102,21 @@ Map<String, dynamic> cardJson({
       'isBlockedByAdmin': blockedByAdmin,
     };
 
-Map<String, dynamic> transactionJson({String direction = 'Sent', double amount = 120, String? note}) => {
+Map<String, dynamic> transactionJson({
+  String direction = 'Sent',
+  double amount = 120,
+  String? note,
+  String typeCode = 'Transfer',
+  String typeName = 'Prenos',
+}) =>
+    {
       'id': 1,
       'referenceNumber': 'TRV-261120-0001',
       'direction': direction,
       'amount': amount,
       'currencyCode': 'BAM',
-      'transactionTypeCode': 'Transfer',
-      'transactionTypeName': 'Prenos',
+      'transactionTypeCode': typeCode,
+      'transactionTypeName': typeName,
       'transactionStatusCode': 'Completed',
       'transactionStatusName': 'Izvršena',
       'transactionCategoryId': null,

@@ -39,4 +39,22 @@ void main() {
     expect(enabled(CardStatusCodes.closed), isEmpty);
     expect(reasons(CardStatusCodes.closed), {closedReason});
   });
+
+  test('izgubljena ili ukradena s balansom: prebacivanje, a bez ciljne kartice onemogućeno uz razlog', () {
+    for (final status in [CardStatusCodes.lost, CardStatusCodes.stolen]) {
+      final withTarget = cardActionsFor(status, balance: 120, currencyCode: 'BAM', hasTargetCard: true);
+      final withoutTarget = cardActionsFor(status, balance: 120, currencyCode: 'BAM');
+
+      expect(withTarget[CardAction.moveBalance]!.enabled, isTrue);
+      expect(withoutTarget[CardAction.moveBalance]!.enabled, isFalse);
+      expect(withoutTarget[CardAction.moveBalance]!.reason, moveBalanceNeedsCardReason('BAM'));
+    }
+  });
+
+  test('prebacivanja nema bez balansa ni za karticu koja nije izgubljena ili ukradena', () {
+    expect(cardActionsFor(CardStatusCodes.lost, hasTargetCard: true), isNot(contains(CardAction.moveBalance)));
+    for (final status in [CardStatusCodes.active, CardStatusCodes.blocked, CardStatusCodes.closed]) {
+      expect(cardActionsFor(status, balance: 120, hasTargetCard: true), isNot(contains(CardAction.moveBalance)));
+    }
+  });
 }
