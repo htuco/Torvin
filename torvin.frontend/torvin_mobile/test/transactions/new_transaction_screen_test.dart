@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/widgets/amount_field.dart';
 import 'package:torvin_mobile/app/widgets/initials_avatar.dart';
+import 'package:torvin_mobile/features/cards/data/card_providers.dart';
 import 'package:torvin_mobile/features/recipients/data/recipient_providers.dart';
 
 import '../support/fake_api.dart';
@@ -20,10 +21,14 @@ void main() {
     int createStatus = 201,
     Object? createBody,
     String expectedCode = 'torvin:v1:dobar',
+    int? openPerStatus,
   }) =>
       FakeApi({
         'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
-        'GET /cards': (_) => json(200, page(activeCards ?? [cardJson()])),
+        // Brojanje otvorenih kartica traži stranicu od jednog reda i čita samo `totalCount`
+        'GET /cards': (request) => openPerStatus != null && request.url.queryParameters['pageSize'] == '1'
+            ? json(200, {...page([]), 'totalCount': openPerStatus})
+            : json(200, page(activeCards ?? [cardJson()])),
         'GET /favorite-recipients': (_) => favoritesStatus == 200
             ? json(200, page([favoriteJson()]))
             : json(favoritesStatus, {'message': 'Došlo je do greške. Pokušajte ponovo.'}),
@@ -245,6 +250,17 @@ void main() {
 
     expect(find.byIcon(LucideIcons.send), findsOneWidget);
     expect(find.descendant(of: find.byType(FilledButton), matching: find.byIcon(LucideIcons.plus)), findsOneWidget);
+  });
+
+  testWidgets('bez aktivne kartice i s 5 otvorenih kartica: dodavanje je onemogućeno uz razlog', (tester) async {
+    // Po statusu (na čekanju, aktivna, blokirana) 2 kartice, ukupno 6
+    await pumpAt(tester, api(activeCards: [], openPerStatus: 2), '/transactions/new');
+
+    final add = tester.widget<FilledButton>(
+      find.ancestor(of: find.text('Dodaj virtuelnu karticu'), matching: find.byType(FilledButton)),
+    );
+    expect(add.onPressed, isNull);
+    expect(find.text(tooManyCardsMessage), findsOneWidget);
   });
 
   testWidgets('dok se kartice učitavaju, forma je skeleton, a ne spinner', (tester) async {
