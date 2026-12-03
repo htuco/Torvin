@@ -8,7 +8,7 @@ import '../../recipients/data/recipient_providers.dart';
 import '../data/transaction_providers.dart';
 
 /// Detalji jedne moje transakcije iz mog pogleda (poslano ili primljeno). ID-evi se ne prikazuju, a za podršku je
-/// tu referentni broj.
+/// tu referentni broj. Prenos između mojih kartica pokazuje obje kartice umjesto druge strane, bez omiljenih.
 class TransactionDetailsScreen extends ConsumerWidget {
   const TransactionDetailsScreen({super.key, required this.transactionId});
 
@@ -52,6 +52,7 @@ class _Details extends StatelessWidget {
     final note = transaction.note;
     final category = transaction.transactionCategoryName;
     final sent = transaction.direction == TransactionDirection.sent;
+    final own = transaction.isOwnCardTransfer;
 
     return ListView(
       padding: TransactionDetailsScreen._padding,
@@ -73,15 +74,21 @@ class _Details extends StatelessWidget {
                 label: sent ? 'Sa kartice' : 'Na karticu',
                 text: CardResponse.mask(myCard),
               ),
-            DetailsRow.text(
-              icon: LucideIcons.user,
-              label: sent ? 'Primalac' : 'Pošiljalac',
-              text: transaction.counterpartyName,
-            ),
+            if (!own)
+              DetailsRow.text(
+                icon: LucideIcons.user,
+                label: sent ? 'Primalac' : 'Pošiljalac',
+                text: transaction.counterpartyName,
+              ),
             if (otherCard != null)
               DetailsRow.text(
                 icon: LucideIcons.creditCard,
-                label: sent ? 'Kartica primaoca' : 'Kartica pošiljaoca',
+                label: switch ((own, sent)) {
+                  (true, true) => 'Na karticu',
+                  (true, false) => 'Sa kartice',
+                  (false, true) => 'Kartica primaoca',
+                  (false, false) => 'Kartica pošiljaoca',
+                },
                 text: CardResponse.mask(otherCard),
               ),
             if (note != null) DetailsRow.text(icon: LucideIcons.messageSquare, label: 'Napomena', text: note),
@@ -89,14 +96,17 @@ class _Details extends StatelessWidget {
             DetailsRow.text(icon: LucideIcons.hash, label: 'Referenca', text: transaction.referenceNumber),
           ],
         ),
-        const SizedBox(height: AppConstants.spacingMD),
-        _AddFavorite(transaction: transaction),
+        if (!own) ...[
+          const SizedBox(height: AppConstants.spacingMD),
+          _AddFavorite(transaction: transaction),
+        ],
       ],
     );
   }
 }
 
-/// Zaglavna kartica (1p): avatar 56, ime 15/500, iznos 32/40 i status, s razmakom 8.
+/// Zaglavna kartica (1p): avatar 56, ime 15/500, iznos 32/40 i status, s razmakom 8. Prenos između mojih kartica ima
+/// ikonu prenosa umjesto avatara, naziv tipa umjesto imena i iznos bez predznaka, jer ukupan balans ne mijenja.
 class _Header extends StatelessWidget {
   const _Header({required this.transaction});
 
@@ -107,6 +117,7 @@ class _Header extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     const gap = SizedBox(height: AppConstants.spacingSM);
+    final own = transaction.isOwnCardTransfer;
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingLG, horizontal: AppConstants.spacingMD),
@@ -118,23 +129,31 @@ class _Header extends StatelessWidget {
       ),
       child: Column(
         children: [
-          InitialsAvatar(
-            firstName: transaction.counterpartyFirstName,
-            lastName: transaction.counterpartyLastName,
-            size: AppConstants.transactionAvatarSize,
-            initialsSize: AppConstants.transactionInitialsSize,
-          ),
+          if (own)
+            Container(
+              width: AppConstants.transactionAvatarSize,
+              height: AppConstants.transactionAvatarSize,
+              decoration: BoxDecoration(color: scheme.surfaceContainerHigh, shape: BoxShape.circle),
+              child: Icon(LucideIcons.arrowLeftRight, size: AppConstants.actionTileIconSize, color: scheme.onSurface),
+            )
+          else
+            InitialsAvatar(
+              firstName: transaction.counterpartyFirstName,
+              lastName: transaction.counterpartyLastName,
+              size: AppConstants.transactionAvatarSize,
+              initialsSize: AppConstants.transactionInitialsSize,
+            ),
           gap,
           Text(
-            transaction.counterpartyName,
+            own ? transaction.transactionTypeName : transaction.counterpartyName,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
           ),
           gap,
           MoneyText(
-            transaction.signedAmount,
+            own ? transaction.amount : transaction.signedAmount,
             currency: transaction.currencyCode,
-            signed: true,
+            signed: !own,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontSize: AppConstants.transactionAmountSize,
               height: AppConstants.transactionAmountLineHeight / AppConstants.transactionAmountSize,

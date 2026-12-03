@@ -15,13 +15,15 @@ enum TransactionTileDate {
 
 /// Red historije: smjer kao ikona, druga strana, vrijeme i iznos s predznakom. Status se prikazuje samo kad
 /// transakcija nije izvršena, jer je izvršena uobičajen slučaj, i to u istom redu s vremenom (1o). Dodir otvara
-/// detalje.
+/// detalje. Prenos između mojih kartica nosi naziv tipa umjesto imena, a van historije kartice je neutralan (ikona
+/// prenosa, iznos bez predznaka), jer ukupan balans ne mijenja.
 class TransactionTile extends StatelessWidget {
   const TransactionTile({
     super.key,
     required this.transaction,
     required this.onTap,
     this.date = TransactionTileDate.dateTime,
+    this.inCardHistory = false,
   });
 
   final TransactionResponse transaction;
@@ -29,12 +31,16 @@ class TransactionTile extends StatelessWidget {
 
   final TransactionTileDate date;
 
+  /// Red je u historiji jedne kartice, pa i prenos između mojih kartica ima smjer: s te kartice ili na nju.
+  final bool inCardHistory;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = context.torvinColors;
     final sent = transaction.direction == TransactionDirection.sent;
+    final neutral = transaction.isOwnCardTransfer && !inCardHistory;
     // Naslov i iznos su 15 s visinom reda 20, kao red liste u dizajnu
     final rowHeight = AppConstants.listRowLineHeight / theme.textTheme.bodyLarge!.fontSize!;
     final myCard = transaction.myCardLast4Digits;
@@ -56,13 +62,15 @@ class TransactionTile extends StatelessWidget {
               height: AppConstants.listIconBox,
               decoration: BoxDecoration(
                 // Poslana je neutralna, a primljena zelena (1b, 1o)
-                color: sent ? scheme.surfaceContainerHigh : colors.successTint,
+                color: sent || neutral ? scheme.surfaceContainerHigh : colors.successTint,
                 borderRadius: BorderRadius.circular(AppConstants.radiusControl),
               ),
               child: Icon(
-                sent ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft,
+                neutral
+                    ? LucideIcons.arrowLeftRight
+                    : (sent ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft),
                 size: AppConstants.listIconSize,
-                color: sent ? scheme.onSurface : colors.successText,
+                color: sent || neutral ? scheme.onSurface : colors.successText,
               ),
             ),
             const SizedBox(width: AppConstants.spacingRow),
@@ -71,7 +79,7 @@ class TransactionTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    transaction.counterpartyName,
+                    transaction.isOwnCardTransfer ? transaction.transactionTypeName : transaction.counterpartyName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500, height: rowHeight),
@@ -95,9 +103,9 @@ class TransactionTile extends StatelessWidget {
             ),
             const SizedBox(width: AppConstants.spacingRow),
             MoneyText(
-              transaction.signedAmount,
+              neutral ? transaction.amount : transaction.signedAmount,
               currency: transaction.currencyCode,
-              signed: true,
+              signed: !neutral,
               style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600, height: rowHeight),
             ),
           ],

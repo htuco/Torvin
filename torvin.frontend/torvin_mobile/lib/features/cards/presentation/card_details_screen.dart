@@ -8,10 +8,12 @@ import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/filter_chips.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
+import '../../transactions/data/transaction_providers.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../data/card_providers.dart';
 import '../data/cards_repository.dart';
 import 'card_actions.dart';
+import 'move_balance_dialog.dart';
 import 'report_card_dialog.dart';
 import 'virtual_card_view.dart';
 
@@ -93,6 +95,33 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
     );
   }
 
+  /// Balans ide na izabranu karticu. Poslije se osvježi i historija (novi red), i kad ne uspije, kao kod ostalih
+  /// akcija.
+  Future<void> _moveBalance(CardResponse card, List<CardResponse> targets) async {
+    final targetId = await showMoveBalanceDialog(context, card, targets);
+    if (targetId == null || !mounted) {
+      return;
+    }
+    final target = targets.firstWhere((t) => t.id == targetId);
+    final amount = MoneyFormatter.format(card.balance, currency: card.currencyCode);
+    setState(() => _busy = true);
+    try {
+      await _repository.moveBalance(card.id, toCardId: targetId);
+      if (mounted) {
+        showTorvinSnackBar(context, 'Prebačeno $amount na karticu ${target.maskedNumber}.');
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        showTorvinSnackBar(context, error.fieldError('toCardId') ?? error.message);
+      }
+    } finally {
+      if (mounted) {
+        refreshTransactions(ref, cardId: widget.cardId);
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Kartica i historija se traže paralelno, jer obje zavise samo od ID-a iz rute
@@ -119,8 +148,29 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
   }
 
   Widget _details(CardResponse card, AsyncValue<PagedList<TransactionResponse>> history) {
-    final actions = cardActionsFor(card.cardStatusCode, blockedByAdmin: card.isBlockedByAdmin);
-    final reasons = {for (final state in actions.values) ?state.reason};
+    // Ciljne kartice se traže samo kad se balans može prebaciti: moje aktivne kartice iste valute
+    final canMove = (card.cardStatusCode == CardStatusCodes.lost || card.cardStatusCode == CardStatusCodes.stolen) &&
+        card.balance > 0;
+    final activeCards = canMove ? ref.watch(activeCardsProvider) : null;
+    final targets = activeCards?.value?.where((c) => c.currencyCode == card.currencyCode).toList();
+    final actions = cardActionsFor(
+      card.cardStatusCode,
+      blockedByAdmin: card.isBlockedByAdmin,
+      balance: card.balance,
+      currencyCode: card.currencyCode,
+      // Dok se ciljne kartice učitavaju, dugme je samo onemogućeno, bez razloga koji možda ne važi
+      hasTargetCard: targets == null || targets.isNotEmpty,
+    );
+    final moveState = actions[CardAction.moveBalance];
+    // "Dodaj karticu" uz razlog prebacivanja poštuje granicu otvorenih kartica, kao lista kartica. Dok broj nije
+    // poznat, dugme je dostupno, a granicu i dalje čuva server
+    final limitReached =
+        moveState?.reason != null && (ref.watch(openCardCountProvider).value ?? 0) >= maxOpenCards;
+    // Razlog prebacivanja stoji uz njegovo dugme, a ostali ispod reda pločica
+    final reasons = {
+      for (final entry in actions.entries)
+        if (entry.key != CardAction.moveBalance) ?entry.value.reason,
+    };
 
     VoidCallback? when(CardAction action, VoidCallback onTap) =>
         !_busy && (actions[action]?.enabled ?? false) ? onTap : null;
@@ -139,6 +189,30 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
         padding: _padding,
         children: [
           VirtualCardView(card: card),
+          if (moveState != null) ...[
+            const SizedBox(height: AppConstants.detailsBlockGap),
+            FilledButton.icon(
+              onPressed: targets != null && targets.isNotEmpty
+                  ? when(CardAction.moveBalance, () => _moveBalance(card, targets))
+                  : null,
+              icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.iconSize),
+              label: const Text('Prebaci balans'),
+            ),
+            if (activeCards?.hasError ?? false) ...[
+              const SizedBox(height: AppConstants.spacingSM),
+              InfoNote('Kartice za prebacivanje se nisu učitale. ${ApiException.messageOf(activeCards!.error!)}'),
+            ],
+            if (moveState.reason case final reason?) ...[
+              const SizedBox(height: AppConstants.spacingSM),
+              InfoNote(reason),
+              TextButton.icon(
+                onPressed: limitReached ? null : () => context.push(AppRoutes.newCard),
+                icon: const Icon(LucideIcons.plus, size: AppConstants.iconSize),
+                label: const Text('Dodaj karticu'),
+              ),
+              if (limitReached) const InfoNote(tooManyCardsMessage),
+            ],
+          ],
           if (actions.containsKey(CardAction.activate)) ...[
             const SizedBox(height: AppConstants.detailsBlockGap),
             FilledButton.icon(
@@ -217,6 +291,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
                           for (final transaction in page.items)
                             TransactionTile(
                               transaction: transaction,
+                              inCardHistory: true,
                               onTap: () => context.push(AppRoutes.transactionDetails(transaction.id)),
                             ),
                         ],
