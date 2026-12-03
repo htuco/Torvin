@@ -73,4 +73,26 @@ public class CardStateMachineTests
             Assert.False(CardStateMachine.CanChange(final, target, CardActor.Admin));
         }
     }
+
+    // Balans se prebacuje samo s kartica koje nemaju izlaz. Blokirana se može deblokirati, pa novac nije zarobljen
+    [Theory]
+    [InlineData(CardStatusCodes.Lost, true)]
+    [InlineData(CardStatusCodes.Stolen, true)]
+    [InlineData(CardStatusCodes.Pending, false)]
+    [InlineData(CardStatusCodes.Active, false)]
+    [InlineData(CardStatusCodes.Blocked, false)]
+    [InlineData(CardStatusCodes.Closed, false)]
+    public void MoveBalance_OnlyFromLostOrStolen(string status, bool allowed)
+    {
+        Assert.Equal(allowed, CardStateMachine.CanMoveBalance(status));
+        if (allowed)
+        {
+            CardStateMachine.EnsureCanMoveBalance(status);
+        }
+        else
+        {
+            var exception = Assert.Throws<BusinessException>(() => CardStateMachine.EnsureCanMoveBalance(status));
+            Assert.Equal(CardStateMachine.BalanceMoveNotAllowed, exception.Message);
+        }
+    }
 }

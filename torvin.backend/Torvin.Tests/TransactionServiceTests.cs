@@ -12,6 +12,7 @@ using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Security;
 using Torvin.Services.Services;
+using Torvin.Services.StateMachines;
 
 namespace Torvin.Tests;
 
@@ -375,5 +376,187 @@ public class TransactionServiceTests
         Assert.Equal("posiljalac", asReceiver.CounterpartyLastName);
         Assert.Equal("2222", asReceiver.MyCardLast4Digits);
         await Assert.ThrowsAsync<NotFoundException>(() => fixture.Service.GetMineByIdAsync(id));
+    }
+
+    // Izgubljena kartica 1111 s balansom 120 i aktivna 2222 s balansom 30, obje u BAM, kod istog korisnika
+    private static async Task<(Fixture Fixture, Card Lost, Card Active)> LostCardAsync(
+        string statusCode = CardStatusCodes.Lost)
+    {
+        var fixture = await NewFixtureAsync();
+        var lost = await TestCards.AddAsync(fixture.Context, fixture.Sender, 120m, statusCode, last4: "1111");
+        var active = await TestCards.AddAsync(fixture.Context, fixture.Sender, 30m, isDefault: true, last4: "2222");
+        return (fixture, lost, active);
+    }
+
+    private static CardBalanceMoveRequest MoveTo(Card card) => new() { ToCardId = card.Id };
+
+    [Theory]
+    [InlineData(CardStatusCodes.Lost)]
+    [InlineData(CardStatusCodes.Stolen)]
+    public async Task MoveBalance_MovesWholeBalance_RecordsTransactionAndAudit_AndPublishesEvent(string statusCode)
+    {
+        var (fixture, lost, active) = await LostCardAsync(statusCode);
+
+        var response = await fixture.Service.MoveBalanceAsync(lost.Id, MoveTo(active));
+
+        Assert.Equal(0m, await BalanceAsync(fixture, lost));
+        Assert.Equal(150m, await BalanceAsync(fixture, active));
+        var transaction = await fixture.Context.Transactions.AsNoTracking()
+            .Include(t => t.TransactionStatus).Include(t => t.TransactionType).SingleAsync();
+        Assert.Equal(TransactionTypeCodes.OwnCardTransfer, transaction.TransactionType.Code);
+        Assert.Equal(TransactionStatusCodes.Completed, transaction.TransactionStatus.Code);
+        Assert.Equal(fixture.Sender.Id, transaction.SenderUserId);
+        Assert.Equal(fixture.Sender.Id, transaction.ReceiverUserId);
+        Assert.Equal(120m, transaction.Amount);
+        Assert.Null(transaction.Note);
+        Assert.Null(transaction.TransactionCategoryId);
+
+        Assert.Equal(TransactionTypeCodes.OwnCardTransfer, response.TransactionTypeCode);
+        Assert.Equal("1111", response.MyCardLast4Digits);
+        Assert.Equal("2222", response.CounterpartyCardLast4Digits);
+
+        var audit = await fixture.Context.AuditLogs.AsNoTracking().SingleAsync();
+        Assert.Equal(AuditActions.TransactionCompleted, audit.Action);
+        Assert.Equal("""{"FromCardBalance":"120.00","ToCardBalance":"30.00"}""", audit.OldValues);
+        Assert.Equal("""{"FromCardBalance":"0.00","ToCardBalance":"150.00"}""", audit.NewValues);
+
+        var completed = Assert.IsType<TransactionCompleted>(Assert.Single(fixture.Publisher.Published).Message);
+        Assert.Equal(fixture.Sender.Id, completed.FromUserId);
+        Assert.Equal(fixture.Sender.Id, completed.ToUserId);
+        Assert.Equal(120m, completed.Amount);
+    }
+
+    [Theory]
+    [InlineData(CardStatusCodes.Active)]
+    [InlineData(CardStatusCodes.Blocked)]
+    [InlineData(CardStatusCodes.Pending)]
+    [InlineData(CardStatusCodes.Closed)]
+    public async Task MoveBalance_FromCardThatIsNotLostOrStolen_IsRejected(string statusCode)
+    {
+        var (fixture, from, active) = await LostCardAsync(statusCode);
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(
+            () => fixture.Service.MoveBalanceAsync(from.Id, MoveTo(active)));
+
+        Assert.Equal(CardStateMachine.BalanceMoveNotAllowed, exception.Message);
+        Assert.Equal(120m, await BalanceAsync(fixture, from));
+    }
+
+    [Fact]
+    public async Task MoveBalance_FromSomeoneElsesCard_LooksLikeMissingCard()
+    {
+        var (fixture, lost, active) = await LostCardAsync();
+        fixture.ActAs(fixture.Receiver);
+
+        var exception = await Assert.ThrowsAsync<NotFoundException>(
+            () => fixture.Service.MoveBalanceAsync(lost.Id, MoveTo(active)));
+
+        Assert.Equal(CardService.NotFound, exception.Message);
+    }
+
+    [Fact]
+    public async Task MoveBalance_WithZeroBalance_IsRejected()
+    {
+        var fixture = await NewFixtureAsync();
+        var empty = await TestCards.AddAsync(fixture.Context, fixture.Sender, 0m, CardStatusCodes.Stolen);
+        var active = await TestCards.AddAsync(fixture.Context, fixture.Sender, 30m, last4: "2222");
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(
+            () => fixture.Service.MoveBalanceAsync(empty.Id, MoveTo(active)));
+
+        Assert.Equal(TransactionService.NothingToMove, exception.Message);
+    }
+
+    [Fact]
+    public async Task MoveBalance_ToSameCard_IsRejected()
+    {
+        var (fixture, lost, _) = await LostCardAsync();
+
+        await FieldErrorAsync(() => fixture.Service.MoveBalanceAsync(lost.Id, MoveTo(lost)),
+            "toCardId", TransactionService.SameCard);
+    }
+
+    [Fact]
+    public async Task MoveBalance_ToSomeoneElsesCard_LooksLikeMissingCard()
+    {
+        var (fixture, lost, _) = await LostCardAsync();
+        var foreign = await TestCards.AddAsync(fixture.Context, fixture.Receiver, 0m, last4: "9999");
+
+        await FieldErrorAsync(() => fixture.Service.MoveBalanceAsync(lost.Id, MoveTo(foreign)),
+            "toCardId", TransactionService.CardNotFound);
+        Assert.Equal(0m, await BalanceAsync(fixture, foreign));
+    }
+
+    [Theory]
+    [InlineData(CardStatusCodes.Blocked)]
+    [InlineData(CardStatusCodes.Pending)]
+    [InlineData(CardStatusCodes.Lost)]
+    public async Task MoveBalance_ToCardThatIsNotActive_IsRejected(string statusCode)
+    {
+        var (fixture, lost, _) = await LostCardAsync();
+        var target = await TestCards.AddAsync(fixture.Context, fixture.Sender, 0m, statusCode, last4: "3333");
+
+        await FieldErrorAsync(() => fixture.Service.MoveBalanceAsync(lost.Id, MoveTo(target)),
+            "toCardId", TransactionService.CardNotActive("3333"));
+    }
+
+    [Fact]
+    public async Task MoveBalance_ToCardInOtherCurrency_IsRejected()
+    {
+        var (fixture, lost, _) = await LostCardAsync();
+        var euro = await TestCards.AddAsync(fixture.Context, fixture.Sender, 0m, currencyCode: CurrencyCodes.EUR);
+
+        await FieldErrorAsync(() => fixture.Service.MoveBalanceAsync(lost.Id, MoveTo(euro)),
+            "toCardId", TransactionService.CurrencyMismatch(CurrencyCodes.BAM));
+        Assert.Equal(120m, await BalanceAsync(fixture, lost));
+    }
+
+    [Fact]
+    public async Task MoveBalance_ByBlockedUser_IsForbidden()
+    {
+        var (fixture, lost, active) = await LostCardAsync();
+        fixture.Sender.IsActive = false;
+        await fixture.Context.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => fixture.Service.MoveBalanceAsync(lost.Id, MoveTo(active)));
+    }
+
+    [Fact]
+    public async Task MoveBalance_ShowsAsSentFromSourceCard_AndReceivedOnTargetCard()
+    {
+        var (fixture, lost, active) = await LostCardAsync();
+        var moved = await fixture.Service.MoveBalanceAsync(lost.Id, MoveTo(active));
+
+        var all = await fixture.Service.GetMineAsync(new TransactionSearchObject());
+        var onSource = await fixture.Service.GetMineAsync(new TransactionSearchObject { CardId = lost.Id });
+        var onTarget = await fixture.Service.GetMineAsync(new TransactionSearchObject { CardId = active.Id });
+        var sentOnTarget = await fixture.Service.GetMineAsync(
+            new TransactionSearchObject { CardId = active.Id, Direction = TransactionDirection.Sent });
+        var receivedOnTarget = await fixture.Service.GetMineAsync(
+            new TransactionSearchObject { CardId = active.Id, Direction = TransactionDirection.Received });
+        var received = await fixture.Service.GetMineAsync(
+            new TransactionSearchObject { Direction = TransactionDirection.Received });
+
+        var once = Assert.Single(all.Items);
+        Assert.Equal(TransactionDirection.Sent, once.Direction);
+        Assert.Equal(TransactionDirection.Sent, Assert.Single(onSource.Items).Direction);
+        var target = Assert.Single(onTarget.Items);
+        Assert.Equal(TransactionDirection.Received, target.Direction);
+        Assert.Equal("2222", target.MyCardLast4Digits);
+        Assert.Equal("1111", target.CounterpartyCardLast4Digits);
+        Assert.Equal(0, sentOnTarget.TotalCount);
+        Assert.Equal(moved.Id, Assert.Single(receivedOnTarget.Items).Id);
+        Assert.Equal(0, received.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetMine_ReceivedFilter_StillShowsTransfersFromOthers()
+    {
+        var (fixture, _, _) = await HistoryAsync();
+
+        var received = await fixture.Service.GetMineAsync(
+            new TransactionSearchObject { Direction = TransactionDirection.Received });
+
+        Assert.Equal(25m, Assert.Single(received.Items).Amount);
     }
 }
