@@ -26,6 +26,10 @@ const String blockedByAdminReason = 'Karticu je blokirao administrator. Obratite
 String moveBalanceNeedsCardReason(String currencyCode) =>
     'Za prebacivanje vam treba aktivna kartica u valuti $currencyCode.';
 
+/// Balans se prebacuje samo s izgubljene ili ukradene kartice koja ga ima (`CardStateMachine.CanMoveBalance`).
+bool canMoveBalance(String statusCode, double balance) =>
+    (statusCode == CardStatusCodes.lost || statusCode == CardStatusCodes.stolen) && balance > 0;
+
 /// Šta vlasnik može uraditi s karticom u datom statusu. Ovo samo prikazuje dugmad: dozvoljene prelaze i dalje
 /// odlučuje server (`CardStateMachine` i provjera blokade administratora). Izgubljena ili ukradena kartica s
 /// balansom ima još samo prebacivanje balansa, za koje treba moja aktivna kartica iste valute (`hasTargetCard`).
@@ -53,7 +57,7 @@ Map<CardAction, CardActionState> cardActionsFor(
       },
     CardStatusCodes.lost || CardStatusCodes.stolen => {
         ..._allDisabled(statusCode == CardStatusCodes.lost ? lostReason : stolenReason),
-        if (balance > 0)
+        if (canMoveBalance(statusCode, balance))
           CardAction.moveBalance:
               hasTargetCard ? on : CardActionState.disabled(moveBalanceNeedsCardReason(currencyCode)),
       },
