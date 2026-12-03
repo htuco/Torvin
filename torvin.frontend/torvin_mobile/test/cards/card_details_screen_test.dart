@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:torvin_mobile/features/cards/data/card_providers.dart';
 import 'package:torvin_mobile/features/cards/presentation/card_actions.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/features/cards/presentation/virtual_card_view.dart';
@@ -7,8 +10,30 @@ import 'package:torvin_mobile/features/cards/presentation/virtual_card_view.dart
 import '../support/fake_api.dart';
 
 void main() {
-  FakeApi api(Map<String, dynamic> card) => FakeApi({
+  // Moja druga aktivna kartica, cilj prebacivanja balansa izgubljene ili ukradene kartice
+  final plata = cardJson(id: 8, name: 'Plata', last4: '2222', balance: 30, isDefault: false);
+
+  FakeApi api(
+    Map<String, dynamic> card, {
+    List<Map<String, dynamic>>? targets,
+    bool moveFails = false,
+    int openPerStatus = 1,
+  }) =>
+      FakeApi({
         'GET /cards/7': (_) => json(200, card),
+        'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
+        // Brojanje otvorenih kartica traži stranicu od jednog reda i čita samo `totalCount`
+        'GET /cards': (request) => request.url.queryParameters['pageSize'] == '1'
+            ? json(200, {...page([]), 'totalCount': openPerStatus})
+            : json(200, page(targets ?? [plata])),
+        'POST /cards/7/move-balance': (_) => moveFails
+            ? json(400, {
+                'message': 'Podaci nisu ispravni.',
+                'errors': {
+                  'toCardId': ['Kartica •••• 2222 nije aktivna.'],
+                },
+              })
+            : json(201, transactionJson(typeCode: 'OwnCardTransfer', typeName: 'Prenos između mojih kartica')),
         'GET /transactions': (request) => json(200, page([
               if (request.url.queryParameters['direction'] != 'Received') transactionJson(),
             ])),
@@ -158,5 +183,81 @@ void main() {
         tester.getSize(find.ancestor(of: find.text(label), matching: find.byType(DecoratedBox)).first).height;
     expect(height('Blokiraj'), height('QR za primanje'));
     expect(height('Prijavi'), height('QR za primanje'));
+  });
+
+  Finder moveButton() => find.widgetWithText(FilledButton, 'Prebaci balans');
+
+  testWidgets('izgubljena kartica s balansom: izbor kartice i potvrda, pa POST i poruka uspjeha', (tester) async {
+    final fake = api(cardJson(status: 'Lost', statusName: 'Izgubljena'));
+    await pumpAt(tester, fake, '/cards/7');
+
+    expect(tester.widget<FilledButton>(moveButton()).onPressed, isNotNull);
+    await tester.tap(moveButton());
+    await tester.pumpAndSettle();
+    expect(find.text('Prebaciti 1.245,00 BAM?'), findsOneWidget);
+    expect(find.text('Plata •••• 2222'), findsOneWidget);
+    expect(find.text('Dostupno 30,00 BAM'), findsOneWidget);
+
+    await tester.tap(find.text('Odustani'));
+    await tester.pumpAndSettle();
+    expect(fake.sent('POST', '/cards/7/move-balance'), isEmpty);
+
+    await tester.tap(moveButton());
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Prebaci'));
+    await tester.pumpAndSettle();
+
+    expect(jsonDecode(fake.sent('POST', '/cards/7/move-balance').single.body), {'toCardId': 8});
+    expect(find.text('Prebačeno 1.245,00 BAM na karticu •••• 2222.'), findsOneWidget);
+    // Kartica se ponovo učita, da pokaže balans 0
+    expect(fake.sent('GET', '/cards/7'), hasLength(2));
+  });
+
+  testWidgets('bez moje aktivne kartice iste valute: dugme je onemogućeno, uz razlog i put do nove kartice',
+      (tester) async {
+    final euro = cardJson(id: 8, name: 'Putovanja', last4: '2222', currency: 'EUR', isDefault: false);
+    await pumpAt(tester, api(cardJson(status: 'Stolen', statusName: 'Ukradena'), targets: [euro]), '/cards/7');
+
+    expect(tester.widget<FilledButton>(moveButton()).onPressed, isNull);
+    expect(find.text(moveBalanceNeedsCardReason('BAM')), findsOneWidget);
+
+    await tester.tap(find.text('Dodaj karticu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nova kartica'), findsOneWidget);
+  });
+
+  testWidgets('izgubljena kartica bez balansa nema prebacivanje', (tester) async {
+    final fake = api(cardJson(status: 'Lost', statusName: 'Izgubljena', balance: 0));
+    await pumpAt(tester, fake, '/cards/7');
+
+    expect(moveButton(), findsNothing);
+    // Ciljne kartice (moje aktivne, prva stranica) se tada ni ne traže
+    final activeCards = fake.sent('GET', '/cards').where(
+        (r) => r.url.queryParameters['page'] == '1' && r.url.queryParameters['cardStatusId'] == '2');
+    expect(activeCards, isEmpty);
+  });
+
+  testWidgets('greška servera za ciljnu karticu se javlja porukom polja', (tester) async {
+    await pumpAt(tester, api(cardJson(status: 'Lost', statusName: 'Izgubljena'), moveFails: true), '/cards/7');
+
+    await tester.tap(moveButton());
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Prebaci'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kartica •••• 2222 nije aktivna.'), findsOneWidget);
+  });
+
+  testWidgets('bez ciljne kartice i s 5 otvorenih kartica: "Dodaj karticu" je onemogućeno uz razlog', (tester) async {
+    final euro = cardJson(id: 8, name: 'Putovanja', last4: '2222', currency: 'EUR', isDefault: false);
+    // Po statusu (na čekanju, aktivna, blokirana) 2 kartice, ukupno 6
+    final fake = api(cardJson(status: 'Lost', statusName: 'Izgubljena'), targets: [euro], openPerStatus: 2);
+    await pumpAt(tester, fake, '/cards/7');
+
+    final addCard = tester.widget<TextButton>(
+      find.ancestor(of: find.text('Dodaj karticu'), matching: find.byType(TextButton)),
+    );
+    expect(addCard.onPressed, isNull);
+    expect(find.text(tooManyCardsMessage), findsOneWidget);
   });
 }

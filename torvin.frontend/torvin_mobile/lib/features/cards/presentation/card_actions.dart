@@ -1,7 +1,7 @@
 import 'package:torvin_core/torvin_core.dart';
 
 /// Akcije vlasnika u detaljima kartice.
-enum CardAction { activate, block, unblock, report, receive }
+enum CardAction { activate, block, unblock, report, receive, moveBalance }
 
 /// Da li je akcija dostupna, a ako nije, zašto. Razlog se prikazuje ispod akcija.
 class CardActionState {
@@ -22,9 +22,20 @@ const String closedReason = 'Zatvorena kartica ne može promijeniti status.';
 // Isto kao `CardService.BlockedByAdmin`
 const String blockedByAdminReason = 'Karticu je blokirao administrator. Obratite se podršci.';
 
+/// Balans izgubljene ili ukradene kartice ide samo na moju aktivnu karticu iste valute (`TransactionService`).
+String moveBalanceNeedsCardReason(String currencyCode) =>
+    'Za prebacivanje vam treba aktivna kartica u valuti $currencyCode.';
+
 /// Šta vlasnik može uraditi s karticom u datom statusu. Ovo samo prikazuje dugmad: dozvoljene prelaze i dalje
-/// odlučuje server (`CardStateMachine` i provjera blokade administratora).
-Map<CardAction, CardActionState> cardActionsFor(String statusCode, {bool blockedByAdmin = false}) {
+/// odlučuje server (`CardStateMachine` i provjera blokade administratora). Izgubljena ili ukradena kartica s
+/// balansom ima još samo prebacivanje balansa, za koje treba moja aktivna kartica iste valute (`hasTargetCard`).
+Map<CardAction, CardActionState> cardActionsFor(
+  String statusCode, {
+  bool blockedByAdmin = false,
+  double balance = 0,
+  String currencyCode = '',
+  bool hasTargetCard = false,
+}) {
   const on = CardActionState.enabled();
   return switch (statusCode) {
     CardStatusCodes.pending => {
@@ -40,11 +51,13 @@ Map<CardAction, CardActionState> cardActionsFor(String statusCode, {bool blocked
         CardAction.report: on,
         CardAction.receive: const CardActionState.disabled(receiveNeedsActiveReason),
       },
-    _ => _allDisabled(switch (statusCode) {
-        CardStatusCodes.lost => lostReason,
-        CardStatusCodes.stolen => stolenReason,
-        _ => closedReason,
-      }),
+    CardStatusCodes.lost || CardStatusCodes.stolen => {
+        ..._allDisabled(statusCode == CardStatusCodes.lost ? lostReason : stolenReason),
+        if (balance > 0)
+          CardAction.moveBalance:
+              hasTargetCard ? on : CardActionState.disabled(moveBalanceNeedsCardReason(currencyCode)),
+      },
+    _ => _allDisabled(closedReason),
   };
 }
 

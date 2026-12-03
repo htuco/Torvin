@@ -164,4 +164,35 @@ public class CardsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsy
         Assert.Equal(HttpStatusCode.OK, blocked.StatusCode);
         Assert.Equal(CardStatusCodes.Blocked, (await blocked.Content.ReadFromJsonAsync<CardResponse>(Json))!.CardStatusCode);
     }
+
+    // Kartica prijavljenog korisnika u traženom statusu i s balansom, upisana direktno u bazu
+    private async Task<int> AddUserCardAsync(string statusCode, decimal balance)
+    {
+        using var scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<TorvinDbContext>();
+        var user = await context.Users.SingleAsync(u => u.Username == ApiFactory.UserUsername);
+        return (await TestCards.AddAsync(context, user, balance, statusCode, last4: "5150")).Id;
+    }
+
+    [Fact]
+    public async Task MoveBalance_Returns201WithTransaction_ForAdminIsForbidden_AndMissingCardIsFieldError()
+    {
+        var user = await UserAsync();
+        var admin = await AdminAsync();
+        var lostId = await AddUserCardAsync(CardStatusCodes.Lost, 80m);
+        var activeId = await AddUserCardAsync(CardStatusCodes.Active, 0m);
+
+        var asAdmin = await admin.PostAsJsonAsync($"/cards/{lostId}/move-balance", new { toCardId = activeId });
+        var withoutCard = await user.PostAsJsonAsync($"/cards/{lostId}/move-balance", new { toCardId = 0 });
+        var error = await withoutCard.Content.ReadFromJsonAsync<ErrorResponse>();
+        var moved = await user.PostAsJsonAsync($"/cards/{lostId}/move-balance", new { toCardId = activeId });
+        var transaction = await moved.Content.ReadFromJsonAsync<TransactionResponse>(Json);
+
+        Assert.Equal(HttpStatusCode.Forbidden, asAdmin.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, withoutCard.StatusCode);
+        Assert.Equal(["Kartica je obavezna."], error!.Errors!["toCardId"]);
+        Assert.Equal(HttpStatusCode.Created, moved.StatusCode);
+        Assert.Equal(80m, transaction!.Amount);
+        Assert.Equal(TransactionTypeCodes.OwnCardTransfer, transaction.TransactionTypeCode);
+    }
 }

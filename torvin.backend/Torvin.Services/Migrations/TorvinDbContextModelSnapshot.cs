@@ -1403,6 +1403,14 @@ namespace Torvin.Services.Migrations
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "Plaćen zahtjev za novac"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "OwnCardTransfer",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "Prenos između mojih kartica"
                         });
                 });
 

@@ -75,4 +75,25 @@ void main() {
 
     expect(find.byType(StatusLabel), findsNothing);
   });
+
+  testWidgets('prenos između mojih kartica: naziv tipa, a van historije kartice bez predznaka i s ikonom prenosa',
+      (tester) async {
+    final own = TransactionResponse.fromJson(
+      transactionJson(typeCode: 'OwnCardTransfer', typeName: 'Prenos između mojih kartica'),
+    );
+    Future<void> pumpOwn({required bool inCardHistory}) => tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: TransactionTile(transaction: own, onTap: () {}, inCardHistory: inCardHistory)),
+        ));
+
+    await pumpOwn(inCardHistory: false);
+    expect(find.text('Prenos između mojih kartica'), findsOneWidget);
+    expect(find.text('Marko Petrović'), findsNothing);
+    expect(find.text('120,00 BAM'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.arrowLeftRight), findsOneWidget);
+
+    await pumpOwn(inCardHistory: true);
+    expect(find.text('−120,00 BAM'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.arrowUpRight), findsOneWidget);
+  });
 }

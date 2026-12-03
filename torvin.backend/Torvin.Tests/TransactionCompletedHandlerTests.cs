@@ -88,4 +88,29 @@ public class TransactionCompletedHandlerTests
 
         Assert.False(await TransactionHandler(context).HandleAsync(Invalid(), "id", default));
     }
+
+    [Fact]
+    public async Task BalanceMove_SendsOneNotificationToOwner()
+    {
+        var context = await NewContextAsync();
+        var owner = await TestUsers.AddAsync(context, "vlasnik", AppRoles.User);
+        var lost = await TestCards.AddAsync(context, owner, 120m, CardStatusCodes.Lost, last4: "1111");
+        var active = await TestCards.AddAsync(context, owner, 0m, last4: "2222");
+        var publisher = new FakeMessagePublisher();
+        var service = new TransactionService(context, new FixedCurrentUser(owner.Id), publisher,
+            NullLogger<TransactionService>.Instance);
+        await service.MoveBalanceAsync(lost.Id, new() { ToCardId = active.Id });
+        var message = publisher.Published.Select(p => p.Message).OfType<TransactionCompleted>().Single();
+        var handler = TransactionHandler(context);
+
+        Assert.True(await handler.HandleAsync(Body(message), message.MessageId.ToString(), default));
+        Assert.True(await handler.HandleAsync(Body(message), message.MessageId.ToString(), default));
+
+        var notification = await context.Notifications.AsNoTracking().SingleAsync();
+        Assert.Equal(owner.Id, notification.UserId);
+        Assert.Equal(NotificationType.TransactionSent, notification.Type);
+        Assert.Equal("Balans prebačen", notification.Title);
+        Assert.Equal("Prebačeno 120,00 BAM s kartice •••• 1111 na karticu •••• 2222.", notification.Message);
+        Assert.Equal(message.TransactionId, notification.RelatedEntityId);
+    }
 }

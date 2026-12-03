@@ -221,6 +221,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 | `POST /cards/{id}/resend-code` | korisnik | novi kod (najviše jednom u minuti) |
 | `POST /cards/{id}/block`, `/unblock` | korisnik | blokiranje i deblokiranje |
 | `POST /cards/{id}/report` | korisnik | prijava gubitka ili krađe (`Lost`, `Stolen`) uz napomenu |
+| `POST /cards/{id}/move-balance` | korisnik | cijeli balans izgubljene ili ukradene kartice na moju aktivnu karticu iste valute (`toCardId`) |
 | `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, korisnika (`userId`) i pretraga po vlasniku |
 | `PUT /admin/cards/{id}/status` | admin | ručna promjena statusa uz obavezan razlog |
 
@@ -245,6 +246,12 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 
   Iz `Lost`, `Stolen` i `Closed` nema povratka, a nedozvoljen prelaz vraća 400 s razlogom ("Kartica prijavljena
   kao ukradena ne može se ponovo aktivirati.").
+- **Novac s izgubljene ili ukradene kartice nije zarobljen.** Vlasnik prebaci cijeli balans na svoju aktivnu karticu
+  iste valute (pravilo je u `CardStateMachine`, samo `Lost` i `Stolen`). Prebacivanje je transakcija tipa "Prenos
+  između mojih kartica", s istim knjiženjem kao prenos (jedna transakcija baze, audit, verzija reda kartice). Kartica
+  ostaje u svom statusu s balansom 0, pa je admin može zatvoriti. Blokirana kartica se ne prebacuje, jer se može
+  deblokirati. Odbija se: tuđa kartica, kartica koja nije izgubljena ili ukradena, balans 0, ista kartica, ciljna
+  koja nije aktivna ili je u drugoj valuti.
 - Odgovor kartice ima `isBlockedByAdmin`: `true` kad je kartica blokirana, a posljednju blokadu je postavio
   administrator. Vlasnik je tada ne može sam deblokirati, pa mobilna to dugme unaprijed onemogući. Oznaka se čita iz
   audit traga jednim upitom po stranici, i to samo za blokirane kartice.
@@ -275,6 +282,9 @@ vraća 404. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 
   upis dobija poruku "Kartica je u međuvremenu promijenjena. Osvježite podatke i pokušajte ponovo.".
 - Korisnik vidi broj reference (`TRV20261121004817`), a od tuđe kartice samo zadnje 4 cifre. Primalac ne vidi
   neuspjele prenose, jer se njemu ništa nije desilo.
+- **Prenos između mojih kartica** (prebacivanje balansa izgubljene ili ukradene kartice) je u historiji jednom. U
+  historiji izvorne kartice je poslano, a ciljne primljeno; bez filtera kartice je poslano, a mobilna ga prikazuje
+  bez predznaka, jer se ukupan balans ne mijenja.
 - Poslije knjiženja API objavljuje događaj `TransactionCompleted` na fanout exchange `transaction-completed`.
   Svaki zainteresovani dio Workera ima svoj red vezan za njega. Prvi je `transaction-completed.notifications`
   (notifikacije, vidi dolje), a budžet i anomalije dobijaju svoje redove poslije.
@@ -331,6 +341,7 @@ kroz API i osvježavanje na mobilnoj dolaze s taskovima 20 i 21.
 |---|---|---|
 | `TransactionCompleted` (`transaction-completed.notifications`) | primalac | "Primili ste 1.245,00 BAM na karticu •••• 8241. Pošiljalac: Emir Kovačević." |
 | | pošiljalac (potvrda) | "Poslali ste 1.245,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
+| | vlasnik, kod prenosa između svojih kartica (jedna poruka) | "Prebačeno 120,00 BAM s kartice •••• 1111 na karticu •••• 2222." |
 | `CardStatusChanged` (`card-status`) | vlasnik, kad je kartica blokirana, izgubljena ili ukradena | "Kartica •••• 4821 je blokirana." |
 | | vlasnik, za svaku promjenu koju uradi administrator (s razlogom) | "Administrator je promijenio status kartice •••• 4821 u "Zatvorena". Razlog: …" |
 
