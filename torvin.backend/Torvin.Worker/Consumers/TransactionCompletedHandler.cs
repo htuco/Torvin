@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
+using Torvin.Model.Constants;
 using Torvin.Model.Messages;
 using Torvin.Services.Database;
 using Torvin.Services.Notifications;
 
 namespace Torvin.Worker.Consumers;
 
-// Knjižena transakcija: primalac dobija "Primljena uplata", a pošiljalac potvrdu "Uplata poslana".
-// Imena i kartice se čitaju iz baze, a iznos i valuta iz poruke
+// Knjižena transakcija: primalac dobija "Primljena uplata", a pošiljalac potvrdu "Uplata poslana". Kod prenosa između
+// mojih kartica to je ista osoba, pa dobija samo "Balans prebačen". Tip, imena i kartice se čitaju iz baze, a iznos i
+// valuta iz poruke
 public sealed class TransactionCompletedHandler(
     TorvinDbContext context,
     NotificationWriter writer,
@@ -30,6 +32,7 @@ public sealed class TransactionCompletedHandler(
                 {
                     t.SenderUserId,
                     t.ReceiverUserId,
+                    TypeCode = t.TransactionType.Code,
                     SenderName = t.SenderUser.FirstName + " " + t.SenderUser.LastName,
                     ReceiverName = t.ReceiverUser.FirstName + " " + t.ReceiverUser.LastName,
                     SenderCardLast4 = t.SenderCard!.Last4Digits,
@@ -44,13 +47,19 @@ public sealed class TransactionCompletedHandler(
             }
 
             var amount = NotificationTemplates.Amount(message.Amount, message.CurrencyCode);
-            NotificationDraft[] drafts =
-            [
-                NotificationTemplates.TransactionReceived(transaction.ReceiverUserId, message.TransactionId, amount,
-                    transaction.ReceiverCardLast4, transaction.SenderName),
-                NotificationTemplates.TransactionSent(transaction.SenderUserId, message.TransactionId, amount,
-                    transaction.SenderCardLast4, transaction.ReceiverName),
-            ];
+            NotificationDraft[] drafts = transaction.TypeCode == TransactionTypeCodes.OwnCardTransfer
+                ?
+                [
+                    NotificationTemplates.BalanceMoved(transaction.SenderUserId, message.TransactionId, amount,
+                        transaction.SenderCardLast4, transaction.ReceiverCardLast4),
+                ]
+                :
+                [
+                    NotificationTemplates.TransactionReceived(transaction.ReceiverUserId, message.TransactionId, amount,
+                        transaction.ReceiverCardLast4, transaction.SenderName),
+                    NotificationTemplates.TransactionSent(transaction.SenderUserId, message.TransactionId, amount,
+                        transaction.SenderCardLast4, transaction.ReceiverName),
+                ];
             if (!await writer.AddOnceAsync(message.MessageId, drafts, ct))
             {
                 logger.LogInformation("Poruka {MessageId} je već obrađena, notifikacije se ne ponavljaju.", messageId);

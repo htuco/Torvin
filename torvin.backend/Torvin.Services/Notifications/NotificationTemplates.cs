@@ -29,6 +29,12 @@ public static class NotificationTemplates
         new(senderUserId, NotificationType.TransactionSent, "Uplata poslana",
             $"Poslali ste {amount} s kartice •••• {senderCardLast4}. Primalac: {receiverName}.", transactionId);
 
+    // Prenos između mojih kartica: jedna poruka vlasniku umjesto "Primili ste" i "Poslali ste" istoj osobi
+    public static NotificationDraft BalanceMoved(int ownerUserId, int transactionId, string amount, string fromCardLast4,
+        string toCardLast4) =>
+        new(ownerUserId, NotificationType.TransactionSent, "Balans prebačen",
+            $"Prebačeno {amount} s kartice •••• {fromCardLast4} na karticu •••• {toCardLast4}.", transactionId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)
