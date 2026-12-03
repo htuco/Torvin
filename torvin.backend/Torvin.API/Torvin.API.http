@@ -218,3 +218,20 @@ Content-Type: application/json
 ### 35. Početna mobilne: balans po valuti, otvorene kartice, zadnjih 5 transakcija (200)
 GET {{baseUrl}}/dashboard
 Authorization: Bearer {{mobile.response.body.token}}
+
+### 36. Aminine izgubljene kartice (200). Seed joj ostavlja 120 BAM na izgubljenoj kartici
+# @name aminaLost
+GET {{baseUrl}}/cards?cardStatusId=4
+Authorization: Bearer {{amina.response.body.token}}
+
+### 37. Aminine aktivne kartice (200). Ciljna kartica mora biti njena, aktivna i u istoj valuti
+# @name aminaActive
+GET {{baseUrl}}/cards?cardStatusId=2
+Authorization: Bearer {{amina.response.body.token}}
+
+### 38. Prebacivanje cijelog balansa izgubljene kartice (201, tip OwnCardTransfer). Ponovo: 400 "Na kartici nema novca za prebacivanje."
+POST {{baseUrl}}/cards/{{aminaLost.response.body.$.items[0].id}}/move-balance
+Authorization: Bearer {{amina.response.body.token}}
+Content-Type: application/json
+
+{ "toCardId": {{aminaActive.response.body.$.items[0].id}} }

@@ -12,7 +12,8 @@ namespace Torvin.API.Controllers;
 [ApiController]
 [Route("cards")]
 [Authorize(Roles = AppRoles.User)]
-public sealed class CardsController(ICardService cardService, IReceiveCodeService receiveCodeService) : ControllerBase
+public sealed class CardsController(ICardService cardService, IReceiveCodeService receiveCodeService,
+    ITransactionService transactionService) : ControllerBase
 {
     [HttpGet]
     public Task<PagedResult<CardResponse>> Get([FromQuery] CardSearchObject search, CancellationToken cancellationToken) =>
@@ -48,6 +49,11 @@ public sealed class CardsController(ICardService cardService, IReceiveCodeServic
     [HttpPost("{id:int}/report")]
     public Task<CardResponse> Report(int id, CardReportRequest request, CancellationToken cancellationToken) =>
         cardService.ReportAsync(id, request, cancellationToken);
+
+    // Cijeli balans izgubljene ili ukradene kartice na moju aktivnu karticu iste valute. Pravi transakciju, pa je 201
+    [HttpPost("{id:int}/move-balance")]
+    public async Task<IActionResult> MoveBalance(int id, CardBalanceMoveRequest request, CancellationToken cancellationToken) =>
+        StatusCode(StatusCodes.Status201Created, await transactionService.MoveBalanceAsync(id, request, cancellationToken));
 
     // Kod za QR kojim drugi korisnik šalje novac na ovu karticu, opcionalno s predloženim iznosom
     [HttpGet("{id:int}/receive-code")]
