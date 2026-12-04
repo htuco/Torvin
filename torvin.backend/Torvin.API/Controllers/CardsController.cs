@@ -50,6 +50,11 @@ public sealed class CardsController(ICardService cardService, IReceiveCodeServic
     public Task<CardResponse> Report(int id, CardReportRequest request, CancellationToken cancellationToken) =>
         cardService.ReportAsync(id, request, cancellationToken);
 
+    // Otkazivanje kartice koja još čeka aktivaciju kodom: zatvara je i oslobađa mjesto za novu
+    [HttpPost("{id:int}/cancel")]
+    public Task<CardResponse> Cancel(int id, CancellationToken cancellationToken) =>
+        cardService.CancelAsync(id, cancellationToken);
+
     // Cijeli balans izgubljene ili ukradene kartice na moju aktivnu karticu iste valute. Pravi transakciju, pa je 201
     [HttpPost("{id:int}/move-balance")]
     public async Task<IActionResult> MoveBalance(int id, CardBalanceMoveRequest request, CancellationToken cancellationToken) =>

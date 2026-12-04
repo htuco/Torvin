@@ -22,10 +22,12 @@ public static class CardStateMachine
     public const string NotAllowed = "Ovaj prelaz statusa kartice nije dozvoljen.";
     public const string BalanceMoveNotAllowed = "Balans se može prebaciti samo s izgubljene ili ukradene kartice.";
 
-    // Lost, Stolen i Closed nemaju izlaz: kartica se ne vraća u upotrebu, a historija ostaje
+    // Lost, Stolen i Closed nemaju izlaz: kartica se ne vraća u upotrebu, a historija ostaje. Karticu na čekanju
+    // vlasnik može otkazati (zatvoriti), jer inače zauzima mjesto u granici otvorenih kartica
     private static readonly HashSet<(string From, string To)> OwnerTransitions =
     [
         (CardStatusCodes.Pending, CardStatusCodes.Active),
+        (CardStatusCodes.Pending, CardStatusCodes.Closed),
         (CardStatusCodes.Active, CardStatusCodes.Blocked),
         (CardStatusCodes.Blocked, CardStatusCodes.Active),
         (CardStatusCodes.Active, CardStatusCodes.Lost),
@@ -37,6 +39,7 @@ public static class CardStateMachine
     // Admin ne aktivira karticu na čekanju, jer to dokazuje samo vlasnik kodom iz svog emaila
     private static readonly HashSet<(string From, string To)> AdminTransitions =
     [
+        (CardStatusCodes.Pending, CardStatusCodes.Closed),
         (CardStatusCodes.Active, CardStatusCodes.Blocked),
         (CardStatusCodes.Blocked, CardStatusCodes.Active),
         (CardStatusCodes.Active, CardStatusCodes.Lost),
