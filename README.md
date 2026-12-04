@@ -228,6 +228,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 | `POST /cards/{id}/resend-code` | korisnik | novi kod (najviše jednom u minuti) |
 | `POST /cards/{id}/block`, `/unblock` | korisnik | blokiranje i deblokiranje |
 | `POST /cards/{id}/report` | korisnik | prijava gubitka ili krađe (`Lost`, `Stolen`) uz napomenu |
+| `POST /cards/{id}/cancel` | korisnik | otkazivanje kartice na čekanju (`Pending` → `Closed`) |
 | `POST /cards/{id}/move-balance` | korisnik | cijeli balans izgubljene ili ukradene kartice na moju aktivnu karticu iste valute (`toCardId`) |
 | `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, korisnika (`userId`) i pretraga po vlasniku |
 | `PUT /admin/cards/{id}/status` | admin | ručna promjena statusa uz obavezan razlog |
@@ -238,7 +239,9 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 - Datum isteka `08/29` znači da kartica važi do kraja avgusta 2029. Istekla kartica i datum dalje od 10 godina
   se odbijaju.
 - Korisnik može imati najviše 5 kartica koje nisu prijavljene ni zatvorene, a ista kartica (mreža, zadnje 4
-  cifre i istek) se ne može dodati dvaput. Valuta se bira pri dodavanju i ne mijenja se.
+  cifre i istek) se ne može dodati dvaput. Valuta se bira pri dodavanju i ne mijenja se. Karticu na čekanju (npr.
+  dodanu s pogrešnom valutom) vlasnik može otkazati: zatvara se, oslobađa mjesto, a istu karticu može ponovo dodati.
+  Vlasnik ne zatvara aktivnu ni blokiranu karticu, jer na njoj može biti novca ili blokada administratora.
 - Kod za aktivaciju važi 15 minuta, vezan je za tu karticu i ima najviše 5 pokušaja. Prva aktivirana kartica
   postaje podrazumijevana za primanje novca.
 - **Prelazi statusa** su na jednom mjestu (`CardStateMachine`):
@@ -246,6 +249,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
   | Iz | U | Ko |
   |---|---|---|
   | `Pending` | `Active` | korisnik, kodom iz emaila |
+  | `Pending` | `Closed` | korisnik (otkazivanje) i admin (uz razlog) |
   | `Active` | `Blocked` | korisnik i admin |
   | `Blocked` | `Active` | korisnik (osim kad je blokirao admin) i admin |
   | `Active`, `Blocked` | `Lost`, `Stolen` | korisnik i admin |
