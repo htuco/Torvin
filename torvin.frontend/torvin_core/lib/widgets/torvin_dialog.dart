@@ -39,13 +39,14 @@ Future<T?> showTorvinDialog<T>(BuildContext context, {required WidgetBuilder bui
 }
 
 /// Pitanje prije nepovratne akcije. Vraća `true` samo kad korisnik potvrdi, a "Odustani", X i klik van dijaloga
-/// vraćaju `false`.
+/// vraćaju `false`. `destructive` boji potvrdu u boju greške, za akciju koja se ne može vratiti.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   required String message,
   required String confirmLabel,
   IconData icon = LucideIcons.circleAlert,
+  bool destructive = false,
 }) async {
   final confirmed = await showTorvinDialog<bool>(
     context,
@@ -54,6 +55,7 @@ Future<bool> showConfirmDialog(
       title: title,
       message: message,
       confirmLabel: confirmLabel,
+      destructive: destructive,
       onConfirm: () => Navigator.of(context).pop(true),
     ),
   );
