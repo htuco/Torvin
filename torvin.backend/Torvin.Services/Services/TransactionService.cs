@@ -319,16 +319,17 @@ public sealed class TransactionService(
             throw new ValidationException(errors);
         }
 
+        // CreatedAt je u UTC-u, pa se granice perioda porede kao UTC trenuci, bez obzira na zonu u kojoj su poslane
         if (search.DateFrom is not null)
         {
-            var from = search.DateFrom.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var from = search.DateFrom.Value.UtcDateTime;
             query = query.Where(t => t.CreatedAt >= from);
         }
 
-        // Datum do je uključiv: sve prije ponoći sljedećeg dana
+        // Kraj perioda je isključiv: početak dana poslije zadnjeg izabranog
         if (search.DateTo is not null)
         {
-            var to = search.DateTo.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var to = search.DateTo.Value.UtcDateTime;
             query = query.Where(t => t.CreatedAt < to);
         }
 

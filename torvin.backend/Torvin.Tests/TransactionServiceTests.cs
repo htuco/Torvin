@@ -322,17 +322,48 @@ public class TransactionServiceTests
     }
 
     [Fact]
-    public async Task GetMine_FiltersByDate_Inclusive()
+    public async Task GetMine_FiltersByPeriod_FromInclusive_ToExclusive()
     {
         var (fixture, _, _) = await HistoryAsync();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var mine = fixture.Context.Transactions
+            .Where(t => t.SenderUserId == fixture.Sender.Id || t.ReceiverUserId == fixture.Sender.Id);
+        var oldest = await mine.MinAsync(t => t.CreatedAt);
+        var newest = await mine.MaxAsync(t => t.CreatedAt);
 
-        var todayOnly = await fixture.Service.GetMineAsync(new TransactionSearchObject { DateFrom = today, DateTo = today });
-        var tomorrow = await fixture.Service.GetMineAsync(new TransactionSearchObject { DateFrom = today.AddDays(1) });
+        var all = await fixture.Service.GetMineAsync(new TransactionSearchObject
+            { DateFrom = Utc(oldest), DateTo = Utc(newest).AddTicks(1) });
+        var withoutNewest = await fixture.Service.GetMineAsync(new TransactionSearchObject { DateTo = Utc(newest) });
+        var later = await fixture.Service.GetMineAsync(new TransactionSearchObject { DateFrom = Utc(newest).AddTicks(1) });
 
-        Assert.Equal(2, todayOnly.TotalCount);
-        Assert.Equal(0, tomorrow.TotalCount);
+        Assert.Equal(2, all.TotalCount);
+        Assert.Equal(1, withoutNewest.TotalCount);
+        Assert.Equal(0, later.TotalCount);
     }
+
+    // Dan korisnika u Sarajevu (+01:00) počinje u 23:00 UTC prethodnog dana. Granica poslana s pomakom se poredi kao
+    // UTC trenutak: transakcija 30 minuta poslije granice je unutra, a ne sat kasnije ili ranije
+    [Fact]
+    public async Task GetMine_PeriodSentWithOffset_IsComparedAsUtcInstant()
+    {
+        var (fixture, _, _) = await HistoryAsync();
+        var sent = await fixture.Context.Transactions.SingleAsync(t => t.SenderUserId == fixture.Sender.Id);
+        var sarajevo = TimeSpan.FromHours(1);
+        var from = Utc(sent.CreatedAt).AddMinutes(-30).ToOffset(sarajevo);
+        var to = Utc(sent.CreatedAt).AddMinutes(30).ToOffset(sarajevo);
+
+        var page = await fixture.Service.GetMineAsync(new TransactionSearchObject
+            { DateFrom = from, DateTo = to, Direction = TransactionDirection.Sent });
+        var endsBefore = await fixture.Service.GetMineAsync(new TransactionSearchObject
+            { DateTo = from, Direction = TransactionDirection.Sent });
+        var startsAfter = await fixture.Service.GetMineAsync(new TransactionSearchObject
+            { DateFrom = to, Direction = TransactionDirection.Sent });
+
+        Assert.Equal(10m, Assert.Single(page.Items).Amount);
+        Assert.Equal(0, endsBefore.TotalCount);
+        Assert.Equal(0, startsAfter.TotalCount);
+    }
+
+    private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 
     [Fact]
     public async Task GetMine_CardFilter_OnlyMatchesMySideOfTransaction()
@@ -350,7 +381,7 @@ public class TransactionServiceTests
     public async Task GetMine_WithReversedRanges_GivesFieldErrors()
     {
         var fixture = await NewFixtureAsync();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
 
         var exception = await Assert.ThrowsAsync<ValidationException>(() => fixture.Service.GetMineAsync(
             new TransactionSearchObject { DateFrom = today, DateTo = today.AddDays(-1), AmountFrom = 10m, AmountTo = 5m }));

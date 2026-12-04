@@ -98,6 +98,30 @@ public class TransactionsApiTests(ApiFactory factory) : IClassFixture<ApiFactory
         Assert.Equal(created.Id, Assert.Single(page!.Items).Id);
     }
 
+    // Klijent šalje granice perioda kao trenutke iz URL-a: UTC sa "Z" ili lokalni s pomakom ("+" mora biti kodiran)
+    [Fact]
+    public async Task History_PeriodFromQuery_IsReadAsInstant()
+    {
+        var client = await UserAsync();
+        var (fromCardId, toUserId) = await PrepareTransferAsync();
+        var created = (await (await client.PostAsJsonAsync("/transactions",
+            new { fromCardId, toUserId, amount = 5m })).Content.ReadFromJsonAsync<TransactionResponse>(Json))!;
+        var at = new DateTimeOffset(DateTime.SpecifyKind(created.CreatedAt, DateTimeKind.Utc));
+        string Query(DateTimeOffset value) => Uri.EscapeDataString(value.ToString("O"));
+
+        var utc = await client.GetFromJsonAsync<PagedResult<TransactionResponse>>(
+            $"/transactions?dateFrom={Query(at.AddMinutes(-1))}&dateTo={Query(at.AddMinutes(1))}", Json);
+        var withOffset = await client.GetFromJsonAsync<PagedResult<TransactionResponse>>(
+            $"/transactions?dateFrom={Query(at.AddMinutes(-1).ToOffset(TimeSpan.FromHours(1)))}", Json);
+        var endsBefore = await client.GetFromJsonAsync<PagedResult<TransactionResponse>>(
+            $"/transactions?dateTo={Query(at.AddMinutes(-1).ToOffset(TimeSpan.FromHours(1)))}", Json);
+
+        // API testovi dijele bazu, pa u istom minutu može biti i transakcija drugog testa
+        Assert.Contains(utc!.Items, t => t.Id == created.Id);
+        Assert.Contains(withOffset!.Items, t => t.Id == created.Id);
+        Assert.DoesNotContain(endsBefore!.Items, t => t.Id == created.Id);
+    }
+
     [Fact]
     public async Task Create_WithThreeDecimals_GivesFieldError()
     {
