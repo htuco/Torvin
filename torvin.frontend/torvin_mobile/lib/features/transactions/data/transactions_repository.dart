@@ -7,8 +7,8 @@ class TransactionsRepository {
   final ApiClient _api;
 
   /// Moje transakcije, najnovije prve. `cardId` je kartica prijavljenog korisnika (tuđa daje praznu listu, jer server
-  /// filtrira po vlasniku). Datumi su kalendarski dani (uključivo), a iznosi u feninzima. Filter koji je `null` se
-  /// ne šalje.
+  /// filtrira po vlasniku). Datumi su lokalni kalendarski dani (uključivo): server dobija početak prvog dana i početak
+  /// dana poslije zadnjeg kao UTC trenutke. Iznosi su u feninzima. Filter koji je `null` se ne šalje.
   Future<PagedResult<TransactionResponse>> getPage({
     required int page,
     int? cardId,
@@ -25,8 +25,8 @@ class TransactionsRepository {
       'cardId': cardId,
       'direction': direction?.apiName,
       'fts': fts,
-      'dateFrom': dateFrom == null ? null : DateFormatter.isoDate(dateFrom),
-      'dateTo': dateTo == null ? null : DateFormatter.isoDate(dateTo),
+      'dateFrom': dateFrom == null ? null : DateFormatter.dayStartUtc(dateFrom),
+      'dateTo': dateTo == null ? null : DateFormatter.dayStartUtc(DateTime(dateTo.year, dateTo.month, dateTo.day + 1)),
       'amountFrom': amountFromCents == null ? null : MoneyFormatter.fromCents(amountFromCents),
       'amountTo': amountToCents == null ? null : MoneyFormatter.fromCents(amountToCents),
     });

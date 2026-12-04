@@ -150,8 +150,8 @@ Content-Type: application/json
 GET {{baseUrl}}/transactions/{{transfer.response.body.id}}
 Authorization: Bearer {{mobile.response.body.token}}
 
-### 25. Historija: poslane u ovom mjesecu, najnovije prve (200)
-GET {{baseUrl}}/transactions?direction=Sent&dateFrom=2026-11-01&page=1&pageSize=20
+### 25. Historija: poslane od 1. novembra po sarajevskom vremenu (početak dana kao UTC trenutak), najnovije prve (200)
+GET {{baseUrl}}/transactions?direction=Sent&dateFrom=2026-10-31T23:00:00Z&page=1&pageSize=20
 Authorization: Bearer {{mobile.response.body.token}}
 
 ### 26. Iznos s tri decimale (400, greška po polju amount)

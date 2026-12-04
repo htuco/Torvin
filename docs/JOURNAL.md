@@ -251,3 +251,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Prazno stanje je akciju bez funkcije sakrivalo, a ovdje je trebala ostati vidljiva i onemogućena, s razlogom ispod. Test iz šablona nije samo fajl: na njega se vežu Xcode projekat, šema i CocoaPods.
 - Rjesenje/odluke: Prazno stanje sada pokazuje onemogućenu akciju i razlog ispod nje. Nijedan postojeći ekran ne mijenja izgled, jer svi daju akciju s funkcijom. Test target je uklonjen iz oba projekta, šema i Podfile-a, a projekti se i dalje čitaju (`plutil`, `xcodebuild -list`).
 - Sljedece: Ponovna provjera naspram uputa i release sprinta 1.
+
+### [2026-12-04] Filter perioda po lokalnom danu
+- Kontekst: Historija grupiše transakcije po lokalnom danu, a filter perioda je server računao po UTC danima. Transakcija iz 00:30 po našem vremenu je tako stajala pod "Danas", a filter "danas" je nije vraćao. README je to opisivao kao poznato ograničenje, a provjera naspram uputa kao grešku u osnovnoj funkcionalnosti.
+- Danas uradjeno: Server sada prima granice perioda kao trenutke s vremenskom zonom: početak prvog dana (uključivo) i početak dana poslije zadnjeg (isključivo). Mobilna ih računa iz lokalnog kalendara i šalje u UTC-u. Rečenica o ograničenju je izbačena iz README-a.
+- Problemi/blokade: Datum bez vremena ne može reći gdje počinje dan korisnika, a fiksni pomak od jednog sata bi pogriješio ljeti. ASP.NET obično vrijeme iz URL-a sa "Z" pretvara u lokalno vrijeme mašine, pa bi filter na Windowsu opet bio pomjeren.
+- Rjesenje/odluke: Granice su `DateTimeOffset`, pa server uvijek poredi UTC trenutke, bez obzira na zonu u kojoj su poslane. Lokalnu ponoć za svaki dan računa telefon, koji zna i za ljetno vrijeme. Testovi pokrivaju granice od-do, pomak +01:00 i čitanje iz URL-a.
+- Sljedece: Task 16c, pa release sprinta 1.
