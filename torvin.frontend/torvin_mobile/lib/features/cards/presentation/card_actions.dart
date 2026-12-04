@@ -1,7 +1,7 @@
 import 'package:torvin_core/torvin_core.dart';
 
 /// Akcije vlasnika u detaljima kartice.
-enum CardAction { activate, block, unblock, report, receive, moveBalance }
+enum CardAction { activate, cancel, block, unblock, report, receive, moveBalance }
 
 /// Da li je akcija dostupna, a ako nije, zašto. Razlog se prikazuje ispod akcija.
 class CardActionState {
@@ -44,6 +44,7 @@ Map<CardAction, CardActionState> cardActionsFor(
   return switch (statusCode) {
     CardStatusCodes.pending => {
         CardAction.activate: on,
+        CardAction.cancel: on,
         CardAction.block: const CardActionState.disabled(pendingReason),
         CardAction.report: const CardActionState.disabled(pendingReason),
         CardAction.receive: const CardActionState.disabled(pendingReason),

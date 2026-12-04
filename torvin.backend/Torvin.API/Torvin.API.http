@@ -235,3 +235,19 @@ Authorization: Bearer {{amina.response.body.token}}
 Content-Type: application/json
 
 { "toCardId": {{aminaActive.response.body.$.items[0].id}} }
+
+### 39. Prijava Selme, koja ima karticu na čekanju (200)
+# @name selma
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "login": "selma.delic", "password": "test", "app": "Mobile" }
+
+### 40. Selmine kartice na čekanju (200). Seed joj ostavlja Prepaid karticu bez aktivacije
+# @name selmaPending
+GET {{baseUrl}}/cards?cardStatusId=1
+Authorization: Bearer {{selma.response.body.token}}
+
+### 41. Otkazivanje kartice na čekanju (200, status Closed). Ponovo: 400 "Kartica je već u tom statusu."
+POST {{baseUrl}}/cards/{{selmaPending.response.body.$.items[0].id}}/cancel
+Authorization: Bearer {{selma.response.body.token}}

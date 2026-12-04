@@ -4,7 +4,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 void main() {
   /// Otvara potvrdni dijalog dugmetom i vraća ono što je dijalog vratio, kad se zatvori.
-  Future<List<bool>> pump(WidgetTester tester) async {
+  Future<List<bool>> pump(WidgetTester tester, {bool destructive = false}) async {
     final results = <bool>[];
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.lightTheme,
@@ -16,6 +16,7 @@ void main() {
               title: 'Blokirati karticu •••• 4821?',
               message: 'Blokirana kartica ne može slati ni primati novac.',
               confirmLabel: 'Blokiraj',
+              destructive: destructive,
             )),
             child: const Text('Otvori'),
           ),
@@ -107,6 +108,22 @@ void main() {
     expect(cancel.width, confirm.width);
     expect(find.text('Odustani'), findsNothing);
     expect(find.byType(OutlinedButton), findsNothing);
+  });
+
+  testWidgets('potvrda je u primarnoj boji, a s destructive u boji greške', (tester) async {
+    final scheme = AppTheme.lightTheme.colorScheme;
+    ButtonStyle? confirmStyle(WidgetTester tester) => tester
+        .widget<FilledButton>(find.ancestor(of: find.text('Blokiraj'), matching: find.byType(FilledButton)))
+        .style;
+
+    // Bez vlastitog stila dugme uzima primarnu boju iz teme
+    await pump(tester);
+    expect(confirmStyle(tester), isNull);
+
+    await tester.tap(find.text('Odustani'));
+    await tester.pumpAndSettle();
+    await pump(tester, destructive: true);
+    expect(confirmStyle(tester)!.backgroundColor!.resolve({}), scheme.error);
   });
 
   testWidgets('nepovratna potvrda je u boji greške, bez providnog sloja pri pritisku', (tester) async {

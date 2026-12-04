@@ -11,8 +11,8 @@ void main() {
   Set<String> reasons(String status, {bool blockedByAdmin = false}) =>
       {for (final state in cardActionsFor(status, blockedByAdmin: blockedByAdmin).values) ?state.reason};
 
-  test('kartica na čekanju se samo aktivira, a ostalo čeka kod', () {
-    expect(enabled(CardStatusCodes.pending), {CardAction.activate});
+  test('kartica na čekanju se aktivira ili otkazuje, a ostalo čeka kod', () {
+    expect(enabled(CardStatusCodes.pending), {CardAction.activate, CardAction.cancel});
     expect(reasons(CardStatusCodes.pending), {pendingReason});
   });
 

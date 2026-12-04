@@ -78,6 +78,9 @@ class CardsRepository {
 
   Future<CardResponse> unblock(int id) async => CardResponse.fromJson((await _api.post('/cards/$id/unblock'))!);
 
+  /// Otkazuje karticu na čekanju: server je zatvara, pa više ne zauzima mjesto u granici otvorenih kartica.
+  Future<CardResponse> cancel(int id) async => CardResponse.fromJson((await _api.post('/cards/$id/cancel'))!);
+
   Future<CardResponse> report(int id, {required CardReportReason reason, String? note}) async =>
       CardResponse.fromJson((await _api.post('/cards/$id/report', body: {'reason': reason.apiName, 'note': note}))!);
 

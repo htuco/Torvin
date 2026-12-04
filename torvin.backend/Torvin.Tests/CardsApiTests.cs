@@ -175,6 +175,32 @@ public class CardsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsy
     }
 
     [Fact]
+    public async Task Cancel_PendingCard_OwnerGets200_AdminIsForbidden_AndAdminClosesThroughStatusEndpoint()
+    {
+        var user = await UserAsync();
+        var admin = await AdminAsync();
+        var ownerCancels = await AddUserCardAsync(CardStatusCodes.Pending, 0m);
+        var adminCloses = await AddUserCardAsync(CardStatusCodes.Pending, 0m);
+        int closedId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            closedId = await scope.ServiceProvider.GetRequiredService<TorvinDbContext>().CardStatuses
+                .Where(s => s.Code == CardStatusCodes.Closed).Select(s => s.Id).SingleAsync();
+        }
+
+        var cancelled = await user.PostAsync($"/cards/{ownerCancels}/cancel", null);
+        var adminOnUserRoute = await admin.PostAsync($"/cards/{adminCloses}/cancel", null);
+        var closedByAdmin = await admin.PutAsJsonAsync($"/admin/cards/{adminCloses}/status",
+            new { cardStatusId = closedId, reason = "Korisnik je tražio otkazivanje." });
+
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        Assert.Equal(CardStatusCodes.Closed, (await cancelled.Content.ReadFromJsonAsync<CardResponse>(Json))!.CardStatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, adminOnUserRoute.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, closedByAdmin.StatusCode);
+        Assert.Equal(CardStatusCodes.Closed, (await closedByAdmin.Content.ReadFromJsonAsync<CardResponse>(Json))!.CardStatusCode);
+    }
+
+    [Fact]
     public async Task MoveBalance_Returns201WithTransaction_ForAdminIsForbidden_AndMissingCardIsFieldError()
     {
         var user = await UserAsync();

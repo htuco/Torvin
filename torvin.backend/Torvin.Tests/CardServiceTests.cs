@@ -273,6 +273,77 @@ public partial class CardServiceTests
     }
 
     [Fact]
+    public async Task Cancel_PendingCard_ClosesIt_WithAuditAndEvent_AndItsCodeNoLongerWorks()
+    {
+        var fixture = await NewFixtureAsync();
+        var pending = await fixture.Service.CreateAsync(Insert());
+        var code = LastCode(fixture);
+
+        var cancelled = await fixture.Service.CancelAsync(pending.Id);
+
+        Assert.Equal(CardStatusCodes.Closed, cancelled.CardStatusCode);
+        var audit = await fixture.Context.AuditLogs.AsNoTracking().OrderBy(a => a.Id).LastAsync();
+        Assert.Equal(AuditActions.CardStatusChanged, audit.Action);
+        Assert.Equal("Korisnik je otkazao dodavanje kartice.", audit.Description);
+        var changed = fixture.Publisher.Published.Select(p => p.Message).OfType<CardStatusChanged>().Single();
+        Assert.Equal((CardStatusCodes.Pending, CardStatusCodes.Closed), (changed.OldStatusCode, changed.NewStatusCode));
+
+        // Kod iz maila i novi kod više ne vode nikud, jer iz Closed nema izlaza
+        var verify = await Assert.ThrowsAsync<BusinessException>(
+            () => fixture.Service.VerifyAsync(pending.Id, new CardVerifyRequest { Code = code }));
+        Assert.Equal(CardStateMachine.ClosedIsFinal, verify.Message);
+        var resend = await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.ResendCodeAsync(pending.Id));
+        Assert.Equal(CardService.CodeOnlyForPending, resend.Message);
+    }
+
+    [Fact]
+    public async Task Cancel_FreesPlaceInOpenCardLimit_AndSameCardCanBeAddedAgain()
+    {
+        var fixture = await NewFixtureAsync();
+        for (var i = 0; i < CardService.MaxOpenCards - 1; i++)
+        {
+            await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, last4: $"100{i}");
+        }
+
+        var pending = await fixture.Service.CreateAsync(Insert());
+        var full = await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.CreateAsync(Insert(MastercardNumber)));
+        Assert.Equal(CardService.TooManyCards, full.Message);
+
+        await fixture.Service.CancelAsync(pending.Id);
+        var again = await fixture.Service.CreateAsync(Insert());
+
+        Assert.Equal(CardStatusCodes.Pending, again.CardStatusCode);
+        Assert.Equal("1111", again.Last4Digits);
+    }
+
+    [Theory]
+    [InlineData(CardStatusCodes.Active)]
+    [InlineData(CardStatusCodes.Blocked)]
+    public async Task Cancel_CardThatIsNotPending_IsRejected_BecauseOnlyAdminCloses(string statusCode)
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Owner, statusCode);
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.CancelAsync(card.Id));
+
+        Assert.Equal(CardStateMachine.OnlyAdminCloses, exception.Message);
+        Assert.Equal(statusCode, (await fixture.Context.Cards.AsNoTracking().Include(c => c.CardStatus)
+            .SingleAsync(c => c.Id == card.Id)).CardStatus.Code);
+    }
+
+    [Fact]
+    public async Task Cancel_SomeoneElsesCard_LooksLikeMissingCard()
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Other, CardStatusCodes.Pending);
+
+        var exception = await Assert.ThrowsAsync<NotFoundException>(() => fixture.Service.CancelAsync(card.Id));
+
+        Assert.Equal(CardService.NotFound, exception.Message);
+        Assert.Empty(fixture.Publisher.Published);
+    }
+
+    [Fact]
     public async Task BlockThenUnblock_ByOwner_WritesAuditForBoth()
     {
         var fixture = await NewFixtureAsync();

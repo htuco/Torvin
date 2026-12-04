@@ -38,6 +38,8 @@ public interface ICardService
 
     Task<CardResponse> ReportAsync(int id, CardReportRequest request, CancellationToken cancellationToken = default);
 
+    Task<CardResponse> CancelAsync(int id, CancellationToken cancellationToken = default);
+
     Task<PagedResult<CardResponse>> GetAllAsync(AdminCardSearchObject search, CancellationToken cancellationToken = default);
 
     Task<CardResponse> ChangeStatusAsync(int id, CardStatusChangeRequest request, CancellationToken cancellationToken = default);
@@ -229,6 +231,14 @@ public sealed class CardService(
             ?? (stolen ? "Korisnik je prijavio karticu kao ukradenu." : "Korisnik je prijavio karticu kao izgubljenu.");
         return await ChangeAndSaveAsync(card, stolen ? CardStatusCodes.Stolen : CardStatusCodes.Lost, CardActor.Owner,
             description, note, cancellationToken);
+    }
+
+    // Vlasnik zatvara samo karticu na čekanju (state machine): nema balans ni transakcija, pa nema šta da se čuva
+    public async Task<CardResponse> CancelAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var card = await LoadOwnAsync(id, cancellationToken);
+        return await ChangeAndSaveAsync(card, CardStatusCodes.Closed, CardActor.Owner,
+            "Korisnik je otkazao dodavanje kartice.", null, cancellationToken);
     }
 
     public async Task<PagedResult<CardResponse>> GetAllAsync(AdminCardSearchObject search,

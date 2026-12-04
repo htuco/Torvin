@@ -265,3 +265,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Datum bez vremena ne može reći gdje počinje dan korisnika, a fiksni pomak od jednog sata bi pogriješio ljeti. ASP.NET obično vrijeme iz URL-a sa "Z" pretvara u lokalno vrijeme mašine, pa bi filter na Windowsu opet bio pomjeren.
 - Rjesenje/odluke: Granice su `DateTimeOffset`, pa server uvijek poredi UTC trenutke, bez obzira na zonu u kojoj su poslane. Lokalnu ponoć za svaki dan računa telefon, koji zna i za ljetno vrijeme. Testovi pokrivaju granice od-do, pomak +01:00 i čitanje iz URL-a.
 - Sljedece: Task 16c, pa release sprinta 1.
+
+### [2026-12-04] Otkazivanje kartice na čekanju
+- Kontekst: Kartica dodana, a neaktivirana kodom iz emaila nije imala izlaz. Ni ja kao vlasnik ni admin je nismo mogli zatvoriti, a brojala se u granicu od pet otvorenih kartica. Kartica dodana s pogrešnom valutom ili s izgubljenim kodom je tako zauvijek zauzimala mjesto.
+- Danas uradjeno: State machine kartice dobija prelaz iz "na čekanju" u "zatvorena", za vlasnika i za admina. Vlasnik ima rutu za otkazivanje, a admin to radi kroz postojeću promjenu statusa uz razlog. Na mobilnoj, ispod "Aktiviraj karticu", stoji "Otkaži dodavanje" s dijalogom potvrde, a poslije otkazivanja se ekran vraća na listu.
+- Problemi/blokade: Trebalo je paziti da vlasnik ne dobije i zatvaranje aktivne ili blokirane kartice, jer tamo može biti novca ili blokada administratora s razlogom.
+- Rjesenje/odluke: Dodat je samo jedan novi prelaz, a ostali su isti, što testovi provjeravaju u oba smjera. Kartica se zatvara, a ne briše, pa historija i audit ostaju. Kod iz maila poslije otkazivanja ne radi, jer iz zatvorene kartice nema izlaza. Ista kartica se može ponovo dodati, jer provjera duplikata gleda samo otvorene kartice.
+- Sljedece: Ponovna provjera naspram uputa i release sprinta 1.
