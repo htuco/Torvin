@@ -32,7 +32,7 @@ public sealed class RetryPolicy(ILogger<RetryPolicy> logger)
             }
             catch (Exception ex) when (isPermanent(ex))
             {
-                logger.LogError("{Action}: poruka {MessageId} je trajno odbijena i ide u red neisporučenih: {Reason}",
+                logger.LogError(ex, "{Action}: poruka {MessageId} je trajno odbijena i ide u red neisporučenih: {Reason}",
                     action, messageId, ex.Message);
                 return false;
             }
@@ -40,7 +40,7 @@ public sealed class RetryPolicy(ILogger<RetryPolicy> logger)
             {
                 if (number > RetryDelays.Length)
                 {
-                    logger.LogError("{Action}: poruka {MessageId} nije obrađena ni poslije {Attempts} pokušaja ({Error}) i ide u red neisporučenih.",
+                    logger.LogError(ex, "{Action}: poruka {MessageId} nije obrađena ni poslije {Attempts} pokušaja ({Error}) i ide u red neisporučenih.",
                         action, messageId, number, ex.GetType().Name);
                     return false;
                 }

@@ -31,8 +31,8 @@ nekoliko minuta jer se povlače imagei. API čeka da baza i RabbitMQ budu spremn
 | Šta | Adresa |
 |---|---|
 | API (Swagger) | `http://localhost:5080/swagger` |
-| RabbitMQ UI | `http://localhost:15672` (korisnik i lozinka iz `.env`) |
-| Mailpit (pregled poslanih mailova) | `http://localhost:8025` |
+| RabbitMQ UI | `http://localhost:15672` (port `RABBITMQ_UI_PORT`, korisnik i lozinka iz `.env`) |
+| Mailpit (pregled poslanih mailova) | `http://localhost:8025` (port `MAILPIT_UI_PORT`) |
 | SQL Server | `localhost,1401`, korisnik `sa`, lozinka iz `.env` |
 
 Zaustavljanje: `docker compose down`. Baza ostaje sačuvana u volumeu `sqlserver-data`, a briše je
@@ -64,6 +64,10 @@ API pri startu sam primijeni migracije i kreira bazu `230181` ako ne postoji, pa
 podignuta prije API-ja. Ako varijabla fali, aplikacija ne starta i ispiše koje varijable nedostaju. Swagger je na
 `http://localhost:5080/swagger`. Port se zadaje varijablom `API_PORT` u `.env` (preporučeno 5080, jer port 5000 na macOS-u
 često zauzima AirPlay prijemnik).
+
+`.env.example` postavlja `ASPNETCORE_ENVIRONMENT=Development` i za Docker, da bi Swagger bio dostupan za pregled API-ja.
+Ni tada klijent ne dobija stack trace: `ExceptionMiddleware` za svaku neočekivanu grešku vraća istu poruku u svakom
+okruženju, a detalji idu samo u log.
 
 ### Mobilna aplikacija
 
@@ -169,6 +173,9 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
 - Zaboravljena lozinka uvijek vraća isti odgovor, i za email koji ne postoji. Kod za reset važi 30 minuta, a
   nova lozinka ne smije biti jedna od zadnje tri. Uspješan reset otključava račun.
 - Kodovi su jednokratni, imaju najviše 5 pokušaja i u bazi su samo hashirani (PBKDF2, kao lozinke).
+- Pokušaj unosa koda se snima odmah, prije provjere koda i odvojeno od same operacije (potvrda emaila, reset lozinke,
+  aktivacija kartice). Brojač tako ostaje i kad operacija poslije padne, a paralelni zahtjevi ne dobiju više od 5
+  pokušaja. Zato to snimanje namjerno nije u istoj transakciji s operacijom.
 - Lozinka ima 8–100 znakova, veliko i malo slovo, broj i specijalni znak, bez korisničkog imena i emaila.
 - Mailove šalje Worker: API objavi poruku u red `email`, a Worker je pošalje preko SMTP-a. Neuspjelo slanje
   se ponavlja poslije 1, 2, 4 i 8 sekundi, a onda poruka ide u red `email.dlq` (vidi se u RabbitMQ UI-ju).
@@ -383,6 +390,6 @@ dijagrama je `docs/erd.mmd`.
 |---|---|
 | `torvin.frontend/torvin_mobile` | Flutter mobilna aplikacija (korisnik) |
 | `torvin.frontend/torvin_desktop` | Flutter desktop aplikacija (administrator) |
-| `torvin.frontend/torvin_core` | Zajednički paket: tema i konfiguracija |
-| `torvin.backend` | Backend rješenje `Torvin.slnx` (_u izradi_) |
+| `torvin.frontend/torvin_core` | Zajednički paket: API klijent, prijava i sesija, modeli, validatori, tema i widgeti |
+| `torvin.backend` | Backend rješenje `Torvin.slnx`: API, Worker, servisi i baza, modeli (DTO) i testovi |
 | `docs` | Dnevnik razvoja (`JOURNAL.md`) i ERD |

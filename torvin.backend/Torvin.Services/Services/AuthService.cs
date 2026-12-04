@@ -130,7 +130,7 @@ public sealed class AuthService(
             {
                 var code = await codes.CreateAsync(user, EmailTokenPurpose.Registration, cancellationToken);
                 await context.SaveChangesAsync(cancellationToken);
-                await publisher.PublishAsync(QueueNames.Email, AuthEmails.Registration(user, code), cancellationToken);
+                await PublishRegistrationCodeAsync(user, code, cancellationToken);
                 logger.LogInformation("Nepotvrđen korisnik {UserId} je dobio novi kod pri prijavi.", user.Id);
             }
 
@@ -183,9 +183,23 @@ public sealed class AuthService(
         }
 
         // Mail se traži tek kad je korisnik snimljen, da Worker ne šalje kod za račun koji ne postoji
-        await publisher.PublishAsync(QueueNames.Email, AuthEmails.Registration(user, code), cancellationToken);
+        await PublishRegistrationCodeAsync(user, code, cancellationToken);
         logger.LogInformation("Registrovan je korisnik {UserId}.", user.Id);
         return new MessageResponse(Registered);
+    }
+
+    // Korisnik i kod su već snimljeni, pa greška reda ne smije javiti da registracija nije uspjela. Novi kod korisnik
+    // dobija kroz prijavu, a greška ostaje u logu
+    private async Task PublishRegistrationCodeAsync(User user, string code, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await publisher.PublishAsync(QueueNames.Email, AuthEmails.Registration(user, code), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Kod za potvrdu emaila korisnika {UserId} nije objavljen na red.", user.Id);
+        }
     }
 
     public async Task VerifyEmailAsync(VerifyEmailRequest request, CancellationToken cancellationToken = default)

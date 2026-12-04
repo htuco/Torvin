@@ -252,6 +252,13 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Rjesenje/odluke: Prazno stanje sada pokazuje onemogućenu akciju i razlog ispod nje. Nijedan postojeći ekran ne mijenja izgled, jer svi daju akciju s funkcijom. Test target je uklonjen iz oba projekta, šema i Podfile-a, a projekti se i dalje čitaju (`plutil`, `xcodebuild -list`).
 - Sljedece: Ponovna provjera naspram uputa i release sprinta 1.
 
+### [2026-12-04] Komentari, konfiguracija i greške objave
+- Kontekst: Ponovna provjera projekta naspram uputa prije release-a sprinta 1 je našla zastarjele komentare, ostatke šablona i nekoliko mjesta u konfiguraciji koja ne prate pravilo "sve iz .env".
+- Danas uradjeno: Komentari redova u modelu poruka više ne kažu da consumer ne postoji, a komentari o budućim taskovima su uklonjeni. Iz Android gradle-a i Windows CMake-a su uklonjeni TODO-i iz šablona. Portovi web sučelja RabbitMQ-a i Mailpita dolaze iz `.env`, API i Worker se sami ponovo pokreću ako padnu, a AI varijable su izbačene iz `.env.example` dok ih chatbot ne bude čitao. Registracija i prijava nepotvrđenim računom više ne vraćaju 500 kad RabbitMQ ne radi, isto kao kartice i reset lozinke. Worker u logu ostavlja i samu grešku kad poruka ode u red neisporučenih.
+- Problemi/blokade: Kad red nije bio dostupan, registracija je snimala korisnika, a vraćala grešku, pa je korisnik mislio da račun nije napravljen.
+- Rjesenje/odluke: Objava koda poslije snimanja hvata grešku i ostavlja je u logu, a novi kod korisnik dobija kroz prijavu. Development ostaje i u Dockeru zbog Swaggera, jer middleware ni tada ne vraća stack trace (zapisano u README). README objašnjava i zašto se pokušaj unosa koda snima odvojeno.
+- Sljedece: Filter perioda po lokalnom danu, pa release sprinta 1.
+
 ### [2026-12-04] Filter perioda po lokalnom danu
 - Kontekst: Historija grupiše transakcije po lokalnom danu, a filter perioda je server računao po UTC danima. Transakcija iz 00:30 po našem vremenu je tako stajala pod "Danas", a filter "danas" je nije vraćao. README je to opisivao kao poznato ograničenje, a provjera naspram uputa kao grešku u osnovnoj funkcionalnosti.
 - Danas uradjeno: Server sada prima granice perioda kao trenutke s vremenskom zonom: početak prvog dana (uključivo) i početak dana poslije zadnjeg (isključivo). Mobilna ih računa iz lokalnog kalendara i šalje u UTC-u. Rečenica o ograničenju je izbačena iz README-a.

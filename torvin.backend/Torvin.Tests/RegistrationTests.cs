@@ -21,6 +21,18 @@ public class RegistrationTests
     };
 
     [Fact]
+    public async Task Register_WhenPublishFails_StillRegisters()
+    {
+        await using var context = await NewContextAsync(TestDatabase.CreateOptions());
+        var publisher = new FakeMessagePublisher { OnPublish = _ => throw new InvalidOperationException("RabbitMQ nije dostupan.") };
+
+        var response = await AuthServiceTests.NewService(context, publisher).RegisterAsync(Request());
+
+        Assert.Equal(AuthService.Registered, response.Message);
+        Assert.True(await context.Users.AnyAsync(u => u.Username == "amina.h" && !u.EmailConfirmed));
+    }
+
+    [Fact]
     public async Task Register_CreatesUnconfirmedUser_AndPublishesOnlyAfterSave()
     {
         var options = TestDatabase.CreateOptions();
