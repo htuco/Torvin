@@ -17,6 +17,7 @@ void main() {
     Map<String, dynamic> card, {
     List<Map<String, dynamic>>? targets,
     bool moveFails = false,
+    bool cancelFails = false,
     int openPerStatus = 1,
   }) =>
       FakeApi({
@@ -38,6 +39,9 @@ void main() {
               if (request.url.queryParameters['direction'] != 'Received') transactionJson(),
             ])),
         'POST /cards/7/block': (_) => json(200, cardJson(status: 'Blocked', statusName: 'Blokirana')),
+        'POST /cards/7/cancel': (_) => cancelFails
+            ? json(400, {'message': 'Kartica je u međuvremenu promijenjena. Osvježite podatke i pokušajte ponovo.'})
+            : json(200, cardJson(status: 'Closed', statusName: 'Zatvorena')),
         'GET /transactions/1': (_) => json(200, transactionJson()),
         'GET /favorite-recipients': (_) => json(200, page([])),
       });
@@ -85,6 +89,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.sent('POST', '/cards/7/block'), hasLength(1));
     expect(find.text('Kartica •••• 4821 je blokirana.'), findsOneWidget);
+  });
+
+  testWidgets('kartica na čekanju: otkazivanje uz potvrdu, pa poruka i povratak na listu', (tester) async {
+    final fake = api(cardJson(status: 'Pending', statusName: 'Na čekanju'));
+    await pumpAt(tester, fake, '/cards/7');
+
+    // Tekstualno dugme 44, 8 ispod "Aktiviraj karticu" (1l)
+    final cancel = find.widgetWithText(TextButton, 'Otkaži dodavanje');
+    expect(tester.getSize(cancel).height, AppConstants.secondaryActionHeight);
+    expect(tester.getTopLeft(cancel).dy,
+        tester.getBottomLeft(find.widgetWithText(FilledButton, 'Aktiviraj karticu')).dy + AppConstants.spacingSM);
+
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    expect(find.text('Otkazati dodavanje kartice •••• 4821?'), findsOneWidget);
+    await tester.tap(find.text('Odustani'));
+    await tester.pumpAndSettle();
+    expect(fake.sent('POST', '/cards/7/cancel'), isEmpty);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Otkaži dodavanje'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Otkaži dodavanje'));
+    await tester.pumpAndSettle();
+
+    expect(fake.sent('POST', '/cards/7/cancel'), hasLength(1));
+    expect(find.text('Dodavanje kartice •••• 4821 je otkazano.'), findsOneWidget);
+    // Detalji su zatvoreni: nema ni otkazivanja ni aktivacije, a lista kartica je ispod
+    expect(find.text('Otkaži dodavanje'), findsNothing);
+    expect(find.text('Aktiviraj karticu'), findsNothing);
+  });
+
+  testWidgets('otkazivanje koje server odbije: poruka servera, a detalji ostaju', (tester) async {
+    final fake = api(cardJson(status: 'Pending', statusName: 'Na čekanju'), cancelFails: true);
+    await pumpAt(tester, fake, '/cards/7');
+
+    await tester.tap(find.widgetWithText(TextButton, 'Otkaži dodavanje'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Otkaži dodavanje'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kartica je u međuvremenu promijenjena. Osvježite podatke i pokušajte ponovo.'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Otkaži dodavanje'), findsOneWidget);
+  });
+
+  testWidgets('aktivna kartica nema otkazivanje dodavanja', (tester) async {
+    await pumpAt(tester, api(cardJson()), '/cards/7');
+
+    expect(find.text('Otkaži dodavanje'), findsNothing);
   });
 
   testWidgets('kartica koju je blokirao administrator: Deblokiraj je onemogućeno, a Prijavi nije', (tester) async {
