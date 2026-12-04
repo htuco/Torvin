@@ -258,3 +258,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Kad red nije bio dostupan, registracija je snimala korisnika, a vraćala grešku, pa je korisnik mislio da račun nije napravljen.
 - Rjesenje/odluke: Objava koda poslije snimanja hvata grešku i ostavlja je u logu, a novi kod korisnik dobija kroz prijavu. Development ostaje i u Dockeru zbog Swaggera, jer middleware ni tada ne vraća stack trace (zapisano u README). README objašnjava i zašto se pokušaj unosa koda snima odvojeno.
 - Sljedece: Filter perioda po lokalnom danu, pa release sprinta 1.
+
+### [2026-12-04] Filter perioda po lokalnom danu
+- Kontekst: Historija grupiše transakcije po lokalnom danu, a filter perioda je server računao po UTC danima. Transakcija iz 00:30 po našem vremenu je tako stajala pod "Danas", a filter "danas" je nije vraćao. README je to opisivao kao poznato ograničenje, a provjera naspram uputa kao grešku u osnovnoj funkcionalnosti.
+- Danas uradjeno: Server sada prima granice perioda kao trenutke s vremenskom zonom: početak prvog dana (uključivo) i početak dana poslije zadnjeg (isključivo). Mobilna ih računa iz lokalnog kalendara i šalje u UTC-u. Rečenica o ograničenju je izbačena iz README-a.
+- Problemi/blokade: Datum bez vremena ne može reći gdje počinje dan korisnika, a fiksni pomak od jednog sata bi pogriješio ljeti. ASP.NET obično vrijeme iz URL-a sa "Z" pretvara u lokalno vrijeme mašine, pa bi filter na Windowsu opet bio pomjeren.
+- Rjesenje/odluke: Granice su `DateTimeOffset`, pa server uvijek poredi UTC trenutke, bez obzira na zonu u kojoj su poslane. Lokalnu ponoć za svaki dan računa telefon, koji zna i za ljetno vrijeme. Testovi pokrivaju granice od-do, pomak +01:00 i čitanje iz URL-a.
+- Sljedece: Task 16c, pa release sprinta 1.

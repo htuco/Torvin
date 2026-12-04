@@ -89,8 +89,13 @@ void main() {
       expect(DateFormatter.recent(DateTime(2026, 5, 30, 12, 0), now: now), '30.05.2026');
     });
 
-    test('datum za API je kalendarski dan', () {
-      expect(DateFormatter.isoDate(DateTime(2026, 5, 5)), '2026-05-05');
+    test('početak lokalnog dana za API je UTC trenutak lokalne ponoći, i za vrijeme u toku dana', () {
+      final day = DateTime(2026, 5, 5, 18, 40);
+      final start = DateTime.parse(DateFormatter.dayStartUtc(day));
+
+      expect(start.isUtc, isTrue);
+      expect(start, DateTime(2026, 5, 5).toUtc());
+      expect(start.toLocal(), DateTime(2026, 5, 5));
     });
   });
 
