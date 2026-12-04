@@ -108,8 +108,8 @@ Historija (tab Transakcije) ima pretragu (ime, napomena, referenca), smjer, peri
 je po danu i učitava sljedeću stranicu pri skrolanju. Dodir na transakciju (i u historiji kartice) otvara detalje:
 datum, tip, smjer, kartice (zadnje 4 cifre), napomenu, kategoriju i referencu, uz "Dodaj u omiljene". "Omiljeni
 primaoci" (Usluge na Početnoj) imaju pretragu, izmjenu nadimka, uklanjanje uz potvrdu i slanje novca jednim dodirom.
-Materialovi tekstovi (izbor datuma, Nazad) su na bosanskom. Poznato ograničenje: filter perioda server računa po UTC
-danima, pa transakcija iz prvog sata poslije ponoći po našem vremenu pada u prethodni dan.
+Materialovi tekstovi (izbor datuma, Nazad) su na bosanskom. Period prati lokalni dan, kao i grupisanje historije:
+transakcija iz 00:30 po našem vremenu je u tom danu, i u filteru i pod zaglavljem dana.
 
 ### Desktop aplikacija
 
@@ -267,7 +267,7 @@ vraća 404. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 
 |---|---|---|
 | `GET /recipients/search?fts=` | korisnik | primaoci po imenu, prezimenu, korisničkom imenu ili tačnom emailu; najmanje 3 znaka, najviše 10 rezultata |
 | `POST /transactions` | korisnik | prenos: `fromCardId`, `toUserId`, `amount`, `note`, `transactionCategoryId` (opcionalno) |
-| `GET /transactions` | korisnik | poslane i primljene, najnovije prve; filteri `dateFrom`, `dateTo`, `transactionTypeId`, `transactionStatusId`, `cardId`, `amountFrom`, `amountTo`, `direction` (`Sent`, `Received`), `fts` (napomena, broj reference, druga strana) |
+| `GET /transactions` | korisnik | poslane i primljene, najnovije prve; filteri `dateFrom` (uključivo) i `dateTo` (isključivo) kao trenuci s zonom (`2026-12-03T23:00:00Z`), `transactionTypeId`, `transactionStatusId`, `cardId`, `amountFrom`, `amountTo`, `direction` (`Sent`, `Received`), `fts` (napomena, broj reference, druga strana) |
 | `GET /transactions/{id}` | korisnik | detalji, iz pogleda pošiljaoca ili primaoca |
 
 - **Valuta je valuta kartice pošiljaoca.** Nema konverzije: primalac mora imati aktivnu karticu u istoj valuti.
