@@ -80,6 +80,38 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
     }
   }
 
+  /// Otkazana kartica više nema akcija, pa se ekran poslije uspjeha zatvara, kao poslije aktivacije. Poslije greške
+  /// ostaje, uz poruku servera i osvježene podatke.
+  Future<void> _cancel(CardResponse card) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      icon: LucideIcons.circleX,
+      title: 'Otkazati dodavanje kartice ${card.maskedNumber}?',
+      message: 'Kartica se zatvara i više se ne može aktivirati. Istu karticu možete ponovo dodati.',
+      confirmLabel: 'Otkaži dodavanje',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final cancelled = await _repository.cancel(card.id);
+      if (!mounted) {
+        return;
+      }
+      refreshCards(ref, cardId: widget.cardId);
+      showTorvinSnackBar(context, 'Dodavanje kartice ${cancelled.maskedNumber} je otkazano.');
+      context.pop();
+    } on ApiException catch (error) {
+      if (mounted) {
+        showTorvinSnackBar(context, error.message);
+        refreshCards(ref, cardId: widget.cardId);
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   Future<void> _unblock(CardResponse card) =>
       _run(() => _repository.unblock(card.id), (c) => 'Kartica ${c.maskedNumber} je deblokirana.');
 
@@ -217,6 +249,19 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
               onPressed: when(CardAction.activate, () => context.push(AppRoutes.activateCard(card.id))),
               icon: const Icon(LucideIcons.mailCheck, size: AppConstants.iconSize),
               label: const Text('Aktiviraj karticu'),
+            ),
+          ],
+          if (actions.containsKey(CardAction.cancel)) ...[
+            const SizedBox(height: AppConstants.spacingSM),
+            // Tekstualno dugme 44 ispod punog, kao "Uredi" u 1l
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                minimumSize: const Size.fromHeight(AppConstants.secondaryActionHeight),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: when(CardAction.cancel, () => _cancel(card)),
+              icon: const Icon(LucideIcons.x, size: AppConstants.iconSize),
+              label: const Text('Otkaži dodavanje'),
             ),
           ],
           const SizedBox(height: AppConstants.detailsBlockGap),
