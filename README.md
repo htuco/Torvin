@@ -386,6 +386,8 @@ dijagrama je `docs/erd.mmd`.
 ## Tehnologije
 
 - Flutter 3.47.5 (Dart 3.13.4)
+- .NET 10 (LTS), paketi na zadnjim zakrpama linije 10.0. .NET 11 je STS izdanje s kraćom podrškom, pa projekat
+  namjerno ostaje na LTS liniji.
 - Backend: ASP.NET Core Web API, Entity Framework Core, Mapster, SQL Server, RabbitMQ (API šalje, Worker obrađuje), MailKit
 
 ## Struktura

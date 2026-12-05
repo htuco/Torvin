@@ -3,7 +3,7 @@
 
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
+    image: mcr.microsoft.com/mssql/server:2022-CU27-GDR2-ubuntu-22.04
     # SQL Server image postoji samo za amd64, pa na Apple Siliconu ide kroz Rosettu
     platform: linux/amd64
     environment:
