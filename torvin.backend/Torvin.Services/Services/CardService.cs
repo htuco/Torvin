@@ -52,6 +52,7 @@ public sealed class CardService(
     ICurrentUserService currentUser,
     IEmailCodeService codes,
     IMessagePublisher publisher,
+    IAuditService audit,
     ILogger<CardService> logger) : ICardService
 {
     // Pravilo duplikata: korisnik ne gomila kartice, a izgubljene, ukradene i zatvorene se ne broje
@@ -318,16 +319,8 @@ public sealed class CardService(
         }
 
         // Blokiranje ima svoju akciju, jer se po njoj zna ko je karticu blokirao (vidi EnsureNotBlockedByAdminAsync)
-        context.AuditLogs.Add(new AuditLog
-        {
-            ActorUserId = currentUser.UserId,
-            Action = toCode == CardStatusCodes.Blocked ? AuditActions.CardBlocked : AuditActions.CardStatusChanged,
-            EntityType = nameof(Card),
-            EntityId = card.Id,
-            OldValues = $$"""{"Status":"{{oldCode}}"}""",
-            NewValues = $$"""{"Status":"{{toCode}}"}""",
-            Description = description,
-        });
+        audit.Add(toCode == CardStatusCodes.Blocked ? AuditActions.CardBlocked : AuditActions.CardStatusChanged,
+            nameof(Card), card.Id, currentUser.UserId, new { Status = oldCode }, new { Status = toCode }, description);
         return oldCode;
     }
 

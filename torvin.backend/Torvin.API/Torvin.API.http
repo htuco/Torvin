@@ -251,3 +251,15 @@ Authorization: Bearer {{selma.response.body.token}}
 ### 41. Otkazivanje kartice na čekanju (200, status Closed). Ponovo: 400 "Kartica je već u tom statusu."
 POST {{baseUrl}}/cards/{{selmaPending.response.body.$.items[0].id}}/cancel
 Authorization: Bearer {{selma.response.body.token}}
+
+### 42. Audit trag, od najnovijeg (200). Korisnik dobija 403
+GET {{baseUrl}}/admin/audit-logs
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 43. Samo blokiranja kartica (200). Correlation ID zapisa je isti kao header X-Correlation-Id tog zahtjeva
+GET {{baseUrl}}/admin/audit-logs?action=CardBlocked
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 44. Trag jednog dana po lokalnom vremenu (200). Kraj je isključiv; dateTo prije dateFrom daje 400 na polju dateTo
+GET {{baseUrl}}/admin/audit-logs?dateFrom=2026-12-06T00:00:00%2B01:00&dateTo=2026-12-07T00:00:00%2B01:00
+Authorization: Bearer {{desktop.response.body.token}}

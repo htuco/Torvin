@@ -39,6 +39,7 @@ public sealed class TransactionService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
     IMessagePublisher publisher,
+    IAuditService audit,
     ILogger<TransactionService> logger) : ITransactionService
 {
     public const string CardNotFound = "Kartica nije pronađena.";
@@ -220,16 +221,8 @@ public sealed class TransactionService(
         context.Transactions.Add(transaction);
         await SaveAsync(cancellationToken);
 
-        context.AuditLogs.Add(new AuditLog
-        {
-            ActorUserId = transaction.SenderUserId,
-            Action = AuditActions.TransactionCompleted,
-            EntityType = nameof(Transaction),
-            EntityId = transaction.Id,
-            OldValues = oldValues,
-            NewValues = Balances(fromCard, toCard),
-            Description = description,
-        });
+        audit.Add(AuditActions.TransactionCompleted, nameof(Transaction), transaction.Id, transaction.SenderUserId,
+            oldValues, Balances(fromCard, toCard), description);
         await SaveAsync(cancellationToken);
         await dbTransaction.CommitAsync(cancellationToken);
 
@@ -418,8 +411,12 @@ public sealed class TransactionService(
             : (r.Transaction.SenderCard != null ? r.Transaction.SenderCard.Last4Digits : null),
         r.Transaction.CreatedAt);
 
-    private static string Balances(Card fromCard, Card toCard) => string.Create(CultureInfo.InvariantCulture,
-        $$"""{"FromCardBalance":"{{fromCard.Balance:0.00}}","ToCardBalance":"{{toCard.Balance:0.00}}"}""");
+    // Balansi kao tekst s dvije decimale, isto kao u ranijim zapisima traga
+    private static object Balances(Card fromCard, Card toCard) => new
+    {
+        FromCardBalance = fromCard.Balance.ToString("0.00", CultureInfo.InvariantCulture),
+        ToCardBalance = toCard.Balance.ToString("0.00", CultureInfo.InvariantCulture),
+    };
 
     private static ValidationException FieldError(string field, string message) =>
         new(new Dictionary<string, string[]> { [field] = [message] });

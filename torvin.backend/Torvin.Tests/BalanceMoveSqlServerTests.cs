@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
@@ -26,11 +27,12 @@ public class BalanceMoveSqlServerTests(SqlServerFixture database)
     }
 
     private static TransactionService Transactions(TorvinDbContext context, int userId) =>
-        new(context, new TestCurrentUser(userId), new FakeMessagePublisher(), NullLogger<TransactionService>.Instance);
+        new(context, new TestCurrentUser(userId), new FakeMessagePublisher(),
+            new AuditService(context, new HttpContextAccessor()), NullLogger<TransactionService>.Instance);
 
     private static CardService Cards(TorvinDbContext context, int userId, string role = AppRoles.User) =>
         new(context, new TestCurrentUser(userId, role), new EmailCodeService(context), new FakeMessagePublisher(),
-            NullLogger<CardService>.Instance);
+            new AuditService(context, new HttpContextAccessor()), NullLogger<CardService>.Instance);
 
     // Vlasnik s izgubljenom karticom 1111 (120 BAM) i dvije aktivne kartice 2222 i 3333 (po 30 BAM)
     private async Task<(int OwnerId, int LostId, int FirstId, int SecondId)> OwnerAsync()

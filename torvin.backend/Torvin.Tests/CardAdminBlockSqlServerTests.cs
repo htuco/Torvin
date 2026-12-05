@@ -1,9 +1,13 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
+using Torvin.Model.Enums;
+using Torvin.Model.Exceptions;
 using Torvin.Model.Requests;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
+using Torvin.Services.Database.Entities;
 using Torvin.Services.Security;
 using Torvin.Services.Services;
 
@@ -25,7 +29,7 @@ public class CardAdminBlockSqlServerTests(SqlServerFixture database)
 
     private static CardService Service(TorvinDbContext context, int userId, string role = AppRoles.User) =>
         new(context, new TestCurrentUser(userId, role), new EmailCodeService(context), new FakeMessagePublisher(),
-            NullLogger<CardService>.Instance);
+            new AuditService(context, new HttpContextAccessor()), NullLogger<CardService>.Instance);
 
     [Fact]
     public async Task ListAndDetails_MarkOnlyTheCardBlockedByAdmin()
@@ -53,5 +57,35 @@ public class CardAdminBlockSqlServerTests(SqlServerFixture database)
         Assert.True(page.Items.Single(c => c.Id == byAdminId).IsBlockedByAdmin);
         Assert.False(page.Items.Single(c => c.Id == byOwnerId).IsBlockedByAdmin);
         Assert.True((await service.GetMineByIdAsync(byAdminId)).IsBlockedByAdmin);
+    }
+
+    // Vlasnik blokira karticu, a u isto vrijeme je prijavi kao izgubljenu. Drugi upis padne na RowVersion i ne
+    // ostavlja audit zapis, jer se zapis snima zajedno sa statusom
+    [Fact]
+    public async Task TwoStatusChangesOfSameCard_OnlyTheWinnerIsAudited()
+    {
+        int ownerId, cardId;
+        await using (var context = database.CreateContext())
+        {
+            var owner = await TestUsers.AddAsync(context, $"aud.{Guid.NewGuid():N}"[..30], AppRoles.User);
+            ownerId = owner.Id;
+            cardId = (await TestCards.AddAsync(context, owner, 0m, last4: "3333")).Id;
+        }
+
+        var competing = new BeforeFirstSave(async () =>
+        {
+            await using var other = database.CreateContext();
+            await Service(other, ownerId).ReportAsync(cardId, new CardReportRequest { Reason = CardReportReason.Lost });
+        });
+        await using (var context = database.CreateContext(competing))
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(() => Service(context, ownerId).BlockAsync(cardId));
+            Assert.Equal(CardService.Conflict, exception.Message);
+        }
+
+        await using var check = database.CreateContext();
+        var entry = await check.AuditLogs.SingleAsync(a => a.EntityType == nameof(Card) && a.EntityId == cardId);
+        Assert.Equal(AuditActions.CardStatusChanged, entry.Action);
+        Assert.Equal("""{"Status":"Lost"}""", entry.NewValues);
     }
 }

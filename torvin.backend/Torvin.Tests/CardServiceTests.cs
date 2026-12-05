@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
@@ -40,7 +42,7 @@ public partial class CardServiceTests
         public FakeMessagePublisher Publisher { get; } = new();
 
         public CardService Service => new(Context, CurrentUser, new EmailCodeService(Context), Publisher,
-            NullLogger<CardService>.Instance);
+            new AuditService(Context, new HttpContextAccessor()), NullLogger<CardService>.Instance);
 
         public void ActAs(User user, string role = AppRoles.User)
         {
@@ -200,6 +202,41 @@ public partial class CardServiceTests
         Assert.Equal(AuditActions.CardStatusChanged, audit.Action);
         Assert.Equal("""{"Status":"Pending"}""", audit.OldValues);
         Assert.Equal("""{"Status":"Active"}""", audit.NewValues);
+    }
+
+    // Trag cijelog života kartice nosi samo status: ni kod iz emaila ni broj kartice ne ulaze u JSON
+    [Fact]
+    public async Task AuditOfCardLifecycle_HoldsOnlyStatus_WithoutCodeOrCardNumber()
+    {
+        var fixture = await NewFixtureAsync();
+        var created = await fixture.Service.CreateAsync(Insert());
+        var code = LastCode(fixture);
+
+        await fixture.Service.VerifyAsync(created.Id, new CardVerifyRequest { Code = code });
+        await fixture.Service.BlockAsync(created.Id);
+        await fixture.Service.UnblockAsync(created.Id);
+        await fixture.Service.ReportAsync(created.Id, new CardReportRequest { Reason = CardReportReason.Lost });
+
+        var entries = await fixture.Context.AuditLogs.Where(a => a.EntityId == created.Id).ToListAsync();
+        var values = entries.SelectMany(a => new[] { a.OldValues!, a.NewValues! }).ToList();
+        Assert.Equal(8, values.Count);
+        Assert.All(values, json =>
+        {
+            Assert.Equal(["Status"], JsonDocument.Parse(json).RootElement.EnumerateObject().Select(p => p.Name));
+            Assert.DoesNotContain(code, json);
+            Assert.DoesNotContain(VisaNumber, json);
+        });
+    }
+
+    [Fact]
+    public async Task RefusedTransition_LeavesNoAuditEntry()
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Pending);
+
+        await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.BlockAsync(card.Id));
+
+        Assert.Empty(fixture.Context.AuditLogs);
     }
 
     [Fact]
