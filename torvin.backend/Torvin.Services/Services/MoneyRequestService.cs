@@ -1,0 +1,288 @@
+using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Torvin.Model.Constants;
+using Torvin.Model.Enums;
+using Torvin.Model.Exceptions;
+using Torvin.Model.Requests;
+using Torvin.Model.Responses;
+using Torvin.Model.SearchObjects;
+using Torvin.Model.Validation;
+using Torvin.Services.Database;
+using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
+using Torvin.Services.StateMachines;
+
+namespace Torvin.Services.Services;
+
+public interface IMoneyRequestService
+{
+    Task<PagedResult<MoneyRequestResponse>> GetMineAsync(MoneyRequestSearchObject search,
+        CancellationToken cancellationToken = default);
+
+    Task<MoneyRequestResponse> GetMineByIdAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<MoneyRequestResponse> CreateAsync(MoneyRequestInsertRequest request, CancellationToken cancellationToken = default);
+
+    Task<MoneyRequestResponse> AcceptAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<MoneyRequestResponse> RejectAsync(int id, MoneyRequestRejectRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<MoneyRequestResponse> CancelAsync(int id, CancellationToken cancellationToken = default);
+}
+
+// Zahtjevi za novac prijavljenog korisnika: slanje, liste i prelazi koji ne pomjeraju novac. Svaki prelaz ide kroz
+// MoneyRequestStateMachine i ostavlja audit zapis u istom snimanju. Plaćanje je knjiženje prenosa, pa je u
+// TransactionService.PayMoneyRequestAsync, u istoj DB transakciji s prenosom
+public sealed class MoneyRequestService(
+    TorvinDbContext context,
+    ICurrentUserService currentUser,
+    IAuditService audit,
+    ILogger<MoneyRequestService> logger) : IMoneyRequestService
+{
+    public const string NotFound = "Zahtjev za novac nije pronađen.";
+    public const string CannotRequestFromSelf = "Ne možete tražiti novac od sebe.";
+    public const string AlreadyOpen = "Već imate otvoren zahtjev prema ovom korisniku.";
+    public const string Conflict = "Zahtjev je u međuvremenu promijenjen. Osvježite podatke i pokušajte ponovo.";
+
+    public static string RequesterHasNoCard(string currencyCode) => $"Nemate aktivnu karticu u valuti {currencyCode}.";
+
+    // Otvoren zahtjev još čeka odgovor ili plaćanje. Prema istoj osobi može biti samo jedan (i filtrirani unique indeks)
+    private static readonly MoneyRequestStatus[] OpenStatuses = [MoneyRequestStatus.Pending, MoneyRequestStatus.Accepted];
+
+    public Task<PagedResult<MoneyRequestResponse>> GetMineAsync(MoneyRequestSearchObject search,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        return Filter(Mine(userId), search, userId)
+            .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.Id)
+            .Select(ToResponse(userId))
+            .ToPagedResultAsync(search, cancellationToken);
+    }
+
+    public async Task<MoneyRequestResponse> GetMineByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        return await Mine(userId).Where(r => r.Id == id)
+            .Select(ToResponse(userId))
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new NotFoundException(NotFound);
+    }
+
+    public async Task<MoneyRequestResponse> CreateAsync(MoneyRequestInsertRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+
+        // Provjere se ponavljaju i ovdje, jer servis mogu zvati i testovi bez validacije modela
+        if (!Money.IsValidAmount(request.Amount))
+        {
+            throw FieldError("amount", Money.InvalidAmount);
+        }
+
+        // Token blokiranog korisnika važi do isteka, pa se račun provjerava i ovdje
+        if (!await context.Users.AnyAsync(u => u.Id == userId && u.IsActive, cancellationToken))
+        {
+            throw new ForbiddenException(AuthService.AccountBlocked);
+        }
+
+        if (request.PayerUserId == userId)
+        {
+            throw FieldError("payerUserId", CannotRequestFromSelf);
+        }
+
+        // Isto pravilo kao za primaoca prenosa: za nepostojeći, blokiran, admin i nepotvrđen račun poruka je ista
+        if (!await context.Users.Where(u => u.Id == request.PayerUserId).AnyAsync(RecipientService.CanReceiveMoney,
+                cancellationToken))
+        {
+            throw FieldError("payerUserId", TransactionService.RecipientNotFound);
+        }
+
+        var currencyCode = await context.Currencies
+            .Where(c => c.Id == request.CurrencyId)
+            .Select(c => c.Code)
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw FieldError("currencyId", CardService.CurrencyMissing);
+
+        // Novac stiže na moju aktivnu karticu u valuti zahtjeva, pa bez nje zahtjev ne bi mogao biti plaćen
+        if (!await context.Cards.AnyAsync(c => c.UserId == userId && c.CurrencyId == request.CurrencyId
+                && c.CardStatus.Code == CardStatusCodes.Active, cancellationToken))
+        {
+            throw FieldError("currencyId", RequesterHasNoCard(currencyCode));
+        }
+
+        if (await context.MoneyRequests.AnyAsync(r => r.RequesterUserId == userId && r.PayerUserId == request.PayerUserId
+                && OpenStatuses.Contains(r.Status), cancellationToken))
+        {
+            throw new BusinessException(AlreadyOpen);
+        }
+
+        var moneyRequest = new MoneyRequest
+        {
+            RequesterUserId = userId,
+            PayerUserId = request.PayerUserId,
+            Amount = request.Amount,
+            CurrencyId = request.CurrencyId,
+            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
+        };
+        context.MoneyRequests.Add(moneyRequest);
+
+        // Dva istovremena slanja prema istoj osobi: drugo odbije filtrirani unique indeks, s istom porukom
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            throw new BusinessException(AlreadyOpen);
+        }
+
+        logger.LogInformation("Zahtjev za novac {MoneyRequestId}: korisnik {RequesterUserId} traži od korisnika {PayerUserId}.",
+            moneyRequest.Id, userId, request.PayerUserId);
+        return await GetMineByIdAsync(moneyRequest.Id, cancellationToken);
+    }
+
+    public Task<MoneyRequestResponse> AcceptAsync(int id, CancellationToken cancellationToken = default) =>
+        ChangeAndSaveAsync(id, MoneyRequestStatus.Accepted, null, "Zahtjev za novac prihvaćen.", cancellationToken);
+
+    public Task<MoneyRequestResponse> RejectAsync(int id, MoneyRequestRejectRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        // Dužina se provjerava i poslije Trim, da razmaci ne prođu kao razlog
+        var reason = (request.Reason ?? "").Trim();
+        if (reason.Length is < MoneyRequestRejectRequest.ReasonMinLength or > MoneyRequestRejectRequest.ReasonMaxLength)
+        {
+            throw FieldError("reason", MoneyRequestRejectRequest.ReasonLengthMessage);
+        }
+
+        return ChangeAndSaveAsync(id, MoneyRequestStatus.Rejected, reason, $"Zahtjev za novac odbijen. Razlog: {reason}",
+            cancellationToken);
+    }
+
+    public Task<MoneyRequestResponse> CancelAsync(int id, CancellationToken cancellationToken = default) =>
+        ChangeAndSaveAsync(id, MoneyRequestStatus.Cancelled, null, "Zahtjev za novac otkazan.", cancellationToken);
+
+    // Akter je strana na kojoj je prijavljeni korisnik u ovom zahtjevu. Ko smije koji prelaz, odlučuje state machine
+    public static MoneyRequestActor ActorOf(MoneyRequest request, int userId) =>
+        request.PayerUserId == userId ? MoneyRequestActor.Payer : MoneyRequestActor.Requester;
+
+    private async Task<MoneyRequestResponse> ChangeAndSaveAsync(int id, MoneyRequestStatus toStatus, string? reason,
+        string description, CancellationToken cancellationToken)
+    {
+        var userId = currentUser.UserId;
+
+        // Tuđi zahtjev daje isti odgovor kao nepostojeći, da se ne otkrije da postoji
+        var moneyRequest = await context.MoneyRequests
+            .FirstOrDefaultAsync(r => r.Id == id && (r.RequesterUserId == userId || r.PayerUserId == userId), cancellationToken)
+            ?? throw new NotFoundException(NotFound);
+
+        var oldStatus = moneyRequest.Status;
+        MoneyRequestStateMachine.EnsureCanChange(oldStatus, toStatus, ActorOf(moneyRequest, userId));
+
+        moneyRequest.Status = toStatus;
+        if (toStatus is MoneyRequestStatus.Accepted or MoneyRequestStatus.Rejected)
+        {
+            moneyRequest.RespondedAt = DateTime.UtcNow;
+        }
+
+        if (toStatus == MoneyRequestStatus.Rejected)
+        {
+            moneyRequest.RejectionReason = reason;
+        }
+
+        // U tragu su samo promijenjena polja: razlog samo kod odbijanja
+        object newValues = reason is null
+            ? new { Status = toStatus.ToString() }
+            : new { Status = toStatus.ToString(), RejectionReason = reason };
+        audit.Add(AuditActions.MoneyRequestStatusChanged, nameof(MoneyRequest), moneyRequest.Id, userId,
+            new { Status = oldStatus.ToString() }, newValues, description);
+
+        // Dvije istovremene akcije nad istim zahtjevom: Status je concurrency token, pa drugi upis ne uspijeva
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            throw new BusinessException(Conflict);
+        }
+
+        logger.LogInformation("Zahtjev za novac {MoneyRequestId}: {OldStatus} → {NewStatus}, promijenio korisnik {UserId}.",
+            moneyRequest.Id, oldStatus, toStatus, userId);
+        return await GetMineByIdAsync(moneyRequest.Id, cancellationToken);
+    }
+
+    // Moji zahtjevi: oni koje sam poslao i oni u kojima se novac traži od mene
+    private IQueryable<MoneyRequest> Mine(int userId) =>
+        context.MoneyRequests.AsNoTracking().Where(r => r.RequesterUserId == userId || r.PayerUserId == userId);
+
+    private static IQueryable<MoneyRequest> Filter(IQueryable<MoneyRequest> query, MoneyRequestSearchObject search, int userId)
+    {
+        if (search.DateFrom > search.DateTo)
+        {
+            throw FieldError("dateTo", TransactionService.DateRangeInvalid);
+        }
+
+        if (search.Direction == TransactionDirection.Sent)
+        {
+            query = query.Where(r => r.RequesterUserId == userId);
+        }
+        else if (search.Direction == TransactionDirection.Received)
+        {
+            query = query.Where(r => r.PayerUserId == userId);
+        }
+
+        if (search.Status is not null)
+        {
+            query = query.Where(r => r.Status == search.Status);
+        }
+
+        // CreatedAt je u UTC-u, pa se granice perioda porede kao UTC trenuci. Kraj perioda je isključiv
+        if (search.DateFrom is not null)
+        {
+            var from = search.DateFrom.Value.UtcDateTime;
+            query = query.Where(r => r.CreatedAt >= from);
+        }
+
+        if (search.DateTo is not null)
+        {
+            var to = search.DateTo.Value.UtcDateTime;
+            query = query.Where(r => r.CreatedAt < to);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search.Fts))
+        {
+            var fts = search.Fts.Trim();
+            query = query.Where(r => (r.Note != null && r.Note.Contains(fts))
+                || (r.RequesterUserId == userId
+                    ? r.PayerUser.FirstName.Contains(fts) || r.PayerUser.LastName.Contains(fts)
+                        || r.PayerUser.Username.Contains(fts)
+                    : r.RequesterUser.FirstName.Contains(fts) || r.RequesterUser.LastName.Contains(fts)
+                        || r.RequesterUser.Username.Contains(fts)));
+        }
+
+        return query;
+    }
+
+    // Smjer i druga strana zavise od toga ko gleda, pa projekcija dobija prijavljenog korisnika. I dalje je jedan upit
+    private static Expression<Func<MoneyRequest, MoneyRequestResponse>> ToResponse(int userId) => r => new MoneyRequestResponse(
+        r.Id,
+        r.RequesterUserId == userId ? TransactionDirection.Sent : TransactionDirection.Received,
+        r.RequesterUserId == userId ? r.PayerUserId : r.RequesterUserId,
+        r.RequesterUserId == userId ? r.PayerUser.FirstName : r.RequesterUser.FirstName,
+        r.RequesterUserId == userId ? r.PayerUser.LastName : r.RequesterUser.LastName,
+        r.Amount,
+        r.CurrencyId,
+        r.Currency.Code,
+        r.Note,
+        r.Status,
+        r.RejectionReason,
+        r.CreatedAt,
+        r.RespondedAt,
+        r.TransactionId);
+
+    private static ValidationException FieldError(string field, string message) =>
+        new(new Dictionary<string, string[]> { [field] = [message] });
+}
