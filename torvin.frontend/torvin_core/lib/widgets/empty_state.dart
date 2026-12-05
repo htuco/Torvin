@@ -1,8 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_constants.dart';
+import 'info_note.dart';
+import 'state_layout.dart';
 
-/// Lista ili ekran bez podataka: ikona, naslov, objašnjenje i (ako ima smisla) akcija koja to mijenja.
+/// Kako izgleda akcija praznog stanja.
+enum EmptyStateAction {
+  /// Glavna akcija 48 s tekstom 15 ("Dodaj virtuelnu karticu", 1i i 1n).
+  primary,
+
+  /// Kompaktna glavna akcija 40 s tekstom 14 (prazno stanje iz DS-a, "Pošalji novac").
+  compact,
+
+  /// Obrubljena neutralna akcija 44 s tekstom 14 ("Ukloni filtere", 1o i 1r).
+  outlined,
+}
+
+/// Lista ili ekran bez podataka: ikona, naslov, objašnjenje i (ako ima smisla) akcija koja to mijenja. Akcija bez
+/// `onAction` je onemogućena, a `actionNote` ispod nje kaže zašto (§6).
+///
+/// Podrazumijevano je prazno stanje iz DS-a (naslov 16/24, poruka 14/20 do 240), za sekciju ekrana. `EmptyState.screen`
+/// puni cijeli ekran kao 1n i 1r (`ScreenStateLayout`).
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -11,19 +29,80 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
-  });
+    this.actionStyle = EmptyStateAction.primary,
+    this.actionIcon,
+    this.actionNote,
+  })  : _screen = false,
+        bottomInset = 0;
+
+  const EmptyState.screen({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.actionStyle = EmptyStateAction.primary,
+    this.actionIcon,
+    this.actionNote,
+    this.bottomInset = AppConstants.screenStateBottomInsetLarge,
+  }) : _screen = true;
 
   final IconData icon;
   final String title;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final EmptyStateAction actionStyle;
+
+  /// Ikona ispred teksta akcije ("+" u 1n).
+  final IconData? actionIcon;
+
+  /// Razlog zašto akcija nije dostupna, ispod nje (npr. granica otvorenih kartica).
+  final String? actionNote;
+
+  /// Koliko je sadržaj ekrana podignut od sredine: 64 (1n, 1r) ili 48 (ekran kartica, kao 1i i 1j).
+  final double bottomInset;
+
+  final bool _screen;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final actionLabel = this.actionLabel;
-    final onAction = this.onAction;
+    final iconBox = StateIconBox(
+      icon: icon,
+      background: theme.colorScheme.primaryContainer,
+      color: theme.colorScheme.primary,
+    );
+    final actionNote = this.actionNote;
+    final button = actionLabel == null ? null : _action(theme, actionLabel);
+    final action = button == null || actionNote == null
+        ? button
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              button,
+              const SizedBox(height: AppConstants.spacingSM),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppConstants.screenStateMessageWidth),
+                child: InfoNote(actionNote),
+              ),
+            ],
+          );
+
+    if (_screen) {
+      return ScreenStateLayout(
+        icon: iconBox,
+        title: title,
+        message: message,
+        bottomInset: bottomInset,
+        action: action,
+        actionGap: actionStyle == EmptyStateAction.primary
+            ? AppConstants.screenStatePrimaryActionGap
+            : AppConstants.spacingMD,
+      );
+    }
 
     return Center(
       child: Padding(
@@ -31,15 +110,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: AppConstants.emptyIconBox,
-              height: AppConstants.emptyIconBox,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-              ),
-              child: Icon(icon, size: AppConstants.emptyIconSize, color: theme.colorScheme.primary),
-            ),
+            iconBox,
             const SizedBox(height: AppConstants.spacingRow),
             Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
             const SizedBox(height: AppConstants.spacingRow),
@@ -51,13 +122,41 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppConstants.spacingMD),
-              FilledButton(onPressed: onAction, child: Text(actionLabel)),
-            ],
+            if (action != null) ...[const SizedBox(height: AppConstants.spacingMD), action],
           ],
         ),
       ),
     );
   }
+
+  /// Dugme akcije. Ikona (ako je zadata) stoji ispred teksta: 18 s razmakom 8 iz dugmeta s ikonom.
+  Widget _action(ThemeData theme, String label) {
+    final icon = actionIcon == null ? null : Icon(actionIcon);
+    final text = Text(label);
+
+    return switch (actionStyle) {
+      EmptyStateAction.primary => FilledButton.icon(onPressed: onAction, icon: icon, label: text),
+      EmptyStateAction.compact => FilledButton.icon(
+          onPressed: onAction,
+          style: _secondaryStyle(theme, AppConstants.compactButtonHeight),
+          icon: icon,
+          label: text,
+        ),
+      EmptyStateAction.outlined => OutlinedButton.icon(
+          onPressed: onAction,
+          style: _secondaryStyle(theme, AppConstants.secondaryActionHeight),
+          icon: icon,
+          label: text,
+        ),
+    };
+  }
+
+  /// Manja akcija od dugmeta 48: zadata visina, padding 20 i tekst 14/600, a boje ostaju iz teme dugmeta. Bez
+  /// Flutterove dodirne površine 48, koja bi dugme spustila ispod razmaka iz dizajna.
+  static ButtonStyle _secondaryStyle(ThemeData theme, double height) => ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size(0, height)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.secondaryActionPadding)),
+        textStyle: WidgetStatePropertyAll(theme.textTheme.labelLarge),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
 }

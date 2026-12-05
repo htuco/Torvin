@@ -62,3 +62,251 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 { "login": "{{email}}", "password": "Torvin.2027!", "app": "Mobile" }
+
+# ---------- Kartice (seed korisnik mobile/test). Kod za aktivaciju stiže u Mailpit
+
+### 10. Prijava korisnika (200)
+# @name mobile
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "login": "mobile", "password": "test", "app": "Mobile" }
+
+### 11. Nova kartica (201, status Pending). Pun broj se samo provjerava, čuvaju se zadnje 4 cifre i mreža
+# @name card
+POST {{baseUrl}}/cards
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "cardTypeId": 1, "currencyId": 1, "name": "Online kupovina", "cardNumber": "5555555555554444", "expiry": "08/29" }
+
+### 12. Aktivacija kodom iz posljednjeg maila u Mailpitu (200, status Active)
+POST {{baseUrl}}/cards/{{card.response.body.id}}/verify
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "code": "000000" }
+
+### 13. Blokiranje (200, status Blocked)
+POST {{baseUrl}}/cards/{{card.response.body.id}}/block
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 14. Deblokiranje (200, status Active)
+POST {{baseUrl}}/cards/{{card.response.body.id}}/unblock
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 15. Prijava krađe (200, status Stolen, konačno)
+POST {{baseUrl}}/cards/{{card.response.body.id}}/report
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "reason": "Stolen", "note": "Ukradena u tramvaju." }
+
+### 16. Deblokiranje ukradene kartice (400, "Kartica prijavljena kao ukradena ne može se ponovo aktivirati.")
+POST {{baseUrl}}/cards/{{card.response.body.id}}/unblock
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 17. Moje kartice, nova je prva (200)
+GET {{baseUrl}}/cards?page=1&pageSize=20
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 18. Prijava administratora (200)
+# @name desktop
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "login": "desktop", "password": "test", "app": "Desktop" }
+
+### 19. Sve kartice, filter po statusu Blocked (200)
+GET {{baseUrl}}/admin/cards?cardStatusId=3
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 20. Admin zatvara ukradenu karticu (200 kad je balans 0, inače 400)
+PUT {{baseUrl}}/admin/cards/{{card.response.body.id}}/status
+Authorization: Bearer {{desktop.response.body.token}}
+Content-Type: application/json
+
+{ "cardStatusId": 6, "reason": "Zatvaranje poslije prijave krađe." }
+
+### 21. Glavna aktivna kartica korisnika (200). Treba za prenos
+# @name myCard
+GET {{baseUrl}}/cards?cardStatusId=2&fts=Glavna
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 22. Pretraga primaoca, najmanje 3 znaka (200, bez emaila u odgovoru)
+# @name recipient
+GET {{baseUrl}}/recipients/search?fts=tarik
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 23. Prenos (201). Valuta je valuta kartice, a novac ide na Tarikovu karticu u istoj valuti
+# @name transfer
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "fromCardId": {{myCard.response.body.$.items[0].id}}, "toUserId": {{recipient.response.body.$.items[0].userId}}, "amount": 25.50, "note": "Za kino" }
+
+### 24. Detalji prenosa (200, druga strana bez ID-a kartice)
+GET {{baseUrl}}/transactions/{{transfer.response.body.id}}
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 25. Historija: poslane od 1. novembra po sarajevskom vremenu (početak dana kao UTC trenutak), najnovije prve (200)
+GET {{baseUrl}}/transactions?direction=Sent&dateFrom=2026-10-31T23:00:00Z&page=1&pageSize=20
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 26. Iznos s tri decimale (400, greška po polju amount)
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "fromCardId": {{myCard.response.body.$.items[0].id}}, "toUserId": {{recipient.response.body.$.items[0].userId}}, "amount": 1.005 }
+
+### 27. Više od balansa (400, "Nedovoljno sredstava na kartici •••• ...")
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "fromCardId": {{myCard.response.body.$.items[0].id}}, "toUserId": {{recipient.response.body.$.items[0].userId}}, "amount": 99999 }
+
+# ---------- Omiljeni primaoci i QR kod za primanje (mobile ima 3 omiljena iz seeda)
+
+### 28. Omiljeni primaoci, pretraga po nadimku ili imenu (200)
+# @name favorites
+GET {{baseUrl}}/favorite-recipients?page=1&pageSize=20
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 29. Tarik je već omiljeni (400, "Primalac je već među omiljenim.")
+POST {{baseUrl}}/favorite-recipients
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "recipientUserId": {{recipient.response.body.$.items[0].userId}}, "nickname": "Tarik" }
+
+### 30. Novi nadimak prvog omiljenog (200)
+PUT {{baseUrl}}/favorite-recipients/{{favorites.response.body.$.items[0].id}}
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "nickname": "Najbolji drug" }
+
+### 31. Kod za QR na glavnu karticu, s predloženim iznosom (200, važi 15 minuta)
+# @name receiveCode
+GET {{baseUrl}}/cards/{{myCard.response.body.$.items[0].id}}/receive-code?amount=25
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 32. Prijava Amine, koja skenira kod (200)
+# @name amina
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "login": "amina.hodzic", "password": "test", "app": "Mobile" }
+
+### 33. Amina razriješi kod (200: ime, maskirana kartica, valuta i iznos; userId ide u POST /transactions)
+POST {{baseUrl}}/recipients/resolve-code
+Authorization: Bearer {{amina.response.body.token}}
+Content-Type: application/json
+
+{ "code": "{{receiveCode.response.body.code}}" }
+
+### 34. Podmetnut kod (400, "QR kod nije ispravan.")
+POST {{baseUrl}}/recipients/resolve-code
+Authorization: Bearer {{amina.response.body.token}}
+Content-Type: application/json
+
+{ "code": "torvin:v1:OTl8fDE4OTM0OTkyMDA.AAAA" }
+
+### 35. Početna mobilne: balans po valuti, otvorene kartice, zadnjih 5 transakcija (200)
+GET {{baseUrl}}/dashboard
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 36. Aminine izgubljene kartice (200). Seed joj ostavlja 120 BAM na izgubljenoj kartici
+# @name aminaLost
+GET {{baseUrl}}/cards?cardStatusId=4
+Authorization: Bearer {{amina.response.body.token}}
+
+### 37. Aminine aktivne kartice (200). Ciljna kartica mora biti njena, aktivna i u istoj valuti
+# @name aminaActive
+GET {{baseUrl}}/cards?cardStatusId=2
+Authorization: Bearer {{amina.response.body.token}}
+
+### 38. Prebacivanje cijelog balansa izgubljene kartice (201, tip OwnCardTransfer). Ponovo: 400 "Na kartici nema novca za prebacivanje."
+POST {{baseUrl}}/cards/{{aminaLost.response.body.$.items[0].id}}/move-balance
+Authorization: Bearer {{amina.response.body.token}}
+Content-Type: application/json
+
+{ "toCardId": {{aminaActive.response.body.$.items[0].id}} }
+
+### 39. Prijava Selme, koja ima karticu na čekanju (200)
+# @name selma
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "login": "selma.delic", "password": "test", "app": "Mobile" }
+
+### 40. Selmine kartice na čekanju (200). Seed joj ostavlja Prepaid karticu bez aktivacije
+# @name selmaPending
+GET {{baseUrl}}/cards?cardStatusId=1
+Authorization: Bearer {{selma.response.body.token}}
+
+### 41. Otkazivanje kartice na čekanju (200, status Closed). Ponovo: 400 "Kartica je već u tom statusu."
+POST {{baseUrl}}/cards/{{selmaPending.response.body.$.items[0].id}}/cancel
+Authorization: Bearer {{selma.response.body.token}}
+
+### 42. Audit trag, od najnovijeg (200). Korisnik dobija 403
+GET {{baseUrl}}/admin/audit-logs
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 43. Samo blokiranja kartica (200). Correlation ID zapisa je isti kao header X-Correlation-Id tog zahtjeva
+GET {{baseUrl}}/admin/audit-logs?action=CardBlocked
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 44. Trag jednog dana po lokalnom vremenu (200). Kraj je isključiv; dateTo prije dateFrom daje 400 na polju dateTo
+GET {{baseUrl}}/admin/audit-logs?dateFrom=2026-12-06T00:00:00%2B01:00&dateTo=2026-12-07T00:00:00%2B01:00
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 45. Zahtjevi za novac koji čekaju mene (200). Seed: Selma traži 30 BAM od Emira
+# @name mobileRequests
+GET {{baseUrl}}/money-requests?direction=Received&status=Pending
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 46. Prihvatanje (200, status Accepted). Podnosilac dobija 400 "Zahtjev prihvata, odbija i plaća onaj od koga se traži."
+POST {{baseUrl}}/money-requests/{{mobileRequests.response.body.$.items[0].id}}/accept
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 47. Plaćanje s glavne kartice (201, transakcija tipa MoneyRequest). Ponovo: 400 "Plaćen zahtjev se ne može mijenjati. ..."
+POST {{baseUrl}}/money-requests/{{mobileRequests.response.body.$.items[0].id}}/pay
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "fromCardId": {{myCard.response.body.$.items[0].id}} }
+
+### 48. Amina traži Emira u pretrazi (200). Treba za zahtjev
+# @name aminaFindsEmir
+GET {{baseUrl}}/recipients/search?fts=Emir
+Authorization: Bearer {{amina.response.body.token}}
+
+### 49. Amina traži 12,50 BAM od Emira (201, Pending). Ponovo: 400 "Već imate otvoren zahtjev prema ovom korisniku."
+# @name aminaRequest
+POST {{baseUrl}}/money-requests
+Authorization: Bearer {{amina.response.body.token}}
+Content-Type: application/json
+
+{ "payerUserId": {{aminaFindsEmir.response.body.$.items[0].userId}}, "amount": 12.50, "currencyId": {{myCard.response.body.$.items[0].currencyId}}, "note": "Karta za autobus" }
+
+### 50. Odbijanje bez razloga (400, "Razlog je obavezan." na polju reason)
+POST {{baseUrl}}/money-requests/{{aminaRequest.response.body.id}}/reject
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ }
+
+### 51. Odbijanje s razlogom (200, status Rejected, razlog u odgovoru i u audit tragu)
+POST {{baseUrl}}/money-requests/{{aminaRequest.response.body.id}}/reject
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "reason": "Kartu sam ti već platio." }
+
+### 52. Prelazi zahtjeva u audit tragu (200)
+GET {{baseUrl}}/admin/audit-logs?action=MoneyRequestStatusChanged
+Authorization: Bearer {{desktop.response.body.token}}

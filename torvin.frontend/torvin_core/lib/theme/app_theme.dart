@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'app_constants.dart';
 import 'torvin_colors.dart';
@@ -93,8 +94,9 @@ class AppTheme {
     );
   }
 
-  /// Boja primarnog dugmeta pod mišem ili pritisnutog: puna, tamnija nijansa umjesto providnog sloja.
-  static Color _primaryPressed(ColorScheme scheme) =>
+  /// Boja primarnog dugmeta pod mišem ili pritisnutog: puna, tamnija nijansa umjesto providnog sloja. Koristi je i
+  /// primarno dugme ikone (npr. "+" u zaglavlju historije).
+  static Color primaryPressed(ColorScheme scheme) =>
       scheme.brightness == Brightness.light ? const Color(0xFFC10007) : const Color(0xFFE7000B);
 
   static ThemeData theme(ColorScheme scheme, TorvinColors colors, double controlHeight) {
@@ -103,9 +105,17 @@ class AppTheme {
     final controlSize = WidgetStatePropertyAll(Size(controlHeight, controlHeight));
     const controlPadding = WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.spacingLG));
     const noOverlay = WidgetStatePropertyAll<Color>(Colors.transparent);
+    final mobile = controlHeight == AppConstants.buttonHeight;
+    // Dugme visine 48 (mobilna) ima tekst 15/600 kao DS, a desktop dugme visine 40 ostaje 14/600
+    final buttonText = WidgetStatePropertyAll(
+      mobile ? textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600) : textTheme.labelLarge,
+    );
 
     return ThemeData(
       useMaterial3: true,
+      // Ista gustina na svim platformama: bez nje Flutter na Windowsu i macOS-u uzima kompaktnu, pa je svako dugme 8
+      // niže od dizajna (48 → 40, desktop 40 → 32)
+      visualDensity: VisualDensity.standard,
       brightness: scheme.brightness,
       colorScheme: scheme,
       fontFamily: fontFamily,
@@ -122,15 +132,19 @@ class AppTheme {
           minimumSize: controlSize,
           padding: controlPadding,
           shape: WidgetStatePropertyAll(controlShape),
-          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          textStyle: buttonText,
           elevation: const WidgetStatePropertyAll(0),
           overlayColor: noOverlay,
+          // DS: onemogućeno dugme je muted s ivicom
+          side: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled) ? BorderSide(color: scheme.outline) : BorderSide.none,
+          ),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
               return scheme.surfaceContainerHigh;
             }
             if (states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)) {
-              return _primaryPressed(scheme);
+              return primaryPressed(scheme);
             }
             return scheme.primary;
           }),
@@ -144,12 +158,15 @@ class AppTheme {
           minimumSize: controlSize,
           padding: controlPadding,
           shape: WidgetStatePropertyAll(controlShape),
-          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          textStyle: buttonText,
           overlayColor: noOverlay,
           side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.hovered) ? scheme.surfaceContainer : scheme.surfaceContainerLowest,
-          ),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return scheme.surfaceContainerHigh;
+            }
+            return states.contains(WidgetState.hovered) ? scheme.surfaceContainer : scheme.surfaceContainerLowest;
+          }),
           foregroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.disabled) ? scheme.onSurfaceVariant : scheme.onSurface,
           ),
@@ -159,7 +176,7 @@ class AppTheme {
         style: ButtonStyle(
           minimumSize: controlSize,
           shape: WidgetStatePropertyAll(controlShape),
-          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          textStyle: buttonText,
           overlayColor: noOverlay,
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.hovered) ? scheme.primaryContainer : Colors.transparent,
@@ -211,20 +228,58 @@ class AppTheme {
           side: BorderSide(color: scheme.outline),
         ),
       ),
+      // Mobilna: zaglavlje podekrana iz dizajna (naslov 17/600 u sredini, strelica 12 od ivice). Desktop ostaje Material
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleTextStyle: textTheme.titleLarge,
+        centerTitle: mobile,
+        leadingWidth: mobile ? AppConstants.subpageLeadingWidth : null,
+        titleTextStyle: mobile
+            ? textTheme.titleLarge!.copyWith(fontSize: AppConstants.subpageTitleSize)
+            : textTheme.titleLarge,
       ),
+      actionIconTheme: mobile
+          ? ActionIconThemeData(
+              backButtonIconBuilder: (_) =>
+                  const Icon(LucideIcons.chevronLeft, size: AppConstants.subpageBackIconSize),
+            )
+          : null,
       listTileTheme: ListTileThemeData(
         shape: controlShape,
         iconColor: scheme.onSurfaceVariant,
         textColor: scheme.onSurface,
         selectedColor: scheme.onPrimaryContainer,
         selectedTileColor: scheme.primaryContainer,
+      ),
+      // Filter čip: neizabran ima boju kartice i ivicu, a izabran je pun tamni, bez kvačice
+      chipTheme: ChipThemeData(
+        showCheckmark: false,
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? BorderSide.none : BorderSide(color: scheme.outline),
+        ),
+        shape: const StadiumBorder(),
+        color: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? scheme.inverseSurface : scheme.surfaceContainerLowest,
+        ),
+        labelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? textTheme.bodySmall!.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w600)
+              : textTheme.bodySmall!.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w500),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppConstants.filterChipPadding),
+        labelPadding: EdgeInsets.zero,
+        pressElevation: 0,
+        elevation: 0,
+      ),
+      // DS nema toast, pa poruka uspjeha ili greške ide u snackbar istih boja kao tooltip
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w500),
+        shape: controlShape,
+        elevation: 0,
       ),
       dividerTheme: DividerThemeData(color: scheme.outline, thickness: AppConstants.borderWidthThin, space: 0),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
@@ -238,9 +293,12 @@ class AppTheme {
     );
   }
 
+  /// `gapPadding` je razmak oko Material labele u ivici, koje nemamo. Material 3 ga dodaje i na početak teksta, pa
+  /// je 0, da tekst stoji 16 od ivice kao u dizajnu (DS polja).
   static OutlineInputBorder _inputBorder(Color color, double width) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(AppConstants.radiusControl),
     borderSide: BorderSide(color: color, width: width),
+    gapPadding: 0,
   );
 
   /// Tipografska skala DS v2 (veličina/visina linije). `height` je visina linije podijeljena veličinom.

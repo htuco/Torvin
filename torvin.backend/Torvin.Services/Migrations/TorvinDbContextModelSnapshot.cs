@@ -38,6 +38,10 @@ namespace Torvin.Services.Migrations
                     b.Property<int?>("ActorUserId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -64,7 +68,13 @@ namespace Torvin.Services.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Action");
+
                     b.HasIndex("ActorUserId");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("EntityType", "EntityId");
 
                     b.ToTable("AuditLogs");
                 });
@@ -169,6 +179,9 @@ namespace Torvin.Services.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<int>("Network")
+                        .HasColumnType("int");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -193,6 +206,8 @@ namespace Torvin.Services.Migrations
                     b.ToTable("Cards", t =>
                         {
                             t.HasCheckConstraint("CK_Cards_Balance", "[Balance] >= 0");
+
+                            t.HasCheckConstraint("CK_Cards_Network", "[Network] BETWEEN 1 AND 2");
                         });
                 });
 
@@ -567,6 +582,10 @@ namespace Torvin.Services.Migrations
                     b.Property<int>("PayerUserId")
                         .HasColumnType("int");
 
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("RequesterUserId")
                         .HasColumnType("int");
 
@@ -574,6 +593,7 @@ namespace Torvin.Services.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int?>("TransactionId")
@@ -591,11 +611,15 @@ namespace Torvin.Services.Migrations
                         .IsUnique()
                         .HasFilter("[TransactionId] IS NOT NULL");
 
+                    b.HasIndex("RequesterUserId", "PayerUserId")
+                        .IsUnique()
+                        .HasFilter("[Status] IN (1, 2)");
+
                     b.ToTable("MoneyRequests", t =>
                         {
                             t.HasCheckConstraint("CK_MoneyRequests_Amount", "[Amount] > 0");
 
-                            t.HasCheckConstraint("CK_MoneyRequests_Status", "[Status] BETWEEN 1 AND 4");
+                            t.HasCheckConstraint("CK_MoneyRequests_Status", "[Status] BETWEEN 1 AND 5");
                         });
                 });
 
@@ -679,6 +703,9 @@ namespace Torvin.Services.Migrations
                     b.Property<int?>("RelatedEntityId")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("SourceMessageId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -692,11 +719,15 @@ namespace Torvin.Services.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("SourceMessageId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[SourceMessageId] IS NOT NULL");
+
                     b.HasIndex("UserId", "IsRead");
 
                     b.ToTable("Notifications", t =>
                         {
-                            t.HasCheckConstraint("CK_Notifications_Type", "[Type] BETWEEN 1 AND 9");
+                            t.HasCheckConstraint("CK_Notifications_Type", "[Type] BETWEEN 1 AND 11");
                         });
                 });
 
@@ -1391,6 +1422,14 @@ namespace Torvin.Services.Migrations
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "Plaćen zahtjev za novac"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "OwnCardTransfer",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "Prenos između mojih kartica"
                         });
                 });
 

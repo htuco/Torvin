@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:flutter/painting.dart';
+
 /// Razmaci, zaobljenja, visine i sjene iz dizajn sistema v2.
 class AppConstants {
   AppConstants._();
@@ -49,7 +53,7 @@ class AppConstants {
   static const double statusDotSize = 8;
   static const double chipHeight = 28;
 
-  /// Tačka ↔ riječ u status chipu.
+  /// Tačka ili ikona ↔ riječ u čipu (status, filter).
   static const double chipGap = 6;
   static const double iconSize = 18;
 
@@ -70,4 +74,175 @@ class AppConstants {
 
   /// Najveća širina poruke praznog stanja.
   static const double emptyMessageWidth = 240;
+
+  /// Filter čip iznad liste.
+  static const double filterChipHeight = 36;
+  static const double filterChipPadding = 14;
+
+  /// Ikona u redu liste (historija transakcija): kvadrat 40 s ikonom 20.
+  static const double listIconBox = 40;
+  static const double listIconSize = 20;
+
+  /// Ikona pločice akcije u detaljima kartice.
+  static const double actionTileIconSize = 22;
+
+  /// Ikona dijaloga: kvadrat 48 s ikonom 22.
+  static const double dialogIconBox = 48;
+  static const double dialogIconSize = 22;
+  static const double dialogMaxWidth = 440;
+
+  /// DS v2: pozadina iza dijaloga se zatamni filterom svjetline, bez providnog sloja.
+  static const double dialogBackdropBrightness = 0.42;
+
+  /// DS v2: sjena kartice i panela `0 1 4`, 6 % crne.
+  static const BoxShadow cardShadow = BoxShadow(color: Color(0x0F000000), offset: Offset(0, 1), blurRadius: 4);
+
+  /// DS v2: sjena dijaloga `0 8 24`, 10 % crne.
+  static const BoxShadow dialogShadow = BoxShadow(color: Color(0x1A000000), offset: Offset(0, 8), blurRadius: 24);
+
+  /// Stranica QR koda za primanje: kod 220 u okviru s paddingom 16 i ivicom 1, pa je okvir 254 (toliki je skeleton).
+  static const double qrSize = 220;
+  static const double qrFrameSize = qrSize + 2 * spacingMD + 2 * borderWidthThin;
+
+  /// Malo dugme u zaglavlju ekrana ("Nova" na listi kartica): visina 40, padding 14.
+  static const double compactButtonHeight = 40;
+  static const double compactButtonPadding = 14;
+
+  /// Ikona u malom dugmetu 40 ("Pokušaj ponovo" u sekciji ekrana, DS).
+  static const double compactButtonIconSize = 14;
+
+  /// Omiljeni primalac u redu iznad pretrage (1k): pločica 56 s avatarom 48 i imenom 6 ispod.
+  static const double favoriteTileWidth = 56;
+  static const double favoriteAvatarSize = 48;
+  static const double favoriteNameGap = 6;
+
+  /// Donja traka mobilne (TabBar2): indikator 56×32 oko ikone 22.
+  static const double tabIndicatorWidth = 56;
+  static const double tabIndicatorHeight = 32;
+
+  /// Početna (1b): avatar u zaglavlju 44, pločica brze akcije 56, kartica u karuselu 300 (najveća širina koju paket
+  /// kartice crta), tačke karusela 6 s razmakom 6 (aktivna 20 široka) i valuta ukupnog balansa 20 uz iznos 36.
+  static const double greetingAvatarSize = 44;
+  static const double quickActionSize = 56;
+  static const double carouselCardWidth = 300;
+  static const double carouselDotSize = 6;
+  static const double carouselDotGap = 6;
+  static const double carouselDotActiveWidth = 20;
+  static const double balanceCurrencySize = 20;
+
+  /// Gradijent kartice balansa (1b: `linear-gradient(135deg, … 0%, … 70%)`). CSS 135° je pravac dolje desno pod 45°
+  /// bez obzira na oblik kartice, a druga boja počinje na 70 %.
+  static const double balanceGradientAngle = math.pi / 4;
+  static const double balanceGradientEndStop = 0.7;
+
+  /// Prazna stanja Početne (1d). Poziv na dodavanje kartice: isprekidana ivica 1,5 (crtica i razmak 3 debljine, kao
+  /// `dashed` u browseru), ikona 56 s ikonom 24, poruka najviše 260 i "+" 18 u dugmetu. Prazne transakcije: ikona 48
+  /// s ikonom 22.
+  static const double dashedBorderWidth = 1.5;
+  static const double dashLength = 4.5;
+  static const double promptIconBox = 56;
+  static const double promptIconSize = 24;
+  static const double promptMessageWidth = 260;
+  static const double buttonIconSize = 18;
+  static const double emptyCardIconBox = 48;
+  static const double emptyCardIconSize = 22;
+
+  /// Red liste transakcija (1b, 1g, 1o): naslov i iznos 15 s visinom reda 20.
+  static const double listRowLineHeight = 20;
+
+  /// Link "Sve ›" u zaglavlju sekcije: strelica 14, razmak 2 od teksta.
+  static const double seeAllIconSize = 14;
+  static const double seeAllIconGap = 2;
+
+  /// Sporedna akcija praznog stanja: obrubljeno dugme 44 ("Ukloni filtere", 1o i 1r) i kompaktno dugme 40 iz DS-a,
+  /// oba s paddingom 20 i tekstom 14.
+  static const double secondaryActionHeight = 44;
+  static const double secondaryActionPadding = 20;
+
+  /// Kartica greške ispod liste (1s): red naslova i "Pokušaj" visine 20, a ikona 2 niže da stoji uz prvi red.
+  static const double alertRowLineHeight = 20;
+  static const double alertIconOffset = 2;
+
+  /// Zaglavlje podekrana mobilne (1g, 1k, 1p): naslov 17/600 u sredini i strelica 24 u kvadratu 44, 12 od ivice.
+  /// Mjesto za strelicu je široko 68 (12 + 44 + 12), da joj je centar 34 od ivice kao u dizajnu.
+  static const double subpageTitleSize = 17;
+  static const double subpageBackIconSize = 24;
+  static const double subpageLeadingWidth = 68;
+
+  /// Skeleton učitavanja (DS "Učitavanje", 1s): blok 88, a red ima kvadrat 40, linije 12 i 10 (zaobljenja 8 i 5)
+  /// s razmakom 6 i iznos 12 desno. Širine se smjenjuju po redu: naslov i podnaslov kao dio širine, iznos u pikselima.
+  static const double skeletonBlockHeight = 88;
+  static const double skeletonLineHeight = 12;
+  static const double skeletonSubLineHeight = 10;
+  static const double skeletonSubLineRadius = 5;
+  static const double skeletonLineGap = 6;
+  static const List<(double, double, double)> skeletonRowWidths = [(0.7, 0.4, 64), (0.55, 0.35, 56)];
+
+  /// Redova skeletona u listi: toliko (40 + razmak 12) popuni listu na telefonu iz dizajna (844), a na nižem ekranu se
+  /// višak odreže.
+  static const int skeletonListRows = 8;
+
+  /// Status u redu liste (1o): tačka 7 uz riječ 12/500, a kad pređe u novi red, 2 ispod vremena.
+  static const double statusLabelDotSize = 7;
+  static const double statusRowGap = 2;
+
+  /// Kartica iz paketa `u_credit_card`: 300 široka s omjerom 1,5789, pa je 190 visoka. Toliki je skeleton kartice, a tri
+  /// takve popune listu kartica na telefonu iz dizajna.
+  static const double packageCardHeight = 190;
+  static const int skeletonCards = 3;
+
+  /// Prazna lista kartica (1i): isprekidana kartica 240×148 s ikonom 32, naslov 24 ispod nje.
+  static const double noCardsWidth = 240;
+  static const double noCardsHeight = 148;
+  static const double noCardsIconSize = 32;
+  static const double noCardsTitleGap = 24;
+
+  /// Podekran (1g, 1k, 1p): sadržaj 4 ispod zaglavlja. Na detaljima kartice (1g) je 20 između blokova (kartica,
+  /// pločice, podaci, historija).
+  static const double detailsTopPadding = 4;
+  static const double detailsBlockGap = 20;
+
+  /// Dugme u zaglavlju historije (1o): kvadrat 44 s ikonom 20.
+  static const double headerButtonSize = 44;
+  static const double headerButtonIconSize = 20;
+
+  /// Čip filtera s ikonom (Period, Kartica, Iznos u 1o): padding 12, ikona i strelica 13.
+  static const double filterChipIconPadding = 12;
+  static const double filterChipIconSize = 13;
+
+  /// Prazno stanje i greška preko cijelog ekrana (1i, 1j, 1n, 1r): naslov 20/28, poruka do 280, a glavno dugme je 20
+  /// ispod poruke (ostala 16). Sadržaj je podignut donjim razmakom 48 (1i, 1j) ili 64 (1n, 1r).
+  static const double screenStateTitleSize = 20;
+  static const double screenStateTitleLineHeight = 28;
+  static const double screenStateMessageWidth = 280;
+  static const double screenStatePrimaryActionGap = 20;
+  static const double screenStateBottomInset = 48;
+  static const double screenStateBottomInsetLarge = 64;
+
+  /// Birač kartice u novoj transakciji (1k): red 60 s minijaturom kartice 40×28 (zaobljenje 8) i strelicom 20.
+  static const double cardPickerHeight = 60;
+  static const double cardThumbnailWidth = 40;
+  static const double cardThumbnailHeight = 28;
+  static const double pickerChevronSize = 20;
+
+  /// Kartica iznosa (1k): valuta u pilu 36 i brze sume 32, oba s paddingom 12.
+  static const double currencyPillHeight = 36;
+  static const double quickAmountHeight = 32;
+  static const double amountPillPadding = 12;
+
+  /// Izabran primalac (1k): red 56 s ivicom 2 i paddingom 14, avatar 32 s inicijalima 12. Omiljeni u redu ispod
+  /// imaju inicijale 14.
+  static const double selectedRecipientHeight = 56;
+  static const double selectedRecipientPadding = 14;
+  static const double recipientInitialsSize = 12;
+  static const double favoriteInitialsSize = 14;
+
+  /// Savjet bez podloge (1l): ikona 18, pa 10 do teksta 13/18.
+  static const double hintIconGap = 10;
+
+  /// Zaglavna kartica detalja transakcije (1p): avatar 56 s inicijalima 18 i iznos 32/40.
+  static const double transactionAvatarSize = 56;
+  static const double transactionInitialsSize = 18;
+  static const double transactionAmountSize = 32;
+  static const double transactionAmountLineHeight = 40;
 }

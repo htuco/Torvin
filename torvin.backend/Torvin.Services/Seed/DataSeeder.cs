@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Torvin.Model.Constants;
@@ -6,6 +7,7 @@ using Torvin.Model.Enums;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Security;
+using Torvin.Services.Services;
 
 namespace Torvin.Services.Seed;
 
@@ -76,7 +78,7 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         await context.SaveChangesAsync(cancellationToken);
 
         // Audit i notifikacije pokazuju na ID zapisa, a ID-evi postoje tek poslije prvog snimanja
-        CreateAuditLogs(users, cards, reversals);
+        CreateAuditLogs(users, cards, reversals, moneyRequests);
         CreateNotifications(users, cards, reversals, moneyRequests, standingOrders, goals, budgets, news);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -173,7 +175,8 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             Currency = _currencies[currencyCode],
             Name = name,
             Last4Digits = _random.Next(0, 10_000).ToString("D4", CultureInfo.InvariantCulture),
-            ExpiresAt = DateOnly.FromDateTime(_now).AddYears(_random.Next(1, 5)),
+            Network = _random.Next(2) == 0 ? CardNetwork.Visa : CardNetwork.Mastercard,
+            ExpiresAt = EndOfMonth(DateOnly.FromDateTime(_now).AddYears(_random.Next(1, 5))),
             IsDefault = isDefault,
             CreatedAt = user.CreatedAt.AddDays(1),
         };
@@ -182,6 +185,10 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         _initialBalances[card] = initialBalance;
         return card;
     }
+
+    // Kartica važi do kraja mjeseca iz datuma isteka (MM/GG), kao i kartica koju doda korisnik
+    private static DateOnly EndOfMonth(DateOnly date) =>
+        new(date.Year, date.Month, DateTime.DaysInMonth(date.Year, date.Month));
 
     // ---------- Transakcije
 
@@ -336,7 +343,11 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             NewMoneyRequest(users["ajla"], users["mobile"], 200m, "Pozajmica do plate", MoneyRequestStatus.Rejected, 12),
             NewMoneyRequest(users["selma"], users["mobile"], 30m, "Poklon za Ajlu", MoneyRequestStatus.Pending, 2),
             NewMoneyRequest(users["mobile"], users["kenan"], 60m, "Gorivo za put", MoneyRequestStatus.Pending, 1),
+            NewMoneyRequest(users["kenan"], users["mobile"], 15m, "Parking", MoneyRequestStatus.Cancelled, 6),
         };
+
+        requests.Single(r => r.Status == MoneyRequestStatus.Rejected).RejectionReason =
+            "Trenutno ne mogu, javit ću se poslije plate.";
 
         // Plaćen zahtjev je transfer od onoga od koga se traži prema onome ko traži
         foreach (var request in requests.Where(r => r.Status == MoneyRequestStatus.Paid))
@@ -361,7 +372,8 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             Currency = _currencies[BamCode],
             Note = note,
             Status = status,
-            RespondedAt = status == MoneyRequestStatus.Pending ? null : createdAt.AddHours(3),
+            // Vrijeme odgovora platioca. Na čekanju još nema odgovora, a otkazivanje nije odgovor platioca
+            RespondedAt = status is MoneyRequestStatus.Pending or MoneyRequestStatus.Cancelled ? null : createdAt.AddHours(3),
             CreatedAt = createdAt,
         };
 
@@ -624,7 +636,8 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         }
     }
 
-    private void CreateAuditLogs(Dictionary<string, User> users, Dictionary<string, Card> cards, List<ReversalRequest> reversals)
+    private void CreateAuditLogs(Dictionary<string, User> users, Dictionary<string, Card> cards, List<ReversalRequest> reversals,
+        List<MoneyRequest> moneyRequests)
     {
         var admin = users["desktop"];
         AddCardBlockedAudit(users["mobile"], cards["mobileBlocked"], "Korisnik je blokirao karticu.", _mobileCardBlockedAt);
@@ -657,6 +670,57 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
                 CreatedAt = reversal.DecidedAt!.Value,
             });
         }
+
+        CreateMoneyRequestAuditLogs(moneyRequests);
+    }
+
+    // Isti zapisi koje ostavlja MoneyRequestService i plaćanje: platilac prihvata, odbija i plaća, podnosilac otkazuje.
+    // Plaćen zahtjev je prvo prihvaćen, pa ima oba prelaza
+    private void CreateMoneyRequestAuditLogs(List<MoneyRequest> moneyRequests)
+    {
+        foreach (var request in moneyRequests)
+        {
+            switch (request.Status)
+            {
+                case MoneyRequestStatus.Accepted:
+                    AddMoneyRequestAudit(request, request.PayerUser, MoneyRequestStatus.Pending, new { Status = "Accepted" },
+                        "Zahtjev za novac prihvaćen.", request.RespondedAt!.Value);
+                    break;
+                case MoneyRequestStatus.Rejected:
+                    AddMoneyRequestAudit(request, request.PayerUser, MoneyRequestStatus.Pending,
+                        new { Status = "Rejected", request.RejectionReason },
+                        $"Zahtjev za novac odbijen. Razlog: {request.RejectionReason}", request.RespondedAt!.Value);
+                    break;
+                case MoneyRequestStatus.Paid:
+                    AddMoneyRequestAudit(request, request.PayerUser, MoneyRequestStatus.Pending, new { Status = "Accepted" },
+                        "Zahtjev za novac prihvaćen.", request.RespondedAt!.Value);
+                    AddMoneyRequestAudit(request, request.PayerUser, MoneyRequestStatus.Accepted, new { Status = "Paid" },
+                        string.Create(CultureInfo.InvariantCulture,
+                            $"Plaćen zahtjev za novac: {request.Amount:0.00} {BamCode} s kartice •••• {request.Transaction!.SenderCard!.Last4Digits}."),
+                        request.Transaction.CreatedAt);
+                    break;
+                case MoneyRequestStatus.Cancelled:
+                    AddMoneyRequestAudit(request, request.RequesterUser, MoneyRequestStatus.Pending, new { Status = "Cancelled" },
+                        "Zahtjev za novac otkazan.", request.CreatedAt.AddHours(5));
+                    break;
+            }
+        }
+    }
+
+    private void AddMoneyRequestAudit(MoneyRequest request, User actor, MoneyRequestStatus oldStatus, object newValues,
+        string description, DateTime at)
+    {
+        context.AuditLogs.Add(new AuditLog
+        {
+            ActorUser = actor,
+            Action = AuditActions.MoneyRequestStatusChanged,
+            EntityType = nameof(MoneyRequest),
+            EntityId = request.Id,
+            OldValues = JsonSerializer.Serialize(new { Status = oldStatus.ToString() }),
+            NewValues = JsonSerializer.Serialize(newValues),
+            Description = description,
+            CreatedAt = at,
+        });
     }
 
     private void AddCardBlockedAudit(User actor, Card card, string description, DateTime at)
@@ -693,6 +757,16 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
                 $"{FullName(transaction.SenderUser)} vam je poslao/la {Amount(transaction)}.", transaction.CreatedAt, isRead, transaction.Id);
             isRead = true;
         }
+
+        // Potvrda pošiljaocu za posljednji prenos koji je mobilni korisnik poslao
+        var sent = _transactions
+            .Where(t => t.SenderUser == mobile && t.TransactionType.Code == TransactionTypeCodes.Transfer
+                && t.TransactionStatus.Code == TransactionStatusCodes.Completed)
+            .OrderByDescending(t => t.CreatedAt)
+            .First();
+        Notify(mobile, NotificationType.TransactionSent, "Uplata poslana",
+            $"Poslali ste {Amount(sent)} s kartice •••• {sent.SenderCard!.Last4Digits}. Primalac: {FullName(sent.ReceiverUser)}.",
+            sent.CreatedAt, isRead: true, sent.Id);
 
         foreach (var reversal in reversals.Where(r => r.Status != ReversalRequestStatus.Pending))
         {
@@ -745,6 +819,9 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             $"Kartica •••• {cards["mobileBlocked"].Last4Digits} je blokirana.", _mobileCardBlockedAt, isRead: true, cards["mobileBlocked"].Id);
         Notify(users["dino"], NotificationType.CardBlocked, "Kartica blokirana",
             $"Administrator je blokirao vašu karticu •••• {cards["dino"].Last4Digits}.", _dinoBlockedAt, isRead: false, cards["dino"].Id);
+        Notify(users["kenan"], NotificationType.CardStatusChanged, "Kartica prijavljena kao ukradena",
+            $"Kartica •••• {cards["kenanStolen"].Last4Digits} je prijavljena kao ukradena i više se ne može koristiti.",
+            DaysAgo(12), isRead: true, cards["kenanStolen"].Id);
 
         foreach (var item in news.TakeLast(2))
         {
@@ -825,7 +902,7 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         string number;
         do
         {
-            number = $"TRV{at:yyyyMMdd}{_random.Next(0, 1_000_000):D6}";
+            number = TransactionReference.Format(at, _random.Next(0, 1_000_000));
         } while (!_referenceNumbers.Add(number));
 
         return number;

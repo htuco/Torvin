@@ -4,6 +4,16 @@ namespace Torvin.Model.Constants;
 public static class AuditActions
 {
     public const string CardBlocked = "CardBlocked";
+
+    // Svaki prelaz statusa kartice osim blokiranja, koje ima svoju akciju
+    public const string CardStatusChanged = "CardStatusChanged";
+
+    // Knjižen prenos: stari i novi balans obje kartice
+    public const string TransactionCompleted = "TransactionCompleted";
+
+    // Svaki prelaz zahtjeva za novac (prihvaćen, odbijen uz razlog, otkazan, plaćen): stari i novi status
+    public const string MoneyRequestStatusChanged = "MoneyRequestStatusChanged";
+
     public const string ReversalApproved = "ReversalApproved";
     public const string ReversalRejected = "ReversalRejected";
     public const string UserDeactivated = "UserDeactivated";

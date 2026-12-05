@@ -31,8 +31,8 @@ nekoliko minuta jer se povlače imagei. API čeka da baza i RabbitMQ budu spremn
 | Šta | Adresa |
 |---|---|
 | API (Swagger) | `http://localhost:5080/swagger` |
-| RabbitMQ UI | `http://localhost:15672` (korisnik i lozinka iz `.env`) |
-| Mailpit (pregled poslanih mailova) | `http://localhost:8025` |
+| RabbitMQ UI | `http://localhost:15672` (port `RABBITMQ_UI_PORT`, korisnik i lozinka iz `.env`) |
+| Mailpit (pregled poslanih mailova) | `http://localhost:8025` (port `MAILPIT_UI_PORT`) |
 | SQL Server | `localhost,1401`, korisnik `sa`, lozinka iz `.env` |
 
 Zaustavljanje: `docker compose down`. Baza ostaje sačuvana u volumeu `sqlserver-data`, a briše je
@@ -52,13 +52,22 @@ cd torvin.backend
 dotnet tool restore                    # dotnet-ef iz dotnet-tools.json, za migracije
 dotnet run --project Torvin.API
 dotnet run --project Torvin.Worker
-dotnet test Torvin.slnx
+dotnet test Torvin.slnx                # traži upaljen Docker (SQL Server testovi)
+dotnet test Torvin.slnx --filter "Category!=SqlServer"   # brzo, bez Dockera
 ```
+
+Većina testova radi nad bazom u memoriji. Testovi prenosa novca (`Category=SqlServer`) sami podignu pravi SQL Server
+u Dockeru (Testcontainers, isti image kao u `docker-compose.yml`), jer baza u memoriji nema transakcije ni provjeru
+istovremenih izmjena. Bez upaljenog Dockera ti testovi padaju.
 
 API pri startu sam primijeni migracije i kreira bazu `230181` ako ne postoji, pa baza mora biti
 podignuta prije API-ja. Ako varijabla fali, aplikacija ne starta i ispiše koje varijable nedostaju. Swagger je na
 `http://localhost:5080/swagger`. Port se zadaje varijablom `API_PORT` u `.env` (preporučeno 5080, jer port 5000 na macOS-u
 često zauzima AirPlay prijemnik).
+
+`.env.example` postavlja `ASPNETCORE_ENVIRONMENT=Development` i za Docker, da bi Swagger bio dostupan za pregled API-ja.
+Ni tada klijent ne dobija stack trace: `ExceptionMiddleware` za svaku neočekivanu grešku vraća istu poruku u svakom
+okruženju, a detalji idu samo u log.
 
 ### Mobilna aplikacija
 
@@ -75,6 +84,36 @@ javlja grešku.
 Mobilna ima prijavu, registraciju s potvrdom emaila (kod stiže u Mailpit, `http://localhost:8025`), zaboravljenu
 lozinku i reset. Novi kod za potvrdu stiže pri pokušaju prijave nepotvrđenim računom. Prijava radi samo za korisnike,
 a administrator dobija poruku da koristi desktop aplikaciju.
+
+Aplikacija ima donju traku s tri taba: Početna, Kartice i Transakcije. Svaki tab pamti ekran na kojem je korisnik
+stao, a ponovni dodir na aktivan tab vraća na njegov prvi ekran. Android "Nazad" na prvom ekranu Kartica ili
+Transakcija vodi na Početnu. Tab Obavijesti dolazi s notifikacijama.
+
+Početna jednim pozivom (`GET /dashboard`) pokazuje pozdrav, ukupan balans po valuti (oko sakriva iznose), brze akcije
+(Pošalji, Dodaj karticu, QR za primanje na aktivnoj kartici, glavnoj kad je aktivna), otvorene kartice, zadnjih 5
+transakcija i "Usluge" (zasad Omiljeni primaoci). Povlačenje nadolje je osvježava, a osvježi se i sama poslije slanja
+novca i svake promjene kartice. Bez ijedne kartice nudi samo dodavanje kartice. Akcija koja nije moguća (slanje i QR
+bez aktivne kartice, dodavanje na pet otvorenih) je siva, a ispod piše zašto.
+
+Kartice (tab Kartice): lista s filterom po statusu, detalji s historijom kartice (filter poslano/primljeno), dodavanje
+(tip, valuta, broj, mjesec i godina isteka, pa kod iz emaila), blokiranje uz potvrdu, deblokiranje, prijava gubitka
+ili krađe i QR kod za primanje. Akcija koja za status kartice nije moguća je onemogućena, a ispod piše zašto. Za probu
+dodavanja radi testni broj `4111111111111111`. Polje forme javlja grešku tek kad ga korisnik promijeni, a sva polja se
+provjere pri slanju.
+
+Novac se šalje s Početne ("Pošalji") ili iz taba Transakcije: kartica (samo aktivne, uz dostupan balans), iznos
+(`1.245,00`: tačka za hiljade, zarez za decimale, uz brze sume 20/50/100/200), primalac i napomena. Primalac se bira
+iz reda omiljenih, pretragom (od 3 znaka) ili skeniranjem QR koda, koji popuni primaoca i iznos iz koda. Prije slanja
+dijalog pokazuje sažetak, a poslije slanja ekran potvrde pokazuje iznos, primaoca i broj reference. Bez aktivne
+kartice forma se ne otvara. QR za primanje (detalji kartice) može nositi iznos. Skeniranje traži dozvolu kamere, a bez
+nje ekran objašnjava kako je dati.
+
+Historija (tab Transakcije) ima pretragu (ime, napomena, referenca), smjer, period, karticu i iznos od–do, grupisana
+je po danu i učitava sljedeću stranicu pri skrolanju. Dodir na transakciju (i u historiji kartice) otvara detalje:
+datum, tip, smjer, kartice (zadnje 4 cifre), napomenu, kategoriju i referencu, uz "Dodaj u omiljene". "Omiljeni
+primaoci" (Usluge na Početnoj) imaju pretragu, izmjenu nadimka, uklanjanje uz potvrdu i slanje novca jednim dodirom.
+Materialovi tekstovi (izbor datuma, Nazad) su na bosanskom. Period prati lokalni dan, kao i grupisanje historije:
+transakcija iz 00:30 po našem vremenu je u tom danu, i u filteru i pod zaglavljem dana.
 
 ### Desktop aplikacija
 
@@ -93,8 +132,8 @@ bude opozvan, aplikacija se vrati na prijavu.
 Release build se pravi u GitHub Actions, jer Windows build traži Windows mašinu. Workflow `build-release` se pokreće
 ručno (Actions → build-release → Run workflow) i daje dva artefakta: `windows-release` (folder `Release/` s
 `torvin_desktop.exe`, API na `http://localhost:5080`) i `android-apk` (`app-release.apk`, API na `http://10.0.2.2:5080`).
-Svaki pull request prolazi workflow `ci`: build backenda bez upozorenja, testovi backenda, te `flutter analyze` i
-`flutter test` za sva tri Flutter projekta.
+Svaki pull request prolazi workflow `ci`: build backenda bez upozorenja, svi testovi backenda (i oni nad SQL Serverom,
+jer runner ima Docker), te `flutter analyze` i `flutter test` za sva tri Flutter projekta.
 
 ## Pristupni podaci
 
@@ -134,6 +173,9 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
 - Zaboravljena lozinka uvijek vraća isti odgovor, i za email koji ne postoji. Kod za reset važi 30 minuta, a
   nova lozinka ne smije biti jedna od zadnje tri. Uspješan reset otključava račun.
 - Kodovi su jednokratni, imaju najviše 5 pokušaja i u bazi su samo hashirani (PBKDF2, kao lozinke).
+- Pokušaj unosa koda se snima odmah, prije provjere koda i odvojeno od same operacije (potvrda emaila, reset lozinke,
+  aktivacija kartice). Brojač tako ostaje i kad operacija poslije padne, a paralelni zahtjevi ne dobiju više od 5
+  pokušaja. Zato to snimanje namjerno nije u istoj transakciji s operacijom.
 - Lozinka ima 8–100 znakova, veliko i malo slovo, broj i specijalni znak, bez korisničkog imena i emaila.
 - Mailove šalje Worker: API objavi poruku u red `email`, a Worker je pošalje preko SMTP-a. Neuspjelo slanje
   se ponavlja poslije 1, 2, 4 i 8 sekundi, a onda poruka ide u red `email.dlq` (vidi se u RabbitMQ UI-ju).
@@ -172,6 +214,209 @@ pretragu po nazivu i kodu. Odgovor je `{ items, totalCount, page, pageSize }`, a
 - Prva stranica bez pretrage i filtera (ono što puni dropdown) je keširana 10 minuta, a svaka izmjena preko
   API-ja odmah poništi keš tog šifarnika. Pretraga uvijek ide u bazu.
 
+## Kartice
+
+Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, isto kao nepostojeća. Administrator
+(desktop) vidi sve kartice i ručno mijenja status. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http`.
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /cards` | korisnik | moje kartice, najnovija prva; filteri `cardStatusId`, `cardTypeId`, `fts` (naziv, zadnje 4 cifre) |
+| `GET /cards/{id}` | korisnik | detalji kartice |
+| `POST /cards` | korisnik | nova kartica: tip, valuta, naziv, broj i datum isteka (`MM/GG`), status `Pending` |
+| `POST /cards/{id}/verify` | korisnik | aktivacija kodom iz emaila |
+| `POST /cards/{id}/resend-code` | korisnik | novi kod (najviše jednom u minuti) |
+| `POST /cards/{id}/block`, `/unblock` | korisnik | blokiranje i deblokiranje |
+| `POST /cards/{id}/report` | korisnik | prijava gubitka ili krađe (`Lost`, `Stolen`) uz napomenu |
+| `POST /cards/{id}/cancel` | korisnik | otkazivanje kartice na čekanju (`Pending` → `Closed`) |
+| `POST /cards/{id}/move-balance` | korisnik | cijeli balans izgubljene ili ukradene kartice na moju aktivnu karticu iste valute (`toCardId`) |
+| `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, korisnika (`userId`) i pretraga po vlasniku |
+| `PUT /admin/cards/{id}/status` | admin | ručna promjena statusa uz obavezan razlog |
+
+- **Broj kartice se ne čuva.** Server provjerava 16 cifara, kontrolnu cifru (Luhn) i mrežu iz prvih cifara
+  (Visa počinje s 4, Mastercard s 51–55 ili 2221–2720), a u bazi ostaju samo zadnje 4 cifre, mreža i datum
+  isteka. CVV se ne traži. Platforma ne naplaćuje ništa s kartice; balans postoji samo unutar sistema.
+- Datum isteka `08/29` znači da kartica važi do kraja avgusta 2029. Istekla kartica i datum dalje od 10 godina
+  se odbijaju.
+- Korisnik može imati najviše 5 kartica koje nisu prijavljene ni zatvorene, a ista kartica (mreža, zadnje 4
+  cifre i istek) se ne može dodati dvaput. Valuta se bira pri dodavanju i ne mijenja se. Karticu na čekanju (npr.
+  dodanu s pogrešnom valutom) vlasnik može otkazati: zatvara se, oslobađa mjesto, a istu karticu može ponovo dodati.
+  Vlasnik ne zatvara aktivnu ni blokiranu karticu, jer na njoj može biti novca ili blokada administratora.
+- Kod za aktivaciju važi 15 minuta, vezan je za tu karticu i ima najviše 5 pokušaja. Prva aktivirana kartica
+  postaje podrazumijevana za primanje novca.
+- **Prelazi statusa** su na jednom mjestu (`CardStateMachine`):
+
+  | Iz | U | Ko |
+  |---|---|---|
+  | `Pending` | `Active` | korisnik, kodom iz emaila |
+  | `Pending` | `Closed` | korisnik (otkazivanje) i admin (uz razlog) |
+  | `Active` | `Blocked` | korisnik i admin |
+  | `Blocked` | `Active` | korisnik (osim kad je blokirao admin) i admin |
+  | `Active`, `Blocked` | `Lost`, `Stolen` | korisnik i admin |
+  | `Active`, `Blocked`, `Lost`, `Stolen` | `Closed` | samo admin, i samo uz balans 0 |
+
+  Iz `Lost`, `Stolen` i `Closed` nema povratka, a nedozvoljen prelaz vraća 400 s razlogom ("Kartica prijavljena
+  kao ukradena ne može se ponovo aktivirati.").
+- **Novac s izgubljene ili ukradene kartice nije zarobljen.** Vlasnik prebaci cijeli balans na svoju aktivnu karticu
+  iste valute (pravilo je u `CardStateMachine`, samo `Lost` i `Stolen`). Prebacivanje je transakcija tipa "Prenos
+  između mojih kartica", s istim knjiženjem kao prenos (jedna transakcija baze, audit, verzija reda kartice). Kartica
+  ostaje u svom statusu s balansom 0, pa je admin može zatvoriti. Blokirana kartica se ne prebacuje, jer se može
+  deblokirati. Odbija se: tuđa kartica, kartica koja nije izgubljena ili ukradena, balans 0, ista kartica, ciljna
+  koja nije aktivna ili je u drugoj valuti.
+- Odgovor kartice ima `isBlockedByAdmin`: `true` kad je kartica blokirana, a posljednju blokadu je postavio
+  administrator. Vlasnik je tada ne može sam deblokirati, pa mobilna to dugme unaprijed onemogući. Oznaka se čita iz
+  audit traga jednim upitom po stranici, i to samo za blokirane kartice.
+- Svaka promjena statusa ostaje u audit tragu (ko, kad, stari i novi status, razlog) i šalje poruku u red
+  `card-status`, iz koje Worker pravi notifikaciju vlasniku (vidi Notifikacije).
+
+## Transakcije
+
+Korisnik (mobilna) šalje novac sa svoje aktivne kartice drugom korisniku i vidi svoju historiju. Tuđa transakcija
+vraća 404. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 21–27).
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /recipients/search?fts=` | korisnik | primaoci po imenu, prezimenu, korisničkom imenu ili tačnom emailu; najmanje 3 znaka, najviše 10 rezultata |
+| `POST /transactions` | korisnik | prenos: `fromCardId`, `toUserId`, `amount`, `note`, `transactionCategoryId` (opcionalno) |
+| `GET /transactions` | korisnik | poslane i primljene, najnovije prve; filteri `dateFrom` (uključivo) i `dateTo` (isključivo) kao trenuci s zonom (`2026-12-03T23:00:00Z`), `transactionTypeId`, `transactionStatusId`, `cardId`, `amountFrom`, `amountTo`, `direction` (`Sent`, `Received`), `fts` (napomena, broj reference, druga strana) |
+| `GET /transactions/{id}` | korisnik | detalji, iz pogleda pošiljaoca ili primaoca |
+
+- **Valuta je valuta kartice pošiljaoca.** Nema konverzije: primalac mora imati aktivnu karticu u istoj valuti.
+  Novac ide na njegovu podrazumijevanu karticu ako je aktivna i u toj valuti, inače na najstariju takvu karticu.
+  Klijent nikad ne šalje ID tuđe kartice.
+- **Provjere na serveru**, svaka s porukom ispod polja: kartica je moja i aktivna, primalac je drugi aktivan
+  korisnik, iznos je između 0,01 i 100.000,00 s najviše dvije decimale (više decimala se odbija, ne zaokružuje),
+  ima dovoljno sredstava, kategorija postoji. Blokiran račun ne može slati (403).
+- **Sve ili ništa.** Skidanje s jedne kartice, dodavanje na drugu, zapis transakcije i audit zapis (stari i novi
+  balans obje kartice) idu u jednoj transakciji baze. Ako bilo koji korak padne, ne ostaje ništa.
+- **Dva istovremena prenosa** nad istom karticom ne mogu potrošiti isti balans: kartica ima verziju reda, pa drugi
+  upis dobija poruku "Kartica je u međuvremenu promijenjena. Osvježite podatke i pokušajte ponovo.".
+- Korisnik vidi broj reference (`TRV20261121004817`), a od tuđe kartice samo zadnje 4 cifre. Primalac ne vidi
+  neuspjele prenose, jer se njemu ništa nije desilo.
+- **Prenos između mojih kartica** (prebacivanje balansa izgubljene ili ukradene kartice) je u historiji jednom. U
+  historiji izvorne kartice je poslano, a ciljne primljeno; bez filtera kartice je poslano, a mobilna ga prikazuje
+  bez predznaka, jer se ukupan balans ne mijenja.
+- Poslije knjiženja API objavljuje događaj `TransactionCompleted` na fanout exchange `transaction-completed`.
+  Svaki zainteresovani dio Workera ima svoj red vezan za njega. Prvi je `transaction-completed.notifications`
+  (notifikacije, vidi dolje), a budžet i anomalije dobijaju svoje redove poslije.
+
+## Zahtjevi za novac
+
+Korisnik (podnosilac) traži iznos od drugog korisnika (platioca). Platilac zahtjev prihvata ili odbija s razlogom, a
+prihvaćen zahtjev plaća u posebnom koraku. Podnosilac može otkazati zahtjev dok nije plaćen ni odbijen. Tuđi zahtjev
+vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 45–52).
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `POST /money-requests` | podnosilac | `payerUserId`, `amount`, `currencyId`, `note` (opcionalno, do 200 znakova) |
+| `GET /money-requests` | učesnik | poslani i primljeni, najnoviji prvi; filteri `direction` (`Sent` = moji zahtjevi, `Received` = traže od mene), `status`, `dateFrom`–`dateTo` (kao u historiji transakcija), `fts` (poruka, ime druge strane) |
+| `GET /money-requests/{id}` | učesnik | detalji iz pogleda prijavljenog, s razlogom odbijanja i transakcijom plaćanja |
+| `POST /money-requests/{id}/accept` | platilac | `Pending` → `Accepted` |
+| `POST /money-requests/{id}/reject` | platilac | `Pending` → `Rejected`, `reason` obavezan (5–200 znakova) |
+| `POST /money-requests/{id}/cancel` | podnosilac | `Pending` ili `Accepted` → `Cancelled` |
+| `POST /money-requests/{id}/pay` | platilac | `Accepted` → `Paid`: `fromCardId`, odgovor 201 je nova transakcija |
+
+- **Stanja i prelazi su na jednom mjestu** (`MoneyRequestStateMachine`): tabela dozvoljenih prelaza po strani i
+  poruka zašto prelaz nije moguć ("Prihvaćen zahtjev se više ne može odbiti.", "Zahtjev se prvo mora prihvatiti.").
+  Plaćen, odbijen i otkazan zahtjev se više ne mijenjaju. Plaćen zahtjev se vraća samo kroz poništenje transakcije.
+- **Plaćanje je poseban korak**, pa prihvaćen zahtjev znači "platit ću". Zahtjev nema rok: prihvaćen a neplaćen
+  zahtjev podnosilac može otkazati.
+- **Pravila pri slanju:** ne sebi, iznos kao kod prenosa, platilac je drugi aktivan korisnik (ista poruka za
+  nepostojeći ili blokiran račun), podnosilac ima aktivnu karticu u valuti zahtjeva (na nju stiže novac) i najviše
+  jedan otvoren zahtjev (na čekanju ili prihvaćen) prema istoj osobi. Posljednje čuva i jedinstveni indeks u bazi,
+  pa ni dva istovremena slanja ne prave duplikat. Blokiran račun ne može slati, prihvatati, odbijati, otkazivati ni
+  plaćati zahtjeve (403).
+- **Plaćanje je prenos** s platiočeve aktivne kartice u valuti zahtjeva na karticu podnosioca koju bira server (isto
+  pravilo kao kod prenosa). Prenos, prelaz u `Paid`, veza na transakciju i audit idu u jednoj transakciji baze: bez
+  dovoljno sredstava ne mijenja se ništa i zahtjev ostaje prihvaćen. Obje strane dobijaju obavijest o prenosu.
+- **Dvije akcije nad istim zahtjevom u isto vrijeme** (dva plaćanja s različitih kartica, plaćanje i otkazivanje):
+  status zahtjeva je kontrolna vrijednost pri upisu, pa druga akcija dobija "Zahtjev je u međuvremenu promijenjen.
+  Osvježite podatke i pokušajte ponovo." umjesto dvostrukog plaćanja.
+
+## Omiljeni primaoci i QR kod
+
+Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoju karticu za primanje. Tok je u
+`torvin.backend/Torvin.API/Torvin.API.http` (koraci 28–34).
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /favorite-recipients` | korisnik | moji omiljeni primaoci, po prezimenu; `fts` (nadimak, ime, prezime, korisničko ime) |
+| `POST /favorite-recipients` | korisnik | novi omiljeni: `recipientUserId` (iz pretrage ili QR koda), `nickname` (do 50 znakova) |
+| `PUT /favorite-recipients/{id}` | korisnik | novi nadimak |
+| `DELETE /favorite-recipients/{id}` | korisnik | uklanjanje (meko brisanje, primalac se kasnije može ponovo dodati) |
+| `GET /cards/{id}/receive-code?amount=` | korisnik | kod za QR na moju aktivnu karticu, opcionalno s predloženim iznosom |
+| `POST /recipients/resolve-code` | korisnik | skeniran kod → ime primaoca, maskirana kartica, valuta i iznos |
+
+- **Jedan primalac jednom.** Isti primalac ne može dvaput biti među omiljenim ("Primalac je već među omiljenim.").
+  Provjera je u servisu, a dva istovremena dodavanja zaustavlja unique indeks u bazi. Omiljeni može biti samo
+  korisnik kojem se može poslati novac (aktivan, potvrđen, s aktivnom karticom), i nikad sam korisnik.
+- **Poznato ograničenje (svjesna odluka):** omiljeni se dodaje po `recipientUserId`, pa prijavljen korisnik koji
+  redom proba ID-eve može saznati ime, prezime i korisničko ime aktivnih korisnika. Email i balans se nikad ne
+  vraćaju. Kao u aplikacijama za prenos novca s pretragom po korisničkom imenu, ime primaoca je vidljivo
+  prijavljenim korisnicima.
+- **Kod je potpisan, ne tajan.** Oblik je `torvin:v1:<podaci>.<potpis>`. Podaci (kartica, iznos, rok) su potpisani
+  HMAC-SHA256 ključem `RECEIVE_CODE_KEY` iz `.env`, pa izmijenjen ili tuđim ključem napravljen kod daje "QR kod nije
+  ispravan.". Kod važi 15 minuta ("QR kod je istekao. Zatražite novi od primaoca.").
+- Pri razrješavanju server ponovo provjeri karticu i primaoca, pa kod blokirane kartice ili blokiranog računa više
+  ne radi. Pošiljalac vidi samo zadnje 4 cifre kartice. Prenos zatim ide kao i svaki drugi, na `toUserId`: novac
+  ide na primaočevu karticu u valuti pošiljaoca.
+
+## Početna (mobilna)
+
+Mobilna Početna dobija sve jednim pozivom. Korak 35 u `torvin.backend/Torvin.API/Torvin.API.http`.
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /dashboard` | korisnik | ukupan balans po valuti, otvorene kartice i zadnjih 5 transakcija |
+
+- **Ukupan balans je zbir svih mojih kartica, po valuti.** Konverzije nema, pa BAM, EUR i USD imaju svaki svoj red.
+  Ulaze i izgubljene i ukradene kartice, jer novac na njima ostaje korisnikov (zatvorena kartica ima balans 0).
+  Zbir računa baza jednim grupisanim upitom. Valuta podrazumijevane kartice je prva.
+- **Kartice** su otvorene (na čekanju, aktivne i blokirane), podrazumijevana prva pa najnovije, najviše 5.
+  Ostale su na `GET /cards`.
+- **Transakcije** su zadnjih 5 iz moje historije, iz mog pogleda (poslana ili primljena), kao na `GET /transactions`.
+
+## Notifikacije
+
+Notifikacije pravi Worker iz događaja koje objavi API, i upisuje ih u tabelu `Notifications` (nepročitane). Čitanje
+kroz API i osvježavanje na mobilnoj dolaze s taskovima 20 i 21.
+
+| Događaj (red) | Ko dobija | Primjer |
+|---|---|---|
+| `TransactionCompleted` (`transaction-completed.notifications`) | primalac | "Primili ste 1.245,00 BAM na karticu •••• 8241. Pošiljalac: Emir Kovačević." |
+| | pošiljalac (potvrda) | "Poslali ste 1.245,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
+| | vlasnik, kod prenosa između svojih kartica (jedna poruka) | "Prebačeno 120,00 BAM s kartice •••• 1111 na karticu •••• 2222." |
+| `CardStatusChanged` (`card-status`) | vlasnik, kad je kartica blokirana, izgubljena ili ukradena | "Kartica •••• 4821 je blokirana." |
+| | vlasnik, za svaku promjenu koju uradi administrator (s razlogom) | "Administrator je promijenio status kartice •••• 4821 u "Zatvorena". Razlog: …" |
+
+- Aktivacija i deblokiranje koje uradi sam vlasnik ne prave notifikaciju.
+- **Ista poruka ne pravi dvije notifikacije.** Svaka notifikacija pamti Id poruke iz koje je nastala, a jedinstveni
+  indeks `(SourceMessageId, UserId)` to čuva i kad se ista poruka obrađuje dvaput u isto vrijeme (npr. poslije
+  restarta Workera RabbitMQ ponovo isporuči nepotvrđenu poruku).
+- Svaka poruka se obrađuje u svom scope-u baze. Prolazna greška (npr. baza još nije spremna) se ponavlja poslije 1,
+  2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
+  `*.dlq` odmah. Poruka se potvrđuje tek kad je notifikacija upisana.
+- Svi consumeri Workera (`email`, `card-status`, `transaction-completed.notifications`) dijele jednu konekciju
+  prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
+
+## Audit trag
+
+Svaka ključna akcija ostavlja zapis: ko ju je uradio, šta, kad, nad kojim zapisom, stara i nova vrijednost i opis
+ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjela akcija ne ostavlja trag. Za sada
+se bilježe promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju), svaki knjiženi prenos, s
+balansima obje kartice prije i poslije, i svaki prelaz zahtjeva za novac (razlog odbijanja je u novoj vrijednosti).
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /admin/audit-logs` | admin | trag od najnovijeg; filteri `action`, `actorUserId`, `entityType`, `entityId`, period `dateFrom`–`dateTo` i `fts` (opis, ime aktera) |
+
+- Stara i nova vrijednost su JSON samo s poljima koja je akcija promijenila (npr. `{"Status":"Blocked"}`). Lozinke,
+  kodovi, tokeni i broj kartice tu nikad ne ulaze.
+- Zapis nosi i `correlationId` zahtjeva (header `X-Correlation-Id`). Isti ID API stavlja u svaki log zapis tog
+  zahtjeva (npr. grešku), pa se zapis traga i log mogu povezati.
+- Period radi kao u historiji transakcija: početak prvog dana uključivo, početak dana poslije zadnjeg isključivo, s
+  vremenskom zonom.
+
 ## Model baze
 
 Baza se zove `230181` i ima 19 glavnih i 7 referentnih tabela. ERD je u `docs/Torvin - ERD.pdf`, a izvor
@@ -187,11 +432,13 @@ dijagrama je `docs/erd.mmd`.
   se ispravlja korektivnom transakcijom. Meko brisanje (`IsDeleted`) imaju samo obavijesti, ciljevi štednje,
   budžeti i omiljeni primaoci. Referentni zapis koji se koristi baza ne da obrisati.
 - Novac je `decimal(19,4)`, a balans kartice ne može ispod nule ni u samoj bazi. Od broja kartice čuvaju se
-  samo zadnje 4 cifre, a lozinke i kodovi samo kao hash. Sva vremena su UTC.
+  samo zadnje 4 cifre i mreža (Visa ili Mastercard), a lozinke i kodovi samo kao hash. Sva vremena su UTC.
 
 ## Tehnologije
 
 - Flutter 3.47.5 (Dart 3.13.4)
+- .NET 10 (LTS), paketi na zadnjim zakrpama linije 10.0. .NET 11 je STS izdanje s kraćom podrškom, pa projekat
+  namjerno ostaje na LTS liniji.
 - Backend: ASP.NET Core Web API, Entity Framework Core, Mapster, SQL Server, RabbitMQ (API šalje, Worker obrađuje), MailKit
 
 ## Struktura
@@ -200,6 +447,6 @@ dijagrama je `docs/erd.mmd`.
 |---|---|
 | `torvin.frontend/torvin_mobile` | Flutter mobilna aplikacija (korisnik) |
 | `torvin.frontend/torvin_desktop` | Flutter desktop aplikacija (administrator) |
-| `torvin.frontend/torvin_core` | Zajednički paket: tema i konfiguracija |
-| `torvin.backend` | Backend rješenje `Torvin.slnx` (_u izradi_) |
+| `torvin.frontend/torvin_core` | Zajednički paket: API klijent, prijava i sesija, modeli, validatori, tema i widgeti |
+| `torvin.backend` | Backend rješenje `Torvin.slnx`: API, Worker, servisi i baza, modeli (DTO) i testovi |
 | `docs` | Dnevnik razvoja (`JOURNAL.md`) i ERD |
