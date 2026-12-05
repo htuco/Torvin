@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
@@ -30,7 +31,7 @@ public class TransactionCompletedHandlerTests
         await TestCards.AddAsync(context, receiver, 0m, last4: "8241");
         var publisher = new FakeMessagePublisher();
         var service = new TransactionService(context, new FixedCurrentUser(sender.Id), publisher,
-            NullLogger<TransactionService>.Instance);
+            new AuditService(context, new HttpContextAccessor()), NullLogger<TransactionService>.Instance);
 
         await service.CreateAsync(new() { FromCardId = from.Id, ToUserId = receiver.Id, Amount = 25.5m });
 
@@ -98,7 +99,7 @@ public class TransactionCompletedHandlerTests
         var active = await TestCards.AddAsync(context, owner, 0m, last4: "2222");
         var publisher = new FakeMessagePublisher();
         var service = new TransactionService(context, new FixedCurrentUser(owner.Id), publisher,
-            NullLogger<TransactionService>.Instance);
+            new AuditService(context, new HttpContextAccessor()), NullLogger<TransactionService>.Instance);
         await service.MoveBalanceAsync(lost.Id, new() { ToCardId = active.Id });
         var message = publisher.Published.Select(p => p.Message).OfType<TransactionCompleted>().Single();
         var handler = TransactionHandler(context);

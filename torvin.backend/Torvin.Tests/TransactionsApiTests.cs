@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -158,7 +159,7 @@ public class TransactionsApiTests(ApiFactory factory) : IClassFixture<ApiFactory
             var card = await TestCards.AddAsync(context, first, 50m);
             await TestCards.AddAsync(context, second, 0m);
             var service = new TransactionService(context, new FixedCurrentUser(first.Id), new FakeMessagePublisher(),
-                NullLogger<TransactionService>.Instance);
+                new AuditService(context, new HttpContextAccessor()), NullLogger<TransactionService>.Instance);
             foreignId = (await service.CreateAsync(new() { FromCardId = card.Id, ToUserId = second.Id, Amount = 1m })).Id;
         }
 

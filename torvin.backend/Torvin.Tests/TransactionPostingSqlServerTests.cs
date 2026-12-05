@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -46,7 +47,7 @@ public class TransactionPostingSqlServerTests(SqlServerFixture database)
 
     private static TransactionService Service(TorvinDbContext context, User user, FakeMessagePublisher? publisher = null) =>
         new(context, new FixedCurrentUser(user.Id), publisher ?? new FakeMessagePublisher(),
-            NullLogger<TransactionService>.Instance);
+            new AuditService(context, new HttpContextAccessor()), NullLogger<TransactionService>.Instance);
 
     private static TransactionInsertRequest Send(Card from, User to, decimal amount) =>
         new() { FromCardId = from.Id, ToUserId = to.Id, Amount = amount };
@@ -142,6 +143,10 @@ public class TransactionPostingSqlServerTests(SqlServerFixture database)
         Assert.Equal(30m, await BalanceAsync(from));
         Assert.Equal(70m, await BalanceAsync(to));
         Assert.Equal(1, await SentCountAsync(sender));
+        // Odbijeni prenos ne ostavlja audit zapis, jer se zapis snima u istoj transakciji baze kao balansi
+        await using var check = database.CreateContext();
+        Assert.Equal(1, await check.AuditLogs.CountAsync(a => a.Action == AuditActions.TransactionCompleted
+            && a.ActorUserId == sender.Id));
     }
 
     [Fact]

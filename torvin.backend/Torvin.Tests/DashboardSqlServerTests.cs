@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
 using Torvin.Services.Database;
@@ -24,9 +25,11 @@ public class DashboardSqlServerTests(SqlServerFixture database)
     {
         var currentUser = new TestCurrentUser(userId);
         var publisher = new FakeMessagePublisher();
+        var audit = new AuditService(context, new HttpContextAccessor());
         return new DashboardService(context, currentUser,
-            new CardService(context, currentUser, new EmailCodeService(context), publisher, NullLogger<CardService>.Instance),
-            new TransactionService(context, currentUser, publisher, NullLogger<TransactionService>.Instance));
+            new CardService(context, currentUser, new EmailCodeService(context), publisher, audit,
+                NullLogger<CardService>.Instance),
+            new TransactionService(context, currentUser, publisher, audit, NullLogger<TransactionService>.Instance));
     }
 
     [Fact]

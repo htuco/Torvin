@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
@@ -31,10 +32,11 @@ public class DashboardServiceTests
         public TestCurrentUser CurrentUser { get; } = new() { UserId = owner.Id };
 
         public CardService Cards => new(Context, CurrentUser, new EmailCodeService(Context), new FakeMessagePublisher(),
-            NullLogger<CardService>.Instance);
+            new AuditService(Context, new HttpContextAccessor()), NullLogger<CardService>.Instance);
 
         public TransactionService Transactions =>
-            new(Context, CurrentUser, new FakeMessagePublisher(), NullLogger<TransactionService>.Instance);
+            new(Context, CurrentUser, new FakeMessagePublisher(), new AuditService(Context, new HttpContextAccessor()),
+                NullLogger<TransactionService>.Instance);
 
         public DashboardService Service => new(Context, CurrentUser, Cards, Transactions);
 

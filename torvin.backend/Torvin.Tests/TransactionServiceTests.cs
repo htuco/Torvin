@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
@@ -36,7 +37,8 @@ public class TransactionServiceTests
         public FakeMessagePublisher Publisher { get; } = new();
 
         public TransactionService Service =>
-            new(Context, CurrentUser, Publisher, NullLogger<TransactionService>.Instance);
+            new(Context, CurrentUser, Publisher, new AuditService(Context, new HttpContextAccessor()),
+                NullLogger<TransactionService>.Instance);
 
         public void ActAs(User user) => CurrentUser.UserId = user.Id;
     }
