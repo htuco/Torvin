@@ -206,15 +206,26 @@ public class MoneyRequestPaymentTests
         Assert.Equal(MoneyRequestStatus.Accepted, (await fixture.ReloadAsync(request)).Status);
     }
 
-    // Podnosilac je u međuvremenu ostao bez aktivne kartice u valuti zahtjeva
-    [Fact]
-    public async Task Pay_WhenRequesterHasNoActiveCard_LeavesRequestAccepted()
+    // Podnosilac je u međuvremenu ostao bez aktivne kartice u valuti zahtjeva ili mu je račun blokiran. Poruka je ista
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Pay_WhenRequesterCannotReceive_LeavesRequestAccepted(bool blockAccount)
     {
         var fixture = await NewFixtureAsync();
         var request = await fixture.AddAsync(MoneyRequestStatus.Accepted);
-        var card = await fixture.Context.Cards.SingleAsync(c => c.Id == fixture.RequesterCard.Id);
-        card.CardStatusId = await fixture.Context.CardStatuses.Where(s => s.Code == CardStatusCodes.Blocked)
-            .Select(s => s.Id).SingleAsync();
+        if (blockAccount)
+        {
+            var requester = await fixture.Context.Users.SingleAsync(u => u.Id == fixture.Requester.Id);
+            requester.IsActive = false;
+        }
+        else
+        {
+            var card = await fixture.Context.Cards.SingleAsync(c => c.Id == fixture.RequesterCard.Id);
+            card.CardStatusId = await fixture.Context.CardStatuses.Where(s => s.Code == CardStatusCodes.Blocked)
+                .Select(s => s.Id).SingleAsync();
+        }
+
         await fixture.Context.SaveChangesAsync();
         fixture.Context.ChangeTracker.Clear();
 

@@ -324,7 +324,8 @@ vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 45–52
 - **Pravila pri slanju:** ne sebi, iznos kao kod prenosa, platilac je drugi aktivan korisnik (ista poruka za
   nepostojeći ili blokiran račun), podnosilac ima aktivnu karticu u valuti zahtjeva (na nju stiže novac) i najviše
   jedan otvoren zahtjev (na čekanju ili prihvaćen) prema istoj osobi. Posljednje čuva i jedinstveni indeks u bazi,
-  pa ni dva istovremena slanja ne prave duplikat.
+  pa ni dva istovremena slanja ne prave duplikat. Blokiran račun ne može slati, prihvatati, odbijati, otkazivati ni
+  plaćati zahtjeve (403).
 - **Plaćanje je prenos** s platiočeve aktivne kartice u valuti zahtjeva na karticu podnosioca koju bira server (isto
   pravilo kao kod prenosa). Prenos, prelaz u `Paid`, veza na transakciju i audit idu u jednoj transakciji baze: bez
   dovoljno sredstava ne mijenja se ništa i zahtjev ostaje prihvaćen. Obje strane dobijaju obavijest o prenosu.

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Torvin.Model.Constants;
@@ -77,7 +78,7 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         await context.SaveChangesAsync(cancellationToken);
 
         // Audit i notifikacije pokazuju na ID zapisa, a ID-evi postoje tek poslije prvog snimanja
-        CreateAuditLogs(users, cards, reversals);
+        CreateAuditLogs(users, cards, reversals, moneyRequests);
         CreateNotifications(users, cards, reversals, moneyRequests, standingOrders, goals, budgets, news);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -635,7 +636,8 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         }
     }
 
-    private void CreateAuditLogs(Dictionary<string, User> users, Dictionary<string, Card> cards, List<ReversalRequest> reversals)
+    private void CreateAuditLogs(Dictionary<string, User> users, Dictionary<string, Card> cards, List<ReversalRequest> reversals,
+        List<MoneyRequest> moneyRequests)
     {
         var admin = users["desktop"];
         AddCardBlockedAudit(users["mobile"], cards["mobileBlocked"], "Korisnik je blokirao karticu.", _mobileCardBlockedAt);
@@ -668,6 +670,57 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
                 CreatedAt = reversal.DecidedAt!.Value,
             });
         }
+
+        CreateMoneyRequestAuditLogs(moneyRequests);
+    }
+
+    // Isti zapisi koje ostavlja MoneyRequestService i plaćanje: platilac prihvata, odbija i plaća, podnosilac otkazuje.
+    // Plaćen zahtjev je prvo prihvaćen, pa ima oba prelaza
+    private void CreateMoneyRequestAuditLogs(List<MoneyRequest> moneyRequests)
+    {
+        foreach (var request in moneyRequests)
+        {
+            switch (request.Status)
+            {
+                case MoneyRequestStatus.Accepted:
+                    AddMoneyRequestAudit(request, request.PayerUser, MoneyRequestStatus.Pending, new { Status = "Accepted" },
+                        "Zahtjev za novac prihvaćen.", request.RespondedAt!.Value);
+                    break;
+                case MoneyRequestStatus.Rejected:
+                    AddMoneyRequestAudit(request, request.PayerUser, MoneyRequestStatus.Pending,
+                        new { Status = "Rejected", request.RejectionReason },
+                        $"Zahtjev za novac odbijen. Razlog: {request.RejectionReason}", request.RespondedAt!.Value);
+                    break;
+                case MoneyRequestStatus.Paid:
+                    AddMoneyRequestAudit(request, request.PayerUser, MoneyRequestStatus.Pending, new { Status = "Accepted" },
+                        "Zahtjev za novac prihvaćen.", request.RespondedAt!.Value);
+                    AddMoneyRequestAudit(request, request.PayerUser, MoneyRequestStatus.Accepted, new { Status = "Paid" },
+                        string.Create(CultureInfo.InvariantCulture,
+                            $"Plaćen zahtjev za novac: {request.Amount:0.00} {BamCode} s kartice •••• {request.Transaction!.SenderCard!.Last4Digits}."),
+                        request.Transaction.CreatedAt);
+                    break;
+                case MoneyRequestStatus.Cancelled:
+                    AddMoneyRequestAudit(request, request.RequesterUser, MoneyRequestStatus.Pending, new { Status = "Cancelled" },
+                        "Zahtjev za novac otkazan.", request.CreatedAt.AddHours(5));
+                    break;
+            }
+        }
+    }
+
+    private void AddMoneyRequestAudit(MoneyRequest request, User actor, MoneyRequestStatus oldStatus, object newValues,
+        string description, DateTime at)
+    {
+        context.AuditLogs.Add(new AuditLog
+        {
+            ActorUser = actor,
+            Action = AuditActions.MoneyRequestStatusChanged,
+            EntityType = nameof(MoneyRequest),
+            EntityId = request.Id,
+            OldValues = JsonSerializer.Serialize(new { Status = oldStatus.ToString() }),
+            NewValues = JsonSerializer.Serialize(newValues),
+            Description = description,
+            CreatedAt = at,
+        });
     }
 
     private void AddCardBlockedAudit(User actor, Card card, string description, DateTime at)

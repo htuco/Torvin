@@ -82,11 +82,7 @@ public sealed class MoneyRequestService(
             throw FieldError("amount", Money.InvalidAmount);
         }
 
-        // Token blokiranog korisnika važi do isteka, pa se račun provjerava i ovdje
-        if (!await context.Users.AnyAsync(u => u.Id == userId && u.IsActive, cancellationToken))
-        {
-            throw new ForbiddenException(AuthService.AccountBlocked);
-        }
+        await EnsureUserActiveAsync(userId, cancellationToken);
 
         if (request.PayerUserId == userId)
         {
@@ -172,6 +168,7 @@ public sealed class MoneyRequestService(
         string description, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
+        await EnsureUserActiveAsync(userId, cancellationToken);
 
         // Tuđi zahtjev daje isti odgovor kao nepostojeći, da se ne otkrije da postoji
         var moneyRequest = await context.MoneyRequests
@@ -212,6 +209,16 @@ public sealed class MoneyRequestService(
         logger.LogInformation("Zahtjev za novac {MoneyRequestId}: {OldStatus} → {NewStatus}, promijenio korisnik {UserId}.",
             moneyRequest.Id, oldStatus, toStatus, userId);
         return await GetMineByIdAsync(moneyRequest.Id, cancellationToken);
+    }
+
+    // Token blokiranog korisnika važi do isteka, pa se račun provjerava prije svake izmjene: blokiran korisnik ne šalje
+    // zahtjeve, ne prihvata ih (prihvatanje je obećanje plaćanja), ne odbija ni ne otkazuje
+    private async Task EnsureUserActiveAsync(int userId, CancellationToken cancellationToken)
+    {
+        if (!await context.Users.AnyAsync(u => u.Id == userId && u.IsActive, cancellationToken))
+        {
+            throw new ForbiddenException(AuthService.AccountBlocked);
+        }
     }
 
     // Moji zahtjevi: oni koje sam poslao i oni u kojima se novac traži od mene

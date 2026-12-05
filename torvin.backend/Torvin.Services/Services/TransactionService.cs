@@ -64,7 +64,7 @@ public sealed class TransactionService(
     public static string CurrencyMismatch(string currencyCode) => $"Odaberite aktivnu karticu u valuti {currencyCode}.";
 
     public static string RequesterCannotReceive(string currencyCode) =>
-        $"Podnosilac zahtjeva više nema aktivnu karticu u valuti {currencyCode}.";
+        $"Podnosilac zahtjeva trenutno ne može primiti novac u valuti {currencyCode}.";
 
     public async Task<TransactionResponse> CreateAsync(TransactionInsertRequest request,
         CancellationToken cancellationToken = default)
@@ -110,7 +110,7 @@ public sealed class TransactionService(
 
         return await PostAsync(dbTransaction, transaction, fromCard, toCard, string.Create(CultureInfo.InvariantCulture,
             $"Prenos {request.Amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} na karticu •••• {toCard.Last4Digits}."),
-            cancellationToken);
+            CardService.Conflict, cancellationToken);
     }
 
     // Cijeli balans izgubljene ili ukradene kartice ide na moju aktivnu karticu iste valute. Izvorna kartica ostaje u
@@ -154,7 +154,7 @@ public sealed class TransactionService(
             cancellationToken);
         return await PostAsync(dbTransaction, transaction, fromCard, toCard, string.Create(CultureInfo.InvariantCulture,
             $"Prebacivanje balansa {amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} ({fromCard.CardStatus.Name}) na karticu •••• {toCard.Last4Digits}."),
-            cancellationToken);
+            CardService.Conflict, cancellationToken);
     }
 
     // Platilac plaća prihvaćen zahtjev sa svoje kartice u valuti zahtjeva, a novac ide na karticu podnosioca koju bira
@@ -193,8 +193,15 @@ public sealed class TransactionService(
             throw FieldError("fromCardId", InsufficientFunds(fromCard.Last4Digits));
         }
 
-        var toCard = await FindRecipientCardAsync(userId, moneyRequest.RequesterUserId, fromCard, cancellationToken,
-            errorField: null);
+        // Podnosilac nije polje forme, pa je greška poruka. Ista je za blokiran račun i za karticu koje više nema
+        var requesterCannotReceive = new BusinessException(RequesterCannotReceive(moneyRequest.Currency.Code));
+        if (!await CanReceiveAsync(moneyRequest.RequesterUserId, cancellationToken))
+        {
+            throw requesterCannotReceive;
+        }
+
+        var toCard = await ActiveCardInCurrencyAsync(moneyRequest.RequesterUserId, moneyRequest.CurrencyId, cancellationToken)
+            ?? throw requesterCannotReceive;
 
         var transaction = await NewTransactionAsync(fromCard, toCard, moneyRequest.Amount, TransactionTypeCodes.MoneyRequest,
             cancellationToken);
@@ -210,7 +217,7 @@ public sealed class TransactionService(
 
         return await PostAsync(dbTransaction, transaction, fromCard, toCard, string.Create(CultureInfo.InvariantCulture,
             $"Plaćanje zahtjeva za novac {moneyRequest.Id}: {moneyRequest.Amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} na karticu •••• {toCard.Last4Digits}."),
-            cancellationToken, MoneyRequestService.Conflict);
+            MoneyRequestService.Conflict, cancellationToken);
     }
 
     public Task<PagedResult<TransactionResponse>> GetMineAsync(TransactionSearchObject search,
@@ -271,12 +278,11 @@ public sealed class TransactionService(
             .SingleAsync(s => s.Code == TransactionStatusCodes.Completed, cancellationToken),
     };
 
-    // Knjiženje zajedničko za prenos i prebacivanje balansa: oba balansa, transakcija, pa audit s njenim Id-em, sve u
-    // jednoj DB transakciji koju je otvorio pozivalac. Događaj se objavljuje tek poslije Commit. Poruka konflikta je ona
-    // koju korisnik razumije za svoju akciju (plaćanje zahtjeva ima svoju)
+    // Knjiženje zajedničko za prenos, prebacivanje balansa i plaćanje zahtjeva: oba balansa, transakcija, pa audit s
+    // njenim Id-em, sve u jednoj DB transakciji koju je otvorio pozivalac. Događaj se objavljuje tek poslije Commit.
+    // Poruka konflikta je ona koju korisnik razumije za svoju akciju (plaćanje zahtjeva ima svoju)
     private async Task<TransactionResponse> PostAsync(IDbContextTransaction dbTransaction, Transaction transaction,
-        Card fromCard, Card toCard, string description, CancellationToken cancellationToken,
-        string conflictMessage = CardService.Conflict)
+        Card fromCard, Card toCard, string description, string conflictMessage, CancellationToken cancellationToken)
     {
         var oldValues = Balances(fromCard, toCard);
         fromCard.Balance -= transaction.Amount;
@@ -296,36 +302,35 @@ public sealed class TransactionService(
 
     // Primalac je drugi aktivan korisnik. Za nepostojeći, blokiran, admin i nepotvrđen račun poruka je ista, da se ne
     // otkriva stanje tuđeg računa. Novac ide na podrazumijevanu karticu ako je aktivna i u istoj valuti, inače na
-    // najstariju takvu karticu. Kod plaćanja zahtjeva primalac nije polje forme (errorField null), pa greška ide kao
-    // poruka, a "nema kartice" kaže da je problem kod podnosioca zahtjeva
+    // najstariju takvu karticu
     private async Task<Card> FindRecipientCardAsync(int userId, int toUserId, Card fromCard,
-        CancellationToken cancellationToken, string? errorField = "toUserId")
+        CancellationToken cancellationToken)
     {
-        Exception Error(string message) =>
-            errorField is null ? new BusinessException(message) : FieldError(errorField, message);
-
         if (toUserId == userId)
         {
-            throw Error(CannotSendToSelf);
+            throw FieldError("toUserId", CannotSendToSelf);
         }
 
-        if (!await context.Users.AnyAsync(u => u.Id == toUserId && u.IsActive && u.EmailConfirmed
-                && u.Role.Name == AppRoles.User, cancellationToken))
+        if (!await CanReceiveAsync(toUserId, cancellationToken))
         {
-            throw Error(RecipientNotFound);
+            throw FieldError("toUserId", RecipientNotFound);
         }
 
-        return await context.Cards
-            .Where(c => c.UserId == toUserId && c.CurrencyId == fromCard.CurrencyId
-                && c.CardStatus.Code == CardStatusCodes.Active)
+        return await ActiveCardInCurrencyAsync(toUserId, fromCard.CurrencyId, cancellationToken)
+            ?? throw FieldError("toUserId", RecipientHasNoCard(fromCard.Currency.Code));
+    }
+
+    private Task<bool> CanReceiveAsync(int userId, CancellationToken cancellationToken) =>
+        context.Users.AnyAsync(u => u.Id == userId && u.IsActive && u.EmailConfirmed && u.Role.Name == AppRoles.User,
+            cancellationToken);
+
+    private Task<Card?> ActiveCardInCurrencyAsync(int userId, int currencyId, CancellationToken cancellationToken) =>
+        context.Cards
+            .Where(c => c.UserId == userId && c.CurrencyId == currencyId && c.CardStatus.Code == CardStatusCodes.Active)
             .OrderByDescending(c => c.IsDefault)
             .ThenBy(c => c.CreatedAt)
             .ThenBy(c => c.Id)
-            .FirstOrDefaultAsync(cancellationToken)
-            ?? throw Error(errorField is null
-                ? RequesterCannotReceive(fromCard.Currency.Code)
-                : RecipientHasNoCard(fromCard.Currency.Code));
-    }
+            .FirstOrDefaultAsync(cancellationToken);
 
     // Dva istovremena prenosa nad istom karticom: drugi naiđe na RowVersion i dobija poruku umjesto greške servera.
     // Isto važi za dva plaćanja istog zahtjeva (Status zahtjeva je concurrency token). Transakcija se tada vraća, jer

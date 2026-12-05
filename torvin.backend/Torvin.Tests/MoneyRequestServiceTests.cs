@@ -387,6 +387,26 @@ public class MoneyRequestServiceTests
         Assert.False(await fixture.Context.AuditLogs.AnyAsync());
     }
 
+    // Token blokiranog korisnika važi do isteka: ni platilac ni podnosilac tada ne mijenjaju zahtjev
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BlockedUser_CannotChangeRequest(bool blockPayer)
+    {
+        var fixture = await NewFixtureAsync();
+        var request = await fixture.AddAsync(fixture.Requester, fixture.Payer, MoneyRequestStatus.Pending);
+        var blocked = blockPayer ? fixture.Payer : fixture.Requester;
+        var user = await fixture.Context.Users.SingleAsync(u => u.Id == blocked.Id);
+        user.IsActive = false;
+        await fixture.Context.SaveChangesAsync();
+        fixture.ActAs(blocked);
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => blockPayer
+            ? fixture.Service.AcceptAsync(request.Id)
+            : fixture.Service.CancelAsync(request.Id));
+        Assert.Equal(MoneyRequestStatus.Pending, (await fixture.ReloadAsync(request)).Status);
+    }
+
     [Fact]
     public async Task Reject_AcceptedRequest_IsRejected()
     {
