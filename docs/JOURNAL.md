@@ -272,3 +272,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Trebalo je paziti da vlasnik ne dobije i zatvaranje aktivne ili blokirane kartice, jer tamo može biti novca ili blokada administratora s razlogom.
 - Rjesenje/odluke: Dodat je samo jedan novi prelaz, a ostali su isti, što testovi provjeravaju u oba smjera. Kartica se zatvara, a ne briše, pa historija i audit ostaju. Kod iz maila poslije otkazivanja ne radi, jer iz zatvorene kartice nema izlaza. Ista kartica se može ponovo dodati, jer provjera duplikata gleda samo otvorene kartice.
 - Sljedece: Ponovna provjera naspram uputa i release sprinta 1.
+
+### [2026-12-06] Audit trag
+- Kontekst: Upute traže da se za ključne akcije zna ko je šta uradio, kad i s kojim opisom. Promjene statusa kartice i prenosi su već ostavljali zapis, ali svaki servis ga je slagao sam, s ručno pisanim JSON-om, a admin ga nije imao gdje pogledati. U sprintu 2 trag trebaju i zahtjevi za novac i poništenja.
+- Danas uradjeno: Jedan servis za audit, koji zapis samo doda, a snima ga servis akcije u istoj transakciji baze. Kartice i prenosi sada idu kroz njega. Zapis nosi i ID zahtjeva iz headera `X-Correlation-Id`, isti koji API stavlja u log tog zahtjeva. Admin ima listu traga s filterima po akciji, akteru, zapisu i periodu, s pretragom i paginacijom. Tabela je dobila indekse za te filtere.
+- Problemi/blokade: Servisi nisu imali pristup ID-u zahtjeva, jer ga je middleware držao samo u logu. Dodavanje u servis trenutnog korisnika bi tražilo izmjenu četrnaest testnih klasa.
+- Rjesenje/odluke: Middleware ID ostavlja i u podacima zahtjeva, odakle ga čita samo audit servis. Stare i nove vrijednosti su objekti samo s poljima koja je akcija promijenila, pa lozinke, kodovi i broj kartice ne mogu ući u trag. Format zapisa je ostao isti, što dokazuju postojeći testovi s tačnim JSON-om. Novi testovi provjeravaju da dvije istovremene promjene iste kartice ostave samo jedan zapis i da trag cijelog života kartice nema koda iz emaila.
+- Sljedece: Zahtjev za novac (18) i poništenje (19), koji koriste isti trag.

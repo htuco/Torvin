@@ -366,6 +366,24 @@ kroz API i osvježavanje na mobilnoj dolaze s taskovima 20 i 21.
 - Svi consumeri Workera (`email`, `card-status`, `transaction-completed.notifications`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
+## Audit trag
+
+Svaka ključna akcija ostavlja zapis: ko ju je uradio, šta, kad, nad kojim zapisom, stara i nova vrijednost i opis
+ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjela akcija ne ostavlja trag. Za sada
+se bilježe promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju) i svaki knjiženi prenos, s
+balansima obje kartice prije i poslije.
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /admin/audit-logs` | admin | trag od najnovijeg; filteri `action`, `actorUserId`, `entityType`, `entityId`, period `dateFrom`–`dateTo` i `fts` (opis, ime aktera) |
+
+- Stara i nova vrijednost su JSON samo s poljima koja je akcija promijenila (npr. `{"Status":"Blocked"}`). Lozinke,
+  kodovi, tokeni i broj kartice tu nikad ne ulaze.
+- Zapis nosi i `correlationId` zahtjeva (header `X-Correlation-Id`). Isti ID API stavlja u svaki log zapis tog
+  zahtjeva (npr. grešku), pa se zapis traga i log mogu povezati.
+- Period radi kao u historiji transakcija: početak prvog dana uključivo, početak dana poslije zadnjeg isključivo, s
+  vremenskom zonom.
+
 ## Model baze
 
 Baza se zove `230181` i ima 19 glavnih i 7 referentnih tabela. ERD je u `docs/Torvin - ERD.pdf`, a izvor
