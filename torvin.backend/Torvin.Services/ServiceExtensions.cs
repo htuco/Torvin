@@ -29,6 +29,7 @@ public static class ServiceExtensions
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<ICardService, CardService>();
         services.AddScoped<ITransactionService, TransactionService>();
+        services.AddScoped<IMoneyRequestService, MoneyRequestService>();
         services.AddScoped<IRecipientService, RecipientService>();
         services.AddScoped<IFavoriteRecipientService, FavoriteRecipientService>();
         services.AddScoped<IReceiveCodeService, ReceiveCodeService>();

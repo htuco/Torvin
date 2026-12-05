@@ -582,6 +582,10 @@ namespace Torvin.Services.Migrations
                     b.Property<int>("PayerUserId")
                         .HasColumnType("int");
 
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("RequesterUserId")
                         .HasColumnType("int");
 
@@ -589,6 +593,7 @@ namespace Torvin.Services.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int?>("TransactionId")
@@ -606,11 +611,15 @@ namespace Torvin.Services.Migrations
                         .IsUnique()
                         .HasFilter("[TransactionId] IS NOT NULL");
 
+                    b.HasIndex("RequesterUserId", "PayerUserId")
+                        .IsUnique()
+                        .HasFilter("[Status] IN (1, 2)");
+
                     b.ToTable("MoneyRequests", t =>
                         {
                             t.HasCheckConstraint("CK_MoneyRequests_Amount", "[Amount] > 0");
 
-                            t.HasCheckConstraint("CK_MoneyRequests_Status", "[Status] BETWEEN 1 AND 4");
+                            t.HasCheckConstraint("CK_MoneyRequests_Status", "[Status] BETWEEN 1 AND 5");
                         });
                 });
 

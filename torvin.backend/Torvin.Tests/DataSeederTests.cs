@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
@@ -102,6 +103,37 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
             await context.Notifications.Select(n => n.Type).Distinct().CountAsync());
         Assert.Equal(await context.TransactionStatuses.CountAsync(),
             await context.Transactions.Select(t => t.TransactionStatusId).Distinct().CountAsync());
+    }
+
+    // Svaki zahtjev za novac koji nije na čekanju ima trag prelaza, kao da je prošao kroz API: plaćen ima prihvatanje i
+    // plaćanje, a odbijen nosi razlog
+    [Fact]
+    public async Task MoneyRequests_HaveAuditTrailOfTheirTransitions()
+    {
+        await using var context = NewContext();
+        var requests = await context.MoneyRequests.AsNoTracking().ToListAsync();
+        var audits = await context.AuditLogs.AsNoTracking()
+            .Where(a => a.Action == AuditActions.MoneyRequestStatusChanged && a.EntityType == "MoneyRequest")
+            .ToListAsync();
+
+        foreach (var request in requests)
+        {
+            var trail = audits.Where(a => a.EntityId == request.Id).ToList();
+            var expected = request.Status switch
+            {
+                MoneyRequestStatus.Pending => 0,
+                MoneyRequestStatus.Paid => 2,
+                _ => 1,
+            };
+            Assert.Equal(expected, trail.Count);
+            var expectedActor = request.Status == MoneyRequestStatus.Cancelled ? request.RequesterUserId : request.PayerUserId;
+            Assert.All(trail, a => Assert.Equal(expectedActor, a.ActorUserId));
+        }
+
+        var rejected = requests.Single(r => r.Status == MoneyRequestStatus.Rejected);
+        var rejectedAudit = audits.Single(a => a.EntityId == rejected.Id);
+        using var newValues = JsonDocument.Parse(rejectedAudit.NewValues!);
+        Assert.Equal(rejected.RejectionReason, newValues.RootElement.GetProperty("RejectionReason").GetString());
     }
 
     [Fact]

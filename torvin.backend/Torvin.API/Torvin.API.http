@@ -263,3 +263,50 @@ Authorization: Bearer {{desktop.response.body.token}}
 ### 44. Trag jednog dana po lokalnom vremenu (200). Kraj je isključiv; dateTo prije dateFrom daje 400 na polju dateTo
 GET {{baseUrl}}/admin/audit-logs?dateFrom=2026-12-06T00:00:00%2B01:00&dateTo=2026-12-07T00:00:00%2B01:00
 Authorization: Bearer {{desktop.response.body.token}}
+
+### 45. Zahtjevi za novac koji čekaju mene (200). Seed: Selma traži 30 BAM od Emira
+# @name mobileRequests
+GET {{baseUrl}}/money-requests?direction=Received&status=Pending
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 46. Prihvatanje (200, status Accepted). Podnosilac dobija 400 "Zahtjev prihvata, odbija i plaća onaj od koga se traži."
+POST {{baseUrl}}/money-requests/{{mobileRequests.response.body.$.items[0].id}}/accept
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 47. Plaćanje s glavne kartice (201, transakcija tipa MoneyRequest). Ponovo: 400 "Plaćen zahtjev se ne može mijenjati. ..."
+POST {{baseUrl}}/money-requests/{{mobileRequests.response.body.$.items[0].id}}/pay
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "fromCardId": {{myCard.response.body.$.items[0].id}} }
+
+### 48. Amina traži Emira u pretrazi (200). Treba za zahtjev
+# @name aminaFindsEmir
+GET {{baseUrl}}/recipients/search?fts=Emir
+Authorization: Bearer {{amina.response.body.token}}
+
+### 49. Amina traži 12,50 BAM od Emira (201, Pending). Ponovo: 400 "Već imate otvoren zahtjev prema ovom korisniku."
+# @name aminaRequest
+POST {{baseUrl}}/money-requests
+Authorization: Bearer {{amina.response.body.token}}
+Content-Type: application/json
+
+{ "payerUserId": {{aminaFindsEmir.response.body.$.items[0].userId}}, "amount": 12.50, "currencyId": {{myCard.response.body.$.items[0].currencyId}}, "note": "Karta za autobus" }
+
+### 50. Odbijanje bez razloga (400, "Razlog je obavezan." na polju reason)
+POST {{baseUrl}}/money-requests/{{aminaRequest.response.body.id}}/reject
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ }
+
+### 51. Odbijanje s razlogom (200, status Rejected, razlog u odgovoru i u audit tragu)
+POST {{baseUrl}}/money-requests/{{aminaRequest.response.body.id}}/reject
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "reason": "Kartu sam ti već platio." }
+
+### 52. Prelazi zahtjeva u audit tragu (200)
+GET {{baseUrl}}/admin/audit-logs?action=MoneyRequestStatusChanged
+Authorization: Bearer {{desktop.response.body.token}}
