@@ -342,7 +342,11 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             NewMoneyRequest(users["ajla"], users["mobile"], 200m, "Pozajmica do plate", MoneyRequestStatus.Rejected, 12),
             NewMoneyRequest(users["selma"], users["mobile"], 30m, "Poklon za Ajlu", MoneyRequestStatus.Pending, 2),
             NewMoneyRequest(users["mobile"], users["kenan"], 60m, "Gorivo za put", MoneyRequestStatus.Pending, 1),
+            NewMoneyRequest(users["kenan"], users["mobile"], 15m, "Parking", MoneyRequestStatus.Cancelled, 6),
         };
+
+        requests.Single(r => r.Status == MoneyRequestStatus.Rejected).RejectionReason =
+            "Trenutno ne mogu, javit ću se poslije plate.";
 
         // Plaćen zahtjev je transfer od onoga od koga se traži prema onome ko traži
         foreach (var request in requests.Where(r => r.Status == MoneyRequestStatus.Paid))
@@ -367,7 +371,8 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             Currency = _currencies[BamCode],
             Note = note,
             Status = status,
-            RespondedAt = status == MoneyRequestStatus.Pending ? null : createdAt.AddHours(3),
+            // Vrijeme odgovora platioca. Na čekanju još nema odgovora, a otkazivanje nije odgovor platioca
+            RespondedAt = status is MoneyRequestStatus.Pending or MoneyRequestStatus.Cancelled ? null : createdAt.AddHours(3),
             CreatedAt = createdAt,
         };
 
