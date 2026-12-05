@@ -11,7 +11,7 @@ namespace Torvin.Tests;
 public sealed class SqlServerFixture : IAsyncLifetime
 {
     // Isti image kao u docker-compose.yml
-    private const string Image = "mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04";
+    private const string Image = "mcr.microsoft.com/mssql/server:2022-CU27-GDR2-ubuntu-22.04";
 
     private readonly MsSqlContainer _container = new MsSqlBuilder(Image).Build();
 
