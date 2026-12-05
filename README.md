@@ -300,6 +300,38 @@ vraća 404. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 
   Svaki zainteresovani dio Workera ima svoj red vezan za njega. Prvi je `transaction-completed.notifications`
   (notifikacije, vidi dolje), a budžet i anomalije dobijaju svoje redove poslije.
 
+## Zahtjevi za novac
+
+Korisnik (podnosilac) traži iznos od drugog korisnika (platioca). Platilac zahtjev prihvata ili odbija s razlogom, a
+prihvaćen zahtjev plaća u posebnom koraku. Podnosilac može otkazati zahtjev dok nije plaćen ni odbijen. Tuđi zahtjev
+vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 45–52).
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `POST /money-requests` | podnosilac | `payerUserId`, `amount`, `currencyId`, `note` (opcionalno, do 200 znakova) |
+| `GET /money-requests` | učesnik | poslani i primljeni, najnoviji prvi; filteri `direction` (`Sent` = moji zahtjevi, `Received` = traže od mene), `status`, `dateFrom`–`dateTo` (kao u historiji transakcija), `fts` (poruka, ime druge strane) |
+| `GET /money-requests/{id}` | učesnik | detalji iz pogleda prijavljenog, s razlogom odbijanja i transakcijom plaćanja |
+| `POST /money-requests/{id}/accept` | platilac | `Pending` → `Accepted` |
+| `POST /money-requests/{id}/reject` | platilac | `Pending` → `Rejected`, `reason` obavezan (5–200 znakova) |
+| `POST /money-requests/{id}/cancel` | podnosilac | `Pending` ili `Accepted` → `Cancelled` |
+| `POST /money-requests/{id}/pay` | platilac | `Accepted` → `Paid`: `fromCardId`, odgovor 201 je nova transakcija |
+
+- **Stanja i prelazi su na jednom mjestu** (`MoneyRequestStateMachine`): tabela dozvoljenih prelaza po strani i
+  poruka zašto prelaz nije moguć ("Prihvaćen zahtjev se više ne može odbiti.", "Zahtjev se prvo mora prihvatiti.").
+  Plaćen, odbijen i otkazan zahtjev se više ne mijenjaju. Plaćen zahtjev se vraća samo kroz poništenje transakcije.
+- **Plaćanje je poseban korak**, pa prihvaćen zahtjev znači "platit ću". Zahtjev nema rok: prihvaćen a neplaćen
+  zahtjev podnosilac može otkazati.
+- **Pravila pri slanju:** ne sebi, iznos kao kod prenosa, platilac je drugi aktivan korisnik (ista poruka za
+  nepostojeći ili blokiran račun), podnosilac ima aktivnu karticu u valuti zahtjeva (na nju stiže novac) i najviše
+  jedan otvoren zahtjev (na čekanju ili prihvaćen) prema istoj osobi. Posljednje čuva i jedinstveni indeks u bazi,
+  pa ni dva istovremena slanja ne prave duplikat.
+- **Plaćanje je prenos** s platiočeve aktivne kartice u valuti zahtjeva na karticu podnosioca koju bira server (isto
+  pravilo kao kod prenosa). Prenos, prelaz u `Paid`, veza na transakciju i audit idu u jednoj transakciji baze: bez
+  dovoljno sredstava ne mijenja se ništa i zahtjev ostaje prihvaćen. Obje strane dobijaju obavijest o prenosu.
+- **Dvije akcije nad istim zahtjevom u isto vrijeme** (dva plaćanja s različitih kartica, plaćanje i otkazivanje):
+  status zahtjeva je kontrolna vrijednost pri upisu, pa druga akcija dobija "Zahtjev je u međuvremenu promijenjen.
+  Osvježite podatke i pokušajte ponovo." umjesto dvostrukog plaćanja.
+
 ## Omiljeni primaoci i QR kod
 
 Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoju karticu za primanje. Tok je u
@@ -370,8 +402,8 @@ kroz API i osvježavanje na mobilnoj dolaze s taskovima 20 i 21.
 
 Svaka ključna akcija ostavlja zapis: ko ju je uradio, šta, kad, nad kojim zapisom, stara i nova vrijednost i opis
 ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjela akcija ne ostavlja trag. Za sada
-se bilježe promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju) i svaki knjiženi prenos, s
-balansima obje kartice prije i poslije.
+se bilježe promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju), svaki knjiženi prenos, s
+balansima obje kartice prije i poslije, i svaki prelaz zahtjeva za novac (razlog odbijanja je u novoj vrijednosti).
 
 | Ruta | Ko | Šta |
 |---|---|---|
