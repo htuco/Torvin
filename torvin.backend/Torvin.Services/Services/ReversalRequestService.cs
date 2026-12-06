@@ -9,6 +9,7 @@ using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Messaging;
 using Torvin.Services.Security;
 using Torvin.Services.StateMachines;
 
@@ -34,11 +35,13 @@ public interface IReversalRequestService
 }
 
 // Zahtjevi za poništenje bez pomjeranja novca: podnošenje i otkazivanje (korisnik), liste, detalj i odbijanje (admin).
-// Svaki prelaz ide kroz ReversalRequestStateMachine i ostavlja audit zapis u istom snimanju. Odobravanje knjiži
+// Svaki prelaz ide kroz ReversalRequestStateMachine i ostavlja audit zapis u istom snimanju. Odbijanje poslije
+// snimanja šalje odluku Workeru i email podnosiocu (ReversalDecisionMessages). Odobravanje knjiži
 // korektivnu transakciju, pa je u TransactionService.ApproveReversalAsync, u istoj DB transakciji s povratom
 public sealed class ReversalRequestService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
+    IMessagePublisher publisher,
     IAuditService audit,
     ILogger<ReversalRequestService> logger) : IReversalRequestService
 {
@@ -217,6 +220,7 @@ public sealed class ReversalRequestService(
         await SaveAsync(Conflict, cancellationToken);
 
         logger.LogInformation("Zahtjev za poništenje {ReversalRequestId} odbio administrator {AdminUserId}.", reversal.Id, adminId);
+        await ReversalDecisionMessages.PublishAsync(context, publisher, logger, reversal.Id, cancellationToken);
         return await GetByIdAsync(reversal.Id, cancellationToken);
     }
 

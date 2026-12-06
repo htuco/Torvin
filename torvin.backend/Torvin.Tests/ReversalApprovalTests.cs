@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
+using Torvin.Model.Messages;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Security;
@@ -160,7 +161,34 @@ public class ReversalApprovalTests
         Assert.Equal("""{"FromCardBalance":"100.00","ToCardBalance":"100.00"}""", booking.NewValues);
 
         // Korekcija nije nova uplata: budžet, anomalije i obavijest o prenosu je ne vide
-        Assert.Empty(fixture.Publisher.Published);
+        Assert.DoesNotContain(fixture.Publisher.Published, p => p.Message is TransactionCompleted);
+    }
+
+    [Fact]
+    public async Task Approve_PublishesDecision_AndEmailToRequester()
+    {
+        var fixture = await NewFixtureAsync();
+        var request = await fixture.RequestAsync();
+
+        // Poruke idu tek kad je odluka snimljena
+        fixture.Publisher.OnPublish = async _ =>
+            Assert.Equal(ReversalRequestStatus.Approved, (await fixture.ReloadAsync(request.Id)).Status);
+        await fixture.Service.ApproveReversalAsync(request.Id);
+
+        Assert.Equal(2, fixture.Publisher.Published.Count);
+        var (decisionQueue, decision) = fixture.Publisher.Published[0];
+        Assert.Equal(QueueNames.ReversalDecided, decisionQueue);
+        var decided = Assert.IsType<ReversalDecided>(decision);
+        Assert.Equal(request.Id, decided.ReversalRequestId);
+        Assert.Equal(ReversalRequestStatus.Approved, decided.NewStatus);
+
+        var (emailQueue, email) = fixture.Publisher.Published[1];
+        Assert.Equal(QueueNames.Email, emailQueue);
+        var mail = Assert.IsType<EmailRequested>(email);
+        Assert.Equal("posiljalac@torvin.local", mail.To);
+        Assert.Equal("Torvin: zahtjev za poništenje odobren", mail.Subject);
+        Assert.Contains($"Vaš zahtjev za poništenje transakcije {fixture.Original.ReferenceNumber} je odobren. Iznos 40,00 BAM je vraćen na vašu karticu.",
+            mail.Body);
     }
 
     [Fact]

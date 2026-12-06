@@ -31,8 +31,8 @@ public class ReversalRequestSqlServerTests(SqlServerFixture database)
             new AuditService(context, new HttpContextAccessor()), NullLogger<TransactionService>.Instance);
 
     private static ReversalRequestService Reversals(TorvinDbContext context, int userId) =>
-        new(context, new TestCurrentUser(userId), new AuditService(context, new HttpContextAccessor()),
-            NullLogger<ReversalRequestService>.Instance);
+        new(context, new TestCurrentUser(userId), new FakeMessagePublisher(),
+            new AuditService(context, new HttpContextAccessor()), NullLogger<ReversalRequestService>.Instance);
 
     private static readonly ReversalRequestInsertRequest Ask = new() { Reason = "Greškom sam poslao pogrešnoj osobi." };
 

@@ -31,6 +31,9 @@ internal static class NotificationHandlerFixture
     public static MoneyRequestStatusChangedHandler MoneyRequestHandler(TorvinDbContext context) =>
         new(context, new NotificationWriter(context), Retry(), NullLogger<MoneyRequestStatusChangedHandler>.Instance);
 
+    public static ReversalDecidedHandler ReversalHandler(TorvinDbContext context) =>
+        new(context, new NotificationWriter(context), Retry(), NullLogger<ReversalDecidedHandler>.Instance);
+
     // Isto tijelo koje šalje RabbitMqPublisher
     public static ReadOnlyMemory<byte> Body<T>(T message) => JsonSerializer.SerializeToUtf8Bytes(message);
 

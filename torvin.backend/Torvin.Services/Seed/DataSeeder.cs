@@ -805,15 +805,16 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             $"Poslali ste {Amount(sent)} s kartice •••• {sent.SenderCard!.Last4Digits}. Primalac: {FullName(sent.ReceiverUser)}.",
             sent.CreatedAt, isRead: true, sent.Id);
 
+        // Odluke o poništenju idu kroz iste šablone kao notifikacije iz Workera, podnosiocu
         foreach (var reversal in reversals.Where(r => r.Status is ReversalRequestStatus.Approved or ReversalRequestStatus.Rejected))
         {
-            var approved = reversal.Status == ReversalRequestStatus.Approved;
-            Notify(mobile, NotificationType.TransactionReversed,
-                approved ? "Poništenje odobreno" : "Poništenje odbijeno",
-                approved
-                    ? $"Transakcija {reversal.Transaction.ReferenceNumber} je poništena i {Amount(reversal.Transaction)} je vraćeno na vašu karticu."
-                    : $"Zahtjev za poništenje transakcije {reversal.Transaction.ReferenceNumber} je odbijen: {reversal.DecisionReason}",
-                reversal.DecidedAt!.Value, isRead: true, reversal.Id);
+            var original = reversal.Transaction;
+            var draft = reversal.Status == ReversalRequestStatus.Approved
+                ? NotificationTemplates.ReversalApproved(reversal.RequestedByUser.Id, reversal.Id, original.ReferenceNumber,
+                    NotificationTemplates.Amount(original.Amount, original.Currency.Code))
+                : NotificationTemplates.ReversalRejected(reversal.RequestedByUser.Id, reversal.Id, original.ReferenceNumber,
+                    reversal.DecisionReason!);
+            Notify(reversal.RequestedByUser, draft, reversal.DecidedAt!.Value, isRead: true);
         }
 
         // Zahtjevi za novac idu kroz iste šablone kao notifikacije iz Workera, pa seedane i nove izgledaju isto

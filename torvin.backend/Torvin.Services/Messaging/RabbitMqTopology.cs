@@ -16,6 +16,10 @@ public static class RabbitMqTopology
         DeclareWithDeadLetterAsync(channel, QueueNames.MoneyRequestStatus, QueueNames.MoneyRequestStatusDeadLetter,
             cancellationToken);
 
+    public static Task DeclareReversalDecidedQueuesAsync(IChannel channel, CancellationToken cancellationToken = default) =>
+        DeclareWithDeadLetterAsync(channel, QueueNames.ReversalDecided, QueueNames.ReversalDecidedDeadLetter,
+            cancellationToken);
+
     // Exchange i red notifikacija. Budžet i anomalije poslije vežu svoje redove za isti exchange
     public static async Task DeclareTransactionCompletedAsync(IChannel channel, CancellationToken cancellationToken = default)
     {

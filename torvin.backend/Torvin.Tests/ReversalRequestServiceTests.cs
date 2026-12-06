@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
+using Torvin.Model.Messages;
 using Torvin.Model.Requests;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
@@ -38,9 +39,10 @@ public class ReversalRequestServiceTests
         public Card SenderCard { get; } = senderCard;
         public Card ReceiverCard { get; } = receiverCard;
         public TestCurrentUser CurrentUser { get; } = new() { UserId = sender.Id };
+        public FakeMessagePublisher Publisher { get; } = new();
 
         public ReversalRequestService Service =>
-            new(Context, CurrentUser, new AuditService(Context, new HttpContextAccessor()),
+            new(Context, CurrentUser, Publisher, new AuditService(Context, new HttpContextAccessor()),
                 NullLogger<ReversalRequestService>.Instance);
 
         public void ActAs(User user) => CurrentUser.UserId = user.Id;
@@ -110,6 +112,7 @@ public class ReversalRequestServiceTests
         Assert.Equal(response.Id, audit.EntityId);
         Assert.Equal(fixture.Sender.Id, audit.ActorUserId);
         Assert.Equal("""{"Status":"Pending"}""", audit.NewValues);
+        Assert.Empty(fixture.Publisher.Published);
     }
 
     [Fact]
@@ -278,6 +281,9 @@ public class ReversalRequestServiceTests
         Assert.Equal(AuditActions.ReversalCancelled, audit.Action);
         Assert.Equal("""{"Status":"Pending"}""", audit.OldValues);
         Assert.Equal("""{"Status":"Cancelled"}""", audit.NewValues);
+
+        // Otkazivanje nema drugu stranu kojoj bi išla notifikacija
+        Assert.Empty(fixture.Publisher.Published);
     }
 
     [Fact]
@@ -353,6 +359,50 @@ public class ReversalRequestServiceTests
         Assert.Equal(AuditActions.ReversalRejected, audit.Action);
         Assert.Equal(fixture.Admin.Id, audit.ActorUserId);
         Assert.Equal("""{"Status":"Rejected","DecisionReason":"Primalac je potvrdio uslugu."}""", audit.NewValues);
+
+        Assert.Equal(2, fixture.Publisher.Published.Count);
+        var (decisionQueue, decision) = fixture.Publisher.Published[0];
+        Assert.Equal(QueueNames.ReversalDecided, decisionQueue);
+        Assert.Equal(ReversalRequestStatus.Rejected, Assert.IsType<ReversalDecided>(decision).NewStatus);
+        var (emailQueue, email) = fixture.Publisher.Published[1];
+        Assert.Equal(QueueNames.Email, emailQueue);
+        var mail = Assert.IsType<EmailRequested>(email);
+        Assert.Equal("posiljalac@torvin.local", mail.To);
+        Assert.Equal("Torvin: zahtjev za poništenje odbijen", mail.Subject);
+        Assert.Contains("Obrazloženje: Primalac je potvrdio uslugu.", mail.Body);
+    }
+
+    // Odluka je snimljena prije objave, pa pad reda ne smije adminu javiti da odbijanje nije uspjelo
+    [Fact]
+    public async Task Reject_WhenQueueIsDown_IsStillSaved()
+    {
+        var fixture = await NewFixtureAsync();
+        var request = await fixture.RequestAsync(await fixture.TransactionAsync(), ReversalRequestStatus.Pending);
+        fixture.ActAs(fixture.Admin);
+        fixture.Publisher.OnPublish = _ => throw new InvalidOperationException("RabbitMQ nije dostupan");
+
+        var detail = await fixture.Service.RejectAsync(request.Id, new ReversalRejectRequest { Reason = "Primalac je potvrdio uslugu." });
+
+        Assert.Equal(ReversalRequestStatus.Rejected, detail.Request.Status);
+        Assert.Equal(ReversalRequestStatus.Rejected, (await fixture.ReloadAsync(request.Id)).Status);
+    }
+
+    // Svaka objava ima svoj pokušaj: kad red odluka ne radi, mail podnosiocu ipak ide
+    [Fact]
+    public async Task Reject_WhenDecisionQueueFails_StillPublishesEmail()
+    {
+        var fixture = await NewFixtureAsync();
+        var request = await fixture.RequestAsync(await fixture.TransactionAsync(), ReversalRequestStatus.Pending);
+        fixture.ActAs(fixture.Admin);
+        fixture.Publisher.OnPublish = message => message is ReversalDecided
+            ? throw new InvalidOperationException("Red odluka nije dostupan")
+            : Task.CompletedTask;
+
+        await fixture.Service.RejectAsync(request.Id, new ReversalRejectRequest { Reason = "Primalac je potvrdio uslugu." });
+
+        var (queue, message) = Assert.Single(fixture.Publisher.Published);
+        Assert.Equal(QueueNames.Email, queue);
+        Assert.IsType<EmailRequested>(message);
     }
 
     [Theory]
@@ -371,6 +421,7 @@ public class ReversalRequestServiceTests
         Assert.Equal([ReversalRejectRequest.ReasonLengthMessage], exception.Errors["reason"]);
         Assert.Equal(ReversalRequestStatus.Pending, (await fixture.ReloadAsync(request.Id)).Status);
         Assert.False(await fixture.Context.AuditLogs.AnyAsync());
+        Assert.Empty(fixture.Publisher.Published);
     }
 
     [Theory]

@@ -26,9 +26,11 @@ builder.Services.AddScoped<NotificationWriter>();
 builder.Services.AddScoped<TransactionCompletedHandler>();
 builder.Services.AddScoped<CardStatusChangedHandler>();
 builder.Services.AddScoped<MoneyRequestStatusChangedHandler>();
+builder.Services.AddScoped<ReversalDecidedHandler>();
 builder.Services.AddHostedService<TransactionCompletedConsumer>();
 builder.Services.AddHostedService<CardStatusChangedConsumer>();
 builder.Services.AddHostedService<MoneyRequestStatusChangedConsumer>();
+builder.Services.AddHostedService<ReversalDecidedConsumer>();
 
 using var host = builder.Build();
 

@@ -233,7 +233,8 @@ public sealed class TransactionService(
     // Admin odobrava zahtjev za poništenje: korektivna transakcija vraća iznos s kartice primaoca na karticu
     // pošiljaoca originala, original prelazi u Reversed, a zahtjev u Approved. Sve je jedna DB transakcija: ako primalac
     // nema dovoljno sredstava ili je kartica zatvorena, ništa se ne mijenja i zahtjev čeka dalje. Korekcija ne objavljuje
-    // TransactionCompleted, da ne bude "primljena uplata" uz obavijest o poništenju i da je budžet ne broji kao trošak
+    // TransactionCompleted, da ne bude "primljena uplata" uz obavijest o poništenju i da je budžet ne broji kao trošak.
+    // Obje strane obavještava ReversalDecided poslije Commit
     public async Task<ReversalRequestDetailResponse> ApproveReversalAsync(int reversalRequestId,
         CancellationToken cancellationToken = default)
     {
@@ -284,6 +285,7 @@ public sealed class TransactionService(
 
         logger.LogInformation("Zahtjev za poništenje {ReversalRequestId} odobrio administrator {AdminUserId}: korektivna transakcija {TransactionId}.",
             reversal.Id, adminId, correction.Id);
+        await ReversalDecisionMessages.PublishAsync(context, publisher, logger, reversal.Id, cancellationToken);
         return await ReversalRequestService.GetDetailAsync(context, reversal.Id, cancellationToken)
             ?? throw new NotFoundException(ReversalRequestService.NotFound);
     }

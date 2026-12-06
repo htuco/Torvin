@@ -16,6 +16,11 @@ public static class QueueNames
     public const string MoneyRequestStatus = "money-request-status";
     public const string MoneyRequestStatusDeadLetter = "money-request-status.dlq";
 
+    // Odluke admina o zahtjevima za poništenje. Worker iz njih piše notifikacije podnosiocu i primaocu originala
+    // (ReversalDecidedConsumer)
+    public const string ReversalDecided = "reversal-decided";
+    public const string ReversalDecidedDeadLetter = "reversal-decided.dlq";
+
     // Red notifikacija vezan za exchange TransactionCompleted. Worker iz njega piše notifikacije učesnicima
     // (TransactionCompletedConsumer)
     public const string TransactionNotifications = "transaction-completed.notifications";
