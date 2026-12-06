@@ -4,12 +4,14 @@ using Microsoft.Extensions.Logging;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
+using Torvin.Model.Messages;
 using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Model.Validation;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Messaging;
 using Torvin.Services.Security;
 using Torvin.Services.StateMachines;
 
@@ -33,11 +35,12 @@ public interface IMoneyRequestService
 }
 
 // Zahtjevi za novac prijavljenog korisnika: slanje, liste i prelazi koji ne pomjeraju novac. Svaki prelaz ide kroz
-// MoneyRequestStateMachine i ostavlja audit zapis u istom snimanju. Plaćanje je knjiženje prenosa, pa je u
+// MoneyRequestStateMachine, ostavlja audit zapis u istom snimanju i poslije snimanja šalje MoneyRequestStatusChanged. Plaćanje je knjiženje prenosa, pa je u
 // TransactionService.PayMoneyRequestAsync, u istoj DB transakciji s prenosom
 public sealed class MoneyRequestService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
+    IMessagePublisher publisher,
     IAuditService audit,
     ILogger<MoneyRequestService> logger) : IMoneyRequestService
 {
@@ -137,6 +140,7 @@ public sealed class MoneyRequestService(
 
         logger.LogInformation("Zahtjev za novac {MoneyRequestId}: korisnik {RequesterUserId} traži od korisnika {PayerUserId}.",
             moneyRequest.Id, userId, request.PayerUserId);
+        await PublishStatusChangedAsync(moneyRequest, null, cancellationToken);
         return await GetMineByIdAsync(moneyRequest.Id, cancellationToken);
     }
 
@@ -208,7 +212,23 @@ public sealed class MoneyRequestService(
 
         logger.LogInformation("Zahtjev za novac {MoneyRequestId}: {OldStatus} → {NewStatus}, promijenio korisnik {UserId}.",
             moneyRequest.Id, oldStatus, toStatus, userId);
+        await PublishStatusChangedAsync(moneyRequest, oldStatus, cancellationToken);
         return await GetMineByIdAsync(moneyRequest.Id, cancellationToken);
+    }
+
+    // Prelaz je već snimljen, pa greška reda ne smije korisniku javiti da prelaz nije uspio. Ostaje u logu
+    private async Task PublishStatusChangedAsync(MoneyRequest moneyRequest, MoneyRequestStatus? oldStatus,
+        CancellationToken cancellationToken)
+    {
+        var message = new MoneyRequestStatusChanged(Guid.NewGuid(), moneyRequest.Id, oldStatus, moneyRequest.Status);
+        try
+        {
+            await publisher.PublishAsync(QueueNames.MoneyRequestStatus, message, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Promjena zahtjeva za novac {MoneyRequestId} nije objavljena na red.", moneyRequest.Id);
+        }
     }
 
     // Token blokiranog korisnika važi do isteka, pa se račun provjerava prije svake izmjene: blokiran korisnik ne šalje

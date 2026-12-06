@@ -35,6 +35,31 @@ public static class NotificationTemplates
         new(ownerUserId, NotificationType.TransactionSent, "Balans prebačen",
             $"Prebačeno {amount} s kartice •••• {fromCardLast4} na karticu •••• {toCardLast4}.", transactionId);
 
+    // Zahtjev za novac: nov ide platiocu, prihvatanje i odbijanje podnosiocu, otkazivanje platiocu. Druga strana je na kraju
+    public static NotificationDraft MoneyRequestReceived(int payerUserId, int moneyRequestId, string amount, string? note,
+        string requesterName) =>
+        new(payerUserId, NotificationType.MoneyRequest, "Novi zahtjev za novac",
+            string.IsNullOrWhiteSpace(note)
+                ? $"Traži se {amount}. Podnosilac: {requesterName}."
+                : $"Traži se {amount}: {note.Trim()}. Podnosilac: {requesterName}.",
+            moneyRequestId);
+
+    public static NotificationDraft MoneyRequestAccepted(int requesterUserId, int moneyRequestId, string amount,
+        string payerName) =>
+        new(requesterUserId, NotificationType.MoneyRequest, "Zahtjev prihvaćen",
+            $"Vaš zahtjev za {amount} je prihvaćen. Platilac: {payerName}.", moneyRequestId);
+
+    // Odbijanje uvijek ima razlog (upute), pa ga podnosilac vidi u samoj notifikaciji
+    public static NotificationDraft MoneyRequestRejected(int requesterUserId, int moneyRequestId, string amount,
+        string payerName, string reason) =>
+        new(requesterUserId, NotificationType.MoneyRequest, "Zahtjev odbijen",
+            $"Vaš zahtjev za {amount} je odbijen. Platilac: {payerName}. Razlog: {reason.Trim()}", moneyRequestId);
+
+    public static NotificationDraft MoneyRequestCancelled(int payerUserId, int moneyRequestId, string amount,
+        string requesterName) =>
+        new(payerUserId, NotificationType.MoneyRequest, "Zahtjev otkazan",
+            $"Zahtjev za {amount} je otkazan. Podnosilac: {requesterName}.", moneyRequestId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)

@@ -74,6 +74,7 @@ public sealed class RabbitMqPublisher(IOptions<RabbitMqOptions> options, ILogger
             await using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
             await RabbitMqTopology.DeclareEmailQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareCardStatusQueuesAsync(channel, cancellationToken);
+            await RabbitMqTopology.DeclareMoneyRequestStatusQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareTransactionCompletedAsync(channel, cancellationToken);
             return _connection;
         }

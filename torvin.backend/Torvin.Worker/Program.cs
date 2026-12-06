@@ -25,8 +25,10 @@ builder.Services.AddHostedService<EmailConsumer>();
 builder.Services.AddScoped<NotificationWriter>();
 builder.Services.AddScoped<TransactionCompletedHandler>();
 builder.Services.AddScoped<CardStatusChangedHandler>();
+builder.Services.AddScoped<MoneyRequestStatusChangedHandler>();
 builder.Services.AddHostedService<TransactionCompletedConsumer>();
 builder.Services.AddHostedService<CardStatusChangedConsumer>();
+builder.Services.AddHostedService<MoneyRequestStatusChangedConsumer>();
 
 using var host = builder.Build();
 
