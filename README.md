@@ -364,6 +364,10 @@ vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 53–64
   dalje i može se odbiti. Izgubljena ili ukradena kartica prima povrat, a vlasnik ga prebaci na drugu karticu.
 - Korektivna transakcija se vidi u historiji obje strane ("Povrat za TRV..."), ali ne objavljuje
   `TransactionCompleted`: nije nova uplata, pa ne pravi obavijest o prenosu, a budžet je ne broji kao trošak.
+- **Odluka obavještava obje strane.** Poslije snimanja API objavi `ReversalDecided` na red `reversal-decided`, a
+  Worker upiše notifikacije (vidi dolje). Podnosilac dobija i email s odlukom i obrazloženjem (red `email`).
+  Otkazivanje ne šalje ništa, jer nema druge strane. Ako red ne radi, odluka je već snimljena i admin dobija normalan
+  odgovor, a greška ostaje u logu.
 - **Dvije odluke o istom zahtjevu u isto vrijeme** (dva admina, ili odobravanje dok korisnik otkazuje): status
   zahtjeva je kontrolna vrijednost pri upisu, pa druga akcija dobija "Zahtjev je u međuvremenu promijenjen. Osvježite
   podatke i pokušajte ponovo." umjesto dvostrukog povrata. Blokiran račun ne može tražiti ni otkazivati (403).
@@ -427,16 +431,21 @@ kroz API i osvježavanje na mobilnoj dolaze s taskovima 20 i 21.
 | | podnosilac, kad platilac prihvati | "Vaš zahtjev za 25,00 BAM je prihvaćen. Platilac: Emir Kovačević." |
 | | podnosilac, kad platilac odbije (s razlogom) | "Vaš zahtjev za 200,00 BAM je odbijen. Platilac: Emir Kovačević. Razlog: …" |
 | | platilac, kad podnosilac otkaže | "Zahtjev za 15,00 BAM je otkazan. Podnosilac: Kenan Ibrahimović." |
+| `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
+| | primalac originala, kad admin odobri | "Administrator je poništio transakciju TRV20261113107692. Sa kartice •••• 8241 skinuto je 148,36 BAM." |
+| | podnosilac, kad admin odbije (s obrazloženjem) | "Zahtjev za poništenje transakcije TRV20261121377890 je odbijen. Razlog: …" |
 
 - Aktivacija i deblokiranje koje uradi sam vlasnik ne prave notifikaciju. Kod zahtjeva za novac notifikaciju dobija
   druga strana, ne onaj ko je akciju uradio. Plaćen zahtjev je prenos, pa obje strane dobijaju obavijest o prenosu.
+  Korektivna transakcija poništenja ne pravi obavijest o prenosu, jer obje strane obavještava odluka.
 - **Ista poruka ne pravi dvije notifikacije.** Svaka notifikacija pamti Id poruke iz koje je nastala, a jedinstveni
   indeks `(SourceMessageId, UserId)` to čuva i kad se ista poruka obrađuje dvaput u isto vrijeme (npr. poslije
   restarta Workera RabbitMQ ponovo isporuči nepotvrđenu poruku).
 - Svaka poruka se obrađuje u svom scope-u baze. Prolazna greška (npr. baza još nije spremna) se ponavlja poslije 1,
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
-  `*.dlq` odmah. Poruka se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `transaction-completed.notifications`) dijele jednu konekciju
+  `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
+  se potvrđuje tek kad je notifikacija upisana.
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag
