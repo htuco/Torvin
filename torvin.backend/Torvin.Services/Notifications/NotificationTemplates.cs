@@ -60,6 +60,24 @@ public static class NotificationTemplates
         new(payerUserId, NotificationType.MoneyRequest, "Zahtjev otkazan",
             $"Zahtjev za {amount} je otkazan. Podnosilac: {requesterName}.", moneyRequestId);
 
+    // Odluka o zahtjevu za poništenje. Sve tri pokazuju na zahtjev (RelatedEntityId). Odobren ide podnosiocu, a primalac
+    // originala saznaje da mu je iznos skinut; odbijen ide samo podnosiocu, uvijek s obrazloženjem (upute)
+    public static NotificationDraft ReversalApproved(int requesterUserId, int reversalRequestId, string referenceNumber,
+        string amount) =>
+        new(requesterUserId, NotificationType.TransactionReversed, "Poništenje odobreno",
+            $"Transakcija {referenceNumber} je poništena i {amount} je vraćeno na vašu karticu.", reversalRequestId);
+
+    public static NotificationDraft ReversalDebited(int receiverUserId, int reversalRequestId, string referenceNumber,
+        string amount, string cardLast4) =>
+        new(receiverUserId, NotificationType.TransactionReversed, "Transakcija poništena",
+            $"Administrator je poništio transakciju {referenceNumber}. Sa kartice •••• {cardLast4} skinuto je {amount}.",
+            reversalRequestId);
+
+    public static NotificationDraft ReversalRejected(int requesterUserId, int reversalRequestId, string referenceNumber,
+        string reason) =>
+        new(requesterUserId, NotificationType.TransactionReversed, "Poništenje odbijeno",
+            $"Zahtjev za poništenje transakcije {referenceNumber} je odbijen. Razlog: {reason.Trim()}", reversalRequestId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)

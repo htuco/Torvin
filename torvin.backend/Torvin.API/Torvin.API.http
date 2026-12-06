@@ -339,7 +339,7 @@ Authorization: Bearer {{desktop.response.body.token}}
 GET {{baseUrl}}/admin/reversal-requests/{{reversal.response.body.id}}
 Authorization: Bearer {{desktop.response.body.token}}
 
-### 58. Odobravanje (200, Approved): korektivna transakcija vraća 25,50 s Tarikove kartice, original je Reversed. Ponovo: 400 "Zahtjev je već u tom statusu."
+### 58. Odobravanje (200, Approved): korektivna transakcija vraća 25,50 s Tarikove kartice, original je Reversed. Emir i Tarik dobijaju notifikaciju, Emir i mail (Mailpit). Ponovo: 400 "Zahtjev je već u tom statusu."
 POST {{baseUrl}}/admin/reversal-requests/{{reversal.response.body.id}}/approve
 Authorization: Bearer {{desktop.response.body.token}}
 
@@ -354,7 +354,7 @@ Content-Type: application/json
 
 { }
 
-### 61. Odbijanje s obrazloženjem (200, Rejected, obrazloženje u odgovoru i u audit tragu)
+### 61. Odbijanje s obrazloženjem (200, Rejected, obrazloženje u odgovoru, audit tragu, Emirovoj notifikaciji i mailu)
 POST {{baseUrl}}/admin/reversal-requests/{{pendingReversals.response.body.$.items[1].id}}/reject
 Authorization: Bearer {{desktop.response.body.token}}
 Content-Type: application/json
