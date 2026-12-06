@@ -335,6 +335,39 @@ vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 45–52
   status zahtjeva je kontrolna vrijednost pri upisu, pa druga akcija dobija "Zahtjev je u međuvremenu promijenjen.
   Osvježite podatke i pokušajte ponovo." umjesto dvostrukog plaćanja.
 
+## Poništenja
+
+Pošiljalac traži poništenje svoje transakcije i navodi razlog, a administrator ga na desktopu odobrava ili odbija.
+Knjižena transakcija se nikad ne briše ni ne otkazuje: novac se vraća novom, korektivnom transakcijom. Tuđi zahtjev
+vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 53–64).
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `POST /transactions/{id}/reversal-requests` | pošiljalac | `reason` obavezan (10–500 znakova), odgovor 201 je zahtjev `Pending` |
+| `GET /reversal-requests` | korisnik | moji zahtjevi, najnoviji prvi; filteri `status`, `transactionId` (status poništenja u detaljima transakcije), `dateFrom`–`dateTo` (kao u historiji transakcija), `fts` (broj reference, razlog) |
+| `POST /reversal-requests/{id}/cancel` | pošiljalac | `Pending` → `Cancelled` |
+| `GET /admin/reversal-requests` | admin | svi zahtjevi; filteri kao gore, plus `userId` (podnosilac), a `fts` traži i po imenu podnosioca |
+| `GET /admin/reversal-requests/{id}` | admin | detalj za master-details: zahtjev, originalna transakcija s obje strane, korektivna transakcija i ko je odlučio |
+| `POST /admin/reversal-requests/{id}/approve` | admin | `Pending` → `Approved`: korektivna transakcija i povrat balansa; odgovor je osvježen detalj |
+| `POST /admin/reversal-requests/{id}/reject` | admin | `Pending` → `Rejected`, `reason` obavezan (5–500 znakova); odgovor je osvježen detalj |
+
+- **Stanja i prelazi su na jednom mjestu** (`ReversalRequestStateMachine`): odobrava i odbija samo admin, otkazuje
+  samo podnosilac, i to samo dok zahtjev čeka. Odobren, odbijen i otkazan zahtjev se više ne mijenjaju.
+- **Šta se može poništiti:** prenos drugom korisniku ili plaćen zahtjev za novac, uspješan i najviše 30 dana star.
+  Ne mogu se poništiti prenos između mojih kartica, korektivna transakcija i trajni nalog. Primalac ne može tražiti
+  poništenje (400). Transakcija ima najviše jedan zahtjev koji nije otkazan: odbijen je konačan, a poslije otkazanog
+  može se poslati novi. To čuva i jedinstveni indeks u bazi, pa ni dva istovremena zahtjeva ne prave duplikat.
+- **Odobravanje je sve ili ništa.** Korektivna transakcija (tip `Correction`, s vezom na original) skida iznos s
+  kartice primaoca i vraća ga na karticu pošiljaoca, original prelazi u `Reversed`, a zahtjev u `Approved`, sve u
+  jednoj transakciji baze. Ako primalac više nema dovoljno sredstava ili je jedna od kartica zatvorena, ne mijenja se
+  ništa, admin dobija poruku ("Primalac nema dovoljno sredstava na kartici •••• 4181 za povrat."), a zahtjev čeka
+  dalje i može se odbiti. Izgubljena ili ukradena kartica prima povrat, a vlasnik ga prebaci na drugu karticu.
+- Korektivna transakcija se vidi u historiji obje strane ("Povrat za TRV..."), ali ne objavljuje
+  `TransactionCompleted`: nije nova uplata, pa ne pravi obavijest o prenosu, a budžet je ne broji kao trošak.
+- **Dvije odluke o istom zahtjevu u isto vrijeme** (dva admina, ili odobravanje dok korisnik otkazuje): status
+  zahtjeva je kontrolna vrijednost pri upisu, pa druga akcija dobija "Zahtjev je u međuvremenu promijenjen. Osvježite
+  podatke i pokušajte ponovo." umjesto dvostrukog povrata. Blokiran račun ne može tražiti ni otkazivati (403).
+
 ## Omiljeni primaoci i QR kod
 
 Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoju karticu za primanje. Tok je u
@@ -411,7 +444,9 @@ kroz API i osvježavanje na mobilnoj dolaze s taskovima 20 i 21.
 Svaka ključna akcija ostavlja zapis: ko ju je uradio, šta, kad, nad kojim zapisom, stara i nova vrijednost i opis
 ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjela akcija ne ostavlja trag. Za sada
 se bilježe promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju), svaki knjiženi prenos, s
-balansima obje kartice prije i poslije, i svaki prelaz zahtjeva za novac (razlog odbijanja je u novoj vrijednosti).
+balansima obje kartice prije i poslije, svaki prelaz zahtjeva za novac (razlog odbijanja je u novoj vrijednosti) i
+zahtjeva za poništenje: podnošenje i otkazivanje (korisnik), odobravanje i odbijanje (admin, obrazloženje je u novoj
+vrijednosti). Knjiženje korektivne transakcije ima admina kao aktera.
 
 | Ruta | Ko | Šta |
 |---|---|---|
