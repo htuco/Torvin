@@ -33,10 +33,13 @@ public interface ITransactionService
 
     Task<TransactionResponse> PayMoneyRequestAsync(int moneyRequestId, MoneyRequestPayRequest request,
         CancellationToken cancellationToken = default);
+
+    Task<ReversalRequestDetailResponse> ApproveReversalAsync(int reversalRequestId,
+        CancellationToken cancellationToken = default);
 }
 
 // Interni prenos s kartice prijavljenog korisnika na karticu drugog korisnika, prebacivanje balansa izgubljene ili
-// ukradene kartice na svoju karticu, plaćanje prihvaćenog zahtjeva za novac i historija iz pogleda učesnika. Prenos je u valuti kartice pošiljaoca, a primalac
+// ukradene kartice na svoju karticu, plaćanje prihvaćenog zahtjeva za novac, povrat odobrenog poništenja i historija iz pogleda učesnika. Prenos je u valuti kartice pošiljaoca, a primalac
 // mora imati aktivnu karticu u istoj valuti
 public sealed class TransactionService(
     TorvinDbContext context,
@@ -65,6 +68,13 @@ public sealed class TransactionService(
 
     public static string RequesterCannotReceive(string currencyCode) =>
         $"Podnosilac zahtjeva trenutno ne može primiti novac u valuti {currencyCode}.";
+
+    public const string ReversalCardMissing = "Kartica transakcije više ne postoji, pa povrat nije moguć.";
+
+    public static string ReversalCardClosed(string last4) => $"Kartica •••• {last4} je zatvorena, pa povrat nije moguć.";
+
+    public static string ReceiverInsufficientFunds(string last4) =>
+        $"Primalac nema dovoljno sredstava na kartici •••• {last4} za povrat.";
 
     public async Task<TransactionResponse> CreateAsync(TransactionInsertRequest request,
         CancellationToken cancellationToken = default)
@@ -220,6 +230,64 @@ public sealed class TransactionService(
             MoneyRequestService.Conflict, cancellationToken);
     }
 
+    // Admin odobrava zahtjev za poništenje: korektivna transakcija vraća iznos s kartice primaoca na karticu
+    // pošiljaoca originala, original prelazi u Reversed, a zahtjev u Approved. Sve je jedna DB transakcija: ako primalac
+    // nema dovoljno sredstava ili je kartica zatvorena, ništa se ne mijenja i zahtjev čeka dalje. Korekcija ne objavljuje
+    // TransactionCompleted, da ne bude "primljena uplata" uz obavijest o poništenju i da je budžet ne broji kao trošak
+    public async Task<ReversalRequestDetailResponse> ApproveReversalAsync(int reversalRequestId,
+        CancellationToken cancellationToken = default)
+    {
+        var adminId = currentUser.UserId;
+
+        await using var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        var reversal = await context.ReversalRequests.Include(r => r.Transaction).ThenInclude(t => t.TransactionStatus)
+            .FirstOrDefaultAsync(r => r.Id == reversalRequestId, cancellationToken)
+            ?? throw new NotFoundException(ReversalRequestService.NotFound);
+        ReversalRequestStateMachine.EnsureCanChange(reversal.Status, ReversalRequestStatus.Approved, ReversalActor.Admin);
+
+        // Provjereno i pri podnošenju, ali se ovdje vraća novac, pa se ne oslanja na stanje od prije nekoliko dana
+        var original = reversal.Transaction;
+        if (original.TransactionStatus.Code != TransactionStatusCodes.Completed)
+        {
+            throw new BusinessException(ReversalRequestService.NotReversible);
+        }
+
+        var fromCard = await ReversalCardAsync(original.ReceiverCardId, cancellationToken);
+        var toCard = await ReversalCardAsync(original.SenderCardId, cancellationToken);
+        if (fromCard.Balance < original.Amount)
+        {
+            throw new BusinessException(ReceiverInsufficientFunds(fromCard.Last4Digits));
+        }
+
+        var correction = await NewTransactionAsync(fromCard, toCard, original.Amount, TransactionTypeCodes.Correction,
+            cancellationToken);
+        correction.OriginalTransactionId = original.Id;
+        correction.Note = $"Povrat za {original.ReferenceNumber}";
+
+        // Original, zahtjev i audit prelaza se snimaju u prvom snimanju knjiženja, zajedno s korekcijom
+        original.TransactionStatus = await context.TransactionStatuses
+            .SingleAsync(s => s.Code == TransactionStatusCodes.Reversed, cancellationToken);
+        reversal.Status = ReversalRequestStatus.Approved;
+        reversal.DecidedByUserId = adminId;
+        reversal.DecidedAt = DateTime.UtcNow;
+        reversal.CorrectiveTransaction = correction;
+        var description = string.Create(CultureInfo.InvariantCulture,
+            $"Odobreno poništenje transakcije {original.ReferenceNumber}: {original.Amount:0.00} {fromCard.Currency.Code} vraćeno s kartice •••• {fromCard.Last4Digits} na karticu •••• {toCard.Last4Digits}.");
+        audit.Add(AuditActions.ReversalApproved, nameof(ReversalRequest), reversal.Id, adminId,
+            new { Status = ReversalRequestStatus.Pending.ToString() }, new { Status = reversal.Status.ToString() },
+            description);
+
+        await BookAsync(correction, fromCard, toCard, adminId, description, ReversalRequestService.Conflict,
+            cancellationToken);
+        await dbTransaction.CommitAsync(cancellationToken);
+
+        logger.LogInformation("Zahtjev za poništenje {ReversalRequestId} odobrio administrator {AdminUserId}: korektivna transakcija {TransactionId}.",
+            reversal.Id, adminId, correction.Id);
+        return await ReversalRequestService.GetDetailAsync(context, reversal.Id, cancellationToken)
+            ?? throw new NotFoundException(ReversalRequestService.NotFound);
+    }
+
     public Task<PagedResult<TransactionResponse>> GetMineAsync(TransactionSearchObject search,
         CancellationToken cancellationToken = default)
     {
@@ -259,6 +327,21 @@ public sealed class TransactionService(
         }
     }
 
+    // Povrat ide na iste kartice kao original, u bilo kom statusu osim zatvorenog: izgubljena ili ukradena kartica
+    // prima povrat, a vlasnik ga prebaci na drugu karticu
+    private async Task<Card> ReversalCardAsync(int? cardId, CancellationToken cancellationToken)
+    {
+        var card = await context.Cards.Include(c => c.CardStatus).Include(c => c.Currency)
+            .FirstOrDefaultAsync(c => c.Id == cardId, cancellationToken)
+            ?? throw new BusinessException(ReversalCardMissing);
+        if (card.CardStatus.Code == CardStatusCodes.Closed)
+        {
+            throw new BusinessException(ReversalCardClosed(card.Last4Digits));
+        }
+
+        return card;
+    }
+
     private Task<Card?> OwnCardAsync(int userId, int cardId, CancellationToken cancellationToken) =>
         context.Cards.Include(c => c.CardStatus).Include(c => c.Currency)
             .FirstOrDefaultAsync(c => c.Id == cardId && c.UserId == userId, cancellationToken);
@@ -278,11 +361,24 @@ public sealed class TransactionService(
             .SingleAsync(s => s.Code == TransactionStatusCodes.Completed, cancellationToken),
     };
 
-    // Knjiženje zajedničko za prenos, prebacivanje balansa i plaćanje zahtjeva: oba balansa, transakcija, pa audit s
-    // njenim Id-em, sve u jednoj DB transakciji koju je otvorio pozivalac. Događaj se objavljuje tek poslije Commit.
-    // Poruka konflikta je ona koju korisnik razumije za svoju akciju (plaćanje zahtjeva ima svoju)
+    // Prenos, prebacivanje balansa i plaćanje zahtjeva: knjiženje, Commit, pa događaj tek poslije Commit. Poruka
+    // konflikta je ona koju korisnik razumije za svoju akciju (plaćanje zahtjeva ima svoju)
     private async Task<TransactionResponse> PostAsync(IDbContextTransaction dbTransaction, Transaction transaction,
         Card fromCard, Card toCard, string description, string conflictMessage, CancellationToken cancellationToken)
+    {
+        await BookAsync(transaction, fromCard, toCard, transaction.SenderUserId, description, conflictMessage,
+            cancellationToken);
+        await dbTransaction.CommitAsync(cancellationToken);
+
+        await PublishCompletedAsync(transaction, fromCard.Currency.Code, cancellationToken);
+        return await GetMineByIdAsync(transaction.Id, cancellationToken);
+    }
+
+    // Knjiženje zajedničko za sve akcije koje pomjeraju novac: oba balansa, transakcija, pa audit s njenim Id-em, u DB
+    // transakciji koju je otvorio pozivalac. Akter je pošiljalac, a kod odobrenog poništenja admin. Izmjene koje
+    // pozivalac napravi prije (status zahtjeva, audit prelaza) upisuje prvo snimanje
+    private async Task BookAsync(Transaction transaction, Card fromCard, Card toCard, int actorUserId, string description,
+        string conflictMessage, CancellationToken cancellationToken)
     {
         var oldValues = Balances(fromCard, toCard);
         fromCard.Balance -= transaction.Amount;
@@ -291,13 +387,9 @@ public sealed class TransactionService(
         context.Transactions.Add(transaction);
         await SaveAsync(conflictMessage, cancellationToken);
 
-        audit.Add(AuditActions.TransactionCompleted, nameof(Transaction), transaction.Id, transaction.SenderUserId,
+        audit.Add(AuditActions.TransactionCompleted, nameof(Transaction), transaction.Id, actorUserId,
             oldValues, Balances(fromCard, toCard), description);
         await SaveAsync(conflictMessage, cancellationToken);
-        await dbTransaction.CommitAsync(cancellationToken);
-
-        await PublishCompletedAsync(transaction, fromCard.Currency.Code, cancellationToken);
-        return await GetMineByIdAsync(transaction.Id, cancellationToken);
     }
 
     // Primalac je drugi aktivan korisnik. Za nepostojeći, blokiran, admin i nepotvrđen račun poruka je ista, da se ne
