@@ -310,3 +310,66 @@ Content-Type: application/json
 ### 52. Prelazi zahtjeva u audit tragu (200)
 GET {{baseUrl}}/admin/audit-logs?action=MoneyRequestStatusChanged
 Authorization: Bearer {{desktop.response.body.token}}
+
+### 53. Emir traži poništenje prenosa iz koraka 23 (201, Pending). Ponovo: 400 "Za ovu transakciju već postoji zahtjev za poništenje."
+# @name reversal
+POST {{baseUrl}}/transactions/{{transfer.response.body.id}}/reversal-requests
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "reason": "Greškom sam poslao Tariku, kino je otkazano." }
+
+### 54. Zahtjev bez razloga (400, "Razlog je obavezan." na polju reason). Tarik kao primalac dobija 400 "Poništenje može tražiti samo pošiljalac transakcije."
+POST {{baseUrl}}/transactions/{{transfer.response.body.id}}/reversal-requests
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ }
+
+### 55. Moji zahtjevi za tu transakciju (200). Isto pokazuje status poništenja u detaljima transakcije
+GET {{baseUrl}}/reversal-requests?transactionId={{transfer.response.body.id}}
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 56. Admin: zahtjevi koji čekaju, najnoviji prvi (200). Korisnik dobija 403. Seed ima još dva na čekanju
+# @name pendingReversals
+GET {{baseUrl}}/admin/reversal-requests?status=Pending
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 57. Admin: detalj za master-details, zahtjev i transakcija s obje strane (200)
+GET {{baseUrl}}/admin/reversal-requests/{{reversal.response.body.id}}
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 58. Odobravanje (200, Approved): korektivna transakcija vraća 25,50 s Tarikove kartice, original je Reversed. Ponovo: 400 "Zahtjev je već u tom statusu."
+POST {{baseUrl}}/admin/reversal-requests/{{reversal.response.body.id}}/approve
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 59. Emirova historija: korekcija "Povrat za ..." je primljena (200)
+GET {{baseUrl}}/transactions?pageSize=3
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 60. Odbijanje seedanog zahtjeva bez obrazloženja (400, "Obrazloženje je obavezno." na polju reason)
+POST {{baseUrl}}/admin/reversal-requests/{{pendingReversals.response.body.$.items[1].id}}/reject
+Authorization: Bearer {{desktop.response.body.token}}
+Content-Type: application/json
+
+{ }
+
+### 61. Odbijanje s obrazloženjem (200, Rejected, obrazloženje u odgovoru i u audit tragu)
+POST {{baseUrl}}/admin/reversal-requests/{{pendingReversals.response.body.$.items[1].id}}/reject
+Authorization: Bearer {{desktop.response.body.token}}
+Content-Type: application/json
+
+{ "reason": "Primalac je dostavio dokaz o izvršenoj usluzi." }
+
+### 62. Emirovi zahtjevi koji još čekaju (200)
+# @name myPendingReversals
+GET {{baseUrl}}/reversal-requests?status=Pending
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 63. Otkazivanje (200, Cancelled). Ponovo: 400 "Otkazan zahtjev se ne može mijenjati."
+POST {{baseUrl}}/reversal-requests/{{myPendingReversals.response.body.$.items[0].id}}/cancel
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 64. Poništenja u audit tragu: podnošenje, odobravanje, odbijanje i otkazivanje (200)
+GET {{baseUrl}}/admin/audit-logs?entityType=ReversalRequest
+Authorization: Bearer {{desktop.response.body.token}}

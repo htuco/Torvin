@@ -8,11 +8,12 @@ using Torvin.Services.Services;
 
 namespace Torvin.API.Controllers;
 
-// Interni prenos i historija prijavljenog korisnika. Tuđa transakcija daje 404
+// Interni prenos, historija i zahtjev za poništenje transakcije prijavljenog korisnika. Tuđa transakcija daje 404
 [ApiController]
 [Route("transactions")]
 [Authorize(Roles = AppRoles.User)]
-public sealed class TransactionsController(ITransactionService transactionService) : ControllerBase
+public sealed class TransactionsController(ITransactionService transactionService,
+    IReversalRequestService reversalRequestService) : ControllerBase
 {
     [HttpGet]
     public Task<PagedResult<TransactionResponse>> Get([FromQuery] TransactionSearchObject search,
@@ -26,4 +27,10 @@ public sealed class TransactionsController(ITransactionService transactionServic
     [HttpPost]
     public async Task<IActionResult> Create(TransactionInsertRequest request, CancellationToken cancellationToken) =>
         StatusCode(StatusCodes.Status201Created, await transactionService.CreateAsync(request, cancellationToken));
+
+    [HttpPost("{id:int}/reversal-requests")]
+    public async Task<IActionResult> RequestReversal(int id, ReversalRequestInsertRequest request,
+        CancellationToken cancellationToken) =>
+        StatusCode(StatusCodes.Status201Created,
+            await reversalRequestService.CreateAsync(id, request, cancellationToken));
 }

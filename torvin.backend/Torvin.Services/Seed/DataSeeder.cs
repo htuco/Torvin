@@ -304,6 +304,12 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             ReversalRequestStatus.Rejected, admin,
             "Primalac je potvrdio prijem i radi se o dvije odvojene kupovine, pa transakcija ostaje.", null));
 
+        // Na najnovijoj je prvo otkazan zahtjev (isti dan), pa novi koji čeka: poslije otkazanog smije novi
+        var cancelled = NewReversal(mobileSent[^1], users["mobile"], "Pogrešno sam unio iznos, ipak je sve u redu.",
+            ReversalRequestStatus.Cancelled, null, null, null);
+        cancelled.CreatedAt = mobileSent[^1].CreatedAt.AddHours(2);
+        requests.Add(cancelled);
+
         foreach (var original in mobileSent.TakeLast(2))
         {
             requests.Add(NewReversal(original, users["mobile"], "Usluga nije izvršena, molim povrat novca.",
@@ -656,7 +662,37 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             CreatedAt = _dinoBlockedAt,
         });
 
-        foreach (var reversal in reversals.Where(r => r.Status != ReversalRequestStatus.Pending))
+        // Isti zapisi koje ostavlja ReversalRequestService: podnošenje za svaki zahtjev, pa otkazivanje ili odluka
+        foreach (var reversal in reversals)
+        {
+            context.AuditLogs.Add(new AuditLog
+            {
+                ActorUser = reversal.RequestedByUser,
+                Action = AuditActions.ReversalRequested,
+                EntityType = nameof(ReversalRequest),
+                EntityId = reversal.Id,
+                NewValues = $$"""{"Status":"{{ReversalRequestStatus.Pending}}"}""",
+                Description = $"Zatraženo poništenje transakcije {reversal.Transaction.ReferenceNumber}. Razlog: {reversal.Reason}",
+                CreatedAt = reversal.CreatedAt,
+            });
+        }
+
+        foreach (var reversal in reversals.Where(r => r.Status == ReversalRequestStatus.Cancelled))
+        {
+            context.AuditLogs.Add(new AuditLog
+            {
+                ActorUser = reversal.RequestedByUser,
+                Action = AuditActions.ReversalCancelled,
+                EntityType = nameof(ReversalRequest),
+                EntityId = reversal.Id,
+                OldValues = $$"""{"Status":"{{ReversalRequestStatus.Pending}}"}""",
+                NewValues = $$"""{"Status":"{{reversal.Status}}"}""",
+                Description = "Zahtjev za poništenje otkazan.",
+                CreatedAt = reversal.CreatedAt.AddHours(4),
+            });
+        }
+
+        foreach (var reversal in reversals.Where(r => r.Status is ReversalRequestStatus.Approved or ReversalRequestStatus.Rejected))
         {
             var approved = reversal.Status == ReversalRequestStatus.Approved;
             context.AuditLogs.Add(new AuditLog
@@ -769,7 +805,7 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             $"Poslali ste {Amount(sent)} s kartice •••• {sent.SenderCard!.Last4Digits}. Primalac: {FullName(sent.ReceiverUser)}.",
             sent.CreatedAt, isRead: true, sent.Id);
 
-        foreach (var reversal in reversals.Where(r => r.Status != ReversalRequestStatus.Pending))
+        foreach (var reversal in reversals.Where(r => r.Status is ReversalRequestStatus.Approved or ReversalRequestStatus.Rejected))
         {
             var approved = reversal.Status == ReversalRequestStatus.Approved;
             Notify(mobile, NotificationType.TransactionReversed,
