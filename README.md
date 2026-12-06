@@ -329,6 +329,8 @@ vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 45–52
 - **Plaćanje je prenos** s platiočeve aktivne kartice u valuti zahtjeva na karticu podnosioca koju bira server (isto
   pravilo kao kod prenosa). Prenos, prelaz u `Paid`, veza na transakciju i audit idu u jednoj transakciji baze: bez
   dovoljno sredstava ne mijenja se ništa i zahtjev ostaje prihvaćen. Obje strane dobijaju obavijest o prenosu.
+- **Druga strana dobija notifikaciju** za novi, prihvaćen, odbijen (s razlogom) i otkazan zahtjev: API poslije
+  snimanja objavi `MoneyRequestStatusChanged` na red `money-request-status`, a Worker upiše notifikaciju (vidi dolje).
 - **Dvije akcije nad istim zahtjevom u isto vrijeme** (dva plaćanja s različitih kartica, plaćanje i otkazivanje):
   status zahtjeva je kontrolna vrijednost pri upisu, pa druga akcija dobija "Zahtjev je u međuvremenu promijenjen.
   Osvježite podatke i pokušajte ponovo." umjesto dvostrukog plaćanja.
@@ -388,15 +390,20 @@ kroz API i osvježavanje na mobilnoj dolaze s taskovima 20 i 21.
 | | vlasnik, kod prenosa između svojih kartica (jedna poruka) | "Prebačeno 120,00 BAM s kartice •••• 1111 na karticu •••• 2222." |
 | `CardStatusChanged` (`card-status`) | vlasnik, kad je kartica blokirana, izgubljena ili ukradena | "Kartica •••• 4821 je blokirana." |
 | | vlasnik, za svaku promjenu koju uradi administrator (s razlogom) | "Administrator je promijenio status kartice •••• 4821 u "Zatvorena". Razlog: …" |
+| `MoneyRequestStatusChanged` (`money-request-status`) | platilac, za novi zahtjev | "Traži se 30,00 BAM: Poklon za Ajlu. Podnosilac: Selma Delić." |
+| | podnosilac, kad platilac prihvati | "Vaš zahtjev za 25,00 BAM je prihvaćen. Platilac: Emir Kovačević." |
+| | podnosilac, kad platilac odbije (s razlogom) | "Vaš zahtjev za 200,00 BAM je odbijen. Platilac: Emir Kovačević. Razlog: …" |
+| | platilac, kad podnosilac otkaže | "Zahtjev za 15,00 BAM je otkazan. Podnosilac: Kenan Ibrahimović." |
 
-- Aktivacija i deblokiranje koje uradi sam vlasnik ne prave notifikaciju.
+- Aktivacija i deblokiranje koje uradi sam vlasnik ne prave notifikaciju. Kod zahtjeva za novac notifikaciju dobija
+  druga strana, ne onaj ko je akciju uradio. Plaćen zahtjev je prenos, pa obje strane dobijaju obavijest o prenosu.
 - **Ista poruka ne pravi dvije notifikacije.** Svaka notifikacija pamti Id poruke iz koje je nastala, a jedinstveni
   indeks `(SourceMessageId, UserId)` to čuva i kad se ista poruka obrađuje dvaput u isto vrijeme (npr. poslije
   restarta Workera RabbitMQ ponovo isporuči nepotvrđenu poruku).
 - Svaka poruka se obrađuje u svom scope-u baze. Prolazna greška (npr. baza još nije spremna) se ponavlja poslije 1,
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah. Poruka se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `transaction-completed.notifications`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `transaction-completed.notifications`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag

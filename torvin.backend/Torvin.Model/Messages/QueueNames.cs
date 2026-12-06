@@ -11,6 +11,11 @@ public static class QueueNames
     public const string CardStatus = "card-status";
     public const string CardStatusDeadLetter = "card-status.dlq";
 
+    // Novi zahtjevi za novac i njihovi prelazi. Worker iz njih piše notifikaciju drugoj strani
+    // (MoneyRequestStatusChangedConsumer)
+    public const string MoneyRequestStatus = "money-request-status";
+    public const string MoneyRequestStatusDeadLetter = "money-request-status.dlq";
+
     // Red notifikacija vezan za exchange TransactionCompleted. Worker iz njega piše notifikacije učesnicima
     // (TransactionCompletedConsumer)
     public const string TransactionNotifications = "transaction-completed.notifications";

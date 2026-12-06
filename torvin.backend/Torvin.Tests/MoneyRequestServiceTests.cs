@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
+using Torvin.Model.Messages;
 using Torvin.Model.Requests;
 using Torvin.Model.SearchObjects;
 using Torvin.Model.Validation;
@@ -35,9 +36,10 @@ public class MoneyRequestServiceTests
         public User Payer { get; } = payer;
         public User Other { get; } = other;
         public TestCurrentUser CurrentUser { get; } = new() { UserId = requester.Id };
+        public FakeMessagePublisher Publisher { get; } = new();
 
         public MoneyRequestService Service =>
-            new(Context, CurrentUser, new AuditService(Context, new HttpContextAccessor()),
+            new(Context, CurrentUser, Publisher, new AuditService(Context, new HttpContextAccessor()),
                 NullLogger<MoneyRequestService>.Instance);
 
         public void ActAs(User user) => CurrentUser.UserId = user.Id;
@@ -418,6 +420,76 @@ public class MoneyRequestServiceTests
             fixture.Service.RejectAsync(request.Id, new MoneyRequestRejectRequest { Reason = "Predomislio sam se." }));
 
         Assert.Equal(MoneyRequestStateMachine.AcceptedCannotBeRejected, exception.Message);
+    }
+
+    // ---------- Poruka za Worker
+
+    [Fact]
+    public async Task Create_PublishesNewRequest_AfterSaving()
+    {
+        var fixture = await NewFixtureAsync();
+        var savedWhenPublished = false;
+        fixture.Publisher.OnPublish = async _ => savedWhenPublished = await fixture.Context.MoneyRequests.AsNoTracking().AnyAsync();
+
+        var response = await fixture.Service.CreateAsync(fixture.Ask(fixture.Payer, 10m, await fixture.BamIdAsync()));
+
+        var (queue, message) = Assert.Single(fixture.Publisher.Published);
+        Assert.Equal(QueueNames.MoneyRequestStatus, queue);
+        var changed = Assert.IsType<MoneyRequestStatusChanged>(message);
+        Assert.Equal(response.Id, changed.MoneyRequestId);
+        Assert.Null(changed.OldStatus);
+        Assert.Equal(MoneyRequestStatus.Pending, changed.NewStatus);
+        Assert.True(savedWhenPublished);
+    }
+
+    [Theory]
+    [InlineData(MoneyRequestStatus.Accepted)]
+    [InlineData(MoneyRequestStatus.Rejected)]
+    [InlineData(MoneyRequestStatus.Cancelled)]
+    public async Task Transition_PublishesOldAndNewStatus(MoneyRequestStatus toStatus)
+    {
+        var fixture = await NewFixtureAsync();
+        var request = await fixture.AddAsync(fixture.Requester, fixture.Payer, MoneyRequestStatus.Pending);
+        fixture.ActAs(toStatus == MoneyRequestStatus.Cancelled ? fixture.Requester : fixture.Payer);
+
+        await (toStatus switch
+        {
+            MoneyRequestStatus.Accepted => fixture.Service.AcceptAsync(request.Id),
+            MoneyRequestStatus.Rejected => fixture.Service.RejectAsync(request.Id,
+                new MoneyRequestRejectRequest { Reason = "Nisam bio na večeri." }),
+            _ => fixture.Service.CancelAsync(request.Id),
+        });
+
+        var changed = Assert.IsType<MoneyRequestStatusChanged>(Assert.Single(fixture.Publisher.Published).Message);
+        Assert.Equal(request.Id, changed.MoneyRequestId);
+        Assert.Equal(MoneyRequestStatus.Pending, changed.OldStatus);
+        Assert.Equal(toStatus, changed.NewStatus);
+    }
+
+    [Fact]
+    public async Task ForbiddenTransition_PublishesNothing()
+    {
+        var fixture = await NewFixtureAsync();
+        var request = await fixture.AddAsync(fixture.Requester, fixture.Payer, MoneyRequestStatus.Pending);
+
+        await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.AcceptAsync(request.Id));
+
+        Assert.Empty(fixture.Publisher.Published);
+    }
+
+    // Prelaz je snimljen i kad red ne radi: korisnik dobija odgovor, a greška ostaje u logu
+    [Fact]
+    public async Task UnavailableQueue_DoesNotFailTheTransition()
+    {
+        var fixture = await NewFixtureAsync();
+        var request = await fixture.AddAsync(fixture.Requester, fixture.Payer, MoneyRequestStatus.Pending);
+        fixture.ActAs(fixture.Payer);
+        fixture.Publisher.OnPublish = _ => throw new InvalidOperationException("RabbitMQ nije dostupan");
+
+        var response = await fixture.Service.AcceptAsync(request.Id);
+
+        Assert.Equal(MoneyRequestStatus.Accepted, response.Status);
+        Assert.Equal(MoneyRequestStatus.Accepted, (await fixture.ReloadAsync(request)).Status);
     }
 
     [Fact]

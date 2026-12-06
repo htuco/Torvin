@@ -6,6 +6,7 @@ using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Notifications;
 using Torvin.Services.Security;
 using Torvin.Services.Services;
 
@@ -779,20 +780,23 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
                 reversal.DecidedAt!.Value, isRead: true, reversal.Id);
         }
 
+        // Zahtjevi za novac idu kroz iste šablone kao notifikacije iz Workera, pa seedane i nove izgledaju isto
         foreach (var request in moneyRequests.Where(r => r.Status == MoneyRequestStatus.Pending))
         {
-            Notify(request.PayerUser, NotificationType.MoneyRequest, "Novi zahtjev za novac",
-                $"{FullName(request.RequesterUser)} traži {Km(request.Amount)}: {request.Note}", request.CreatedAt, isRead: false, request.Id);
+            Notify(request.PayerUser, NotificationTemplates.MoneyRequestReceived(request.PayerUser.Id, request.Id,
+                RequestAmount(request), request.Note, FullName(request.RequesterUser)), request.CreatedAt, isRead: false);
         }
 
         var accepted = moneyRequests.First(r => r.Status == MoneyRequestStatus.Accepted);
-        Notify(accepted.RequesterUser, NotificationType.MoneyRequest, "Zahtjev prihvaćen",
-            $"{FullName(accepted.PayerUser)} je prihvatio/la vaš zahtjev za {Km(accepted.Amount)}.", accepted.RespondedAt!.Value,
-            isRead: false, accepted.Id);
+        Notify(accepted.RequesterUser, NotificationTemplates.MoneyRequestAccepted(accepted.RequesterUser.Id, accepted.Id,
+            RequestAmount(accepted), FullName(accepted.PayerUser)), accepted.RespondedAt!.Value, isRead: false);
         var rejected = moneyRequests.First(r => r.Status == MoneyRequestStatus.Rejected);
-        Notify(rejected.RequesterUser, NotificationType.MoneyRequest, "Zahtjev odbijen",
-            $"{FullName(rejected.PayerUser)} je odbio/la vaš zahtjev za {Km(rejected.Amount)}.", rejected.RespondedAt!.Value,
-            isRead: true, rejected.Id);
+        Notify(rejected.RequesterUser, NotificationTemplates.MoneyRequestRejected(rejected.RequesterUser.Id, rejected.Id,
+            RequestAmount(rejected), FullName(rejected.PayerUser), rejected.RejectionReason!), rejected.RespondedAt!.Value,
+            isRead: true);
+        var cancelled = moneyRequests.First(r => r.Status == MoneyRequestStatus.Cancelled);
+        Notify(cancelled.PayerUser, NotificationTemplates.MoneyRequestCancelled(cancelled.PayerUser.Id, cancelled.Id,
+            RequestAmount(cancelled), FullName(cancelled.RequesterUser)), cancelled.CreatedAt.AddHours(5), isRead: true);
 
         var monthly = standingOrders[0];
         var lastMonthly = monthly.Executions.MaxBy(e => e.ScheduledFor)!;
@@ -828,6 +832,11 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             Notify(mobile, NotificationType.System, "Nova obavijest", item.Title, item.PublishedAt, isRead: false, item.Id);
         }
     }
+
+    private void Notify(User user, NotificationDraft draft, DateTime at, bool isRead) =>
+        Notify(user, draft.Type, draft.Title, draft.Message, at, isRead, draft.RelatedEntityId!.Value);
+
+    private static string RequestAmount(MoneyRequest request) => NotificationTemplates.Amount(request.Amount, BamCode);
 
     private void Notify(User user, NotificationType type, string title, string message, DateTime at, bool isRead, int relatedEntityId)
     {

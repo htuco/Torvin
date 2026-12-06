@@ -105,6 +105,24 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
             await context.Transactions.Select(t => t.TransactionStatusId).Distinct().CountAsync());
     }
 
+    // Seedane notifikacije zahtjeva prave isti tekst kao Worker: odbijanje nosi razlog, a otkazivanje ide platiocu
+    [Fact]
+    public async Task MoneyRequestNotifications_MatchWorkerTemplates()
+    {
+        await using var context = NewContext();
+        var rejected = await context.MoneyRequests.AsNoTracking().SingleAsync(r => r.Status == MoneyRequestStatus.Rejected);
+        var cancelled = await context.MoneyRequests.AsNoTracking().SingleAsync(r => r.Status == MoneyRequestStatus.Cancelled);
+        var notifications = context.Notifications.AsNoTracking().Where(n => n.Type == NotificationType.MoneyRequest);
+
+        var rejectedNotification = await notifications.SingleAsync(n => n.RelatedEntityId == rejected.Id);
+        var cancelledNotification = await notifications.SingleAsync(n => n.RelatedEntityId == cancelled.Id);
+
+        Assert.Equal(rejected.RequesterUserId, rejectedNotification.UserId);
+        Assert.EndsWith($"Razlog: {rejected.RejectionReason}", rejectedNotification.Message);
+        Assert.Equal(cancelled.PayerUserId, cancelledNotification.UserId);
+        Assert.Equal("Zahtjev otkazan", cancelledNotification.Title);
+    }
+
     // Svaki zahtjev za novac koji nije na čekanju ima trag prelaza, kao da je prošao kroz API: plaćen ima prihvatanje i
     // plaćanje, a odbijen nosi razlog
     [Fact]

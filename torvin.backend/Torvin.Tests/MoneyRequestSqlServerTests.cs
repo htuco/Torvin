@@ -31,8 +31,8 @@ public class MoneyRequestSqlServerTests(SqlServerFixture database)
             new AuditService(context, new HttpContextAccessor()), NullLogger<TransactionService>.Instance);
 
     private static MoneyRequestService Requests(TorvinDbContext context, int userId) =>
-        new(context, new TestCurrentUser(userId), new AuditService(context, new HttpContextAccessor()),
-            NullLogger<MoneyRequestService>.Instance);
+        new(context, new TestCurrentUser(userId), new FakeMessagePublisher(),
+            new AuditService(context, new HttpContextAccessor()), NullLogger<MoneyRequestService>.Instance);
 
     // Podnosilac s karticom 1111 (0 BAM), platilac s dvije kartice 2222 i 3333 (po 100 BAM) i zahtjev od 40 BAM
     private async Task<(int RequesterId, int PayerId, int FirstCardId, int SecondCardId, int RequestId)> SetupAsync(
