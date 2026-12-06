@@ -373,3 +373,24 @@ Authorization: Bearer {{mobile.response.body.token}}
 ### 64. Poništenja u audit tragu: podnošenje, odobravanje, odbijanje i otkazivanje (200)
 GET {{baseUrl}}/admin/audit-logs?entityType=ReversalRequest
 Authorization: Bearer {{desktop.response.body.token}}
+
+### 65. Emirov broj nepročitanih notifikacija, za badge (200, { "count": n })
+GET {{baseUrl}}/notifications/unread-count
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 66. Samo nepročitane, najnovije prve (200). Admin dobija 403
+# @name unreadNotifications
+GET {{baseUrl}}/notifications?unreadOnly=true&pageSize=5
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 67. Označi jednu pročitanom (200, isRead i readAt). Ponovo: 200, readAt se ne mijenja. Tuđa: 404
+POST {{baseUrl}}/notifications/{{unreadNotifications.response.body.$.items[0].id}}/read
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 68. Označi sve pročitanim (204)
+POST {{baseUrl}}/notifications/read-all
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 69. Sve notifikacije, sada sve pročitane (200)
+GET {{baseUrl}}/notifications?pageSize=5
+Authorization: Bearer {{mobile.response.body.token}}
