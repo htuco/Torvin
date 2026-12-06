@@ -13,6 +13,15 @@ public class ReversalRequestConfiguration : IEntityTypeConfiguration<ReversalReq
         builder.Property(r => r.Reason).IsRequired().HasMaxLength(500);
         builder.Property(r => r.DecisionReason).HasMaxLength(500);
 
+        // Dva admina odobravaju isti zahtjev, ili admin odobrava dok ga korisnik otkazuje: upis statusa uspijeva samo
+        // ako ga niko nije promijenio u međuvremenu, pa drugi dobija konflikt, a povrat se knjiži jednom
+        builder.Property(r => r.Status).IsConcurrencyToken();
+
+        // Transakcija ima najviše jedan zahtjev koji nije otkazan. Odbijen je konačan, a poslije otkazanog smije novi
+        builder.HasIndex(r => r.TransactionId)
+            .IsUnique()
+            .HasFilter($"[Status] IN ({(int)ReversalRequestStatus.Pending}, {(int)ReversalRequestStatus.Approved}, {(int)ReversalRequestStatus.Rejected})");
+
         // Korektivna transakcija pripada tačno jednom odobrenom zahtjevu
         builder.HasIndex(r => r.CorrectiveTransactionId).IsUnique().HasFilter("[CorrectiveTransactionId] IS NOT NULL");
 

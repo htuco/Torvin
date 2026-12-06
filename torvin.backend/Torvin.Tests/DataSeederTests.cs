@@ -154,6 +154,37 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
         Assert.Equal(rejected.RejectionReason, newValues.RootElement.GetProperty("RejectionReason").GetString());
     }
 
+    // Isti trag kao kroz API: podnošenje od podnosioca za svaki zahtjev, pa otkazivanje (podnosilac) ili odluka (admin)
+    [Fact]
+    public async Task EveryReversal_HasRequestedAudit_AndItsTransition()
+    {
+        await using var context = NewContext();
+        var reversals = await context.ReversalRequests.AsNoTracking().ToListAsync();
+        var audits = await context.AuditLogs.AsNoTracking()
+            .Where(a => a.EntityType == "ReversalRequest")
+            .ToListAsync();
+
+        foreach (var reversal in reversals)
+        {
+            var trail = audits.Where(a => a.EntityId == reversal.Id).ToList();
+            var requested = Assert.Single(trail, a => a.Action == AuditActions.ReversalRequested);
+            Assert.Equal(reversal.RequestedByUserId, requested.ActorUserId);
+            Assert.Equal(reversal.CreatedAt, requested.CreatedAt);
+
+            var transitions = trail.Where(a => a.Action != AuditActions.ReversalRequested).ToList();
+            if (reversal.Status == ReversalRequestStatus.Pending)
+            {
+                Assert.Empty(transitions);
+                continue;
+            }
+
+            var transition = Assert.Single(transitions);
+            Assert.Equal(reversal.Status == ReversalRequestStatus.Cancelled ? reversal.RequestedByUserId : reversal.DecidedByUserId,
+                transition.ActorUserId);
+            Assert.True(transition.CreatedAt > requested.CreatedAt);
+        }
+    }
+
     [Fact]
     public async Task ApprovedReversal_HasCorrectiveTransaction()
     {

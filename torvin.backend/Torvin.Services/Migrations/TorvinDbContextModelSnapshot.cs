@@ -767,6 +767,7 @@ namespace Torvin.Services.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int>("TransactionId")
@@ -782,11 +783,13 @@ namespace Torvin.Services.Migrations
 
                     b.HasIndex("RequestedByUserId");
 
-                    b.HasIndex("TransactionId");
+                    b.HasIndex("TransactionId")
+                        .IsUnique()
+                        .HasFilter("[Status] IN (1, 2, 3)");
 
                     b.ToTable("ReversalRequests", t =>
                         {
-                            t.HasCheckConstraint("CK_ReversalRequests_Status", "[Status] BETWEEN 1 AND 3");
+                            t.HasCheckConstraint("CK_ReversalRequests_Status", "[Status] BETWEEN 1 AND 4");
                         });
                 });
 
