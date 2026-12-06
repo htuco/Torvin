@@ -417,8 +417,23 @@ Mobilna Početna dobija sve jednim pozivom. Korak 35 u `torvin.backend/Torvin.AP
 
 ## Notifikacije
 
-Notifikacije pravi Worker iz događaja koje objavi API, i upisuje ih u tabelu `Notifications` (nepročitane). Čitanje
-kroz API i osvježavanje na mobilnoj dolaze s taskovima 20 i 21.
+Notifikacije pravi Worker iz događaja koje objavi API, i upisuje ih u tabelu `Notifications` (nepročitane). Korisnik
+ih čita kroz API, a mobilna broj nepročitanih osvježava sama (polling). Tuđa notifikacija vraća 404, a admin nema
+notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 65–69).
+
+| Ruta | Šta |
+|---|---|
+| `GET /notifications` | moje notifikacije, najnovije prve; filter `unreadOnly=true` |
+| `GET /notifications/unread-count` | `{ "count": n }` za badge, jedan `COUNT` po indeksu `(UserId, IsRead)` |
+| `POST /notifications/{id}/read` | označi pročitanom; već pročitana ostaje s vremenom prvog čitanja, odgovor je notifikacija |
+| `POST /notifications/read-all` | sve moje nepročitane jednim `UPDATE`-om nad bazom (204) |
+
+- **Polling umjesto SignalR-a:** upute dozvoljavaju oba, a polling ne traži poseban hub ni njegovu autorizaciju.
+  Mobilna pita za broj odmah i onda svakih 30 sekundi dok je aplikacija na ekranu. U pozadini ne pita ništa, a kad se
+  aplikacija vrati, broj se odmah osvježi. Greška mreže ostavlja zadnji broj, a sljedeći krug pokuša ponovo.
+- Čitanje nije promjena novca ni statusa procesa, pa ne ostavlja audit zapis.
+
+Šta pravi notifikacije:
 
 | Događaj (red) | Ko dobija | Primjer |
 |---|---|---|
