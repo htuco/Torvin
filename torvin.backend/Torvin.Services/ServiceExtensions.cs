@@ -35,6 +35,7 @@ public static class ServiceExtensions
         services.AddScoped<IFavoriteRecipientService, FavoriteRecipientService>();
         services.AddScoped<IReceiveCodeService, ReceiveCodeService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<INotificationService, NotificationService>();
         return services;
     }
 }
