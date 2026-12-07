@@ -14,6 +14,9 @@ import '../../features/cards/presentation/card_details_screen.dart';
 import '../../features/cards/presentation/cards_screen.dart';
 import '../../features/cards/presentation/receive_code_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/money_requests/presentation/money_request_details_screen.dart';
+import '../../features/money_requests/presentation/money_requests_screen.dart';
+import '../../features/money_requests/presentation/new_money_request_screen.dart';
 import '../../features/recipients/data/recipient_models.dart';
 import '../../features/recipients/presentation/favorites_screen.dart';
 import '../../features/recipients/presentation/scan_code_screen.dart';
@@ -55,6 +58,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
             GoRoute(path: AppRoutes.favorites, builder: (_, _) => const FavoritesScreen()),
+            GoRoute(
+              path: AppRoutes.moneyRequests,
+              builder: (_, _) => const MoneyRequestsScreen(),
+              routes: [
+                // "new" je prije ":id", da se ne pročita kao ID zahtjeva
+                GoRoute(path: 'new', builder: (_, _) => const NewMoneyRequestScreen()),
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) =>
+                      _withId(context, state, (id) => MoneyRequestDetailsScreen(requestId: id)),
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
@@ -114,7 +130,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// Ekran zapisa iz rute s `:id` (kartica, transakcija). ID koji nije broj je nepostojeća stranica.
+/// Ekran zapisa iz rute s `:id` (kartica, transakcija, zahtjev za novac). ID koji nije broj je nepostojeća stranica.
 Widget _withId(BuildContext context, GoRouterState state, Widget Function(int id) screen) {
   final id = int.tryParse(state.pathParameters['id'] ?? '');
   return id == null ? NotFoundPage(onBack: () => context.go(AppRoutes.root)) : screen(id);

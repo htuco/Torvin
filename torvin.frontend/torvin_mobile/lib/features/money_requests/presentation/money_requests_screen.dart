@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:torvin_core/torvin_core.dart';
+
+import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/details_panel.dart';
+import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/load_more_listener.dart';
+import '../../../app/widgets/paged_list_footer.dart';
+import '../data/money_request_providers.dart';
+import '../data/money_request_response.dart';
+import 'money_request_status.dart';
+import 'money_request_tile.dart';
+
+/// Moji zahtjevi za novac: primljeni (traže novac od mene) i poslani, s filterom statusa. Primljeni su prvi, jer
+/// čekaju moj odgovor.
+class MoneyRequestsScreen extends ConsumerStatefulWidget {
+  const MoneyRequestsScreen({super.key});
+
+  @override
+  ConsumerState<MoneyRequestsScreen> createState() => _MoneyRequestsScreenState();
+}
+
+class _MoneyRequestsScreenState extends ConsumerState<MoneyRequestsScreen> {
+  MoneyRequestFilter _filter = (direction: TransactionDirection.received, status: null);
+
+  void _newRequest() => context.push(AppRoutes.newMoneyRequest);
+
+  @override
+  Widget build(BuildContext context) {
+    final filter = _filter;
+    final requests = ref.watch(moneyRequestListProvider(filter));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Zahtjevi za novac'),
+        actions: [
+          IconButton(
+            tooltip: 'Novi zahtjev',
+            // Kvadrat 44 kao strelica lijevo (1g, 1p); razmak od ivice i veličinu ikone daje tema
+            style: IconButton.styleFrom(
+              fixedSize: const Size.square(AppConstants.subpageActionSize),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              // Bez providnog sloja pri pritisku, kao strelica lijevo (tema akcija zaglavlja ga inače vraća)
+              overlayColor: Colors.transparent,
+            ),
+            icon: const Icon(LucideIcons.plus),
+            onPressed: _newRequest,
+          ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppConstants.detailsTopPadding),
+          FilterChips<TransactionDirection>(
+            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+            options: const [('Primljeni', TransactionDirection.received), ('Poslani', TransactionDirection.sent)],
+            selected: filter.direction,
+            onSelected: (direction) => setState(() => _filter = (direction: direction, status: filter.status)),
+          ),
+          const SizedBox(height: AppConstants.spacingSM),
+          FilterChips<MoneyRequestStatus?>(
+            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+            options: [('Svi statusi', null), for (final status in MoneyRequestStatus.values) (status.label, status)],
+            selected: filter.status,
+            onSelected: (status) => setState(() => _filter = (direction: filter.direction, status: status)),
+          ),
+          const SizedBox(height: AppConstants.spacingMD),
+          Expanded(
+            child: requests.when(
+              loading: () => const SkeletonList(padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG)),
+              error: (error, _) => _state(
+                ErrorState.screen(
+                  title: 'Zahtjevi se nisu učitali',
+                  message: ApiException.messageOf(error),
+                  onRetry: () => ref.invalidate(moneyRequestListProvider(filter)),
+                ),
+              ),
+              data: (page) => page.items.isEmpty ? _state(_empty()) : _list(page),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Stanje preko ekrana stoji iznad dna sadržaja (16), kao historija (1r).
+  static Widget _state(Widget state) => Padding(
+    padding: const EdgeInsets.only(bottom: AppConstants.spacingMD),
+    child: state,
+  );
+
+  Widget _empty() {
+    if (_filter.status != null) {
+      return EmptyState.screen(
+        icon: LucideIcons.searchX,
+        title: 'Nema rezultata',
+        message: 'Nema zahtjeva sa statusom „${_filter.status!.label}”.',
+        actionLabel: 'Ukloni filter',
+        onAction: () => setState(() => _filter = (direction: _filter.direction, status: null)),
+        actionStyle: EmptyStateAction.outlined,
+      );
+    }
+
+    final received = _filter.direction == TransactionDirection.received;
+    return EmptyState.screen(
+      icon: LucideIcons.handCoins,
+      title: received ? 'Nema primljenih zahtjeva' : 'Nema poslanih zahtjeva',
+      message: received
+          ? 'Kada neko zatraži novac od vas, zahtjev će se pojaviti ovdje.'
+          : 'Zatražite novac od drugog korisnika, a on ga plaća sa svoje kartice.',
+      actionLabel: 'Novi zahtjev',
+      onAction: _newRequest,
+      actionStyle: EmptyStateAction.compact,
+    );
+  }
+
+  Widget _list(PagedList<MoneyRequestResponse> page) {
+    return LoadMoreListener(
+      onLoadMore: () => ref.read(moneyRequestListProvider(_filter).notifier).loadMore(),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, AppConstants.spacingMD),
+        children: [
+          DetailsPanel.list(
+            children: [
+              for (final request in page.items)
+                MoneyRequestTile(
+                  request: request,
+                  onTap: () => context.push(AppRoutes.moneyRequestDetails(request.id)),
+                ),
+            ],
+          ),
+          PagedListFooter(
+            page: page,
+            title: 'Stariji zahtjevi se nisu učitali',
+            onRetry: () => ref.read(moneyRequestListProvider(_filter).notifier).loadMore(),
+          ),
+        ],
+      ),
+    );
+  }
+}
