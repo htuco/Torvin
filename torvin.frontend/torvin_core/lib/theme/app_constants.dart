@@ -169,6 +169,11 @@ class AppConstants {
   static const double subpageBackIconSize = 24;
   static const double subpageLeadingWidth = 68;
 
+  /// Desna akcija zaglavlja podekrana (1g, 1p): ikona 22 u kvadratu 44, 12 od ivice, kao strelica lijevo.
+  static const double subpageActionSize = 44;
+  static const double subpageActionIconSize = 22;
+  static const double subpageActionInset = 12;
+
   /// Skeleton učitavanja (DS "Učitavanje", 1s): blok 88, a red ima kvadrat 40, linije 12 i 10 (zaobljenja 8 i 5)
   /// s razmakom 6 i iznos 12 desno. Širine se smjenjuju po redu: naslov i podnaslov kao dio širine, iznos u pikselima.
   static const double skeletonBlockHeight = 88;

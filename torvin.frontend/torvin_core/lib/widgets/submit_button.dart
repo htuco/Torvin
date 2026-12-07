@@ -8,14 +8,23 @@ import '../theme/app_constants.dart';
 /// Dok traje, dugme ostaje u boji glavnog dugmeta, a ispred teksta se okreće `loader-circle` (DS "Šaljem…"), da se ne
 /// pomiješa s dugmetom koje je neaktivno.
 class SubmitButton extends StatelessWidget {
-  const SubmitButton({super.key, required this.label, required this.busy, required this.onPressed, this.icon});
+  const SubmitButton({
+    super.key,
+    required this.label,
+    required this.busy,
+    required this.onPressed,
+    this.icon,
+    this.iconAlignment = IconAlignment.end,
+  });
 
   final String label;
   final bool busy;
   final VoidCallback onPressed;
 
-  /// Ikona iza teksta (strelica u "Nastavi", 1k).
+  /// Ikona uz tekst: iza teksta za korak dalje (strelica u "Nastavi", 1k), a ispred za završnu akciju
+  /// (`send` u "Pošalji", DS).
   final IconData? icon;
+  final IconAlignment iconAlignment;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +40,7 @@ class SubmitButton extends StatelessWidget {
           iconColor: WidgetStatePropertyAll(scheme.onPrimary),
           side: const WidgetStatePropertyAll(BorderSide.none),
         ),
-        icon: const _Loader(),
+        icon: const ButtonLoader(),
         label: Text(label),
       );
     }
@@ -41,20 +50,21 @@ class SubmitButton extends StatelessWidget {
       onPressed: onPressed,
       icon: icon == null ? null : Icon(icon),
       label: Text(label),
-      iconAlignment: IconAlignment.end,
+      iconAlignment: iconAlignment,
     );
   }
 }
 
-/// `loader-circle` koji se okreće jednom u sekundi.
-class _Loader extends StatefulWidget {
-  const _Loader();
+/// `loader-circle` koji se okreće jednom u sekundi: ikona dugmeta dok zahtjev traje (DS "Šaljem…"), u formi i u
+/// dijalogu koji sam šalje (`TorvinDialog.busy`).
+class ButtonLoader extends StatefulWidget {
+  const ButtonLoader({super.key});
 
   @override
-  State<_Loader> createState() => _LoaderState();
+  State<ButtonLoader> createState() => _ButtonLoaderState();
 }
 
-class _LoaderState extends State<_Loader> with SingleTickerProviderStateMixin {
+class _ButtonLoaderState extends State<ButtonLoader> with SingleTickerProviderStateMixin {
   late final AnimationController _turns = AnimationController(vsync: this, duration: const Duration(seconds: 1))
     ..repeat();
 

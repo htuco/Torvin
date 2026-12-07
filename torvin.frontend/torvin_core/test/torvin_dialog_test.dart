@@ -144,4 +144,51 @@ void main() {
     expect(style.overlayColor!.resolve({WidgetState.pressed}), Colors.transparent);
     expect(style.backgroundColor!.resolve({}), AppTheme.lightTheme.colorScheme.error);
   });
+
+  testWidgets('dok zahtjev traje, potvrda ima indikator, a X, "Odustani", Nazad i klik van ga ne zatvaraju',
+      (tester) async {
+    var confirmed = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showTorvinDialog<void>(
+              context,
+              builder: (_) => TorvinDialog(
+                icon: LucideIcons.circleX,
+                destructive: true,
+                title: 'Odbiti zahtjev?',
+                confirmLabel: 'Odbij',
+                onConfirm: () => confirmed++,
+                busy: true,
+              ),
+            ),
+            child: const Text('Otvori'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Otvori'));
+    // Indikator se stalno okreće, pa `pumpAndSettle` ne bi završio
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final confirm =
+        tester.widget<FilledButton>(find.ancestor(of: find.text('Odbij'), matching: find.byType(FilledButton)));
+    expect(confirm.onPressed, isNull);
+    // Ostaje u boji greške, a ne sivo onemogućeno
+    expect(confirm.style!.backgroundColor!.resolve({WidgetState.disabled}), AppTheme.lightTheme.colorScheme.error);
+    expect(find.byType(ButtonLoader), findsOneWidget);
+
+    await tester.tap(find.text('Odbij'), warnIfMissed: false);
+    await tester.tap(find.byTooltip('Zatvori'), warnIfMissed: false);
+    await tester.tap(find.text('Odustani'), warnIfMissed: false);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Odbiti zahtjev?'), findsOneWidget);
+    expect(confirmed, 0);
+  });
 }

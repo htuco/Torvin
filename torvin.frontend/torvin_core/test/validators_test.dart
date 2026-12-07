@@ -140,6 +140,18 @@ void main() {
     });
   });
 
+  group('razlog', () {
+    test('odbijanje zahtjeva traži 5–200 znakova bez razmaka na krajevima', () {
+      expect(Validators.rejectionReason(null), Validators.reasonRequiredMessage);
+      expect(Validators.rejectionReason('   '), Validators.reasonRequiredMessage);
+      expect(Validators.rejectionReason('abcd'), 'Razlog mora imati 5–200 znakova.');
+      expect(Validators.rejectionReason('  abcd  '), Validators.rejectionReasonMessage);
+      expect(Validators.rejectionReason('abcde'), isNull);
+      expect(Validators.rejectionReason('a' * 200), isNull);
+      expect(Validators.rejectionReason('a' * 201), Validators.rejectionReasonMessage);
+    });
+  });
+
   group('iznos', () {
     test('ispravan oblik i granice prolaze, prazno je posao required', () {
       expect(Validators.amount('0,01'), isNull);
