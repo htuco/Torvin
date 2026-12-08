@@ -157,6 +157,14 @@ abstract final class Validators {
   static String? rejectionReason(String? value) =>
       _reason(value, rejectionReasonMinLength, rejectionReasonMaxLength, rejectionReasonMessage);
 
+  /// Razlog zahtjeva za poništenje transakcije, isto kao `ReversalRequestInsertRequest` na backendu.
+  static const int reversalReasonMinLength = 10;
+  static const int reversalReasonMaxLength = 500;
+  static const String reversalReasonMessage = 'Razlog mora imati 10–500 znakova.';
+
+  static String? reversalReason(String? value) =>
+      _reason(value, reversalReasonMinLength, reversalReasonMaxLength, reversalReasonMessage);
+
   // Razlog se šalje bez razmaka na krajevima, pa se i dužina broji bez njih
   static String? _reason(String? value, int min, int max, String message) {
     final text = value?.trim() ?? '';

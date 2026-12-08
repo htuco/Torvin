@@ -20,6 +20,7 @@ export 'formatting/money_formatter.dart';
 export 'forms/api_form_state.dart';
 export 'reference/reference_models.dart';
 export 'reference/reference_repository.dart';
+export 'reversals/reversal_request_response.dart';
 export 'state/no_retry.dart';
 export 'state/paged_notifier.dart';
 export 'theme/app_constants.dart';

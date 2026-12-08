@@ -108,6 +108,9 @@ Map<String, dynamic> transactionJson({
   String? note,
   String typeCode = 'Transfer',
   String typeName = 'Prenos',
+  String statusCode = 'Completed',
+  String statusName = 'Izvršena',
+  String createdAt = '2026-11-20T09:15:00Z',
 }) =>
     {
       'id': 1,
@@ -117,8 +120,8 @@ Map<String, dynamic> transactionJson({
       'currencyCode': 'BAM',
       'transactionTypeCode': typeCode,
       'transactionTypeName': typeName,
-      'transactionStatusCode': 'Completed',
-      'transactionStatusName': 'Izvršena',
+      'transactionStatusCode': statusCode,
+      'transactionStatusName': statusName,
       'transactionCategoryId': null,
       'transactionCategoryName': null,
       'note': note,
@@ -128,7 +131,7 @@ Map<String, dynamic> transactionJson({
       'counterpartyFirstName': 'Marko',
       'counterpartyLastName': 'Petrović',
       'counterpartyCardLast4Digits': '1234',
-      'createdAt': '2026-11-20T09:15:00Z',
+      'createdAt': createdAt,
     };
 
 Map<String, dynamic> recipientJson({int userId = 5, String firstName = 'Marko', String lastName = 'Petrović'}) => {

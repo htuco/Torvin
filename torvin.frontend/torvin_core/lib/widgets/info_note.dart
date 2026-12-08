@@ -5,13 +5,15 @@ import '../theme/app_constants.dart';
 import '../theme/torvin_colors.dart';
 
 /// Objašnjenje na sivoj podlozi s ikonom: savjet u dijalogu ili razlog zašto akcija nije dostupna. `InfoNote.plain`
-/// je savjet bez podloge (1l): ikona `info` u primarnoj boji, 10 do teksta 13/18 u boji neutralnog teksta.
+/// je savjet bez podloge (1l): ikona u primarnoj boji (`info`, a rok poništenja u 1p ima `clock`), 10 do teksta 13/18
+/// u boji neutralnog teksta.
 class InfoNote extends StatelessWidget {
-  const InfoNote(this.message, {super.key}) : _plain = false;
+  const InfoNote(this.message, {super.key}) : _plain = false, icon = LucideIcons.info;
 
-  const InfoNote.plain(this.message, {super.key}) : _plain = true;
+  const InfoNote.plain(this.message, {super.key, this.icon = LucideIcons.info}) : _plain = true;
 
   final String message;
+  final IconData icon;
   final bool _plain;
 
   @override
@@ -20,7 +22,7 @@ class InfoNote extends StatelessWidget {
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(LucideIcons.info, size: AppConstants.iconSize, color: theme.colorScheme.primary),
+        Icon(icon, size: AppConstants.iconSize, color: theme.colorScheme.primary),
         SizedBox(width: _plain ? AppConstants.hintIconGap : AppConstants.spacingSM),
         Expanded(
           child: Text(
