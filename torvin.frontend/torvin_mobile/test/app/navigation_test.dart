@@ -4,6 +4,7 @@ import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/router/app_router.dart';
 import 'package:torvin_mobile/app/router/app_routes.dart';
 import 'package:torvin_mobile/features/cards/presentation/cards_screen.dart';
+import 'package:torvin_mobile/features/notifications/presentation/notifications_screen.dart';
 import 'package:torvin_mobile/features/transactions/presentation/transactions_screen.dart';
 
 import '../support/fake_api.dart';
@@ -21,6 +22,7 @@ void main() {
         'GET /transactions': (_) => json(200, page([transactionJson()])),
         'GET /transactions/1': (_) => json(200, transactionJson()),
         'GET /favorite-recipients': (_) => json(200, page([])),
+        'GET /notifications': (_) => json(200, page([])),
       });
 
   // Isti tekst može imati i naslov ekrana ("Kartice"), a donja traka je u stablu Scaffolda poslije tijela
@@ -36,18 +38,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('traka ima Početna, Kartice i Transakcije, bez Obavijesti, a dodir mijenja ekran', (tester) async {
+  testWidgets('traka ima Početna, Kartice, Transakcije i Obavijesti, a dodir mijenja ekran', (tester) async {
     await pumpAt(tester, api(), '/dashboard');
 
     expect(find.text('Početna'), findsOneWidget);
     expect(find.text('Kartice'), findsOneWidget);
     expect(find.text('Transakcije'), findsOneWidget);
-    expect(find.text('Obavijesti'), findsNothing);
+    expect(find.text('Obavijesti'), findsOneWidget);
 
     await tapTab(tester, 'Kartice');
     expect(find.byType(CardsScreen), findsOneWidget);
     await tapTab(tester, 'Transakcije');
     expect(find.byType(TransactionsScreen), findsOneWidget);
+    await tapTab(tester, 'Obavijesti');
+    expect(find.byType(NotificationsScreen), findsOneWidget);
     await tapTab(tester, 'Početna');
     expect(find.text('Ukupan balans'), findsOneWidget);
   });

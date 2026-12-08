@@ -16,6 +16,7 @@ abstract final class AppRoutes {
   static const String favorites = '/favorites';
   static const String moneyRequests = '/money-requests';
   static const String newMoneyRequest = '/money-requests/new';
+  static const String notifications = '/notifications';
 
   static String cardDetails(int id) => '/cards/$id';
   static String activateCard(int id) => '/cards/$id/activate';

@@ -17,6 +17,7 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/money_requests/presentation/money_request_details_screen.dart';
 import '../../features/money_requests/presentation/money_requests_screen.dart';
 import '../../features/money_requests/presentation/new_money_request_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/recipients/data/recipient_models.dart';
 import '../../features/recipients/presentation/favorites_screen.dart';
 import '../../features/recipients/presentation/scan_code_screen.dart';
@@ -51,7 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.resetPassword,
         builder: (_, state) => ResetPasswordScreen(step: state.extra as EmailStep? ?? const EmailStep()),
       ),
-      // Prijavljen korisnik: tri taba donje trake. Ekran otvoren kroz push ostaje u tabu iz kojeg je otvoren
+      // Prijavljen korisnik: četiri taba donje trake. Ekran otvoren kroz push ostaje u tabu iz kojeg je otvoren
       StatefulShellRoute.indexedStack(
         builder: (_, _, navigationShell) => MainShell(navigationShell: navigationShell),
         branches: [
@@ -115,6 +116,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: '${AppRoutes.transactions}/:id',
               builder: (context, state) => _withId(context, state, (id) => TransactionDetailsScreen(transactionId: id)),
             ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: AppRoutes.notifications, builder: (_, _) => const NotificationsScreen()),
           ]),
         ],
       ),

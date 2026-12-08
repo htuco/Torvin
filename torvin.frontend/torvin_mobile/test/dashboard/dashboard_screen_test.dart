@@ -82,9 +82,14 @@ void main() {
     );
     expect(actionEnabled(tester, 'Zatraži'), isTrue);
     expect(find.text(DateFormatter.recent(DateTime.parse('2026-11-20T09:15:00Z'))), findsOneWidget);
-    // Privremena dugmad stare Početne su nestala, a moduli koji još ne rade se ne prikazuju
+    // Privremena dugmad stare Početne su nestala, a moduli koji još ne rade se ne prikazuju. "Obavijesti" je tab u
+    // donjoj traci, pa se traži samo u sadržaju Početne
     for (final missing in ['Pošalji novac', 'Obavijesti', 'Asistent', 'Štednja', 'Budžet']) {
-      expect(find.text(missing), findsNothing, reason: missing);
+      expect(
+        find.descendant(of: find.byType(DashboardScreen), matching: find.text(missing)),
+        findsNothing,
+        reason: missing,
+      );
     }
   });
 

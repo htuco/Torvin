@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/router/app_router.dart';
+import 'package:torvin_mobile/features/notifications/data/notification_providers.dart';
 import 'package:torvin_mobile/main.dart';
 
 /// Sesija u memoriji umjesto Keychaina i Credential Managera, kojih u testu nema.
@@ -36,7 +37,8 @@ class FakeThemeModeStorage implements ThemeModeStorage {
 }
 
 /// API koji odgovara po "METODA /putanja" i bilježi svaki zahtjev. Ruta koja nije zadana vraća 404, da test
-/// odmah pokaže poziv koji nije očekivao.
+/// odmah pokaže poziv koji nije očekivao. Izuzetak je broj nepročitanih, koji traži donja traka na svakom ekranu: bez
+/// zadane rute je 0.
 class FakeApi {
   FakeApi(this.routes, {this.delay = Duration.zero});
 
@@ -53,11 +55,16 @@ class FakeApi {
         if (delay > Duration.zero) {
           await Future<void>.delayed(delay);
         }
-        final handler = routes['${request.method} ${request.url.path}'];
+        final key = '${request.method} ${request.url.path}';
+        final handler = routes[key] ?? _defaults[key];
         return handler == null
             ? json(404, {'message': 'Ruta ${request.method} ${request.url.path} nije zadana u testu.'})
             : handler(request);
       });
+
+  static final Map<String, http.Response Function(http.Request request)> _defaults = {
+    'GET /notifications/unread-count': (_) => json(200, {'count': 0}),
+  };
 
   List<http.Request> sent(String method, String path) =>
       [for (final request in requests) if (request.method == method && request.url.path == path) request];
@@ -195,6 +202,7 @@ Future<ProviderContainer> pumpAt(
     ))),
     themeModeStorageProvider.overrideWithValue(FakeThemeModeStorage()),
     httpClientProvider.overrideWithValue(api.client),
+    notificationPollerProvider.overrideWith(OneShotNotificationPoller.new),
     ...overrides,
   ]);
   addTearDown(container.dispose);
@@ -209,4 +217,17 @@ Future<ProviderContainer> pumpAt(
     await tester.pump();
   }
   return container;
+}
+
+/// Poller iz aplikacije bez tajmera od 30 s: broj pročita jednom pri prijavi, a `markRead` i `markAllRead` rade kao
+/// pravi. Tajmer bi ostao živ na kraju svakog testa ekrana (provjera tajmera ide prije `addTearDown`), a sam polling
+/// pokriva `notification_poller_test.dart`.
+class OneShotNotificationPoller extends NotificationPoller {
+  @override
+  int build() {
+    if (ref.watch(authControllerProvider).value != null) {
+      Future.microtask(refresh);
+    }
+    return 0;
+  }
 }
