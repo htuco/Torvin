@@ -89,6 +89,24 @@ void main() {
     container.dispose();
   });
 
+  testWidgets('odjava vrati broj na 0 i ugasi polling, pa sljedeći korisnik ne vidi broj prethodnog', (tester) async {
+    final api = FakeApi({
+      'GET /notifications/unread-count': (_) => json(200, {'count': 4}),
+      'POST /auth/logout': (_) => http.Response('', 204),
+    });
+    final container = _container(api, session: _session());
+    await _flush(tester);
+    expect(container.read(notificationPollerProvider), 4);
+
+    await container.read(authControllerProvider.notifier).signOut();
+    await _flush(tester);
+    expect(container.read(notificationPollerProvider), 0);
+
+    await tester.pump(NotificationPoller.interval * 2);
+    expect(api.sent('GET', '/notifications/unread-count'), hasLength(1));
+    container.dispose();
+  });
+
   testWidgets('bez prijave ne zove server', (tester) async {
     final api = FakeApi({});
     final container = _container(api);

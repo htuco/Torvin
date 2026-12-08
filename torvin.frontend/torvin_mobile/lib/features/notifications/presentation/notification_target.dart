@@ -1,0 +1,19 @@
+import '../../../app/router/app_routes.dart';
+import '../data/notification_response.dart';
+
+/// Ekran na koji vodi dodir na notifikaciju, po vrsti i `relatedEntityId` (isto kao `NotificationTemplates` na
+/// backendu). `null` znači da notifikacija nema svoj ekran, pa se samo označi pročitanom: poništena transakcija
+/// pokazuje na zahtjev za poništenje, koji mobilna nema kao ekran, a ostale vrste još nemaju ekrane.
+String? notificationRoute(NotificationResponse notification) {
+  final id = notification.relatedEntityId;
+  if (id == null) {
+    return null;
+  }
+
+  return switch (notification.type) {
+    NotificationType.transactionReceived || NotificationType.transactionSent => AppRoutes.transactionDetails(id),
+    NotificationType.moneyRequest => AppRoutes.moneyRequestDetails(id),
+    NotificationType.cardBlocked || NotificationType.cardStatusChanged => AppRoutes.cardDetails(id),
+    _ => null,
+  };
+}

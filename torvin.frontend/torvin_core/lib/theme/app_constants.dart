@@ -135,6 +135,13 @@ class AppConstants {
   static const double tabIndicatorWidth = 56;
   static const double tabIndicatorHeight = 32;
 
+  /// Broj nepročitanih na tabu (TabBar2): krug 18 s ivicom 2 u boji trake, gore uz indikator i 8 od njegove desne
+  /// ivice, tekst 11/18 600. Iznad 99 piše "99+".
+  static const double tabBadgeSize = 18;
+  static const double tabBadgeBorder = 2;
+  static const double tabBadgeRight = 8;
+  static const int tabBadgeMax = 99;
+
   /// Početna (1b): avatar u zaglavlju 44, pločica brze akcije 56, kartica u karuselu 300 (najveća širina koju paket
   /// kartice crta), tačke karusela 6 s razmakom 6 (aktivna 20 široka) i valuta ukupnog balansa 20 uz iznos 36.
   static const double greetingAvatarSize = 44;
