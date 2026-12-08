@@ -100,6 +100,21 @@ class AppConstants {
   /// DS v2: sjena dijaloga `0 8 24`, 10 % crne.
   static const BoxShadow dialogShadow = BoxShadow(color: Color(0x1A000000), offset: Offset(0, 8), blurRadius: 24);
 
+  /// Bottom sheet (1q): gornji uglovi 24, ručica 40×4, sadržaj 12 od vrha, 24 sa strane i 32 do dna, a sjena je
+  /// sjena dijaloga okrenuta prema gore.
+  static const double radiusSheet = 24;
+  static const double sheetHandleWidth = 40;
+  static const double sheetHandleHeight = 4;
+  static const EdgeInsets sheetPadding = EdgeInsets.fromLTRB(spacingLG, 12, spacingLG, 32);
+  static const BoxShadow sheetShadow = BoxShadow(color: Color(0x1A000000), offset: Offset(0, -8), blurRadius: 24);
+
+  /// Višeredno polje (obrazloženje u 1q) je visoko najmanje 72.
+  static const double multilineFieldMinHeight = 72;
+
+  /// Naslov sheeta 20/28, a podnaslov je 4 ispod njega.
+  static const double sheetTitleSize = 20;
+  static const double sheetTitleLineHeight = 28;
+
   /// Stranica QR koda za primanje: kod 220 u okviru s paddingom 16 i ivicom 1, pa je okvir 254 (toliki je skeleton).
   static const double qrSize = 220;
   static const double qrFrameSize = qrSize + 2 * spacingMD + 2 * borderWidthThin;

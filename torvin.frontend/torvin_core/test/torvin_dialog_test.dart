@@ -191,4 +191,48 @@ void main() {
     expect(find.text('Odbiti zahtjev?'), findsOneWidget);
     expect(confirmed, 0);
   });
+
+  testWidgets('sheet (1q) stoji na dnu preko cijele širine, s uglovima 24 i ručicom 40×4, a klik van ga zatvara',
+      (tester) async {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      String? result = 'otvoreno';
+      await tester.pumpWidget(MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async =>
+                  result = await showTorvinSheet<String>(context, builder: (_) => const Text('Zahtjev za poništenje')),
+              child: const Text('Otvori'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Otvori'));
+      await tester.pumpAndSettle();
+
+      final screen = tester.getSize(find.byType(Scaffold));
+      final sheet = find.ancestor(of: find.text('Zahtjev za poništenje'), matching: find.byType(Container)).last;
+      final rect = tester.getRect(sheet);
+      expect(rect.bottom, screen.height);
+      expect(rect.width, screen.width);
+      final decoration = tester.widget<Container>(sheet).decoration! as BoxDecoration;
+      expect(decoration.color, theme.colorScheme.surfaceContainerLowest);
+      expect(decoration.borderRadius, const BorderRadius.vertical(top: Radius.circular(24)));
+
+      final handle = find.descendant(
+        of: sheet,
+        matching: find.byWidgetPredicate((widget) => widget is Container && widget.constraints?.maxWidth == 40),
+      );
+      expect(tester.getSize(handle), const Size(40, 4));
+      expect((tester.widget<Container>(handle).decoration! as BoxDecoration).color,
+          theme.extension<TorvinColors>()!.carouselDot);
+      expect(tester.getRect(handle).top - rect.top, 12);
+
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.text('Zahtjev za poništenje'), findsNothing);
+      expect(result, isNull);
+    }
+  });
 }

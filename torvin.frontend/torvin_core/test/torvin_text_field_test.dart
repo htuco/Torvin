@@ -119,4 +119,23 @@ void main() {
     expect(outer.style!.fontWeight, FontWeight.w500);
     expect(optional.style!.fontWeight, FontWeight.w400);
   });
+
+  testWidgets('višeredno polje je visoko najmanje 72 i raste s tekstom', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: TorvinTextField(label: 'Obrazloženje', controller: TextEditingController(), minLines: 2, maxLines: 5),
+      ),
+    ));
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.minLines, 2);
+    expect(field.maxLines, 5);
+    // Najmanje 72 (1q), a ne 48 kao jednoredno polje iz teme
+    expect(tester.getSize(find.byType(TextField)).height, 72);
+
+    await tester.enterText(find.byType(TextField), 'prvi\ndrugi\ntreći\nčetvrti');
+    await tester.pump();
+    expect(tester.getSize(find.byType(TextField)).height, greaterThan(72));
+  });
 }

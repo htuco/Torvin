@@ -28,6 +28,8 @@ class TorvinTextField extends FormField<String> {
     List<TextInputFormatter>? inputFormatters,
     Iterable<String>? autofillHints,
     bool obscureText = false,
+    int minLines = 1,
+    int maxLines = 1,
     Widget? prefix,
     Widget? suffix,
     bool optional = false,
@@ -60,6 +62,8 @@ class TorvinTextField extends FormField<String> {
                   controller: controller,
                   enabled: enabled,
                   obscureText: obscureText,
+                  minLines: minLines,
+                  maxLines: maxLines,
                   keyboardType: keyboardType,
                   textInputAction: textInputAction,
                   textCapitalization: textCapitalization,
@@ -85,6 +89,17 @@ class TorvinTextField extends FormField<String> {
                             child: prefix,
                           ),
                     prefixIconConstraints: prefix == null ? null : const BoxConstraints(),
+                    // Tema drži polje na tačno 48, a višeredno (obrazloženje, 1q) raste od 72, s 12 iznad i ispod
+                    // teksta
+                    constraints: maxLines > 1
+                        ? const BoxConstraints(minHeight: AppConstants.multilineFieldMinHeight)
+                        : null,
+                    contentPadding: maxLines > 1
+                        ? const EdgeInsets.symmetric(
+                            horizontal: AppConstants.spacingMD,
+                            vertical: AppConstants.spacingRow,
+                          )
+                        : null,
                     suffixIcon: suffix,
                     // Greška ne ide u Material red ispod polja nego u `FieldNote`, pa se ivica bira ovdje
                     enabledBorder: hasError ? inputTheme.errorBorder : null,

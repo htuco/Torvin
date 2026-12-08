@@ -8,7 +8,69 @@ import 'submit_button.dart';
 
 /// Otvara dijalog nad ekranom koji se zatamni filterom svjetline (DS v2), a ne providnim slojem preko njega.
 /// Klik van dijaloga ga zatvara bez vrijednosti.
-Future<T?> showTorvinDialog<T>(BuildContext context, {required WidgetBuilder builder}) {
+Future<T?> showTorvinDialog<T>(BuildContext context, {required WidgetBuilder builder}) => _showOverDimmedScreen<T>(
+      context,
+      // Tastatura (napomena u dijalogu) podiže dijalog, a dugi sadržaj se skrola
+      (context) => Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppConstants.spacingLG) + MediaQuery.viewInsetsOf(context),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppConstants.dialogMaxWidth),
+            child: Builder(builder: builder),
+          ),
+        ),
+      ),
+    );
+
+/// Otvara bottom sheet (1q) nad istim zatamnjenjem kao dijalog: površina s gornjim uglovima 24 i ručicom na vrhu.
+/// Tastatura podiže sheet, a klik van njega ga zatvara bez vrijednosti.
+Future<T?> showTorvinSheet<T>(BuildContext context, {required WidgetBuilder builder}) => _showOverDimmedScreen<T>(
+      context,
+      (context) {
+        final scheme = Theme.of(context).colorScheme;
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLowest,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppConstants.radiusSheet)),
+                boxShadow: const [AppConstants.sheetShadow],
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: SingleChildScrollView(
+                  padding: AppConstants.sheetPadding,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Ručica ima boju neaktivne tačke karusela u obje teme (1q)
+                      Center(
+                        child: Container(
+                          width: AppConstants.sheetHandleWidth,
+                          height: AppConstants.sheetHandleHeight,
+                          decoration: BoxDecoration(
+                            color: context.torvinColors.carouselDot,
+                            borderRadius: BorderRadius.circular(AppConstants.sheetHandleHeight / 2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppConstants.spacingMD),
+                      Builder(builder: builder),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+Future<T?> _showOverDimmedScreen<T>(BuildContext context, WidgetBuilder layout) {
   const b = AppConstants.dialogBackdropBrightness;
   return showGeneralDialog<T>(
     context: context,
@@ -24,16 +86,7 @@ Future<T?> showTorvinDialog<T>(BuildContext context, {required WidgetBuilder bui
             child: const SizedBox.expand(),
           ),
         ),
-        // Tastatura (napomena u dijalogu) podiže dijalog, a dugi sadržaj se skrola
-        Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppConstants.spacingLG) + MediaQuery.viewInsetsOf(context),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppConstants.dialogMaxWidth),
-              child: Builder(builder: builder),
-            ),
-          ),
-        ),
+        Builder(builder: layout),
       ],
     ),
   );

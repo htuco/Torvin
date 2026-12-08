@@ -30,4 +30,11 @@ void main() {
     final box = tester.widget<Container>(find.byType(Container));
     expect((box.decoration! as BoxDecoration).color, AppTheme.lightTheme.colorScheme.surfaceContainerHigh);
   });
+
+  testWidgets('savjet bez podloge može imati drugu ikonu (rok poništenja u 1p ima sat)', (tester) async {
+    await pump(tester, const InfoNote.plain('Poništenje možete zatražiti do 20.12.2026, 10:15.', icon: LucideIcons.clock));
+
+    expect(find.byIcon(LucideIcons.clock), findsOneWidget);
+    expect(find.byIcon(LucideIcons.info), findsNothing);
+  });
 }
