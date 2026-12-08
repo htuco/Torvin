@@ -37,4 +37,24 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byIcon(LucideIcons.arrowRight), findsNothing);
   });
+
+  testWidgets('završna akcija ima ikonu 8 ispred teksta ("Pošalji", DS)', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: Center(
+          child: SubmitButton(
+            label: 'Pošalji zahtjev',
+            busy: false,
+            icon: LucideIcons.send,
+            iconAlignment: IconAlignment.start,
+            onPressed: () {},
+          ),
+        ),
+      ),
+    ));
+
+    final icon = tester.getRect(find.byIcon(LucideIcons.send));
+    expect(tester.getRect(find.text('Pošalji zahtjev')).left - icon.right, 8);
+  });
 }

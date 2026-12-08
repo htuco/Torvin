@@ -147,6 +147,25 @@ abstract final class Validators {
 
   static String? nickname(String? value) => maxLength(nicknameMaxLength, nicknameMessage)(value);
 
+  static const String reasonRequiredMessage = 'Razlog je obavezan.';
+
+  /// Razlog odbijanja zahtjeva za novac, isto kao `MoneyRequestRejectRequest` na backendu.
+  static const int rejectionReasonMinLength = 5;
+  static const int rejectionReasonMaxLength = 200;
+  static const String rejectionReasonMessage = 'Razlog mora imati 5–200 znakova.';
+
+  static String? rejectionReason(String? value) =>
+      _reason(value, rejectionReasonMinLength, rejectionReasonMaxLength, rejectionReasonMessage);
+
+  // Razlog se šalje bez razmaka na krajevima, pa se i dužina broji bez njih
+  static String? _reason(String? value, int min, int max, String message) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return reasonRequiredMessage;
+    }
+    return text.length < min || text.length > max ? message : null;
+  }
+
   /// Isto kao `TransactionService.InsufficientFunds` na backendu.
   static String insufficientFundsMessage(String last4) => 'Nedovoljno sredstava na kartici •••• $last4.';
 

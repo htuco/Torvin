@@ -6,6 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/initials_avatar.dart';
+import '../../money_requests/data/money_request_providers.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../data/dashboard_models.dart';
 import '../data/dashboard_providers.dart';
@@ -47,7 +48,11 @@ class DashboardScreen extends ConsumerWidget {
           elevation: 0,
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
           // Greška osvježavanja je već u stanju providera (ekran greške), pa se ovdje samo ne propušta dalje
-          onRefresh: () => ref.refresh(dashboardProvider.future).then((_) {}, onError: (Object _) {}),
+          onRefresh: () {
+            // Broj zahtjeva na čekanju u Uslugama nije dio `/dashboard`, pa se osvježava posebno
+            ref.invalidate(pendingReceivedCountProvider);
+            return ref.refresh(dashboardProvider.future).then((_) {}, onError: (Object _) {});
+          },
           child: ListView(
             // Povlačenje radi i kad je sadržaj kraći od ekrana (prazno stanje, greška)
             physics: const AlwaysScrollableScrollPhysics(),

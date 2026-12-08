@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_constants.dart';
 import '../theme/torvin_colors.dart';
 import 'info_note.dart';
+import 'submit_button.dart';
 
 /// Otvara dijalog nad ekranom koji se zatamni filterom svjetline (DS v2), a ne providnim slojem preko njega.
 /// Klik van dijaloga ga zatvara bez vrijednosti.
@@ -78,6 +79,7 @@ class TorvinDialog extends StatelessWidget {
     this.confirmIcon,
     this.cancelLabel = 'Odustani',
     this.stackedActions = false,
+    this.busy = false,
   });
 
   final IconData icon;
@@ -105,6 +107,10 @@ class TorvinDialog extends StatelessWidget {
   /// drugog (1h).
   final bool stackedActions;
 
+  /// Zahtjev dijaloga traje (dijalog koji sam šalje, npr. odbijanje s razlogom): potvrda ima `loader-circle` i ostaje
+  /// u svojoj boji, a X, "Odustani", Nazad i klik van dijaloga ga ne zatvaraju, da se ishod ne izgubi.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -113,8 +119,18 @@ class TorvinDialog extends StatelessWidget {
     final message = this.message;
     final child = this.child;
     final note = this.note;
+    final confirmColor = destructive ? scheme.error : scheme.primary;
+    final onConfirmColor = destructive ? scheme.onError : scheme.onPrimary;
     final confirm = FilledButton.icon(
-      style: destructive
+      style: busy
+          // Dok traje, dugme ne reaguje, ali ostaje u svojoj boji, kao `SubmitButton`
+          ? ButtonStyle(
+              backgroundColor: WidgetStatePropertyAll(confirmColor),
+              foregroundColor: WidgetStatePropertyAll(onConfirmColor),
+              iconColor: WidgetStatePropertyAll(onConfirmColor),
+              side: const WidgetStatePropertyAll(BorderSide.none),
+            )
+          : destructive
           // Bez providnog sloja pri pritisku, koji bi `styleFrom` napravio iz boje teksta
           ? FilledButton.styleFrom(
               backgroundColor: scheme.error,
@@ -122,81 +138,82 @@ class TorvinDialog extends StatelessWidget {
               overlayColor: Colors.transparent,
             )
           : null,
-      onPressed: onConfirm,
-      icon: confirmIcon == null ? null : Icon(confirmIcon),
+      onPressed: busy ? null : onConfirm,
+      icon: busy ? const ButtonLoader() : (confirmIcon == null ? null : Icon(confirmIcon)),
       label: Text(confirmLabel),
     );
+    final VoidCallback? close = busy ? null : () => Navigator.of(context).pop();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-        boxShadow: const [AppConstants.dialogShadow],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(
-          padding: const EdgeInsets.all(AppConstants.spacingLG),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: AppConstants.dialogIconBox,
-                    height: AppConstants.dialogIconBox,
-                    decoration: BoxDecoration(
-                      color: destructive ? colors.errorTint : scheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(AppConstants.radiusControl),
-                    ),
-                    child: Icon(
-                      icon,
-                      size: AppConstants.dialogIconSize,
-                      color: destructive ? colors.errorText : scheme.primary,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Zatvori',
-                    icon: const Icon(LucideIcons.x),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppConstants.spacingMD),
-              Text(title, style: theme.textTheme.titleLarge),
-              if (message != null) ...[
-                const SizedBox(height: AppConstants.spacingSM),
-                Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-              ],
-              if (child != null) ...[const SizedBox(height: AppConstants.spacingMD), child],
-              if (note != null) ...[const SizedBox(height: AppConstants.spacingMD), InfoNote(note)],
-              const SizedBox(height: AppConstants.spacingMD),
-              if (stackedActions) ...[
-                confirm,
-                const SizedBox(height: AppConstants.spacingSM),
-                TextButton(
-                  // 44 bez Flutterove dodirne površine 48, da razmak do potvrde bude 8 kao u dizajnu
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size.fromHeight(AppConstants.secondaryActionHeight),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(cancelLabel),
-                ),
-              ] else
+    // Nazad i klik van dijaloga (`maybePop`) ne zatvaraju dijalog dok zahtjev traje
+    return PopScope(
+      canPop: !busy,
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+          boxShadow: const [AppConstants.dialogShadow],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.all(AppConstants.spacingLG),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(cancelLabel)),
+                    Container(
+                      width: AppConstants.dialogIconBox,
+                      height: AppConstants.dialogIconBox,
+                      decoration: BoxDecoration(
+                        color: destructive ? colors.errorTint : scheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: AppConstants.dialogIconSize,
+                        color: destructive ? colors.errorText : scheme.primary,
+                      ),
                     ),
-                    const SizedBox(width: AppConstants.spacingRow),
-                    Expanded(child: confirm),
+                    const Spacer(),
+                    IconButton(tooltip: 'Zatvori', icon: const Icon(LucideIcons.x), onPressed: close),
                   ],
                 ),
-            ],
+                const SizedBox(height: AppConstants.spacingMD),
+                Text(title, style: theme.textTheme.titleLarge),
+                if (message != null) ...[
+                  const SizedBox(height: AppConstants.spacingSM),
+                  Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                ],
+                if (child != null) ...[const SizedBox(height: AppConstants.spacingMD), child],
+                if (note != null) ...[const SizedBox(height: AppConstants.spacingMD), InfoNote(note)],
+                const SizedBox(height: AppConstants.spacingMD),
+                if (stackedActions) ...[
+                  confirm,
+                  const SizedBox(height: AppConstants.spacingSM),
+                  TextButton(
+                    // 44 bez Flutterove dodirne površine 48, da razmak do potvrde bude 8 kao u dizajnu
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size.fromHeight(AppConstants.secondaryActionHeight),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: close,
+                    child: Text(cancelLabel),
+                  ),
+                ] else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(onPressed: close, child: Text(cancelLabel)),
+                      ),
+                      const SizedBox(width: AppConstants.spacingRow),
+                      Expanded(child: confirm),
+                    ],
+                  ),
+              ],
+            ),
           ),
         ),
       ),

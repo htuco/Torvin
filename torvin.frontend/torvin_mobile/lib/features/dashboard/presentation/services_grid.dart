@@ -1,46 +1,88 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../money_requests/data/money_request_providers.dart';
 
-/// Pločica mreže "Usluge": modul koji nema svoj tab.
-typedef _Service = ({String label, String subtitle, IconData icon, String route});
+/// Pločica mreže "Usluge": modul koji nema svoj tab. Podnaslov je tekst ili stanje broja (zahtjevi na čekanju).
+typedef _Service = ({String label, Widget subtitle, IconData icon, String route});
 
-/// Mreža "Usluge" na dnu Početne (1b), u dvije kolone. Ima samo module koji rade, a zahtjevi za novac, trajni
-/// nalozi, AI asistent i PDF izvod dodaju svoju pločicu kad budu radili.
-class ServicesGrid extends StatelessWidget {
+/// Mreža "Usluge" na dnu Početne (1b), u dvije kolone. Ima samo module koji rade, a trajni nalozi, AI asistent i
+/// PDF izvod dodaju svoju pločicu kad budu radili. "Zahtjevi za novac" su prvi i pokazuju broj na čekanju, kao 1b.
+class ServicesGrid extends ConsumerWidget {
   const ServicesGrid({super.key});
 
-  static const List<_Service> _services = [
-    (
-      label: 'Omiljeni primaoci',
-      subtitle: 'Brzo slanje sačuvanim kontaktima',
-      icon: LucideIcons.star,
-      route: AppRoutes.favorites,
-    ),
-  ];
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(pendingReceivedCountProvider);
+    final services = <_Service>[
+      (
+        label: 'Zahtjevi za novac',
+        subtitle: _PendingCount(pending),
+        icon: LucideIcons.handCoins,
+        route: AppRoutes.moneyRequests,
+      ),
+      (
+        label: 'Omiljeni primaoci',
+        subtitle: const Text('Brzo slanje sačuvanim kontaktima'),
+        icon: LucideIcons.star,
+        route: AppRoutes.favorites,
+      ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionHeader(title: 'Usluge'),
         const SizedBox(height: AppConstants.spacingRow),
-        for (var i = 0; i < _services.length; i += 2) ...[
+        for (var i = 0; i < services.length; i += 2) ...[
           if (i > 0) const SizedBox(height: AppConstants.spacingRow),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _ServiceTile(service: _services[i])),
+              Expanded(child: _ServiceTile(service: services[i])),
               const SizedBox(width: AppConstants.spacingRow),
               // Neparan broj pločica: zadnja ostaje u svojoj koloni, a ne preko cijele širine
-              Expanded(child: i + 1 < _services.length ? _ServiceTile(service: _services[i + 1]) : const SizedBox()),
+              Expanded(child: i + 1 < services.length ? _ServiceTile(service: services[i + 1]) : const SizedBox()),
             ],
           ),
         ],
+        if (pending.hasError) ...[
+          const SizedBox(height: AppConstants.spacingSM),
+          InfoNote('Broj zahtjeva na čekanju se nije učitao. ${ApiException.messageOf(pending.error!)}'),
+        ],
       ],
+    );
+  }
+}
+
+/// "2 na čekanju" (1b). Dok se broj učitava, kratka linija skeletona u visini teksta; greška je napomena ispod mreže.
+class _PendingCount extends StatelessWidget {
+  const _PendingCount(this.pending);
+
+  final AsyncValue<int> pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = pending.value;
+    if (count != null) {
+      return Text('$count na čekanju');
+    }
+    if (pending.hasError) {
+      return const Text('Broj nije učitan');
+    }
+    final style = DefaultTextStyle.of(context).style;
+    return SizedBox(
+      height: style.fontSize! * (style.height ?? 1),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FractionallySizedBox(
+          widthFactor: AppConstants.skeletonRowWidths.first.$2,
+          child: const SkeletonBlock(height: AppConstants.skeletonSubLineHeight),
+        ),
+      ),
     );
   }
 }
@@ -81,7 +123,7 @@ class _ServiceTile extends StatelessWidget {
                 ),
                 const SizedBox(height: AppConstants.spacingRow),
                 Text(service.label, style: theme.textTheme.titleSmall),
-                Text(service.subtitle, style: FieldNote.captionStyle(theme)),
+                DefaultTextStyle.merge(style: FieldNote.captionStyle(theme), child: service.subtitle),
               ],
             ),
           ),

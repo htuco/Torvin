@@ -14,11 +14,14 @@ abstract final class AppRoutes {
   static const String transactionSent = '/transactions/sent';
   static const String scanCode = '/scan';
   static const String favorites = '/favorites';
+  static const String moneyRequests = '/money-requests';
+  static const String newMoneyRequest = '/money-requests/new';
 
   static String cardDetails(int id) => '/cards/$id';
   static String activateCard(int id) => '/cards/$id/activate';
   static String receiveCode(int id) => '/cards/$id/receive';
   static String transactionDetails(int id) => '/transactions/$id';
+  static String moneyRequestDetails(int id) => '/money-requests/$id';
 
   /// Rute dostupne bez prijave: cijeli tok prijave, registracije i reseta lozinke.
   static const Set<String> publicRoutes = {login, register, verifyEmail, forgotPassword, resetPassword};

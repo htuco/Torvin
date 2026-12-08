@@ -12,7 +12,10 @@ import 'package:torvin_mobile/features/dashboard/presentation/quick_actions.dart
 import '../support/fake_api.dart';
 
 void main() {
-  FakeApi api(Map<String, dynamic> dashboard) => FakeApi({'GET /dashboard': (_) => json(200, dashboard)});
+  FakeApi api(Map<String, dynamic> dashboard) => FakeApi({
+        'GET /dashboard': (_) => json(200, dashboard),
+        'GET /money-requests': (_) => json(200, {...page([]), 'totalCount': 2}),
+      });
 
   Map<String, dynamic> eurCard() =>
       {
@@ -70,9 +73,17 @@ void main() {
     expect(find.text('Marko Petrović'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Omiljeni primaoci'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Omiljeni primaoci'), findsOneWidget);
+    expect(find.text('Zahtjevi za novac'), findsOneWidget);
+    expect(find.text('2 na čekanju'), findsOneWidget);
+    // Zahtjevi su prva pločica, kao u 1b
+    expect(
+      tester.getTopLeft(find.text('Zahtjevi za novac')).dx,
+      lessThan(tester.getTopLeft(find.text('Omiljeni primaoci')).dx),
+    );
+    expect(actionEnabled(tester, 'Zatraži'), isTrue);
     expect(find.text(DateFormatter.recent(DateTime.parse('2026-11-20T09:15:00Z'))), findsOneWidget);
     // Privremena dugmad stare Početne su nestala, a moduli koji još ne rade se ne prikazuju
-    for (final missing in ['Pošalji novac', 'Obavijesti', 'Zatraži', 'Asistent', 'Štednja', 'Budžet']) {
+    for (final missing in ['Pošalji novac', 'Obavijesti', 'Asistent', 'Štednja', 'Budžet']) {
       expect(find.text(missing), findsNothing, reason: missing);
     }
   });
@@ -97,7 +108,7 @@ void main() {
     expect(find.text('1.245,00 BAM'), findsNWidgets(2));
   });
 
-  testWidgets('bez aktivne kartice Pošalji i QR su onemogućeni uz jedan razlog', (tester) async {
+  testWidgets('bez aktivne kartice Pošalji, Zatraži i QR su onemogućeni uz jedan razlog', (tester) async {
     await pumpAt(
       tester,
       api(dashboardJson(
@@ -108,6 +119,7 @@ void main() {
     );
 
     expect(actionEnabled(tester, 'Pošalji'), isFalse);
+    expect(actionEnabled(tester, 'Zatraži'), isFalse);
     expect(actionEnabled(tester, 'QR'), isFalse);
     expect(actionEnabled(tester, 'Dodaj karticu'), isTrue);
     expect(find.text(noActiveCardMessage), findsOneWidget);
@@ -237,5 +249,20 @@ void main() {
       expect(greeting(at(9, 0), isNewUser: true), 'Dobro došli');
       expect(greeting(at(22, 0), isNewUser: true), 'Dobro došli');
     });
+  });
+
+  testWidgets('broj zahtjeva na čekanju: tačan upit, a greška je napomena ispod Usluga', (tester) async {
+    final fake = api(dashboardJson(balances: [balanceJson('BAM', 0)], cards: [cardJson()]));
+    fake.routes['GET /money-requests'] = (_) => json(500, {'message': 'Servis trenutno nije dostupan.'});
+    await pumpAt(tester, fake, '/dashboard');
+    await tester.scrollUntilVisible(find.text('Zahtjevi za novac'), 200, scrollable: find.byType(Scrollable).first);
+
+    final query = fake.sent('GET', '/money-requests').single.url.queryParameters;
+    expect(query, {'page': '1', 'pageSize': '1', 'direction': 'Received', 'status': 'Pending'});
+    expect(find.text('Broj nije učitan'), findsOneWidget);
+    expect(
+      find.text('Broj zahtjeva na čekanju se nije učitao. Servis trenutno nije dostupan.'),
+      findsOneWidget,
+    );
   });
 }

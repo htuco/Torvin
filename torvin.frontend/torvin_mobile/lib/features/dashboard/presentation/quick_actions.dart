@@ -5,7 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../cards/data/card_providers.dart';
 
-const String noActiveCardMessage = 'Slanje i QR za primanje traže aktivnu karticu.';
+const String noActiveCardMessage = 'Slanje, zahtjev za novac i QR za primanje traže aktivnu karticu.';
 
 /// Brze akcije Početne (1b). Nedostupna akcija je siva, a razlog stoji ispod reda, kao pločice detalja kartice.
 class QuickActions extends StatelessWidget {
@@ -23,14 +23,24 @@ class QuickActions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Četiri jednake kolone s razmakom 8, kao 1b
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppConstants.spacingSM,
           children: [
             Expanded(
               child: _QuickAction(
                 icon: LucideIcons.send,
                 label: 'Pošalji',
                 onTap: activeCard == null ? null : () => context.push(AppRoutes.newTransaction),
+              ),
+            ),
+            // Traženi novac stiže na aktivnu karticu, pa i zahtjev traži aktivnu karticu
+            Expanded(
+              child: _QuickAction(
+                icon: LucideIcons.handCoins,
+                label: 'Zatraži',
+                onTap: activeCard == null ? null : () => context.push(AppRoutes.newMoneyRequest),
               ),
             ),
             Expanded(

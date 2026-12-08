@@ -236,6 +236,11 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: mobile,
         leadingWidth: mobile ? AppConstants.subpageLeadingWidth : null,
+        // Desna akcija 12 od ivice s ikonom 22; kvadrat 44 daje dugme (`IconButton` nema temu samo za zaglavlje)
+        actionsPadding: mobile ? const EdgeInsetsDirectional.only(end: AppConstants.subpageActionInset) : null,
+        actionsIconTheme: mobile
+            ? IconThemeData(color: scheme.onSurface, size: AppConstants.subpageActionIconSize)
+            : null,
         titleTextStyle: mobile
             ? textTheme.titleLarge!.copyWith(fontSize: AppConstants.subpageTitleSize)
             : textTheme.titleLarge,
