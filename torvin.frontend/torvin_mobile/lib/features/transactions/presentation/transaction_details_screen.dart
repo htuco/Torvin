@@ -5,10 +5,12 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/initials_avatar.dart';
 import '../../recipients/data/recipient_providers.dart';
+import '../../reversals/presentation/reversal_section.dart';
 import '../data/transaction_providers.dart';
 
 /// Detalji jedne moje transakcije iz mog pogleda (poslano ili primljeno). ID-evi se ne prikazuju, a za podršku je
-/// tu referentni broj. Prenos između mojih kartica pokazuje obje kartice umjesto druge strane, bez omiljenih.
+/// tu referentni broj. Prenos između mojih kartica pokazuje obje kartice umjesto druge strane, bez omiljenih. Moja
+/// poslana transakcija drugom korisniku ima i poništenje.
 class TransactionDetailsScreen extends ConsumerWidget {
   const TransactionDetailsScreen({super.key, required this.transactionId});
 
@@ -99,6 +101,10 @@ class _Details extends StatelessWidget {
         if (!own) ...[
           const SizedBox(height: AppConstants.spacingMD),
           _AddFavorite(transaction: transaction),
+        ],
+        if (ReversalSection.appliesTo(transaction)) ...[
+          const SizedBox(height: AppConstants.spacingMD),
+          ReversalSection(transaction: transaction),
         ],
       ],
     );
