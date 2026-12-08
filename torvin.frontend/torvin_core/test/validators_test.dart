@@ -150,6 +150,15 @@ void main() {
       expect(Validators.rejectionReason('a' * 200), isNull);
       expect(Validators.rejectionReason('a' * 201), Validators.rejectionReasonMessage);
     });
+
+    test('poništenje traži 10–500 znakova bez razmaka na krajevima', () {
+      expect(Validators.reversalReason(''), Validators.reasonRequiredMessage);
+      expect(Validators.reversalReason('a' * 9), 'Razlog mora imati 10–500 znakova.');
+      expect(Validators.reversalReason('  ${'a' * 9}  '), Validators.reversalReasonMessage);
+      expect(Validators.reversalReason('a' * 10), isNull);
+      expect(Validators.reversalReason('a' * 500), isNull);
+      expect(Validators.reversalReason('a' * 501), Validators.reversalReasonMessage);
+    });
   });
 
   group('iznos', () {
