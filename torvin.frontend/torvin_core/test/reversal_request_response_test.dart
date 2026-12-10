@@ -46,4 +46,19 @@ void main() {
   test('nepoznat status je greška formata, a ne tihi podrazumijevani status', () {
     expect(() => ReversalRequestResponse.fromJson(reversalJson(status: 'Unknown')), throwsFormatException);
   });
+
+  test('svaki status ima naziv i ton chipa', () {
+    expect(ReversalRequestStatus.values.map((status) => status.label), [
+      'Na čekanju',
+      'Odobren',
+      'Odbijen',
+      'Otkazan',
+    ]);
+    expect(ReversalRequestStatus.values.map((status) => status.tone), [
+      StatusTone.warning,
+      StatusTone.success,
+      StatusTone.error,
+      StatusTone.neutral,
+    ]);
+  });
 }

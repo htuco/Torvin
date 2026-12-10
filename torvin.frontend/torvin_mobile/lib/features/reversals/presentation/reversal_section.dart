@@ -186,21 +186,3 @@ class _ReversalSectionState extends ConsumerState<ReversalSection> {
     );
   }
 }
-
-/// Naziv i ton statusa zahtjeva za poništenje. API šalje samo kod statusa (enum).
-extension on ReversalRequestStatus {
-  String get label => switch (this) {
-    ReversalRequestStatus.pending => 'Na čekanju',
-    ReversalRequestStatus.approved => 'Odobren',
-    ReversalRequestStatus.rejected => 'Odbijen',
-    ReversalRequestStatus.cancelled => 'Otkazan',
-  };
-
-  /// Čeka odluku je upozorenje, odobren (novac vraćen) uspjeh, odbijen greška, a otkazan neutralan.
-  StatusTone get tone => switch (this) {
-    ReversalRequestStatus.pending => StatusTone.warning,
-    ReversalRequestStatus.approved => StatusTone.success,
-    ReversalRequestStatus.rejected => StatusTone.error,
-    ReversalRequestStatus.cancelled => StatusTone.neutral,
-  };
-}
