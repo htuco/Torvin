@@ -133,7 +133,7 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     sidebarText: Color(0xFFE5E5E5),
     sidebarBorder: Color(0xFF404040),
     tableHeader: Color(0xFF27272A),
-    tableZebra: Color(0xFF18181B),
+    tableZebra: Color(0xFF1F1F23),
     charts: [Color(0xFFFF6662), Color(0xFFFF9710), Color(0xFF00BCC8), Color(0xFF4CB332), Color(0xFF9499FA)],
     cardPrimary: Color(0xFFE7000B),
     cardDark: Color(0xFF262626),

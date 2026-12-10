@@ -15,6 +15,7 @@ export 'cards/card_appearance.dart';
 export 'cards/card_response.dart';
 export 'cards/card_status_codes.dart';
 export 'config/app_config.dart';
+export 'formatting/count_formatter.dart';
 export 'formatting/date_formatter.dart';
 export 'formatting/money_formatter.dart';
 export 'forms/api_form_state.dart';

@@ -272,4 +272,32 @@ class AppConstants {
   static const double transactionInitialsSize = 18;
   static const double transactionAmountSize = 32;
   static const double transactionAmountLineHeight = 40;
+
+  /// Admin okvir (AdminSidebar2, AdminTopBar2): logo 10 od naziva, grupe 20 jedna od druge, naslov grupe 8 iznad
+  /// prve stavke (padding 6 + razmak stavki 2), stavke 2 jedna od druge.
+  static const double sidebarLogoGap = 10;
+  static const double sidebarGroupGap = 20;
+  static const double sidebarGroupLabelGap = 6;
+  static const double sidebarItemGap = 2;
+
+  /// Top bar admina: ikone 16, razdjelnik 1×20, razmak između grupa desno 16, a ikona ↔ "Odjava" 6.
+  static const double topBarIconSize = 16;
+  static const double topBarDividerHeight = 20;
+  static const double topBarActionGap = 6;
+
+  /// Tabela admina (2d): zaglavlje 36 (padding 10 + linija 16) plus ivica gore i dolje, red 52 plus donja ivica,
+  /// ćelija 16 od ivice. Paginacija ima dugmad 32 (zadnja stranica 40) s razmakom 4 i strelice 13 (veličina teksta
+  /// paginacije), a panel detalja desno je širok 432.
+  static const double tableHeaderHeight = 36 + 2 * borderWidthThin;
+  static const double tableRowHeight = 52 + borderWidthThin;
+  static const double tableCellPadding = 16;
+  static const double paginationButtonSize = 32;
+  static const double paginationWideButtonWidth = 40;
+  static const double paginationIconSize = 13;
+  static const double detailsPanelWidth = 432;
+
+  /// Polja filtera admina (2d, 2e, 2g): ikona lijevo 12 od ivice i 8 od teksta (lupa 18, kalendar 16), a strelica
+  /// padajuće liste i X za brisanje 14, 12 od desne ivice.
+  static const double filterPeriodIconSize = 16;
+  static const double filterTrailingIconSize = 14;
 }

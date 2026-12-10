@@ -165,11 +165,26 @@ abstract final class Validators {
   static String? reversalReason(String? value) =>
       _reason(value, reversalReasonMinLength, reversalReasonMaxLength, reversalReasonMessage);
 
+  /// Obrazloženje administratora kad odbija zahtjev za poništenje, isto kao `ReversalRejectRequest` na backendu.
+  static const int reversalDecisionReasonMinLength = 5;
+  static const int reversalDecisionReasonMaxLength = 500;
+  static const String reversalDecisionReasonRequiredMessage = 'Obrazloženje je obavezno.';
+  static const String reversalDecisionReasonMessage = 'Obrazloženje mora imati 5–500 znakova.';
+
+  static String? reversalDecisionReason(String? value) => _reason(
+        value,
+        reversalDecisionReasonMinLength,
+        reversalDecisionReasonMaxLength,
+        reversalDecisionReasonMessage,
+        requiredMessage: reversalDecisionReasonRequiredMessage,
+      );
+
   // Razlog se šalje bez razmaka na krajevima, pa se i dužina broji bez njih
-  static String? _reason(String? value, int min, int max, String message) {
+  static String? _reason(String? value, int min, int max, String message,
+      {String requiredMessage = reasonRequiredMessage}) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) {
-      return reasonRequiredMessage;
+      return requiredMessage;
     }
     return text.length < min || text.length > max ? message : null;
   }
