@@ -32,6 +32,13 @@ void main() {
     });
   });
 
+  test('broj zapisa ima tačku za hiljade i nema decimala', () {
+    expect(CountFormatter.format(0), '0');
+    expect(CountFormatter.format(387), '387');
+    expect(CountFormatter.format(3482), '3.482');
+    expect(CountFormatter.format(184390), '184.390');
+  });
+
   group('unos iznosa', () {
     test('naš oblik daje feninge', () {
       expect(MoneyFormatter.parseCents('1.245,00'), 124500);

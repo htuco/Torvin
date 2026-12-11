@@ -159,6 +159,16 @@ void main() {
       expect(Validators.reversalReason('a' * 500), isNull);
       expect(Validators.reversalReason('a' * 501), Validators.reversalReasonMessage);
     });
+
+    test('obrazloženje odbijanja poništenja ima 5–500 znakova i svoju poruku za prazno', () {
+      expect(Validators.reversalDecisionReason(null), 'Obrazloženje je obavezno.');
+      expect(Validators.reversalDecisionReason('   '), Validators.reversalDecisionReasonRequiredMessage);
+      expect(Validators.reversalDecisionReason('a' * 4), 'Obrazloženje mora imati 5–500 znakova.');
+      expect(Validators.reversalDecisionReason('  ${'a' * 4}  '), Validators.reversalDecisionReasonMessage);
+      expect(Validators.reversalDecisionReason('a' * 5), isNull);
+      expect(Validators.reversalDecisionReason('a' * 500), isNull);
+      expect(Validators.reversalDecisionReason('a' * 501), Validators.reversalDecisionReasonMessage);
+    });
   });
 
   group('iznos', () {

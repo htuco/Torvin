@@ -1,3 +1,5 @@
+import '../widgets/status_chip.dart';
+
 /// Status zahtjeva za poništenje, isto kao `ReversalRequestStatus` na backendu. Prelaze čuva server
 /// (`ReversalRequestStateMachine`): o zahtjevu na čekanju odlučuje administrator, a podnosilac ga može otkazati.
 enum ReversalRequestStatus {
@@ -75,4 +77,22 @@ class ReversalRequestResponse {
 
   /// Transakcija kojom je novac vraćen, kad je zahtjev odobren. Ne prikazuje se.
   final int? correctiveTransactionId;
+}
+
+/// Naziv i ton statusa zahtjeva za poništenje, isti na mobilnoj i desktopu. API šalje samo kod statusa (enum).
+extension ReversalRequestStatusLabel on ReversalRequestStatus {
+  String get label => switch (this) {
+    ReversalRequestStatus.pending => 'Na čekanju',
+    ReversalRequestStatus.approved => 'Odobren',
+    ReversalRequestStatus.rejected => 'Odbijen',
+    ReversalRequestStatus.cancelled => 'Otkazan',
+  };
+
+  /// Čeka odluku je upozorenje, odobren (novac vraćen) uspjeh, odbijen greška, a otkazan neutralan.
+  StatusTone get tone => switch (this) {
+    ReversalRequestStatus.pending => StatusTone.warning,
+    ReversalRequestStatus.approved => StatusTone.success,
+    ReversalRequestStatus.rejected => StatusTone.error,
+    ReversalRequestStatus.cancelled => StatusTone.neutral,
+  };
 }

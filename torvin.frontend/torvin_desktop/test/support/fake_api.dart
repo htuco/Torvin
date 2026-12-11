@@ -1,0 +1,97 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_desktop/app/router/app_router.dart';
+import 'package:torvin_desktop/main.dart';
+
+/// Sesija u memoriji umjesto Credential Managera i Keychaina, kojih u testu nema.
+class FakeSessionStorage implements SessionStorage {
+  FakeSessionStorage(this.session);
+
+  AuthSession? session;
+
+  @override
+  Future<AuthSession?> read() async => session;
+
+  @override
+  Future<void> write(AuthSession value) async => session = value;
+
+  @override
+  Future<void> clear() async => session = null;
+}
+
+/// Izbor teme u memoriji: aplikacija prati sistem.
+class FakeThemeModeStorage implements ThemeModeStorage {
+  @override
+  Future<ThemeMode?> read() async => null;
+
+  @override
+  Future<void> write(ThemeMode value) async {}
+}
+
+/// API koji odgovara po "METODA /putanja" i bilježi svaki zahtjev. Ruta koja nije zadana vraća 404, da test odmah
+/// pokaže poziv koji nije očekivao.
+class FakeApi {
+  FakeApi(this.routes);
+
+  final Map<String, http.Response Function(http.Request request)> routes;
+  final List<http.Request> requests = [];
+
+  http.Client get client => MockClient((request) async {
+        requests.add(request);
+        final handler = routes['${request.method} ${request.url.path}'];
+        return handler == null
+            ? json(404, {'message': 'Ruta ${request.method} ${request.url.path} nije zadana u testu.'})
+            : handler(request);
+      });
+
+  List<http.Request> sent(String method, String path) =>
+      [for (final request in requests) if (request.method == method && request.url.path == path) request];
+}
+
+http.Response json(int statusCode, Object body) =>
+    http.Response(jsonEncode(body), statusCode, headers: {'content-type': 'application/json; charset=utf-8'});
+
+/// Administrator iz seeda, prijavljen sat vremena.
+AuthSession adminSession() => AuthSession(
+      token: 'token-admin',
+      expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
+      role: 'Admin',
+      firstName: 'Admin',
+      lastName: 'Torvin',
+    );
+
+/// Pokrene cijelu admin aplikaciju (bez sesije ili s `session`) na prozoru `size` i otvori `location` kroz pravi
+/// router. Podrazumijevani prozor je najuži za koji je admin rađen (1280 px), visine 800.
+Future<ProviderContainer> pumpAdminAt(
+  WidgetTester tester,
+  FakeApi api,
+  String location, {
+  AuthSession? session,
+  Size size = const Size(1280, 800),
+  List<Override> overrides = const [],
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final container = ProviderContainer(overrides: [
+    sessionStorageProvider.overrideWithValue(FakeSessionStorage(session)),
+    themeModeStorageProvider.overrideWithValue(FakeThemeModeStorage()),
+    httpClientProvider.overrideWithValue(api.client),
+    ...overrides,
+  ]);
+  addTearDown(container.dispose);
+
+  await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const TorvinAdminApp()));
+  await tester.pumpAndSettle();
+  container.read(routerProvider).go(location);
+  await tester.pumpAndSettle();
+  return container;
+}
