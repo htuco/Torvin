@@ -6,6 +6,7 @@ void main() {
   Future<void> pump(WidgetTester tester, ThemeData theme, StatusTone tone) => tester.pumpWidget(
     MaterialApp(
       theme: theme,
+      themeAnimationDuration: Duration.zero,
       home: Scaffold(
         body: Center(
           child: StatusChip(label: 'Aktivna', tone: tone),
@@ -44,5 +45,53 @@ void main() {
       await pump(tester, AppTheme.darkTheme, entry.key);
       expect(textColor(tester), entry.value, reason: entry.key.name);
     }
+  });
+
+  testWidgets('neutralna tačka je #90A1B9 u obje teme (DS)', (tester) async {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      await pump(tester, theme, StatusTone.neutral);
+      expect(dotColor(tester), const Color(0xFF90A1B9));
+    }
+  });
+
+  group('StatusLabel u redu liste (1o)', () {
+    Future<void> pumpLabel(WidgetTester tester, ThemeData theme, StatusTone tone) => tester.pumpWidget(MaterialApp(
+          theme: theme,
+          themeAnimationDuration: Duration.zero,
+          home: Scaffold(body: Center(child: StatusLabel(label: 'Na čekanju', tone: tone))),
+        ));
+
+    testWidgets('tačka 7 i riječ 12/500 bez podloge', (tester) async {
+      await pumpLabel(tester, AppTheme.lightTheme, StatusTone.warning);
+
+      final dot = tester
+          .widgetList<Container>(find.byType(Container))
+          .firstWhere((c) => (c.decoration as BoxDecoration?)?.shape == BoxShape.circle);
+      expect(tester.getSize(find.byWidget(dot)), const Size(7, 7));
+      final style = tester.widget<Text>(find.text('Na čekanju')).style!;
+      expect((style.fontSize, style.fontWeight), (12, FontWeight.w500));
+      // Jedina obojena površina je tačka: riječ nema podlogu chipa
+      expect(find.descendant(of: find.byType(StatusLabel), matching: find.byType(DecoratedBox)), findsOneWidget);
+    });
+
+    testWidgets('riječ je tamniji ton statusa, a neutralna kao chip, u obje teme', (tester) async {
+      for (final (theme, colors) in [
+        (AppTheme.lightTheme, TorvinColors.light),
+        (AppTheme.darkTheme, TorvinColors.dark),
+      ]) {
+        final expected = {
+          StatusTone.success: colors.successText,
+          StatusTone.warning: colors.warningText,
+          StatusTone.error: colors.errorText,
+          StatusTone.neutral: colors.neutralChip,
+        };
+        for (final entry in expected.entries) {
+          await pumpLabel(tester, theme, entry.key);
+          expect(tester.widget<Text>(find.text('Na čekanju')).style!.color, entry.value, reason: entry.key.name);
+        }
+      }
+      // Upozorenje u redu 1o je #8F6400, a ne boja riječi u chipu
+      expect(TorvinColors.light.warningText, const Color(0xFF8F6400));
+    });
   });
 }

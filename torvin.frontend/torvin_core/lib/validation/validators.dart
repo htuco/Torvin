@@ -1,3 +1,5 @@
+import '../formatting/money_formatter.dart';
+
 /// Validatori polja forme. Pravila i poruke su isti kao u `Torvin.Model/Requests`, da klijent i server
 /// govore istim riječima. Klijent provjerava samo format, a zauzetost (korisničko ime, email) javlja backend.
 abstract final class Validators {
@@ -52,6 +54,143 @@ abstract final class Validators {
   static final RegExp _lower = RegExp(r'\p{Ll}', unicode: true);
   static final RegExp _digit = RegExp(r'\p{Nd}', unicode: true);
   static final RegExp _special = RegExp(r'[^\p{L}\p{Nd}]', unicode: true);
+
+  static final RegExp _cardNumber = RegExp(r'^[0-9]{16}$');
+
+  static const String cardNumberMessage = 'Broj kartice nije ispravan. Unesite 16 cifara bez razmaka.';
+  static const String cardNetworkMessage = 'Podržane su samo Visa i Mastercard kartice.';
+
+  /// Isto kao `CardNumberAttribute` na backendu: 16 cifara, kontrolna cifra (Luhn) i mreža Visa ili Mastercard.
+  static String? cardNumber(String? value) {
+    if (value == null || value.isEmpty) {
+      return null;
+    }
+    if (!_cardNumber.hasMatch(value) || !_isValidLuhn(value)) {
+      return cardNumberMessage;
+    }
+    return _isSupportedNetwork(value) ? null : cardNetworkMessage;
+  }
+
+  // Luhn: svaka druga cifra zdesna se udvostruči (od dvocifrenog rezultata se oduzme 9), a zbir mora biti djeljiv s 10
+  static bool _isValidLuhn(String number) {
+    var sum = 0;
+    for (var i = 0; i < number.length; i++) {
+      var digit = int.parse(number[number.length - 1 - i]);
+      if (i.isOdd) {
+        digit *= 2;
+        if (digit > 9) {
+          digit -= 9;
+        }
+      }
+      sum += digit;
+    }
+    return sum % 10 == 0;
+  }
+
+  // Visa počinje s 4, a Mastercard s 51–55 ili 2221–2720
+  static bool _isSupportedNetwork(String number) {
+    final firstTwo = int.parse(number.substring(0, 2));
+    final firstFour = int.parse(number.substring(0, 4));
+    return number.startsWith('4') || (firstTwo >= 51 && firstTwo <= 55) || (firstFour >= 2221 && firstFour <= 2720);
+  }
+
+  /// Granice iznosa u feninzima, iste kao `Money.MinAmount` i `Money.MaxAmount` na backendu.
+  static const int amountMinCents = 1;
+  static const int amountMaxCents = 10000000;
+
+  static const String amountMessage = 'Iznos mora biti između 0,01 i 100.000,00, s najviše dvije decimale.';
+  static const String amountFormatMessage = 'Iznos upišite u obliku 1.245,00: tačka za hiljade, zarez za decimale.';
+
+  // Broj u našem obliku, i s minusom ili više decimala: takav je iznos van pravila, a ne pogrešno upisan
+  static final RegExp _amountShape = RegExp(r'^-?([1-9]\d{0,2}(\.\d{3})+|\d+)(,\d+)?$');
+
+  /// Isto pravilo kao `Money.IsValidAmount`: od 0,01 do 100.000,00, najviše dvije decimale, bez zaokruživanja.
+  static String? amount(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return null;
+    }
+    if (!_amountShape.hasMatch(text)) {
+      return amountFormatMessage;
+    }
+
+    final cents = MoneyFormatter.parseCents(text);
+    return cents == null || cents < amountMinCents || cents > amountMaxCents ? amountMessage : null;
+  }
+
+  /// Iznos veći od `maxCents` (npr. balans kartice) dobija `message`. Prazan ili neispravan iznos je posao `amount`.
+  static String? Function(String?) amountAtMost(int maxCents, String message) => (value) {
+        final cents = MoneyFormatter.parseCents(value ?? '');
+        return cents != null && cents > maxCents ? message : null;
+      };
+
+  /// Napomena uz transakciju ili prijavu kartice, isto ograničenje kao u requestima na backendu.
+  static const int noteMaxLength = 200;
+  static const String noteMessage = 'Napomena može imati najviše $noteMaxLength znakova.';
+
+  static String? note(String? value) => maxLength(noteMaxLength, noteMessage)(value);
+
+  /// Granica "do" ne smije biti ispod granice "od". `minCents` se čita pri validaciji, pa vidi trenutnu vrijednost
+  /// polja "od", a prazan ili neispravan iznos je posao `amount`.
+  static String? Function(String?) amountAtLeast(int? Function() minCents, String message) => (value) {
+        final min = minCents();
+        final cents = MoneyFormatter.parseCents(value ?? '');
+        return min != null && cents != null && cents < min ? message : null;
+      };
+
+  /// Isto kao `TransactionService.AmountRangeInvalid` na backendu.
+  static const String amountRangeMessage = 'Iznos do ne može biti manji od iznosa od.';
+
+  /// Nadimak omiljenog primaoca, isto kao `FavoriteRecipientInsertRequest.NicknameMaxLength` na backendu.
+  static const int nicknameMaxLength = 50;
+  static const String nicknameMessage = 'Nadimak može imati najviše $nicknameMaxLength znakova.';
+
+  static String? nickname(String? value) => maxLength(nicknameMaxLength, nicknameMessage)(value);
+
+  static const String reasonRequiredMessage = 'Razlog je obavezan.';
+
+  /// Razlog odbijanja zahtjeva za novac, isto kao `MoneyRequestRejectRequest` na backendu.
+  static const int rejectionReasonMinLength = 5;
+  static const int rejectionReasonMaxLength = 200;
+  static const String rejectionReasonMessage = 'Razlog mora imati 5–200 znakova.';
+
+  static String? rejectionReason(String? value) =>
+      _reason(value, rejectionReasonMinLength, rejectionReasonMaxLength, rejectionReasonMessage);
+
+  /// Razlog zahtjeva za poništenje transakcije, isto kao `ReversalRequestInsertRequest` na backendu.
+  static const int reversalReasonMinLength = 10;
+  static const int reversalReasonMaxLength = 500;
+  static const String reversalReasonMessage = 'Razlog mora imati 10–500 znakova.';
+
+  static String? reversalReason(String? value) =>
+      _reason(value, reversalReasonMinLength, reversalReasonMaxLength, reversalReasonMessage);
+
+  /// Obrazloženje administratora kad odbija zahtjev za poništenje, isto kao `ReversalRejectRequest` na backendu.
+  static const int reversalDecisionReasonMinLength = 5;
+  static const int reversalDecisionReasonMaxLength = 500;
+  static const String reversalDecisionReasonRequiredMessage = 'Obrazloženje je obavezno.';
+  static const String reversalDecisionReasonMessage = 'Obrazloženje mora imati 5–500 znakova.';
+
+  static String? reversalDecisionReason(String? value) => _reason(
+        value,
+        reversalDecisionReasonMinLength,
+        reversalDecisionReasonMaxLength,
+        reversalDecisionReasonMessage,
+        requiredMessage: reversalDecisionReasonRequiredMessage,
+      );
+
+  // Razlog se šalje bez razmaka na krajevima, pa se i dužina broji bez njih
+  static String? _reason(String? value, int min, int max, String message,
+      {String requiredMessage = reasonRequiredMessage}) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return requiredMessage;
+    }
+    return text.length < min || text.length > max ? message : null;
+  }
+
+  /// Isto kao `TransactionService.InsufficientFunds` na backendu.
+  static String insufficientFundsMessage(String last4) => 'Nedovoljno sredstava na kartici •••• $last4.';
 
   /// `other` se čita pri validaciji, pa poređenje vidi trenutnu vrijednost drugog polja.
   static String? Function(String?) matches(String Function() other) =>

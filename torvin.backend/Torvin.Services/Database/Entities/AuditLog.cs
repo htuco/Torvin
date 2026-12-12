@@ -12,4 +12,7 @@ public class AuditLog : BaseEntity
     public string? OldValues { get; set; }
     public string? NewValues { get; set; }
     public string? Description { get; set; }
+
+    // Isti ID kao u logu i headeru X-Correlation-Id zahtjeva koji je napravio akciju. Prazno van HTTP zahtjeva
+    public string? CorrelationId { get; set; }
 }

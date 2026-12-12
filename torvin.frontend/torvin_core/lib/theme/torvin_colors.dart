@@ -32,6 +32,11 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     required this.cardSlate,
     required this.cardBlocked,
     required this.balanceGradient,
+    required this.carouselDot,
+    required this.subdued,
+    required this.badgeText,
+    required this.listDivider,
+    required this.errorBorder,
   });
 
   final Color successDot;
@@ -65,6 +70,21 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
   /// Jedini gradijent u dizajnu: kartica ukupnog balansa.
   final List<Color> balanceGradient;
 
+  /// Neaktivna tačka karusela kartica (1b).
+  final Color carouselDot;
+
+  /// Prigušena boja iz 1d i 1e: ikona onemogućene brze akcije i isprekidana ivica poziva na dodavanje kartice.
+  final Color subdued;
+
+  /// Broj na badgeu sidebara admina (`warningDot` pozadina): tamni u obje teme, kao u AdminSidebar2 i AdminSidebar2Dark.
+  final Color badgeText;
+
+  /// Razdjelnik između redova liste (transakcije, kartice). Redovi podataka imaju svjetliji razdjelnik iz teme.
+  final Color listDivider;
+
+  /// Ivica kartice greške ispod liste (1s), na podlozi `errorTint`.
+  final Color errorBorder;
+
   static const TorvinColors light = TorvinColors(
     successDot: Color(0xFF2E9E5B),
     successText: Color(0xFF23824A),
@@ -92,6 +112,11 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     cardSlate: Color(0xFF45556C),
     cardBlocked: Color(0xFF62748E),
     balanceGradient: [Color(0xFF0A0A0A), Color(0xFF262626)],
+    carouselDot: Color(0xFFCAD5E2),
+    subdued: Color(0xFF90A1B9),
+    badgeText: Color(0xFF0A0A0A),
+    listDivider: Color(0xFFE2E8F0),
+    errorBorder: Color(0xFFFFC9C9),
   );
 
   static const TorvinColors dark = TorvinColors(
@@ -113,13 +138,18 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     sidebarText: Color(0xFFE5E5E5),
     sidebarBorder: Color(0xFF404040),
     tableHeader: Color(0xFF27272A),
-    tableZebra: Color(0xFF18181B),
+    tableZebra: Color(0xFF1F1F23),
     charts: [Color(0xFFFF6662), Color(0xFFFF9710), Color(0xFF00BCC8), Color(0xFF4CB332), Color(0xFF9499FA)],
     cardPrimary: Color(0xFFE7000B),
     cardDark: Color(0xFF262626),
     cardSlate: Color(0xFF45556C),
     cardBlocked: Color(0xFF62748E),
-    balanceGradient: [Color(0xFF18181B), Color(0xFF262626)],
+    balanceGradient: [Color(0xFF18181B), Color(0xFF27272A)],
+    carouselDot: Color(0xFF525252),
+    subdued: Color(0xFF90A1B9),
+    badgeText: Color(0xFF0A0A0A),
+    listDivider: Color(0xFF27272A),
+    errorBorder: Color(0xFF5C1A1D),
   );
 
   @override
@@ -149,6 +179,11 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     Color? cardSlate,
     Color? cardBlocked,
     List<Color>? balanceGradient,
+    Color? carouselDot,
+    Color? subdued,
+    Color? badgeText,
+    Color? listDivider,
+    Color? errorBorder,
   }) {
     return TorvinColors(
       successDot: successDot ?? this.successDot,
@@ -176,6 +211,11 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       cardSlate: cardSlate ?? this.cardSlate,
       cardBlocked: cardBlocked ?? this.cardBlocked,
       balanceGradient: balanceGradient ?? this.balanceGradient,
+      carouselDot: carouselDot ?? this.carouselDot,
+      subdued: subdued ?? this.subdued,
+      badgeText: badgeText ?? this.badgeText,
+      listDivider: listDivider ?? this.listDivider,
+      errorBorder: errorBorder ?? this.errorBorder,
     );
   }
 
@@ -214,6 +254,11 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       cardSlate: mix(cardSlate, other.cardSlate),
       cardBlocked: mix(cardBlocked, other.cardBlocked),
       balanceGradient: mixAll(balanceGradient, other.balanceGradient),
+      carouselDot: mix(carouselDot, other.carouselDot),
+      subdued: mix(subdued, other.subdued),
+      badgeText: mix(badgeText, other.badgeText),
+      listDivider: mix(listDivider, other.listDivider),
+      errorBorder: mix(errorBorder, other.errorBorder),
     );
   }
 }

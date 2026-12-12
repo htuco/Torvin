@@ -14,9 +14,8 @@ class ThemeModeController extends AsyncNotifier<ThemeMode> {
   Future<ThemeMode> build() async {
     try {
       return await ref.read(themeModeStorageProvider).read() ?? ThemeMode.system;
-    } on Object catch (error) {
+    } on Object {
       // Skladište nije dostupno: tema prati sistem umjesto da aplikacija stane
-      debugPrint('Izbor teme nije pročitan: $error');
       return ThemeMode.system;
     }
   }
@@ -27,9 +26,8 @@ class ThemeModeController extends AsyncNotifier<ThemeMode> {
     state = AsyncData(next);
     try {
       await ref.read(themeModeStorageProvider).write(next);
-    } on Object catch (error) {
+    } on Object {
       // Izbor važi do zatvaranja aplikacije i kad upis ne uspije; tema nije razlog za poruku greške
-      debugPrint('Izbor teme nije sačuvan: $error');
     }
   }
 }

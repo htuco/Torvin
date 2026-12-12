@@ -16,7 +16,8 @@ public class TransactionTypeConfiguration : IEntityTypeConfiguration<Transaction
             Create(1, TransactionTypeCodes.Transfer, "Interni transfer"),
             Create(2, TransactionTypeCodes.Correction, "Korektivna transakcija"),
             Create(3, TransactionTypeCodes.StandingOrder, "Trajni nalog"),
-            Create(4, TransactionTypeCodes.MoneyRequest, "Plaćen zahtjev za novac"));
+            Create(4, TransactionTypeCodes.MoneyRequest, "Plaćen zahtjev za novac"),
+            Create(5, TransactionTypeCodes.OwnCardTransfer, "Prenos između mojih kartica"));
     }
 
     private static TransactionType Create(int id, string code, string name) => new()

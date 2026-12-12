@@ -148,6 +148,18 @@ public class AuthServiceTests
         Assert.Equal("amina@torvin.local", email.To);
     }
 
+    [Fact]
+    public async Task UnconfirmedEmail_WhenPublishFails_IsStillRejectedAsUnconfirmed()
+    {
+        await using var context = await NewContextAsync();
+        await TestUsers.AddAsync(context, "amina", AppRoles.User, emailConfirmed: false);
+        var publisher = new FakeMessagePublisher { OnPublish = _ => throw new InvalidOperationException("RabbitMQ nije dostupan.") };
+
+        var exception = await Assert.ThrowsAsync<ForbiddenException>(() => NewService(context, publisher).LoginAsync(Login("amina")));
+
+        Assert.Equal(AuthService.EmailNotConfirmed, exception.Message);
+    }
+
     [Theory]
     [InlineData(AppRoles.User, ClientApp.Desktop)]
     [InlineData(AppRoles.Admin, ClientApp.Mobile)]

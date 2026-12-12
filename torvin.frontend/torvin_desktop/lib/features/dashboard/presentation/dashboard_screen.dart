@@ -11,7 +11,7 @@ class DashboardScreen extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.all(AppConstants.spacingXL),
       child: Text(
-        session == null ? 'Početna' : 'Dobrodošli, ${session.firstName}',
+        session == null ? 'Dashboard' : 'Dobrodošli, ${session.firstName}',
         style: Theme.of(context).textTheme.headlineSmall,
       ),
     );

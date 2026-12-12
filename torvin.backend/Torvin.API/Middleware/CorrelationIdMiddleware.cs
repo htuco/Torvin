@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Torvin.Services.Services;
 
 namespace Torvin.API.Middleware;
 
@@ -13,6 +14,8 @@ public sealed partial class CorrelationIdMiddleware(RequestDelegate next, ILogge
         var correlationId = ValidId().IsMatch(incoming) ? incoming : Guid.NewGuid().ToString();
 
         context.Response.Headers[HeaderName] = correlationId;
+        // Isti ID ide i u audit zapis akcije iz ovog zahtjeva
+        context.Items[AuditService.CorrelationIdItem] = correlationId;
 
         using (logger.BeginScope(new Dictionary<string, object> { ["CorrelationId"] = correlationId }))
         {

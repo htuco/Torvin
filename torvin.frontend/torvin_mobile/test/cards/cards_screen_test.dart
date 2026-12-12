@@ -1,0 +1,218 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/app/router/app_router.dart';
+import 'package:torvin_mobile/app/widgets/dashed_border.dart';
+import 'package:torvin_mobile/features/cards/data/card_providers.dart';
+import 'package:torvin_mobile/features/cards/presentation/cards_screen.dart';
+
+import '../support/fake_api.dart';
+
+void main() {
+  FakeApi api(http.Response Function(http.Request request) cards) => FakeApi({
+        'GET /cards': cards,
+        'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
+      });
+
+  testWidgets('bez kartica prikazuje prazno stanje s dodavanjem', (tester) async {
+    await pumpAt(tester, api((_) => json(200, page([]))), '/cards');
+
+    expect(find.text('Nemate nijednu karticu'), findsOneWidget);
+    expect(find.text('Dodaj virtuelnu karticu'), findsOneWidget);
+  });
+
+  testWidgets('kartice su na listi s brojem i statusom, a filter šalje ID statusa', (tester) async {
+    final fake = api((request) => json(200, page([cardJson(), cardJson(id: 8, last4: '1290', name: null)])));
+    await pumpAt(tester, fake, '/cards');
+
+    expect(find.text('2 virtuelne kartice'), findsOneWidget);
+    expect(find.text('Glavna · Debitna'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Blokirana'));
+    await tester.pumpAndSettle();
+    final filtered = fake.sent('GET', '/cards').where((r) => r.url.queryParameters['page'] == '1').last;
+    expect(filtered.url.queryParameters['cardStatusId'], '3');
+  });
+
+  testWidgets('dugme "Nova" je kompaktno: visina 40 i tekst 14 (1f)', (tester) async {
+    await pumpAt(tester, api((_) => json(200, page([cardJson()]))), '/cards');
+
+    final button = find.ancestor(of: find.text('Nova'), matching: find.byType(TextButton));
+    final style = tester.widget<TextButton>(button).style!;
+    expect(style.minimumSize!.resolve({})!.height, AppConstants.compactButtonHeight);
+    expect(style.textStyle!.resolve({})!.fontSize, 14);
+  });
+
+  testWidgets('filter čip je visok 36', (tester) async {
+    await pumpAt(tester, api((_) => json(200, page([cardJson()]))), '/cards');
+
+    expect(tester.getSize(find.widgetWithText(ChoiceChip, 'Sve')).height, AppConstants.filterChipHeight);
+  });
+
+  testWidgets('greška servera pokazuje poruku backenda, a "Pokušaj ponovo" traži listu opet', (tester) async {
+    var fail = true;
+    final fake = api((request) {
+      if (request.url.queryParameters['page'] != '1') {
+        return json(200, page([]));
+      }
+      return fail ? json(503, {'message': 'Server trenutno ne odgovara.'}) : json(200, page([cardJson()]));
+    });
+    await pumpAt(tester, fake, '/cards');
+
+    expect(find.text('Kartice se nisu učitale'), findsOneWidget);
+    expect(find.text('Server trenutno ne odgovara.'), findsOneWidget);
+    // 1j: zaglavlje je samo naslov
+    expect(find.text('Nova'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+
+    fail = false;
+    await tester.tap(find.text('Pokušaj ponovo'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 virtuelna kartica'), findsOneWidget);
+  });
+
+  testWidgets('poslije odjave i prijave drugog korisnika nema kartica prethodnog', (tester) async {
+    var cardName = 'Glavna';
+    final fake = FakeApi({
+      // Lista ima parametar page, a brojanje otvorenih kartica nema
+      'GET /cards': (request) => json(200, page([
+            if (request.url.queryParameters['page'] == '1') cardJson(name: cardName),
+          ])),
+      'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
+      'POST /auth/logout': (_) => http.Response('', 204),
+      'POST /auth/login': (_) => json(200, {
+            'token': 'token-456',
+            'expiresAt': DateTime.now().toUtc().add(const Duration(hours: 1)).toIso8601String(),
+            'role': 'User',
+            'firstName': 'Tarik',
+            'lastName': 'Hadžić',
+          }),
+    });
+    final container = await pumpAt(tester, fake, '/cards');
+    expect(find.text('Glavna · Debitna'), findsOneWidget);
+
+    await container.read(authControllerProvider.notifier).signOut();
+    await tester.pumpAndSettle();
+    cardName = 'Posao';
+    await container
+        .read(authControllerProvider.notifier)
+        .signIn(login: 'tarik', password: 'Lozinka1!', app: ClientApp.mobile);
+    await tester.pumpAndSettle();
+    container.read(routerProvider).go('/cards');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Glavna · Debitna'), findsNothing);
+    expect(find.text('Posao · Debitna'), findsOneWidget);
+  });
+
+  testWidgets('pet otvorenih kartica onemogućava "Nova" uz razlog', (tester) async {
+    final fake = api((request) {
+      final status = request.url.queryParameters['cardStatusId'];
+      // Lista bez filtera ima karticu (inače je to 1i bez "Nova"), a broj po statusu je 3 aktivne i 2 blokirane
+      if (status == null) {
+        return json(200, page([cardJson()]));
+      }
+      final total = switch (status) { '2' => 3, '3' => 2, _ => 0 };
+      return json(200, {...page([]), 'totalCount': total});
+    });
+    await pumpAt(tester, fake, '/cards');
+
+    final button = tester.widget<TextButton>(find.ancestor(of: find.text('Nova'), matching: find.byType(TextButton)));
+    expect(button.onPressed, isNull);
+    expect(find.text('Možete imati najviše 5 kartica koje nisu zatvorene ni prijavljene.'), findsOneWidget);
+  });
+
+  test('broj kartica s množinom: 1, 2–4, 5+ i 11–14 (1f)', () {
+    expect(CardsScreen.countLabel(1), '1 virtuelna kartica');
+    expect(CardsScreen.countLabel(3), '3 virtuelne kartice');
+    expect(CardsScreen.countLabel(5), '5 virtuelnih kartica');
+    expect(CardsScreen.countLabel(11), '11 virtuelnih kartica');
+    expect(CardsScreen.countLabel(12), '12 virtuelnih kartica');
+    expect(CardsScreen.countLabel(21), '21 virtuelna kartica');
+    expect(CardsScreen.countLabel(22), '22 virtuelne kartice');
+  });
+
+  testWidgets('tab nema AppBar, nego naslov 28/36 u sadržaju, a "Nova" je 24 od ivice (1f)', (tester) async {
+    await pumpAt(tester, api((_) => json(200, page([cardJson()]))), '/cards');
+
+    expect(find.descendant(of: find.byType(CardsScreen), matching: find.byType(AppBar)), findsNothing);
+    final title = find.descendant(of: find.byType(CardsScreen), matching: find.text('Kartice'));
+    expect(tester.widget<Text>(title).style!.fontSize, 28);
+    final nova = tester.getRect(find.ancestor(of: find.text('Nova'), matching: find.byType(TextButton)));
+    expect(tester.getSize(find.byType(CardsScreen)).width - nova.right, AppConstants.spacingLG);
+    expect(nova.height, AppConstants.compactButtonHeight);
+    expect(
+      tester.getRect(find.text('Nova')).left - tester.getRect(find.byIcon(LucideIcons.plus)).right,
+      AppConstants.chipGap,
+    );
+  });
+
+  testWidgets('prazna lista je 1i: isprekidana kartica, poruka iz dizajna i "+" u dugmetu', (tester) async {
+    await pumpAt(tester, api((_) => json(200, page([]))), '/cards');
+
+    expect(
+      find.text('Otvorite virtuelnu karticu za plaćanja i primanje novca. Možete imati do $maxOpenCards kartica.'),
+      findsOneWidget,
+    );
+    final dashed = find.byWidgetPredicate((w) => w is CustomPaint && w.foregroundPainter is DashedBorder);
+    expect(tester.getSize(dashed), const Size(240, 148));
+    // Naslov 24 ispod kartice, poruka 16 ispod naslova; zaglavlje je samo naslov (1i)
+    final title = tester.getRect(find.text('Nemate nijednu karticu'));
+    expect(title.top - tester.getRect(dashed).bottom, AppConstants.noCardsTitleGap);
+    final message =
+        tester.getRect(find.textContaining('Otvorite virtuelnu karticu za plaćanja i primanje novca.'));
+    expect(message.top - title.bottom, AppConstants.spacingMD);
+    expect(find.text('Nova'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+    // Ikona kartice je i u donjoj traci, pa se traži samo na ekranu kartica
+    final icon = find.descendant(of: find.byType(CardsScreen), matching: find.byIcon(LucideIcons.creditCard));
+    expect(tester.widget<Icon>(icon).size, 32);
+    expect(find.descendant(of: find.byType(FilledButton), matching: find.byIcon(LucideIcons.plus)), findsOneWidget);
+  });
+
+  testWidgets('filter bez kartica nudi obrubljeno "Prikaži sve", koje vraća sve kartice', (tester) async {
+    final fake = api((request) =>
+        json(200, page([if (request.url.queryParameters['cardStatusId'] == null) cardJson()])));
+    await pumpAt(tester, fake, '/cards');
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Blokirana'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nema kartica s ovim statusom'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Prikaži sve'), findsOneWidget);
+
+    await tester.tap(find.text('Prikaži sve'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 virtuelna kartica'), findsOneWidget);
+  });
+
+  testWidgets('dok se učitava, skeleton veličine kartice, a ne spinner', (tester) async {
+    final slow = FakeApi({
+      'GET /cards': (_) => json(200, page([cardJson()])),
+      'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
+    }, delay: const Duration(seconds: 1));
+    await pumpAt(tester, slow, '/cards', settle: false);
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.bySemanticsLabel('Učitavanje'), findsOneWidget);
+    expect(tester.getSize(find.byType(SkeletonBlock).first), const Size(300, 190));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+  });
+
+  testWidgets('dok traje "Pokušaj ponovo", zaglavlje greške ostaje samo naslov (1j)', (tester) async {
+    final slow = FakeApi({
+      'GET /cards': (_) => json(503, {'message': 'Server trenutno ne odgovara.'}),
+      'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
+    }, delay: const Duration(seconds: 1));
+    await pumpAt(tester, slow, '/cards', settle: false);
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(find.text('Kartice se nisu učitale'), findsOneWidget);
+
+    await tester.tap(find.text('Pokušaj ponovo'));
+    await tester.pump();
+    expect(find.text('Kartice se nisu učitale'), findsOneWidget);
+    expect(find.text('Nova'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+  });
+}
