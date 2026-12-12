@@ -267,7 +267,7 @@ public sealed class AuthService(
             .ToListAsync(cancellationToken);
         if (recentHashes.Any(hash => PasswordHasher.Verify(request.NewPassword, hash)))
         {
-            throw FieldError("newPassword", PasswordRecentlyUsed);
+            throw ValidationException.ForField("newPassword", PasswordRecentlyUsed);
         }
 
         context.UserPasswords.Add(new UserPassword { UserId = user.Id, PasswordHash = PasswordHasher.Hash(request.NewPassword) });
@@ -313,12 +313,9 @@ public sealed class AuthService(
         var localPart = email.Split('@')[0];
         if (lowered.Contains(username) || (localPart.Length >= 3 && lowered.Contains(localPart)))
         {
-            throw FieldError(field, PasswordContainsIdentity);
+            throw ValidationException.ForField(field, PasswordContainsIdentity);
         }
     }
-
-    private static ValidationException FieldError(string field, string message) =>
-        new(new Dictionary<string, string[]> { [field] = [message] });
 
     private async Task RegisterFailedLoginAsync(User user, DateTime now, CancellationToken cancellationToken)
     {

@@ -67,10 +67,10 @@ public sealed class ReversalRequestService(
         var reason = (request.Reason ?? "").Trim();
         if (reason.Length is < ReversalRequestInsertRequest.ReasonMinLength or > ReversalRequestInsertRequest.ReasonMaxLength)
         {
-            throw FieldError("reason", ReversalRequestInsertRequest.ReasonLengthMessage);
+            throw ValidationException.ForField("reason", ReversalRequestInsertRequest.ReasonLengthMessage);
         }
 
-        await EnsureUserActiveAsync(userId, cancellationToken);
+        await context.EnsureUserActiveAsync(userId, cancellationToken);
 
         // Transakciju vide oba učesnika, pa primalac dobija razlog umjesto "nije pronađena"
         var transaction = await context.Transactions.AsNoTracking()
@@ -152,7 +152,7 @@ public sealed class ReversalRequestService(
     public async Task<ReversalRequestResponse> CancelAsync(int id, CancellationToken cancellationToken = default)
     {
         var userId = currentUser.UserId;
-        await EnsureUserActiveAsync(userId, cancellationToken);
+        await context.EnsureUserActiveAsync(userId, cancellationToken);
 
         // Tuđi zahtjev daje isti odgovor kao nepostojeći, da se ne otkrije da postoji
         var reversal = await context.ReversalRequests
@@ -202,7 +202,7 @@ public sealed class ReversalRequestService(
         var reason = (request.Reason ?? "").Trim();
         if (reason.Length is < ReversalRejectRequest.ReasonMinLength or > ReversalRejectRequest.ReasonMaxLength)
         {
-            throw FieldError("reason", ReversalRejectRequest.ReasonLengthMessage);
+            throw ValidationException.ForField("reason", ReversalRejectRequest.ReasonLengthMessage);
         }
 
         var reversal = await context.ReversalRequests.FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
@@ -286,14 +286,6 @@ public sealed class ReversalRequestService(
     }
 
     // Token blokiranog korisnika važi do isteka, pa se račun provjerava prije svake izmjene
-    private async Task EnsureUserActiveAsync(int userId, CancellationToken cancellationToken)
-    {
-        if (!await context.Users.AnyAsync(u => u.Id == userId && u.IsActive, cancellationToken))
-        {
-            throw new ForbiddenException(AuthService.AccountBlocked);
-        }
-    }
-
     // Moji zahtjevi: oni koje sam podnio
     private IQueryable<ReversalRequest> Mine(int userId) =>
         context.ReversalRequests.AsNoTracking().Where(r => r.RequestedByUserId == userId);
@@ -302,7 +294,7 @@ public sealed class ReversalRequestService(
     {
         if (search.DateFrom > search.DateTo)
         {
-            throw FieldError("dateTo", TransactionService.DateRangeInvalid);
+            throw ValidationException.ForField("dateTo", TransactionService.DateRangeInvalid);
         }
 
         if (search.Status is not null)
@@ -355,7 +347,4 @@ public sealed class ReversalRequestService(
             r.CreatedAt,
             r.DecidedAt,
             r.CorrectiveTransactionId);
-
-    private static ValidationException FieldError(string field, string message) =>
-        new(new Dictionary<string, string[]> { [field] = [message] });
 }

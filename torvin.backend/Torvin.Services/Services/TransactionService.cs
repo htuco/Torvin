@@ -84,20 +84,20 @@ public sealed class TransactionService(
         // Provjere se ponavljaju i ovdje, jer servis mogu zvati i testovi i drugi servisi bez validacije modela
         if (!Money.IsValidAmount(request.Amount))
         {
-            throw FieldError("amount", Money.InvalidAmount);
+            throw ValidationException.ForField("amount", Money.InvalidAmount);
         }
 
-        await EnsureUserActiveAsync(userId, cancellationToken);
+        await context.EnsureUserActiveAsync(userId, cancellationToken);
 
         // Dva snimanja (prenos, pa audit s Id-em transakcije) su jedna cjelina. Bez Commit se oba vraćaju
         await using var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
         var fromCard = await context.Cards.Include(c => c.CardStatus).Include(c => c.Currency)
             .FirstOrDefaultAsync(c => c.Id == request.FromCardId && c.UserId == userId, cancellationToken)
-            ?? throw FieldError("fromCardId", CardNotFound);
+            ?? throw ValidationException.ForField("fromCardId", CardNotFound);
         if (fromCard.CardStatus.Code != CardStatusCodes.Active)
         {
-            throw FieldError("fromCardId", CardNotActive(fromCard.Last4Digits));
+            throw ValidationException.ForField("fromCardId", CardNotActive(fromCard.Last4Digits));
         }
 
         var toCard = await FindRecipientCardAsync(userId, request.ToUserId, fromCard, cancellationToken);
@@ -105,12 +105,12 @@ public sealed class TransactionService(
         if (request.TransactionCategoryId is not null
             && !await context.TransactionCategories.AnyAsync(c => c.Id == request.TransactionCategoryId, cancellationToken))
         {
-            throw FieldError("transactionCategoryId", CategoryMissing);
+            throw ValidationException.ForField("transactionCategoryId", CategoryMissing);
         }
 
         if (fromCard.Balance < request.Amount)
         {
-            throw FieldError("amount", InsufficientFunds(fromCard.Last4Digits));
+            throw ValidationException.ForField("amount", InsufficientFunds(fromCard.Last4Digits));
         }
 
         var transaction = await NewTransactionAsync(fromCard, toCard, request.Amount, TransactionTypeCodes.Transfer,
@@ -129,7 +129,7 @@ public sealed class TransactionService(
         CancellationToken cancellationToken = default)
     {
         var userId = currentUser.UserId;
-        await EnsureUserActiveAsync(userId, cancellationToken);
+        await context.EnsureUserActiveAsync(userId, cancellationToken);
 
         await using var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
@@ -144,19 +144,19 @@ public sealed class TransactionService(
 
         if (request.ToCardId == fromCard.Id)
         {
-            throw FieldError("toCardId", SameCard);
+            throw ValidationException.ForField("toCardId", SameCard);
         }
 
         var toCard = await OwnCardAsync(userId, request.ToCardId, cancellationToken)
-            ?? throw FieldError("toCardId", CardNotFound);
+            ?? throw ValidationException.ForField("toCardId", CardNotFound);
         if (toCard.CardStatus.Code != CardStatusCodes.Active)
         {
-            throw FieldError("toCardId", CardNotActive(toCard.Last4Digits));
+            throw ValidationException.ForField("toCardId", CardNotActive(toCard.Last4Digits));
         }
 
         if (toCard.CurrencyId != fromCard.CurrencyId)
         {
-            throw FieldError("toCardId", CurrencyMismatch(fromCard.Currency.Code));
+            throw ValidationException.ForField("toCardId", CurrencyMismatch(fromCard.Currency.Code));
         }
 
         var amount = fromCard.Balance;
@@ -174,7 +174,7 @@ public sealed class TransactionService(
         CancellationToken cancellationToken = default)
     {
         var userId = currentUser.UserId;
-        await EnsureUserActiveAsync(userId, cancellationToken);
+        await context.EnsureUserActiveAsync(userId, cancellationToken);
 
         await using var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
@@ -187,20 +187,20 @@ public sealed class TransactionService(
             MoneyRequestService.ActorOf(moneyRequest, userId));
 
         var fromCard = await OwnCardAsync(userId, request.FromCardId, cancellationToken)
-            ?? throw FieldError("fromCardId", CardNotFound);
+            ?? throw ValidationException.ForField("fromCardId", CardNotFound);
         if (fromCard.CardStatus.Code != CardStatusCodes.Active)
         {
-            throw FieldError("fromCardId", CardNotActive(fromCard.Last4Digits));
+            throw ValidationException.ForField("fromCardId", CardNotActive(fromCard.Last4Digits));
         }
 
         if (fromCard.CurrencyId != moneyRequest.CurrencyId)
         {
-            throw FieldError("fromCardId", CurrencyMismatch(moneyRequest.Currency.Code));
+            throw ValidationException.ForField("fromCardId", CurrencyMismatch(moneyRequest.Currency.Code));
         }
 
         if (fromCard.Balance < moneyRequest.Amount)
         {
-            throw FieldError("fromCardId", InsufficientFunds(fromCard.Last4Digits));
+            throw ValidationException.ForField("fromCardId", InsufficientFunds(fromCard.Last4Digits));
         }
 
         // Podnosilac nije polje forme, pa je greška poruka. Ista je za blokiran račun i za karticu koje više nema
@@ -321,14 +321,6 @@ public sealed class TransactionService(
     }
 
     // Token blokiranog korisnika važi do isteka, pa se račun provjerava i ovdje
-    private async Task EnsureUserActiveAsync(int userId, CancellationToken cancellationToken)
-    {
-        if (!await context.Users.AnyAsync(u => u.Id == userId && u.IsActive, cancellationToken))
-        {
-            throw new ForbiddenException(AuthService.AccountBlocked);
-        }
-    }
-
     // Povrat ide na iste kartice kao original, u bilo kom statusu osim zatvorenog: izgubljena ili ukradena kartica
     // prima povrat, a vlasnik ga prebaci na drugu karticu
     private async Task<Card> ReversalCardAsync(int? cardId, CancellationToken cancellationToken)
@@ -402,16 +394,16 @@ public sealed class TransactionService(
     {
         if (toUserId == userId)
         {
-            throw FieldError("toUserId", CannotSendToSelf);
+            throw ValidationException.ForField("toUserId", CannotSendToSelf);
         }
 
         if (!await CanReceiveAsync(toUserId, cancellationToken))
         {
-            throw FieldError("toUserId", RecipientNotFound);
+            throw ValidationException.ForField("toUserId", RecipientNotFound);
         }
 
         return await ActiveCardInCurrencyAsync(toUserId, fromCard.CurrencyId, cancellationToken)
-            ?? throw FieldError("toUserId", RecipientHasNoCard(fromCard.Currency.Code));
+            ?? throw ValidationException.ForField("toUserId", RecipientHasNoCard(fromCard.Currency.Code));
     }
 
     private Task<bool> CanReceiveAsync(int userId, CancellationToken cancellationToken) =>
@@ -587,7 +579,4 @@ public sealed class TransactionService(
         FromCardBalance = fromCard.Balance.ToString("0.00", CultureInfo.InvariantCulture),
         ToCardBalance = toCard.Balance.ToString("0.00", CultureInfo.InvariantCulture),
     };
-
-    private static ValidationException FieldError(string field, string message) =>
-        new(new Dictionary<string, string[]> { [field] = [message] });
 }
