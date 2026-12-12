@@ -280,6 +280,34 @@ class AppConstants {
   static const double sidebarGroupLabelGap = 6;
   static const double sidebarItemGap = 2;
 
+  /// Badge broja u stavci sidebara (AdminSidebar2, "Poništenja"): najmanje 22×20, padding 6, zaobljenje 12, broj 11/20.
+  static const double sidebarBadgeMinWidth = 22;
+  static const double sidebarBadgeHeight = 20;
+  static const double sidebarBadgePadding = 6;
+  static const double sidebarBadgeTextSize = 11;
+
+  /// Sadržaj ekrana admina (2d): padding 24 gore i dolje, 32 lijevo i desno, a 20 između zaglavlja i sadržaja.
+  static const EdgeInsets adminContentPadding = EdgeInsets.symmetric(vertical: spacingLG, horizontal: spacingXL);
+  static const double adminSectionGap = 20;
+
+  /// Panel detalja admina (2d): padding 20, ikona zaglavlja 56 pa 14 do naslova, X 36, mreža 12 između redova i 16
+  /// između kolona.
+  static const double detailsPanelPadding = 20;
+  static const double detailsPanelIconSize = 56;
+  static const double detailsPanelIconGap = 14;
+  static const double detailsPanelCloseSize = 36;
+  static const double detailsGridColumnGap = 16;
+
+  /// Ikona u dugmadima akcija panela detalja (2d "Uredi", "Blokiraj").
+  static const double detailsActionIconSize = 16;
+
+  /// Naslov sekcije panela detalja (2d "Posljednje transakcije"): 13/16, 8 do sadržaja.
+  static const double detailsSectionTitleLineHeight = 16;
+
+  /// Greška servera u dijalogu admina (2f): kutija s paddingom 10/14, ikona 18 pa 10 do teksta 13/18.
+  static const EdgeInsets dialogErrorPadding = EdgeInsets.symmetric(vertical: 10, horizontal: 14);
+  static const double dialogErrorIconGap = 10;
+
   /// Top bar admina: ikone 16, razdjelnik 1×20, razmak između grupa desno 16, a ikona ↔ "Odjava" 6.
   static const double topBarIconSize = 16;
   static const double topBarDividerHeight = 20;
@@ -300,4 +328,8 @@ class AppConstants {
   /// padajuće liste i X za brisanje 14, 12 od desne ivice.
   static const double filterPeriodIconSize = 16;
   static const double filterTrailingIconSize = 14;
+
+  /// Širine filtera admina: status 160 (2d "Svi statusi"), a period 172 (2g), da stane "dd.MM.yyyy – dd.MM.yyyy".
+  static const double filterStatusWidth = 160;
+  static const double filterPeriodWidth = 172;
 }

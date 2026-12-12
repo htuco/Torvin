@@ -140,6 +140,7 @@ void main() {
         'chip greška': (colors.errorChip, colors.errorTint),
         'chip neutralno': (colors.neutralChip, colors.neutralTint),
         'sidebar': (colors.sidebarText, colors.sidebar),
+        'badge sidebara': (colors.badgeText, colors.warningDot),
       };
 
       for (final MapEntry(key: name, value: (fg, bg)) in pairs.entries) {
