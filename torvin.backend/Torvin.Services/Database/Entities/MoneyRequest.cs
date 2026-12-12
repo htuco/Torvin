@@ -17,7 +17,12 @@ public class MoneyRequest : BaseEntity
 
     public string? Note { get; set; }
     public MoneyRequestStatus Status { get; set; } = MoneyRequestStatus.Pending;
+
+    // Kad je platilac prihvatio ili odbio zahtjev. Otkazivanje ga ne mijenja, a vrijeme otkazivanja je u audit tragu
     public DateTime? RespondedAt { get; set; }
+
+    // Obavezan kad platilac odbije zahtjev
+    public string? RejectionReason { get; set; }
 
     public int? TransactionId { get; set; }
     public Transaction? Transaction { get; set; }

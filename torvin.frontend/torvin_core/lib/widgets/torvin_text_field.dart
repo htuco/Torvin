@@ -7,7 +7,9 @@ import 'field_note.dart';
 /// Polje forme kao u dizajnu v2: labela iznad polja, placeholder u polju, a ispod objašnjenje formata ili greška
 /// s ikonom. Labela se ne smanjuje u ivicu polja kao kod Material `labelText`.
 ///
-/// Radi kao `TextFormField`: validator, `forceErrorText` (greška s backenda) i `autovalidateMode` iz `Form`.
+/// Radi kao `TextFormField`: validator i `forceErrorText` (greška s backenda). Polje se provjerava poslije svoje
+/// izmjene, a ne kad korisnik mijenja drugo polje, pa prazno polje koje još nije dirano ne javlja grešku. Sva polja
+/// se provjere pri slanju forme (`formKey.currentState!.validate()`).
 class TorvinTextField extends FormField<String> {
   TorvinTextField({
     super.key,
@@ -17,6 +19,7 @@ class TorvinTextField extends FormField<String> {
     String? helper,
     FormFieldValidator<String>? validator,
     super.forceErrorText,
+    super.autovalidateMode = AutovalidateMode.onUserInteraction,
     ValueChanged<String>? onChanged,
     ValueChanged<String>? onFieldSubmitted,
     TextInputType? keyboardType,
@@ -25,7 +28,11 @@ class TorvinTextField extends FormField<String> {
     List<TextInputFormatter>? inputFormatters,
     Iterable<String>? autofillHints,
     bool obscureText = false,
+    int minLines = 1,
+    int maxLines = 1,
+    Widget? prefix,
     Widget? suffix,
+    bool optional = false,
     super.enabled,
   }) : super(
           initialValue: controller.text,
@@ -39,12 +46,24 @@ class TorvinTextField extends FormField<String> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(label, style: FieldNote.labelStyle(theme)),
+                // "(opciono)" je tanji od labele (1k)
+                Text.rich(
+                  TextSpan(
+                    text: label,
+                    children: [
+                      if (optional)
+                        const TextSpan(text: ' (opciono)', style: TextStyle(fontWeight: FontWeight.w400)),
+                    ],
+                  ),
+                  style: FieldNote.labelStyle(theme),
+                ),
                 const SizedBox(height: AppConstants.spacingSM),
                 TextField(
                   controller: controller,
                   enabled: enabled,
                   obscureText: obscureText,
+                  minLines: minLines,
+                  maxLines: maxLines,
                   keyboardType: keyboardType,
                   textInputAction: textInputAction,
                   textCapitalization: textCapitalization,
@@ -58,6 +77,29 @@ class TorvinTextField extends FormField<String> {
                   onSubmitted: onFieldSubmitted,
                   decoration: InputDecoration(
                     hintText: hint,
+                    // Ikona lijevo (lupa) stoji 16 od ivice i 8 od teksta, bez Materialovog kvadrata 48. Material 3
+                    // sam dodaje 4 između ikone i teksta (`prefixToInputGap`), pa je ovdje desno samo 4
+                    prefixIcon: prefix == null
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.only(
+                              left: AppConstants.spacingMD,
+                              right: AppConstants.spacingXS,
+                            ),
+                            child: prefix,
+                          ),
+                    prefixIconConstraints: prefix == null ? null : const BoxConstraints(),
+                    // Tema drži polje na tačno 48, a višeredno (obrazloženje, 1q) raste od 72, s 12 iznad i ispod
+                    // teksta
+                    constraints: maxLines > 1
+                        ? const BoxConstraints(minHeight: AppConstants.multilineFieldMinHeight)
+                        : null,
+                    contentPadding: maxLines > 1
+                        ? const EdgeInsets.symmetric(
+                            horizontal: AppConstants.spacingMD,
+                            vertical: AppConstants.spacingRow,
+                          )
+                        : null,
                     suffixIcon: suffix,
                     // Greška ne ide u Material red ispod polja nego u `FieldNote`, pa se ivica bira ovdje
                     enabledBorder: hasError ? inputTheme.errorBorder : null,

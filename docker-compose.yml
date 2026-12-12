@@ -3,7 +3,7 @@
 
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
+    image: mcr.microsoft.com/mssql/server:2022-CU27-GDR2-ubuntu-22.04
     # SQL Server image postoji samo za amd64, pa na Apple Siliconu ide kroz Rosettu
     platform: linux/amd64
     environment:
@@ -27,7 +27,7 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     ports:
       - "${RABBITMQ_PORT}:5672"
-      - "15672:15672"
+      - "${RABBITMQ_UI_PORT}:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -39,7 +39,7 @@ services:
     image: axllent/mailpit:v1.34.0
     ports:
       - "${SMTP_PORT}:1025"
-      - "8025:8025"
+      - "${MAILPIT_UI_PORT}:8025"
 
   api:
     build:
@@ -54,6 +54,8 @@ services:
       RABBITMQ_PORT: "5672"
     ports:
       - "${API_PORT}:8080"
+    # Ako API padne (npr. baza nakratko nedostupna), Docker ga ponovo pokrene
+    restart: unless-stopped
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -79,6 +81,8 @@ services:
       RABBITMQ_PORT: "5672"
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
+    # Ako Worker padne (npr. RabbitMQ nakratko nedostupan), Docker ga ponovo pokrene, da poruke ne čekaju
+    restart: unless-stopped
     depends_on:
       sqlserver:
         condition: service_healthy

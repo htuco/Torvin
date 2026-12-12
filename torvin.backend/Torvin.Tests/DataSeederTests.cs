@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
@@ -102,6 +103,86 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
             await context.Notifications.Select(n => n.Type).Distinct().CountAsync());
         Assert.Equal(await context.TransactionStatuses.CountAsync(),
             await context.Transactions.Select(t => t.TransactionStatusId).Distinct().CountAsync());
+    }
+
+    // Seedane notifikacije zahtjeva prave isti tekst kao Worker: odbijanje nosi razlog, a otkazivanje ide platiocu
+    [Fact]
+    public async Task MoneyRequestNotifications_MatchWorkerTemplates()
+    {
+        await using var context = NewContext();
+        var rejected = await context.MoneyRequests.AsNoTracking().SingleAsync(r => r.Status == MoneyRequestStatus.Rejected);
+        var cancelled = await context.MoneyRequests.AsNoTracking().SingleAsync(r => r.Status == MoneyRequestStatus.Cancelled);
+        var notifications = context.Notifications.AsNoTracking().Where(n => n.Type == NotificationType.MoneyRequest);
+
+        var rejectedNotification = await notifications.SingleAsync(n => n.RelatedEntityId == rejected.Id);
+        var cancelledNotification = await notifications.SingleAsync(n => n.RelatedEntityId == cancelled.Id);
+
+        Assert.Equal(rejected.RequesterUserId, rejectedNotification.UserId);
+        Assert.EndsWith($"Razlog: {rejected.RejectionReason}", rejectedNotification.Message);
+        Assert.Equal(cancelled.PayerUserId, cancelledNotification.UserId);
+        Assert.Equal("Zahtjev otkazan", cancelledNotification.Title);
+    }
+
+    // Svaki zahtjev za novac koji nije na čekanju ima trag prelaza, kao da je prošao kroz API: plaćen ima prihvatanje i
+    // plaćanje, a odbijen nosi razlog
+    [Fact]
+    public async Task MoneyRequests_HaveAuditTrailOfTheirTransitions()
+    {
+        await using var context = NewContext();
+        var requests = await context.MoneyRequests.AsNoTracking().ToListAsync();
+        var audits = await context.AuditLogs.AsNoTracking()
+            .Where(a => a.Action == AuditActions.MoneyRequestStatusChanged && a.EntityType == "MoneyRequest")
+            .ToListAsync();
+
+        foreach (var request in requests)
+        {
+            var trail = audits.Where(a => a.EntityId == request.Id).ToList();
+            var expected = request.Status switch
+            {
+                MoneyRequestStatus.Pending => 0,
+                MoneyRequestStatus.Paid => 2,
+                _ => 1,
+            };
+            Assert.Equal(expected, trail.Count);
+            var expectedActor = request.Status == MoneyRequestStatus.Cancelled ? request.RequesterUserId : request.PayerUserId;
+            Assert.All(trail, a => Assert.Equal(expectedActor, a.ActorUserId));
+        }
+
+        var rejected = requests.Single(r => r.Status == MoneyRequestStatus.Rejected);
+        var rejectedAudit = audits.Single(a => a.EntityId == rejected.Id);
+        using var newValues = JsonDocument.Parse(rejectedAudit.NewValues!);
+        Assert.Equal(rejected.RejectionReason, newValues.RootElement.GetProperty("RejectionReason").GetString());
+    }
+
+    // Isti trag kao kroz API: podnošenje od podnosioca za svaki zahtjev, pa otkazivanje (podnosilac) ili odluka (admin)
+    [Fact]
+    public async Task EveryReversal_HasRequestedAudit_AndItsTransition()
+    {
+        await using var context = NewContext();
+        var reversals = await context.ReversalRequests.AsNoTracking().ToListAsync();
+        var audits = await context.AuditLogs.AsNoTracking()
+            .Where(a => a.EntityType == "ReversalRequest")
+            .ToListAsync();
+
+        foreach (var reversal in reversals)
+        {
+            var trail = audits.Where(a => a.EntityId == reversal.Id).ToList();
+            var requested = Assert.Single(trail, a => a.Action == AuditActions.ReversalRequested);
+            Assert.Equal(reversal.RequestedByUserId, requested.ActorUserId);
+            Assert.Equal(reversal.CreatedAt, requested.CreatedAt);
+
+            var transitions = trail.Where(a => a.Action != AuditActions.ReversalRequested).ToList();
+            if (reversal.Status == ReversalRequestStatus.Pending)
+            {
+                Assert.Empty(transitions);
+                continue;
+            }
+
+            var transition = Assert.Single(transitions);
+            Assert.Equal(reversal.Status == ReversalRequestStatus.Cancelled ? reversal.RequestedByUserId : reversal.DecidedByUserId,
+                transition.ActorUserId);
+            Assert.True(transition.CreatedAt > requested.CreatedAt);
+        }
     }
 
     [Fact]

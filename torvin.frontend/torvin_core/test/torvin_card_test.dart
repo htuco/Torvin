@@ -4,7 +4,7 @@ import 'package:torvin_core/torvin_core.dart';
 import 'package:u_credit_card/u_credit_card.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, {bool blocked = false}) => tester.pumpWidget(
+  Future<void> pump(WidgetTester tester, {bool blocked = false, bool hideBalance = false}) => tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.lightTheme,
       home: Scaffold(
@@ -19,6 +19,7 @@ void main() {
             statusTone: blocked ? StatusTone.error : StatusTone.success,
             balance: 1245,
             blocked: blocked,
+            hideBalance: hideBalance,
           ),
         ),
       ),
@@ -60,7 +61,44 @@ void main() {
     expect(card.bottomRightColor, TorvinColors.light.cardBlocked);
   });
 
+  testWidgets('mreža kartice daje logo paketa, a bez mreže logo ne postoji', (tester) async {
+    Future<CreditCardType?> typeFor(CardNetwork? network) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TorvinCard(
+              last4Digits: '4821',
+              holderName: 'Amra Hodžić',
+              expiresAt: DateTime(2028, 5, 31),
+              color: TorvinColors.light.cardPrimary,
+              typeName: 'Debitna',
+              statusLabel: 'Aktivna',
+              statusTone: StatusTone.success,
+              balance: 1245,
+              network: network,
+            ),
+          ),
+        ),
+      ));
+      return tester.widget<CreditCardUi>(find.byType(CreditCardUi)).creditCardType;
+    }
+
+    expect(await typeFor(CardNetwork.visa), CreditCardType.visa);
+    expect(await typeFor(CardNetwork.mastercard), CreditCardType.mastercard);
+    expect(await typeFor(null), CreditCardType.none);
+  });
+
   test('maskirani broj ima 16 znakova i završava zadnjim ciframa', () {
     expect(TorvinCard.maskedNumber('4821'), '************4821');
+  });
+
+  testWidgets('sakriven balans nema cifre, a broj kartice i status ostaju', (tester) async {
+    await pump(tester, hideBalance: true);
+
+    expect(find.text('${MoneyText.hiddenDigits} BAM'), findsOneWidget);
+    expect(find.text('1.245,00 BAM'), findsNothing);
+    expect(find.text('Aktivna'), findsOneWidget);
+    expect(texts(tester).join(' '), contains('4821'));
   });
 }
