@@ -67,13 +67,13 @@ public sealed class FavoriteRecipientService(
         var userId = currentUser.UserId;
         if (request.RecipientUserId == userId)
         {
-            throw FieldError("recipientUserId", TransactionService.CannotSendToSelf);
+            throw ValidationException.ForField("recipientUserId", TransactionService.CannotSendToSelf);
         }
 
         if (!await context.Users.Where(u => u.Id == request.RecipientUserId).AnyAsync(RecipientService.CanReceiveMoney,
                 cancellationToken))
         {
-            throw FieldError("recipientUserId", TransactionService.RecipientNotFound);
+            throw ValidationException.ForField("recipientUserId", TransactionService.RecipientNotFound);
         }
 
         if (await context.FavoriteRecipients.AnyAsync(f => f.UserId == userId && f.RecipientUserId == request.RecipientUserId,
@@ -135,7 +135,4 @@ public sealed class FavoriteRecipientService(
             .SingleAsync(cancellationToken);
 
     private static string? Normalize(string? nickname) => string.IsNullOrWhiteSpace(nickname) ? null : nickname.Trim();
-
-    private static ValidationException FieldError(string field, string message) =>
-        new(new Dictionary<string, string[]> { [field] = [message] });
 }

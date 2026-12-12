@@ -82,34 +82,34 @@ public sealed class MoneyRequestService(
         // Provjere se ponavljaju i ovdje, jer servis mogu zvati i testovi bez validacije modela
         if (!Money.IsValidAmount(request.Amount))
         {
-            throw FieldError("amount", Money.InvalidAmount);
+            throw ValidationException.ForField("amount", Money.InvalidAmount);
         }
 
-        await EnsureUserActiveAsync(userId, cancellationToken);
+        await context.EnsureUserActiveAsync(userId, cancellationToken);
 
         if (request.PayerUserId == userId)
         {
-            throw FieldError("payerUserId", CannotRequestFromSelf);
+            throw ValidationException.ForField("payerUserId", CannotRequestFromSelf);
         }
 
         // Isto pravilo kao za primaoca prenosa: za nepostojeći, blokiran, admin i nepotvrđen račun poruka je ista
         if (!await context.Users.Where(u => u.Id == request.PayerUserId).AnyAsync(RecipientService.CanReceiveMoney,
                 cancellationToken))
         {
-            throw FieldError("payerUserId", TransactionService.RecipientNotFound);
+            throw ValidationException.ForField("payerUserId", TransactionService.RecipientNotFound);
         }
 
         var currencyCode = await context.Currencies
             .Where(c => c.Id == request.CurrencyId)
             .Select(c => c.Code)
             .FirstOrDefaultAsync(cancellationToken)
-            ?? throw FieldError("currencyId", CardService.CurrencyMissing);
+            ?? throw ValidationException.ForField("currencyId", CardService.CurrencyMissing);
 
         // Novac stiže na moju aktivnu karticu u valuti zahtjeva, pa bez nje zahtjev ne bi mogao biti plaćen
         if (!await context.Cards.AnyAsync(c => c.UserId == userId && c.CurrencyId == request.CurrencyId
                 && c.CardStatus.Code == CardStatusCodes.Active, cancellationToken))
         {
-            throw FieldError("currencyId", RequesterHasNoCard(currencyCode));
+            throw ValidationException.ForField("currencyId", RequesterHasNoCard(currencyCode));
         }
 
         if (await context.MoneyRequests.AnyAsync(r => r.RequesterUserId == userId && r.PayerUserId == request.PayerUserId
@@ -154,7 +154,7 @@ public sealed class MoneyRequestService(
         var reason = (request.Reason ?? "").Trim();
         if (reason.Length is < MoneyRequestRejectRequest.ReasonMinLength or > MoneyRequestRejectRequest.ReasonMaxLength)
         {
-            throw FieldError("reason", MoneyRequestRejectRequest.ReasonLengthMessage);
+            throw ValidationException.ForField("reason", MoneyRequestRejectRequest.ReasonLengthMessage);
         }
 
         return ChangeAndSaveAsync(id, MoneyRequestStatus.Rejected, reason, $"Zahtjev za novac odbijen. Razlog: {reason}",
@@ -172,7 +172,7 @@ public sealed class MoneyRequestService(
         string description, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
-        await EnsureUserActiveAsync(userId, cancellationToken);
+        await context.EnsureUserActiveAsync(userId, cancellationToken);
 
         // Tuđi zahtjev daje isti odgovor kao nepostojeći, da se ne otkrije da postoji
         var moneyRequest = await context.MoneyRequests
@@ -233,14 +233,6 @@ public sealed class MoneyRequestService(
 
     // Token blokiranog korisnika važi do isteka, pa se račun provjerava prije svake izmjene: blokiran korisnik ne šalje
     // zahtjeve, ne prihvata ih (prihvatanje je obećanje plaćanja), ne odbija ni ne otkazuje
-    private async Task EnsureUserActiveAsync(int userId, CancellationToken cancellationToken)
-    {
-        if (!await context.Users.AnyAsync(u => u.Id == userId && u.IsActive, cancellationToken))
-        {
-            throw new ForbiddenException(AuthService.AccountBlocked);
-        }
-    }
-
     // Moji zahtjevi: oni koje sam poslao i oni u kojima se novac traži od mene
     private IQueryable<MoneyRequest> Mine(int userId) =>
         context.MoneyRequests.AsNoTracking().Where(r => r.RequesterUserId == userId || r.PayerUserId == userId);
@@ -249,7 +241,7 @@ public sealed class MoneyRequestService(
     {
         if (search.DateFrom > search.DateTo)
         {
-            throw FieldError("dateTo", TransactionService.DateRangeInvalid);
+            throw ValidationException.ForField("dateTo", TransactionService.DateRangeInvalid);
         }
 
         if (search.Direction == TransactionDirection.Sent)
@@ -309,7 +301,4 @@ public sealed class MoneyRequestService(
         r.CreatedAt,
         r.RespondedAt,
         r.TransactionId);
-
-    private static ValidationException FieldError(string field, string message) =>
-        new(new Dictionary<string, string[]> { [field] = [message] });
 }

@@ -269,7 +269,7 @@ public sealed class CardService(
             ?? throw new NotFoundException(NotFound);
         var target = await context.CardStatuses.AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == request.CardStatusId, cancellationToken)
-            ?? throw FieldError("cardStatusId", StatusMissing);
+            ?? throw ValidationException.ForField("cardStatusId", StatusMissing);
 
         CardStateMachine.EnsureCanChange(card.CardStatus.Code, target.Code, CardActor.Admin);
         if (target.Code == CardStatusCodes.Closed && card.Balance > 0)
@@ -281,7 +281,7 @@ public sealed class CardService(
         var reason = (request.Reason ?? "").Trim();
         if (reason.Length < CardStatusChangeRequest.ReasonMinLength)
         {
-            throw FieldError("reason", CardStatusChangeRequest.ReasonLengthMessage);
+            throw ValidationException.ForField("reason", CardStatusChangeRequest.ReasonLengthMessage);
         }
 
         return await ChangeAndSaveAsync(card, target.Code, CardActor.Admin, reason, reason, cancellationToken);
@@ -478,10 +478,10 @@ public sealed class CardService(
     {
         if (number.Length != CardNumber.Length || !CardNumber.IsValidLuhn(number))
         {
-            throw FieldError("cardNumber", CardNumberAttribute.InvalidNumber);
+            throw ValidationException.ForField("cardNumber", CardNumberAttribute.InvalidNumber);
         }
 
-        var network = CardNumber.DetectNetwork(number) ?? throw FieldError("cardNumber", CardNumberAttribute.UnsupportedNetwork);
+        var network = CardNumber.DetectNetwork(number) ?? throw ValidationException.ForField("cardNumber", CardNumberAttribute.UnsupportedNetwork);
         return (network, number[^4..]);
     }
 
@@ -493,7 +493,7 @@ public sealed class CardService(
             || !int.TryParse(expiry[3..], NumberStyles.None, CultureInfo.InvariantCulture, out var year)
             || month is < 1 or > 12)
         {
-            throw FieldError("expiry", "Datum isteka je u formatu MM/GG (npr. 08/29).");
+            throw ValidationException.ForField("expiry", "Datum isteka je u formatu MM/GG (npr. 08/29).");
         }
 
         year += 2000;
@@ -501,17 +501,14 @@ public sealed class CardService(
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         if (expiresAt < today)
         {
-            throw FieldError("expiry", CardExpired);
+            throw ValidationException.ForField("expiry", CardExpired);
         }
 
         if (expiresAt > today.AddYears(MaxExpiryYears))
         {
-            throw FieldError("expiry", ExpiryTooFar);
+            throw ValidationException.ForField("expiry", ExpiryTooFar);
         }
 
         return expiresAt;
     }
-
-    private static ValidationException FieldError(string field, string message) =>
-        new(new Dictionary<string, string[]> { [field] = [message] });
 }

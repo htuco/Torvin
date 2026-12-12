@@ -39,7 +39,7 @@ public sealed class ReceiveCodeService(
         var userId = currentUser.UserId;
         if (amount is not null && !Money.IsValidAmount(amount.Value))
         {
-            throw FieldError("amount", Money.InvalidAmount);
+            throw ValidationException.ForField("amount", Money.InvalidAmount);
         }
 
         var statusCode = await context.Cards.AsNoTracking()
@@ -63,10 +63,10 @@ public sealed class ReceiveCodeService(
     public async Task<ReceiveCodeRecipientResponse> ResolveAsync(ReceiveCodeResolveRequest request,
         CancellationToken cancellationToken = default)
     {
-        var payload = signer.Read(request.Code.Trim()) ?? throw FieldError("code", CodeInvalid);
+        var payload = signer.Read(request.Code.Trim()) ?? throw ValidationException.ForField("code", CodeInvalid);
         if (payload.ExpiresAt <= DateTime.UtcNow)
         {
-            throw FieldError("code", CodeExpired);
+            throw ValidationException.ForField("code", CodeExpired);
         }
 
         var recipient = await context.Users.AsNoTracking()
@@ -76,15 +76,12 @@ public sealed class ReceiveCodeService(
             .Select(c => new ReceiveCodeRecipientResponse(c.UserId, c.User.FirstName, c.User.LastName, c.User.Username,
                 c.Network, c.Last4Digits, c.Currency.Code, payload.Amount))
             .FirstOrDefaultAsync(cancellationToken)
-            ?? throw FieldError("code", TransactionService.RecipientNotFound);
+            ?? throw ValidationException.ForField("code", TransactionService.RecipientNotFound);
         if (recipient.UserId == currentUser.UserId)
         {
-            throw FieldError("code", TransactionService.CannotSendToSelf);
+            throw ValidationException.ForField("code", TransactionService.CannotSendToSelf);
         }
 
         return recipient;
     }
-
-    private static ValidationException FieldError(string field, string message) =>
-        new(new Dictionary<string, string[]> { [field] = [message] });
 }
