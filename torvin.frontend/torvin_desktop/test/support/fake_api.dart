@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_desktop/app/router/app_router.dart';
+import 'package:torvin_desktop/features/reversals/data/reversal_providers.dart';
 import 'package:torvin_desktop/main.dart';
 
 /// Sesija u memoriji umjesto Credential Managera i Keychaina, kojih u testu nema.
@@ -85,6 +86,7 @@ Future<ProviderContainer> pumpAdminAt(
     sessionStorageProvider.overrideWithValue(FakeSessionStorage(session)),
     themeModeStorageProvider.overrideWithValue(FakeThemeModeStorage()),
     httpClientProvider.overrideWithValue(api.client),
+    pendingReversalsPollerProvider.overrideWith(OneShotPendingReversalsPoller.new),
     ...overrides,
   ]);
   addTearDown(container.dispose);
@@ -95,3 +97,19 @@ Future<ProviderContainer> pumpAdminAt(
   await tester.pumpAndSettle();
   return container;
 }
+
+/// Poller koji broj na čekanju pročita jednom, bez tajmera od 30 s, koji bi ostao aktivan poslije testa. Sam polling
+/// se testira u `pending_reversals_poller_test.dart`.
+class OneShotPendingReversalsPoller extends PendingReversalsPoller {
+  @override
+  int? build() {
+    if (ref.watch(authControllerProvider).value == null) {
+      return 0;
+    }
+    Future.microtask(refresh);
+    return null;
+  }
+}
+
+/// Odgovor `GET /admin/reversal-requests` za badge (`pageSize=1`, status na čekanju): samo ukupan broj.
+http.Response pendingCount(int count) => json(200, {'items': [], 'totalCount': count, 'page': 1, 'pageSize': 1});

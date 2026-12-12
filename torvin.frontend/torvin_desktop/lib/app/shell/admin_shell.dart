@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../features/reversals/data/reversal_providers.dart';
 import '../router/app_routes.dart';
 
 /// Okvir admin aplikacije (AdminSidebar2, AdminTopBar2): sidebar s grupama modula lijevo, top bar i sadržaj rute
@@ -18,16 +19,24 @@ class AdminShell extends ConsumerWidget {
       label: 'Pregled',
       items: [_NavItem(label: 'Dashboard', icon: LucideIcons.layoutDashboard, route: AppRoutes.dashboard)],
     ),
+    _NavGroup(
+      label: 'Promet',
+      items: [
+        _NavItem(label: 'Poništenja', icon: LucideIcons.rotateCcw, route: AppRoutes.reversals, countsPending: true),
+      ],
+    ),
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = _groups.expand((group) => group.items).where((item) => item.route == location).firstOrNull;
+    // Polling broja na čekanju radi na svakom ekranu admina, ne samo na Poništenjima
+    final pendingReversals = ref.watch(pendingReversalsPollerProvider) ?? 0;
 
     return Scaffold(
       body: Row(
         children: [
-          _Sidebar(location: location, groups: _groups),
+          _Sidebar(location: location, groups: _groups, pendingReversals: pendingReversals),
           Expanded(
             child: Column(
               children: [
@@ -50,18 +59,22 @@ class _NavGroup {
 }
 
 class _NavItem {
-  const _NavItem({required this.label, required this.icon, required this.route});
+  const _NavItem({required this.label, required this.icon, required this.route, this.countsPending = false});
 
   final String label;
   final IconData icon;
   final String route;
+
+  /// Stavka nosi badge broja zahtjeva za poništenje na čekanju.
+  final bool countsPending;
 }
 
 class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.location, required this.groups});
+  const _Sidebar({required this.location, required this.groups, required this.pendingReversals});
 
   final String location;
   final List<_NavGroup> groups;
+  final int pendingReversals;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +128,7 @@ class _Sidebar extends StatelessWidget {
           ),
           for (final (index, group) in visible.indexed) ...[
             SizedBox(height: index == 0 ? AppConstants.spacingLG : AppConstants.sidebarGroupGap),
-            _SidebarGroup(group: group, location: location),
+            _SidebarGroup(group: group, location: location, pendingReversals: pendingReversals),
           ],
         ],
       ),
@@ -124,10 +137,11 @@ class _Sidebar extends StatelessWidget {
 }
 
 class _SidebarGroup extends StatelessWidget {
-  const _SidebarGroup({required this.group, required this.location});
+  const _SidebarGroup({required this.group, required this.location, required this.pendingReversals});
 
   final _NavGroup group;
   final String location;
+  final int pendingReversals;
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +165,7 @@ class _SidebarGroup extends StatelessWidget {
         // Razmak 2 je i ispod naslova grupe (kolona grupe u AdminSidebar2 ima `gap:2px`), pa je naslov 8 od prve stavke
         for (final item in group.items) ...[
           const SizedBox(height: AppConstants.sidebarItemGap),
-          _SidebarItem(item: item, selected: item.route == location),
+          _SidebarItem(item: item, selected: item.route == location, badge: item.countsPending ? pendingReversals : 0),
         ],
       ],
     );
@@ -159,10 +173,13 @@ class _SidebarGroup extends StatelessWidget {
 }
 
 class _SidebarItem extends StatelessWidget {
-  const _SidebarItem({required this.item, required this.selected});
+  const _SidebarItem({required this.item, required this.selected, required this.badge});
 
   final _NavItem item;
   final bool selected;
+
+  /// Broj na badgeu desno; 0 se ne crta.
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -194,9 +211,39 @@ class _SidebarItem extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (badge > 0) ...[const SizedBox(width: AppConstants.spacingRow), _Badge(count: badge)],
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Badge broja u stavci (AdminSidebar2): `warningDot` pozadina i tamni broj 11/20 600 u obje teme.
+class _Badge extends StatelessWidget {
+  const _Badge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.torvinColors;
+
+    return Container(
+      constraints: const BoxConstraints(minWidth: AppConstants.sidebarBadgeMinWidth),
+      height: AppConstants.sidebarBadgeHeight,
+      padding: const EdgeInsets.symmetric(horizontal: AppConstants.sidebarBadgePadding),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: colors.warningDot, borderRadius: BorderRadius.circular(AppConstants.radiusIcon)),
+      child: Text(
+        CountFormatter.format(count),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontSize: AppConstants.sidebarBadgeTextSize,
+          height: AppConstants.sidebarBadgeHeight / AppConstants.sidebarBadgeTextSize,
+          letterSpacing: 0,
+          color: colors.badgeText,
         ),
       ),
     );

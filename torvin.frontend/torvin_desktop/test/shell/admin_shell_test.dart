@@ -9,6 +9,7 @@ void main() {
     await pumpAdminAt(tester, FakeApi({}), '/dashboard', session: adminSession());
 
     expect(find.text('PREGLED'), findsOneWidget);
+    expect(find.text('PROMET'), findsOneWidget);
     // Moduli iz ostalih grupa još ne rade, pa se grupe ne crtaju (nema onemogućenih stavki bez funkcije)
     expect(find.text('KORISNICI I KARTICE'), findsNothing);
     expect(find.text('SISTEM'), findsNothing);
@@ -50,5 +51,24 @@ void main() {
     final avatar = tester.widget<Container>(find.ancestor(of: find.text('AT'), matching: find.byType(Container)).first);
     expect((avatar.decoration! as BoxDecoration).color, scheme.outline);
     expect(tester.widget<Text>(find.text('AT')).style!.color, scheme.onSurface);
+  });
+
+  testWidgets('Poništenja imaju badge broja zahtjeva na čekanju', (tester) async {
+    final api = FakeApi({'GET /admin/reversal-requests': (_) => pendingCount(4)});
+    await pumpAdminAt(tester, api, '/dashboard', session: adminSession());
+
+    expect(find.text('Poništenja'), findsOneWidget);
+    expect(find.text('4'), findsOneWidget);
+    final query = api.sent('GET', '/admin/reversal-requests').single.url.queryParameters;
+    expect(query['status'], 'Pending');
+    expect(query['pageSize'], '1');
+  });
+
+  testWidgets('badge se ne crta kad nema zahtjeva na čekanju', (tester) async {
+    final api = FakeApi({'GET /admin/reversal-requests': (_) => pendingCount(0)});
+    await pumpAdminAt(tester, api, '/dashboard', session: adminSession());
+
+    expect(find.text('Poništenja'), findsOneWidget);
+    expect(find.text('0'), findsNothing);
   });
 }
