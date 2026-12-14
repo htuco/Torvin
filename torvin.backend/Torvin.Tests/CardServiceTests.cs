@@ -549,4 +549,104 @@ public partial class CardServiceTests
 
     private static Task<int> StatusIdAsync(Fixture fixture, string code) =>
         fixture.Context.CardStatuses.Where(s => s.Code == code).Select(s => s.Id).SingleAsync();
+
+    // ---------- Trajni nalozi kartice koja prestane biti aktivna
+
+    private static async Task<StandingOrder> AddOrderAsync(Fixture fixture, Card card, StandingOrderStatus status)
+    {
+        var order = new StandingOrder
+        {
+            UserId = card.UserId,
+            SourceCardId = card.Id,
+            RecipientUserId = fixture.Other.Id,
+            Amount = 10m,
+            Frequency = StandingOrderFrequency.Monthly,
+            StartDate = new DateOnly(2026, 1, 15),
+            Status = status,
+            NextExecutionAt = status == StandingOrderStatus.Active ? DateTime.UtcNow.AddDays(3) : null,
+        };
+        fixture.Context.StandingOrders.Add(order);
+        await fixture.Context.SaveChangesAsync();
+        return order;
+    }
+
+    private static Task<StandingOrder> ReloadOrderAsync(Fixture fixture, StandingOrder order) =>
+        fixture.Context.StandingOrders.AsNoTracking().SingleAsync(o => o.Id == order.Id);
+
+    [Fact]
+    public async Task Block_PausesActiveOrdersOfThatCardOnly_AndWritesAudit()
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, last4: "1111");
+        var otherCard = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, last4: "2222");
+        var active = await AddOrderAsync(fixture, card, StandingOrderStatus.Active);
+        var cancelled = await AddOrderAsync(fixture, card, StandingOrderStatus.Cancelled);
+        var onOtherCard = await AddOrderAsync(fixture, otherCard, StandingOrderStatus.Active);
+
+        await fixture.Service.BlockAsync(card.Id);
+
+        var paused = await ReloadOrderAsync(fixture, active);
+        Assert.Equal(StandingOrderStatus.Paused, paused.Status);
+        Assert.Null(paused.NextExecutionAt);
+        Assert.Equal(StandingOrderStatus.Cancelled, (await ReloadOrderAsync(fixture, cancelled)).Status);
+        Assert.Equal(StandingOrderStatus.Active, (await ReloadOrderAsync(fixture, onOtherCard)).Status);
+        var log = await fixture.Context.AuditLogs.SingleAsync(a => a.Action == AuditActions.StandingOrderStatusChanged);
+        Assert.Equal(active.Id, log.EntityId);
+        Assert.Equal(fixture.Owner.Id, log.ActorUserId);
+    }
+
+    [Fact]
+    public async Task Unblock_DoesNotResumeOrders()
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active);
+        var order = await AddOrderAsync(fixture, card, StandingOrderStatus.Active);
+
+        await fixture.Service.BlockAsync(card.Id);
+        await fixture.Service.UnblockAsync(card.Id);
+
+        Assert.Equal(StandingOrderStatus.Paused, (await ReloadOrderAsync(fixture, order)).Status);
+    }
+
+    [Fact]
+    public async Task ReportStolen_PausesActiveOrders()
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active);
+        var order = await AddOrderAsync(fixture, card, StandingOrderStatus.Active);
+
+        await fixture.Service.ReportAsync(card.Id, new CardReportRequest { Reason = CardReportReason.Stolen });
+
+        Assert.Equal(StandingOrderStatus.Paused, (await ReloadOrderAsync(fixture, order)).Status);
+    }
+
+    [Fact]
+    public async Task AdminBlock_PausesActiveOrders_WithAdminAsActor()
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active);
+        var order = await AddOrderAsync(fixture, card, StandingOrderStatus.Active);
+        fixture.ActAs(fixture.Admin, AppRoles.Admin);
+
+        await fixture.Service.ChangeStatusAsync(card.Id,
+            new CardStatusChangeRequest { CardStatusId = await StatusIdAsync(fixture, CardStatusCodes.Blocked), Reason = "Sumnjiva aktivnost." });
+
+        Assert.Equal(StandingOrderStatus.Paused, (await ReloadOrderAsync(fixture, order)).Status);
+        var log = await fixture.Context.AuditLogs.SingleAsync(a => a.Action == AuditActions.StandingOrderStatusChanged);
+        Assert.Equal(fixture.Admin.Id, log.ActorUserId);
+    }
+
+    // Blokirana kartica nema aktivnih naloga, pa prijava gubitka ne piše ništa o nalozima
+    [Fact]
+    public async Task BlockedToLost_DoesNotTouchPausedOrders()
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Blocked);
+        var order = await AddOrderAsync(fixture, card, StandingOrderStatus.Paused);
+
+        await fixture.Service.ReportAsync(card.Id, new CardReportRequest { Reason = CardReportReason.Lost });
+
+        Assert.Equal(StandingOrderStatus.Paused, (await ReloadOrderAsync(fixture, order)).Status);
+        Assert.False(await fixture.Context.AuditLogs.AnyAsync(a => a.Action == AuditActions.StandingOrderStatusChanged));
+    }
 }
