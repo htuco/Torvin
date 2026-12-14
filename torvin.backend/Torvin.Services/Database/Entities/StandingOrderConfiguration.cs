@@ -18,6 +18,10 @@ public class StandingOrderConfiguration : IEntityTypeConfiguration<StandingOrder
         builder.Property(o => o.Amount).HasPrecision(19, 4);
         builder.Property(o => o.Note).HasMaxLength(200);
 
+        // Nalog mijenjaju korisnik (izmjena, pauza, otkazivanje), blokiranje kartice i Worker pri izvršenju. Upis statusa
+        // uspijeva samo ako ga niko nije promijenio u međuvremenu, pa drugi od dva istovremena prelaza dobije konflikt
+        builder.Property(o => o.Status).IsConcurrencyToken();
+
         builder.HasOne(o => o.User).WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(o => o.SourceCard).WithMany().HasForeignKey(o => o.SourceCardId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(o => o.RecipientUser).WithMany().HasForeignKey(o => o.RecipientUserId).OnDelete(DeleteBehavior.Restrict);

@@ -1013,6 +1013,7 @@ namespace Torvin.Services.Migrations
                         .HasColumnType("date");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int>("UserId")
@@ -1032,7 +1033,7 @@ namespace Torvin.Services.Migrations
 
                             t.HasCheckConstraint("CK_StandingOrders_Frequency", "[Frequency] BETWEEN 1 AND 4");
 
-                            t.HasCheckConstraint("CK_StandingOrders_Status", "[Status] BETWEEN 1 AND 4");
+                            t.HasCheckConstraint("CK_StandingOrders_Status", "[Status] BETWEEN 1 AND 5");
                         });
                 });
 
