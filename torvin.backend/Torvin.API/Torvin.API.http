@@ -394,3 +394,47 @@ Authorization: Bearer {{mobile.response.body.token}}
 ### 69. Sve notifikacije, sada sve pročitane (200)
 GET {{baseUrl}}/notifications?pageSize=5
 Authorization: Bearer {{mobile.response.body.token}}
+
+### 70. Moji trajni nalozi, filter po statusu (200). Seed ima naloge u svim statusima, i Failed s tri neuspjela pokušaja
+GET {{baseUrl}}/standing-orders?status=Active
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 71. Novi mjesečni nalog za 31. (201). Prvo izvršenje je početak u 08:00 po sarajevskom vremenu, kasnije zadnji dan kraćeg mjeseca
+# @name standingOrder
+POST {{baseUrl}}/standing-orders
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "sourceCardId": {{myCard.response.body.$.items[0].id}}, "recipientUserId": {{recipient.response.body.$.items[0].userId}}, "amount": 25.00, "frequency": "Monthly", "startDate": "2027-01-31", "note": "Kirija" }
+
+### 72. Izmjena iznosa i kraja (200, nextExecutionAt preračunat)
+PUT {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "sourceCardId": {{myCard.response.body.$.items[0].id}}, "amount": 30.00, "frequency": "Monthly", "startDate": "2027-01-31", "endDate": "2027-12-31", "note": "Kirija" }
+
+### 73. Pauza (200, nextExecutionAt null), nastavak (200) i otkazivanje (200, konačno)
+POST {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}/pause
+Authorization: Bearer {{mobile.response.body.token}}
+
+###
+POST {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}/resume
+Authorization: Bearer {{mobile.response.body.token}}
+
+###
+POST {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}/cancel
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 74. Nastavak otkazanog (400, "Otkazan nalog se ne može mijenjati.")
+POST {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}/resume
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 75. Nadzor: nalozi koji nisu uspjeli i historija pokušaja (200)
+# @name failedOrders
+GET {{baseUrl}}/admin/standing-orders?status=Failed
+Authorization: Bearer {{desktop.response.body.token}}
+
+###
+GET {{baseUrl}}/admin/standing-orders/{{failedOrders.response.body.$.items[0].id}}/executions
+Authorization: Bearer {{desktop.response.body.token}}
