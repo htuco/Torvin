@@ -204,7 +204,7 @@ public sealed class SavingsGoalService(
 
     // Uplata i povlačenje: moja aktivna kartica u valuti cilja. Kartica, cilj, pokret i audit idu u jednom snimanju u
     // DB transakciji. Dva istovremena upisa nad istom karticom ili istim ciljem: drugi dobija konflikt (RowVersion
-    // kartice i stanje cilja kao concurrency token), a ne pogrešan zbir
+    // kartice i RowVersion cilja), a ne pogrešan zbir
     private async Task<SavingsGoalResponse> MoveAsync(int id, SavingsMoveRequest request, SavingsMovementType type,
         CancellationToken cancellationToken)
     {
@@ -292,13 +292,12 @@ public sealed class SavingsGoalService(
         {
             await publisher.PublishAsync(QueueNames.SavingsGoalReached, new SavingsGoalReached(Guid.NewGuid(), goal.Id),
                 cancellationToken);
+            logger.LogInformation("Cilj štednje {SavingsGoalId} je dostignut.", goal.Id);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Dostignut cilj štednje {SavingsGoalId} nije objavljen na red.", goal.Id);
         }
-
-        logger.LogInformation("Cilj štednje {SavingsGoalId} je dostignut.", goal.Id);
     }
 
     private IQueryable<SavingsGoal> Mine(int userId) =>
