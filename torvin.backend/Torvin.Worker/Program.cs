@@ -33,10 +33,12 @@ builder.Services.AddScoped<TransactionCompletedHandler>();
 builder.Services.AddScoped<CardStatusChangedHandler>();
 builder.Services.AddScoped<MoneyRequestStatusChangedHandler>();
 builder.Services.AddScoped<ReversalDecidedHandler>();
+builder.Services.AddScoped<SavingsGoalReachedHandler>();
 builder.Services.AddHostedService<TransactionCompletedConsumer>();
 builder.Services.AddHostedService<CardStatusChangedConsumer>();
 builder.Services.AddHostedService<MoneyRequestStatusChangedConsumer>();
 builder.Services.AddHostedService<ReversalDecidedConsumer>();
+builder.Services.AddHostedService<SavingsGoalReachedConsumer>();
 
 // Izvršenje trajnih naloga ide kroz isto knjiženje kao API (TransactionService). Njegov konstruktor traži prijavljenog
 // korisnika, kojeg u Workeru nema: izvršenje naloga ga ne čita, a pristupnik HTTP konteksta ovdje vraća null

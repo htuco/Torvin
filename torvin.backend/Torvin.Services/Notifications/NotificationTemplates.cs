@@ -95,6 +95,11 @@ public static class NotificationTemplates
             $" Primalac: {recipientName}.",
             standingOrderId);
 
+    public static NotificationDraft SavingsGoalReached(int ownerUserId, int savingsGoalId, string goalName,
+        string targetAmount) =>
+        new(ownerUserId, NotificationType.SavingsGoalReached, "Cilj štednje dostignut",
+            $"Cilj \"{goalName}\" je dostignut: {targetAmount}.", savingsGoalId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)
