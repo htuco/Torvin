@@ -24,6 +24,10 @@ public static class RabbitMqTopology
         DeclareWithDeadLetterAsync(channel, QueueNames.StandingOrderDue, QueueNames.StandingOrderDueDeadLetter,
             cancellationToken);
 
+    public static Task DeclareSavingsGoalReachedQueuesAsync(IChannel channel, CancellationToken cancellationToken = default) =>
+        DeclareWithDeadLetterAsync(channel, QueueNames.SavingsGoalReached, QueueNames.SavingsGoalReachedDeadLetter,
+            cancellationToken);
+
     // Exchange i red notifikacija. Budžet i anomalije poslije vežu svoje redove za isti exchange
     public static async Task DeclareTransactionCompletedAsync(IChannel channel, CancellationToken cancellationToken = default)
     {

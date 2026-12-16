@@ -910,6 +910,12 @@ namespace Torvin.Services.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<decimal>("TargetAmount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");

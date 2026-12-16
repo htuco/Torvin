@@ -24,5 +24,9 @@ public static class AuditActions
     public const string StandingOrderStatusChanged = "StandingOrderStatusChanged";
     public const string StandingOrderUpdated = "StandingOrderUpdated";
 
+    // Uplata na cilj štednje i povlačenje s njega: stari i novi balans kartice i stanje cilja
+    public const string SavingsDeposit = "SavingsDeposit";
+    public const string SavingsWithdrawal = "SavingsWithdrawal";
+
     public const string UserDeactivated = "UserDeactivated";
 }
