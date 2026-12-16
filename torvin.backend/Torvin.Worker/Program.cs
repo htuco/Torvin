@@ -4,6 +4,7 @@ using Torvin.Services.Messaging;
 using Torvin.Services.Notifications;
 using Torvin.Services.Security;
 using Torvin.Services.Services;
+using Torvin.Worker.Budgets;
 using Torvin.Worker.Consumers;
 using Torvin.Worker.Email;
 using Torvin.Worker.StandingOrders;
@@ -34,11 +35,16 @@ builder.Services.AddScoped<CardStatusChangedHandler>();
 builder.Services.AddScoped<MoneyRequestStatusChangedHandler>();
 builder.Services.AddScoped<ReversalDecidedHandler>();
 builder.Services.AddScoped<SavingsGoalReachedHandler>();
+builder.Services.AddScoped<BudgetChecker>();
+builder.Services.AddScoped<TransactionBudgetHandler>();
+builder.Services.AddScoped<TransactionCategorizedHandler>();
 builder.Services.AddHostedService<TransactionCompletedConsumer>();
 builder.Services.AddHostedService<CardStatusChangedConsumer>();
 builder.Services.AddHostedService<MoneyRequestStatusChangedConsumer>();
 builder.Services.AddHostedService<ReversalDecidedConsumer>();
 builder.Services.AddHostedService<SavingsGoalReachedConsumer>();
+builder.Services.AddHostedService<TransactionBudgetConsumer>();
+builder.Services.AddHostedService<TransactionCategorizedConsumer>();
 
 // Izvršenje trajnih naloga ide kroz isto knjiženje kao API (TransactionService). Njegov konstruktor traži prijavljenog
 // korisnika, kojeg u Workeru nema: izvršenje naloga ga ne čita, a pristupnik HTTP konteksta ovdje vraća null
