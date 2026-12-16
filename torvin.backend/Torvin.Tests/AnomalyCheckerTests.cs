@@ -91,15 +91,20 @@ public class AnomalyCheckerTests
         Assert.Equal(1, await s.Context.Notifications.CountAsync());
     }
 
-    // Trajni nalog je zakazao sam korisnik, pa se ne ocjenjuje. Nepostojeća transakcija ide u red neisporučenih
+    // Trajni nalog je zakazao sam korisnik, a prenos između mojih kartica nije trošak, pa se ne ocjenjuju. Nepostojeća
+    // transakcija ide u red neisporučenih
     [Fact]
-    public async Task StandingOrder_IsSkipped_AndMissingTransactionIsNotAcknowledged()
+    public async Task StandingOrderAndOwnTransfer_AreSkipped_AndMissingTransactionIsNotAcknowledged()
     {
         var s = await SetupAsync();
         var order = await TestTransactions.AddAsync(s.Context, s.Card, s.Stranger, 2500m, TransactionTypeCodes.StandingOrder,
             createdAt: Now);
+        var mySecond = await TestCards.AddAsync(s.Context, s.Me, 0m, last4: "4444");
+        var own = await TestTransactions.AddAsync(s.Context, s.Card, mySecond, 2500m, TransactionTypeCodes.OwnCardTransfer,
+            createdAt: Now);
 
         Assert.True(await Checker(s.Context).CheckAsync(order.Id, Guid.NewGuid(), default));
+        Assert.True(await Checker(s.Context).CheckAsync(own.Id, Guid.NewGuid(), default));
         Assert.False(await Checker(s.Context).CheckAsync(9999, Guid.NewGuid(), default));
         Assert.False(await s.Context.TransactionAnomalies.AnyAsync());
     }

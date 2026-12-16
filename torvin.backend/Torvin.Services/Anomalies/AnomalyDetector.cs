@@ -22,10 +22,10 @@ public sealed class AnomalyDetector(IOptions<AnomalyOptions> options)
     // obrazac, ali se ne ocjenjuje
     public static readonly IReadOnlyList<string> AnalyzedTypes = [TransactionTypeCodes.Transfer, TransactionTypeCodes.MoneyRequest];
 
-    private static readonly AmountSignal Amount = new();
-    private static readonly FrequencySignal Frequency = new();
-    private static readonly TimeSignal Time = new();
-    private static readonly RecipientSignal Recipient = new();
+    private static readonly IAnomalySignal Amount = new AmountSignal();
+    private static readonly IAnomalySignal Frequency = new FrequencySignal();
+    private static readonly IAnomalySignal Time = new TimeSignal();
+    private static readonly IAnomalySignal Recipient = new RecipientSignal();
 
     public AnomalyResult Evaluate(AnomalyInput input)
     {
@@ -36,7 +36,9 @@ public sealed class AnomalyDetector(IOptions<AnomalyOptions> options)
         var time = o.WeightTime * Time.Score(input) / totalWeight;
         var recipient = o.WeightRecipient * Recipient.Score(input) / totalWeight;
         var score = amount + frequency + time + recipient;
-        return new AnomalyResult(score, amount, frequency, time, recipient, score >= o.Threshold);
+
+        // Odluka se donosi nad skorom zaokruženim kao u bazi (2 decimale), da sačuvan skor i oznaka uvijek odgovaraju
+        return new AnomalyResult(score, amount, frequency, time, recipient, Round(score) >= o.Threshold);
     }
 
     // Obrazac pošiljaoca prije transakcije: troškovi (kao u budžetu) u valuti transakcije u zadnjih 90 dana, bez nje same. Svi brojevi su
@@ -106,5 +108,5 @@ public sealed class AnomalyDetector(IOptions<AnomalyOptions> options)
     }
 
     // Kolone su decimal(5,2)
-    private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    internal static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 }

@@ -28,8 +28,8 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
 {
     private TorvinDbContext NewContext() => new(database.Options);
 
-    // Pet sumnjivih noćnih transakcija novom primaocu (Harun) detektor označi, a obične nisu anomalije. Svaki analiziran
-    // trošak ima zapis sa skorom i doprinosom signala, čiji je zbir skor
+    // Pet sumnjivih noćnih transakcija novom primaocu (Harun) detektor označi, a nijednu običnu. Svaki analiziran trošak ima
+    // zapis sa skorom i doprinosom signala, čiji je zbir skor (svaki doprinos je zaokružen na dvije decimale)
     [Fact]
     public async Task SuspiciousTransactions_AreFlaggedByDetector()
     {
@@ -45,7 +45,7 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
         Assert.All(toHarun, a => Assert.True(a.IsAnomaly));
         Assert.All(anomalies, a => Assert.InRange(a.AmountScore + a.FrequencyScore + a.TimeScore + a.RecipientScore,
             a.Score - 0.02m, a.Score + 0.02m));
-        Assert.True(anomalies.Count(a => a.IsAnomaly) <= 8, "Detektor označava previše običnih seed transakcija.");
+        Assert.Equal(5, anomalies.Count(a => a.IsAnomaly));
         Assert.Equal(5, await context.Notifications.CountAsync(n => n.Type == NotificationType.Anomaly
             && n.Message.Contains("Harun Zukić")));
     }

@@ -72,14 +72,42 @@ public class AnomaliesApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
         var all = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>("/admin/anomalies?isAnomaly=false&pageSize=100");
         var high = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>(
             "/admin/anomalies?isAnomaly=false&minScore=0.5&pageSize=100");
-        var badRange = await admin.GetAsync("/admin/anomalies?minScore=2");
+        var badRange = await admin.GetAsync("/admin/anomalies?minScore=1.4");
+        var badPeriod = await admin.GetAsync("/admin/anomalies?dateFrom=2026-05-10T00:00:00Z&dateTo=2026-05-01T00:00:00Z");
 
         Assert.Contains(onlyFlagged!.Items, a => a.TransactionId == flagged);
         Assert.DoesNotContain(onlyFlagged.Items, a => a.TransactionId == usual);
         Assert.Contains(all!.Items, a => a.TransactionId == usual);
         Assert.DoesNotContain(high!.Items, a => a.TransactionId == usual);
         Assert.Equal(HttpStatusCode.BadRequest, badRange.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badPeriod.StatusCode);
         var item = onlyFlagged.Items.Single(a => a.TransactionId == flagged);
         Assert.Equal((0.80m, 0.40m, 2500m), (item.Score, item.AmountScore, item.Amount));
+    }
+
+    // Filter po pošiljaocu i periodu transakcije
+    [Fact]
+    public async Task List_FiltersByUserAndPeriod()
+    {
+        var admin = await ClientAsync(ApiFactory.AdminUsername, "Desktop");
+        var (flagged, _) = await AddAnomaliesAsync();
+        using var scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<TorvinDbContext>();
+        var transaction = await context.Transactions.AsNoTracking().SingleAsync(t => t.Id == flagged);
+        var day = transaction.CreatedAt.ToString("yyyy-MM-dd");
+        var next = transaction.CreatedAt.AddDays(1).ToString("yyyy-MM-dd");
+
+        var byUser = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>(
+            $"/admin/anomalies?userId={transaction.SenderUserId}");
+        var otherUser = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>("/admin/anomalies?userId=999999");
+        var inPeriod = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>(
+            $"/admin/anomalies?dateFrom={day}T00:00:00Z&dateTo={next}T00:00:00Z&pageSize=100");
+        var beforePeriod = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>(
+            $"/admin/anomalies?dateTo={day}T00:00:00Z&pageSize=100");
+
+        Assert.Equal([flagged], byUser!.Items.Select(a => a.TransactionId));
+        Assert.Empty(otherUser!.Items);
+        Assert.Contains(inPeriod!.Items, a => a.TransactionId == flagged);
+        Assert.DoesNotContain(beforePeriod!.Items, a => a.TransactionId == flagged);
     }
 }

@@ -57,7 +57,8 @@ transakcija prelazi.
 ### Skor i prag
 
 `S = Σ wᵢ · sᵢ / Σ wᵢ`, pa je skor uvijek između 0 i 1. **Doprinos** signala je `wᵢ · sᵢ / Σ wᵢ`; zbir doprinosa je skor,
-pa se za svaku transakciju vidi zašto je označena. Transakcija je anomalija kad je `S ≥ prag`.
+pa se za svaku transakciju vidi zašto je označena. Skor i doprinosi se čuvaju na dvije decimale (svaki zaokružen posebno, pa
+zbir sačuvanih doprinosa može od skora odstupati za 0,01), a transakcija je anomalija kad je zaokružen skor `S ≥ prag`.
 
 Težine i prag su u `.env` (ne u kodu):
 
@@ -84,8 +85,11 @@ od dvostruke obrade iste poruke. Za anomaliju pošiljalac u istom snimanju dobij
 
 ### Primjer iz seeda
 
-Seed računa anomalije istim detektorom za svih 84 ocijenjenih seed transakcija. Pet namjerno sumnjivih noćnih prenosa
-korisniku Harunu Zukiću (nov primalac za svakog pošiljaoca) je označeno, a nijedna obična transakcija nije:
+Seed računa anomalije istim detektorom za sve ocijenjene seed transakcije. Pet namjerno sumnjivih noćnih prenosa korisniku
+Harunu Zukiću (nov primalac za svakog pošiljaoca) je uvijek označeno: iznos je višestruko iznad prosjeka (`sA = 1`) i primalac
+je nov (`sR = 1`), pa je skor najmanje 0,65 bez obzira na ostale signale. Nijedna obična transakcija nije označena. Tabela je
+jedno pokretanje (84 ocijenjene transakcije); doprinos vremena i najviši skor obične transakcije zavise od sata kad je seed
+pokrenut, jer dio seed transakcija ima nasumičan sat:
 
 | Pošiljalac | Iznos | Lokalno | Iznos | Učestalost | Vrijeme | Primalac | Skor |
 |---|---|---|---|---|---|---|---|
