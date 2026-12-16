@@ -404,6 +404,30 @@ zakazuje, a izvršava ga Worker u 08:00 po sarajevskom vremenu.
 - Vlasnik dobija notifikaciju o svakom ishodu, a primalac "Primljena uplata". Plaćanje naloga se ne može poništiti,
   jer nalog vlasnik može pauzirati ili otkazati.
 
+## Štednja
+
+Korisnik pravi ciljeve štednje (naziv, ciljani iznos, opcionalni rok, valuta) i na njih uplaćuje sa svoje kartice ili
+povlači nazad. Tuđi cilj vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 76–80).
+
+| Ruta | Šta |
+|---|---|
+| `GET /savings-goals`, `GET /savings-goals/{id}` | moji ciljevi, najnoviji prvi; filteri `achieved` (`true` dostignuti, `false` aktivni) i `fts` (naziv) |
+| `POST /savings-goals`, `PUT /savings-goals/{id}` | kreiranje (`name`, `targetAmount`, `currencyId`, `deadline`) i izmjena (valuta se ne mijenja) |
+| `DELETE /savings-goals/{id}` | brisanje praznog cilja (204); cilj s novcem vraća 400 "Prvo povucite 1.240,00 BAM s cilja." |
+| `POST /savings-goals/{id}/deposit`, `/withdraw` | uplata s kartice i povlačenje na karticu (`cardId`, `amount`) |
+| `GET /savings-goals/{id}/movements` | historija uplata i povlačenja |
+
+- **Napredak računa server:** `currentAmount`, `remainingAmount`, `percent` (cijeli broj zaokružen nadolje i najviše
+  100, pa 99,99 % piše 99 dok cilj nije dostignut) i `daysLeft` (null bez roka, negativno kad je rok prošao).
+- **Sve ili ništa.** Pokret, balans kartice, stanje cilja i audit zapis (stari i novi balans kartice i stanje cilja)
+  idu u jednoj transakciji baze. Kartica mora biti moja, aktivna i u valuti cilja, a povlačenje ne može preći stanje cilja.
+- **Istovremenost:** dvije uplate s iste kartice zaustavlja verzija reda kartice, a dvije uplate na isti cilj stanje cilja
+  kao concurrency token. Druga dobija "Cilj je u međuvremenu promijenjen. Osvježite podatke i pokušajte ponovo.".
+- Uplata nije prenos drugom korisniku: novac ostaje korisnikov, pa ne ulazi u historiju transakcija ni u budžet.
+- **Dostizanje cilja:** kad stanje prvi put dođe do cilja (uplatom ili smanjenjem cilja), API postavi `achievedAt` i
+  poslije commita objavi `SavingsGoalReached` na red `savings-goal-reached`. Kasnije povlačenje ne briše `achievedAt`,
+  pa nema druge obavijesti. Brisanje je meko, pa historija kretanja ostaje u bazi.
+
 ## Omiljeni primaoci i QR kod
 
 Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoju karticu za primanje. Tok je u
@@ -480,6 +504,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | | platilac, kad podnosilac otkaže | "Zahtjev za 15,00 BAM je otkazan. Podnosilac: Kenan Ibrahimović." |
 | `StandingOrderDue` (`standing-order-due`) | vlasnik naloga, uspjeh | "Plaćeno 50,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik naloga, neuspjeh s razlogom | "Plaćanje 50,00 BAM nije izvršeno. Nedovoljno sredstava na kartici •••• 3020. Novi pokušaj je za sat. Primalac: Tarik Begić." |
+| `SavingsGoalReached` (`savings-goal-reached`) | vlasnik, kad cilj prvi put dostigne iznos | "Cilj "Auto" je dostignut: 8.000,00 BAM." |
 | `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
 | | primalac originala, kad admin odobri | "Administrator je poništio transakciju TRV20261113107692. Sa kartice •••• 8241 skinuto je 148,36 BAM." |
 | | podnosilac, kad admin odbije (s obrazloženjem) | "Zahtjev za poništenje transakcije TRV20261121377890 je odbijen. Razlog: …" |
@@ -494,7 +519,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
   se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag

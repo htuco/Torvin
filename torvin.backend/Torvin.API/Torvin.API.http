@@ -438,3 +438,49 @@ Authorization: Bearer {{desktop.response.body.token}}
 ###
 GET {{baseUrl}}/admin/standing-orders/{{failedOrders.response.body.$.items[0].id}}/executions
 Authorization: Bearer {{desktop.response.body.token}}
+
+### 76. Štednja: novi cilj u valuti moje kartice (201, percent 0)
+# @name savingsGoal
+POST {{baseUrl}}/savings-goals
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "name": "Bicikl", "targetAmount": 300.00, "currencyId": {{myCard.response.body.$.items[0].currencyId}}, "deadline": "2027-06-30" }
+
+### 77. Uplata 300 s kartice (200, percent 100, achievedAt postavljen; Worker piše "Cilj štednje dostignut")
+POST {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}/deposit
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "cardId": {{myCard.response.body.$.items[0].id}}, "amount": 300.00 }
+
+### 78. Povlačenje više od stanja (400, "Na cilju je 300,00 BAM. Više od toga se ne može povući.")
+POST {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}/withdraw
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "cardId": {{myCard.response.body.$.items[0].id}}, "amount": 300.01 }
+
+### 79. Brisanje cilja s novcem (400, "Prvo povucite 300,00 BAM s cilja."), povlačenje i brisanje (204)
+DELETE {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}
+Authorization: Bearer {{mobile.response.body.token}}
+
+###
+POST {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}/withdraw
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "cardId": {{myCard.response.body.$.items[0].id}}, "amount": 300.00 }
+
+###
+DELETE {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 80. Moji ciljevi: dostignuti i historija kretanja (200)
+# @name achievedGoals
+GET {{baseUrl}}/savings-goals?achieved=true
+Authorization: Bearer {{mobile.response.body.token}}
+
+###
+GET {{baseUrl}}/savings-goals/{{achievedGoals.response.body.$.items[0].id}}/movements
+Authorization: Bearer {{mobile.response.body.token}}
