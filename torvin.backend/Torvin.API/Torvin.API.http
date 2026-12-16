@@ -484,3 +484,33 @@ Authorization: Bearer {{mobile.response.body.token}}
 ###
 GET {{baseUrl}}/savings-goals/{{achievedGoals.response.body.$.items[0].id}}/movements
 Authorization: Bearer {{mobile.response.body.token}}
+
+### 81. Kategorija poslanog prenosa (200, transactionCategoryName "Hrana"; Worker ponovo provjerava budžet)
+PUT {{baseUrl}}/transactions/{{transfer.response.body.id}}/category
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "transactionCategoryId": 1 }
+
+### 82. Budžeti tekućeg mjeseca s potrošnjom, procentom i stanjem Ok/Near/Over (200)
+# @name budgets
+GET {{baseUrl}}/budgets
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 83. Drugi budžet za istu kategoriju i mjesec (400, "Budžet za tu kategoriju u tom mjesecu već postoji.")
+POST {{baseUrl}}/budgets
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "transactionCategoryId": {{budgets.response.body.$.items[0].transactionCategoryId}}, "currencyId": {{budgets.response.body.$.items[0].currencyId}}, "year": {{budgets.response.body.$.items[0].year}}, "month": {{budgets.response.body.$.items[0].month}}, "limitAmount": 300.00 }
+
+### 84. Nov limit (200; zapamćeno upozorenje se briše) i pregled prošlog mjeseca (?month=GGGG-MM)
+PUT {{baseUrl}}/budgets/{{budgets.response.body.$.items[0].id}}
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "limitAmount": 900.00 }
+
+###
+GET {{baseUrl}}/budgets?month=2026-11
+Authorization: Bearer {{mobile.response.body.token}}
