@@ -25,6 +25,10 @@ public static class QueueNames
     public const string StandingOrderDue = "standing-order-due";
     public const string StandingOrderDueDeadLetter = "standing-order-due.dlq";
 
+    // Prvi put dostignut cilj štednje. Worker iz njih piše notifikaciju vlasniku (SavingsGoalReachedConsumer)
+    public const string SavingsGoalReached = "savings-goal-reached";
+    public const string SavingsGoalReachedDeadLetter = "savings-goal-reached.dlq";
+
     // Red notifikacija vezan za exchange TransactionCompleted. Worker iz njega piše notifikacije učesnicima
     // (TransactionCompletedConsumer)
     public const string TransactionNotifications = "transaction-completed.notifications";
