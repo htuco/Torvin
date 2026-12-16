@@ -55,4 +55,18 @@ public class SavingsGoalReachedHandlerTests
         Assert.False(await handler.HandleAsync(Invalid(), "id", default));
         Assert.False(await context.Notifications.AnyAsync());
     }
+
+    // Korisnik je cilj ispraznio i obrisao prije obrade: poruka se potvrđuje, bez notifikacije i bez reda neisporučenih
+    [Fact]
+    public async Task DeletedGoal_IsAcknowledged_WithoutNotification()
+    {
+        var (context, goal) = await GoalAsync(achieved: true);
+        goal.CurrentAmount = 0m;
+        context.SavingsGoals.Remove(goal);
+        await context.SaveChangesAsync();
+
+        Assert.True(await SavingsHandler(context).HandleAsync(Body(new SavingsGoalReached(Guid.NewGuid(), goal.Id)), "id",
+            default));
+        Assert.False(await context.Notifications.AnyAsync());
+    }
 }

@@ -22,15 +22,31 @@ public sealed class SavingsGoalReachedHandler(
 
         return await retry.RunAsync(messageId, "Notifikacija o cilju štednje", async ct =>
         {
-            var goal = await context.SavingsGoals.AsNoTracking()
+            // Obrisan cilj se čita svjesno: korisnik ga smije isprazniti i obrisati prije nego što Worker stigne
+            var goal = await context.SavingsGoals.AsNoTracking().IgnoreQueryFilters()
                 .Where(g => g.Id == message.SavingsGoalId)
-                .Select(g => new { g.UserId, g.Name, g.TargetAmount, CurrencyCode = g.Currency.Code, g.AchievedAt })
+                .Select(g => new
+                {
+                    g.UserId,
+                    g.Name,
+                    g.TargetAmount,
+                    CurrencyCode = g.Currency.Code,
+                    g.AchievedAt,
+                    g.IsDeleted,
+                })
                 .FirstOrDefaultAsync(ct);
             if (goal is null)
             {
                 logger.LogError("Poruka {MessageId}: cilj štednje {SavingsGoalId} ne postoji, poruka ide u red neisporučenih.",
                     messageId, message.SavingsGoalId);
                 return false;
+            }
+
+            if (goal.IsDeleted)
+            {
+                logger.LogInformation("Poruka {MessageId}: cilj štednje {SavingsGoalId} je obrisan, notifikacija se ne piše.",
+                    messageId, message.SavingsGoalId);
+                return true;
             }
 
             // API šalje poruku samo kad postavi AchievedAt. Bez njega je poruka greška pošiljaoca
