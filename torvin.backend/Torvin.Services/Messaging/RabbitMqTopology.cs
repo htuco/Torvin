@@ -33,8 +33,7 @@ public static class RabbitMqTopology
         DeclareWithDeadLetterAsync(channel, QueueNames.TransactionCategorized, QueueNames.TransactionCategorizedDeadLetter,
             cancellationToken);
 
-    // Exchange i redovi koji čitaju svaku knjiženu transakciju: notifikacije i budžet. Anomalije poslije vežu svoj red za
-    // isti exchange
+    // Exchange i redovi koji čitaju svaku knjiženu transakciju: notifikacije, budžet i anomalije
     public static async Task DeclareTransactionCompletedAsync(IChannel channel, CancellationToken cancellationToken = default)
     {
         await channel.ExchangeDeclareAsync(ExchangeNames.TransactionCompleted, ExchangeType.Fanout, durable: true,
@@ -42,6 +41,8 @@ public static class RabbitMqTopology
         await DeclareBoundAsync(channel, QueueNames.TransactionNotifications, QueueNames.TransactionNotificationsDeadLetter,
             cancellationToken);
         await DeclareBoundAsync(channel, QueueNames.TransactionBudget, QueueNames.TransactionBudgetDeadLetter,
+            cancellationToken);
+        await DeclareBoundAsync(channel, QueueNames.TransactionAnomalies, QueueNames.TransactionAnomaliesDeadLetter,
             cancellationToken);
     }
 
