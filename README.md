@@ -372,6 +372,38 @@ vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 53–64
   zahtjeva je kontrolna vrijednost pri upisu, pa druga akcija dobija "Zahtjev je u međuvremenu promijenjen. Osvježite
   podatke i pokušajte ponovo." umjesto dvostrukog povrata. Blokiran račun ne može tražiti ni otkazivati (403).
 
+## Trajni nalozi
+
+Korisnik zakazuje jednokratni budući ili ponavljajući (dnevni, sedmični, mjesečni) prenos drugom korisniku. API ga
+zakazuje, a izvršava ga Worker u 08:00 po sarajevskom vremenu.
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /standing-orders`, `GET /standing-orders/{id}` | korisnik | moji nalozi; filteri `status`, `frequency` |
+| `POST /standing-orders`, `PUT /standing-orders/{id}` | korisnik | kreiranje i izmjena (primalac se ne mijenja) |
+| `POST /standing-orders/{id}/pause`, `/resume`, `/cancel` | korisnik | pauza, nastavak, otkazivanje |
+| `GET /standing-orders/{id}/executions` | korisnik | historija pokušaja |
+| `GET /admin/standing-orders`, `/{id}`, `/{id}/executions` | admin | samo čitanje |
+
+- **Izvršenje ide preko reda.** Zakazivač u Workeru svakih `STANDING_ORDER_INTERVAL_SECONDS` sekundi (npr. 60) nađe
+  dospjele aktivne naloge i za svaki objavi poruku `StandingOrderDue` na red `standing-order-due`. Consumer u Workeru
+  izvršava nalog, pa izvršenje ima iste ponovne pokušaje (1, 2, 4, 8 s) i red neisporučenih kao ostale poruke. Nalog
+  čija je poruka završila u `standing-order-due.dlq` ostaje dospio, pa ga zakazivač u sljedećem krugu objavi ponovo:
+  ovdje red neisporučenih služi za dijagnozu, a ne kao zadnja stanica.
+- **Jedan nalog je jedna transakcija baze:** pokušaj, prenos (tip `StandingOrder`, iste provjere kao ručni prenos),
+  sljedeći termin ili kraj naloga, audit zapis i notifikacija vlasniku. Pad jednog naloga ne utiče na ostale.
+- **Nikad dvaput isti termin.** Izvršenje prvo "preuzme" nalog jednim uslovnim `UPDATE`-om (nalog aktivan i termin
+  jednak onom iz poruke). Drugi Worker ili ista poruka dvaput u isto vrijeme čekaju zaključan red i onda ne nađu ništa.
+  Izmjena, pauza ili otkazivanje naloga koje je korisnik pokrenuo baš dok Worker plaća termin dobija poruku "Nalog je u
+  međuvremenu promijenjen", jer su status i termin naloga concurrency tokeni.
+- **Neuspjeh** (nedovoljno sredstava, kartica nije aktivna, primalac ne može primiti) se zapisuje s razlogom i ne
+  mijenja balans. Isti termin se pokušava još dvaput, sat jedan poslije drugog, a poslije trećeg neuspjeha nalog
+  prelazi u `Failed`. Kad dođe sljedeći termin niza (računat od dana zadnjeg pokušaja), broji se iznova.
+- **Termini:** mjesečni nalog za 31. ide na 28./29. februar i 30. april i vraća se na 31. Sljedeći termin je najranije
+  sutra, pa i poslije dužeg prekida Workera nalog plati jednom, a propušteni termini se ne nadoknađuju.
+- Vlasnik dobija notifikaciju o svakom ishodu, a primalac "Primljena uplata". Plaćanje naloga se ne može poništiti,
+  jer nalog vlasnik može pauzirati ili otkazati.
+
 ## Omiljeni primaoci i QR kod
 
 Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoju karticu za primanje. Tok je u
@@ -437,8 +469,8 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 
 | Događaj (red) | Ko dobija | Primjer |
 |---|---|---|
-| `TransactionCompleted` (`transaction-completed.notifications`) | primalac | "Primili ste 1.245,00 BAM na karticu •••• 8241. Pošiljalac: Emir Kovačević." |
-| | pošiljalac (potvrda) | "Poslali ste 1.245,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
+| `TransactionCompleted` (`transaction-completed.notifications`) | primalac (i plaćanja trajnog naloga) | "Primili ste 1.245,00 BAM na karticu •••• 8241. Pošiljalac: Emir Kovačević." |
+| | pošiljalac (potvrda; kod trajnog naloga ne, jer ga obavještava izvršenje) | "Poslali ste 1.245,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik, kod prenosa između svojih kartica (jedna poruka) | "Prebačeno 120,00 BAM s kartice •••• 1111 na karticu •••• 2222." |
 | `CardStatusChanged` (`card-status`) | vlasnik, kad je kartica blokirana, izgubljena ili ukradena | "Kartica •••• 4821 je blokirana." |
 | | vlasnik, za svaku promjenu koju uradi administrator (s razlogom) | "Administrator je promijenio status kartice •••• 4821 u "Zatvorena". Razlog: …" |
@@ -446,6 +478,8 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | | podnosilac, kad platilac prihvati | "Vaš zahtjev za 25,00 BAM je prihvaćen. Platilac: Emir Kovačević." |
 | | podnosilac, kad platilac odbije (s razlogom) | "Vaš zahtjev za 200,00 BAM je odbijen. Platilac: Emir Kovačević. Razlog: …" |
 | | platilac, kad podnosilac otkaže | "Zahtjev za 15,00 BAM je otkazan. Podnosilac: Kenan Ibrahimović." |
+| `StandingOrderDue` (`standing-order-due`) | vlasnik naloga, uspjeh | "Plaćeno 50,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
+| | vlasnik naloga, neuspjeh s razlogom | "Plaćanje 50,00 BAM nije izvršeno. Nedovoljno sredstava na kartici •••• 3020. Novi pokušaj je za sat. Primalac: Tarik Begić." |
 | `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
 | | primalac originala, kad admin odobri | "Administrator je poništio transakciju TRV20261113107692. Sa kartice •••• 8241 skinuto je 148,36 BAM." |
 | | podnosilac, kad admin odbije (s obrazloženjem) | "Zahtjev za poništenje transakcije TRV20261121377890 je odbijen. Razlog: …" |
@@ -460,7 +494,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
   se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag
