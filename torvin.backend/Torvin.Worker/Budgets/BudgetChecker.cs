@@ -8,7 +8,9 @@ namespace Torvin.Worker.Budgets;
 
 // Provjera budžeta za jednu transakciju: budžet pošiljaoca za kategoriju, valutu i mjesec transakcije, potrošnja tog
 // mjeseca i stanje. Upozorenje ide samo kad stanje pređe razinu za koju je vlasnik već upozoren (Budget.WarnedState),
-// pa ista ili ponovljena poruka ne pravi drugo. Nova razina i notifikacija se snimaju zajedno
+// pa ista ili ponovljena poruka ne pravi drugo. Nova razina i notifikacija se snimaju zajedno. Notifikacija nema
+// SourceMessageId: isti TransactionCompleted čitaju i notifikacije o prenosu, a NotificationWriter po tom Id-u
+// zaključuje da je poruka već obrađena. Idempotentnost ovdje daje WarnedState
 public sealed class BudgetChecker(TorvinDbContext context, ILogger<BudgetChecker> logger)
 {
     // Vraća false samo kad transakcija ne postoji (poruka ide u red neisporučenih)
@@ -52,6 +54,15 @@ public sealed class BudgetChecker(TorvinDbContext context, ILogger<BudgetChecker
             .Where(t => t.TransactionCategoryId == categoryId && t.CurrencyId == budget.CurrencyId)
             .SumAsync(t => t.Amount, cancellationToken);
         var state = BudgetMath.StateOf(spent, budget.LimitAmount);
+
+        // Potrošnja je pala (npr. odobreno poništenje): razina se spušta bez upozorenja, pa novi prelaz opet upozorava
+        if (budget.WarnedState > state)
+        {
+            budget.WarnedState = state == BudgetState.Ok ? null : state;
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+
         if (state == BudgetState.Ok || budget.WarnedState >= state)
         {
             return true;
@@ -60,14 +71,15 @@ public sealed class BudgetChecker(TorvinDbContext context, ILogger<BudgetChecker
         var spentText = NotificationTemplates.Amount(spent, budget.Currency.Code);
         var limitText = NotificationTemplates.Amount(budget.LimitAmount, budget.Currency.Code);
         var draft = state == BudgetState.Over
-            ? NotificationTemplates.BudgetOver(budget.UserId, budget.Id, budget.TransactionCategory.Name, spentText, limitText)
-            : NotificationTemplates.BudgetNear(budget.UserId, budget.Id, budget.TransactionCategory.Name,
+            ? NotificationTemplates.BudgetOver(budget.UserId, budget.Id, budget.TransactionCategory.Name, year, month,
+                spentText, limitText)
+            : NotificationTemplates.BudgetNear(budget.UserId, budget.Id, budget.TransactionCategory.Name, year, month,
                 BudgetMath.Percent(spent, budget.LimitAmount), spentText, limitText);
 
         // WarnedState je concurrency token: od dvije istovremene obrade samo jedna podiže razinu. Druga dobija grešku,
         // ponavlja se i tada vidi novu razinu
         budget.WarnedState = state;
-        context.Notifications.Add(draft.ToNotification(messageId));
+        context.Notifications.Add(draft.ToNotification(null));
         await context.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Budžet {BudgetId}: stanje {State} za {Year}-{Month}, upozorenje poslano (poruka {MessageId}).",

@@ -273,7 +273,7 @@ public class BudgetTests
         var warning = Assert.Single(afterSecond);
         Assert.Equal((f.Owner.Id, NotificationType.BudgetWarning, "Budžet skoro potrošen"),
             (warning.UserId, warning.Type, warning.Title));
-        Assert.Equal("Potrošili ste 81 % budžeta za kategoriju Hrana: 81,00 BAM od 100,00 BAM.", warning.Message);
+        Assert.Equal("Potrošili ste 81 % budžeta za kategoriju Hrana (03/2026): 81,00 BAM od 100,00 BAM.", warning.Message);
         Assert.Single(afterThird);
         Assert.Equal(BudgetState.Near, (await f.Context.Budgets.AsNoTracking().SingleAsync()).WarnedState);
     }
@@ -343,5 +343,58 @@ public class BudgetTests
         Assert.Empty(await f.CheckAsync(await f.SpendAsync(500m, category: Zabava)));
         Assert.Empty(await f.CheckAsync(await f.SpendAsync(500m, category: null)));
         Assert.False(await f.Checker.CheckAsync(9999, Guid.NewGuid(), default));
+    }
+
+    // Isti TransactionCompleted čitaju notifikacije o prenosu i budžet. Bez obzira na redoslijed obje strane dobijaju
+    // obavijest o prenosu, a pošiljalac i upozorenje
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SameTransactionCompleted_ThroughBothHandlers_GivesAllNotifications(bool budgetFirst)
+    {
+        var f = await FixtureAsync();
+        await f.BudgetAsync(100m);
+        var transaction = await f.SpendAsync(90m);
+        var message = new TransactionCompleted(Guid.NewGuid(), transaction.Id, f.Owner.Id, f.Other.Id, 90m,
+            CurrencyCodes.BAM, Hrana, transaction.CreatedAt);
+        var body = Body(message);
+
+        if (budgetFirst)
+        {
+            await f.CheckAsync(transaction, message.MessageId);
+        }
+
+        Assert.True(await TransactionHandler(f.Context).HandleAsync(body, "id", default));
+        if (!budgetFirst)
+        {
+            await f.CheckAsync(transaction, message.MessageId);
+        }
+
+        var titles = await f.Context.Notifications.AsNoTracking().OrderBy(n => n.Title)
+            .Select(n => new { n.UserId, n.Title }).ToListAsync();
+        Assert.Equal([(f.Owner.Id, "Budžet skoro potrošen"), (f.Other.Id, "Primljena uplata"), (f.Owner.Id, "Uplata poslana")],
+            titles.Select(n => (n.UserId, n.Title)));
+    }
+
+    // Poništenje spusti potrošnju ispod praga: razina se spušta bez obavijesti, a novi prelaz opet upozorava
+    [Fact]
+    public async Task SpendingDropsBelowThreshold_LowersLevel_AndNextCrossingWarnsAgain()
+    {
+        var f = await FixtureAsync();
+        await f.BudgetAsync(100m);
+        var first = await f.SpendAsync(90m);
+        await f.CheckAsync(first);
+
+        var stored = await f.Context.Transactions.SingleAsync(t => t.Id == first.Id);
+        stored.TransactionStatusId = await f.Context.TransactionStatuses
+            .Where(s => s.Code == TransactionStatusCodes.Reversed).Select(s => s.Id).SingleAsync();
+        await f.Context.SaveChangesAsync();
+        var afterReversal = await f.CheckAsync(first);
+        var lowered = (await f.Context.Budgets.AsNoTracking().SingleAsync()).WarnedState;
+        var again = await f.CheckAsync(await f.SpendAsync(85m));
+
+        Assert.Single(afterReversal);
+        Assert.Null(lowered);
+        Assert.Equal(2, again.Count);
     }
 }
