@@ -33,6 +33,7 @@ public static class ServiceExtensions
         services.AddScoped<IReversalRequestService, ReversalRequestService>();
         services.AddScoped<IStandingOrderService, StandingOrderService>();
         services.AddScoped<ISavingsGoalService, SavingsGoalService>();
+        services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IRecipientService, RecipientService>();
         services.AddScoped<IFavoriteRecipientService, FavoriteRecipientService>();
         services.AddScoped<IReceiveCodeService, ReceiveCodeService>();

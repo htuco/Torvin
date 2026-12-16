@@ -100,6 +100,19 @@ public static class NotificationTemplates
         new(ownerUserId, NotificationType.SavingsGoalReached, "Cilj štednje dostignut",
             $"Cilj \"{goalName}\" je dostignut: {targetAmount}.", savingsGoalId);
 
+    // Budžet: prvo upozorenje kad potrošnja dođe do praga, drugo kad pređe limit. Pokazuje na budžet. Mjesec je u tekstu,
+    // jer kategorija dodijeljena staroj transakciji upozorava za njen mjesec
+    public static NotificationDraft BudgetNear(int ownerUserId, int budgetId, string categoryName, int year, int month,
+        int percent, string spent, string limit) =>
+        new(ownerUserId, NotificationType.BudgetWarning, "Budžet skoro potrošen",
+            $"Potrošili ste {percent} % budžeta za kategoriju {categoryName} ({month:00}/{year}): {spent} od {limit}.",
+            budgetId);
+
+    public static NotificationDraft BudgetOver(int ownerUserId, int budgetId, string categoryName, int year, int month,
+        string spent, string limit) =>
+        new(ownerUserId, NotificationType.BudgetWarning, "Budžet prekoračen",
+            $"Prešli ste mjesečni budžet za kategoriju {categoryName} ({month:00}/{year}): {spent} od {limit}.", budgetId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)

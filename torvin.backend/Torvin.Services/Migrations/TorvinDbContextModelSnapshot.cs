@@ -115,6 +115,10 @@ namespace Torvin.Services.Migrations
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("WarnedState")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<int>("Year")
                         .HasColumnType("int");
 
@@ -133,6 +137,8 @@ namespace Torvin.Services.Migrations
                             t.HasCheckConstraint("CK_Budgets_LimitAmount", "[LimitAmount] > 0");
 
                             t.HasCheckConstraint("CK_Budgets_Month", "[Month] BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_Budgets_WarnedState", "[WarnedState] BETWEEN 1 AND 3");
                         });
                 });
 

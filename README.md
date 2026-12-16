@@ -429,6 +429,28 @@ povlači nazad. Tuđi cilj vraća 404. Tok je u `torvin.backend/Torvin.API/Torvi
   poslije commita objavi `SavingsGoalReached` na red `savings-goal-reached`. Kasnije povlačenje ne briše `achievedAt`,
   pa nema druge obavijesti. Brisanje je meko, pa historija kretanja ostaje u bazi.
 
+## Kategorije i mjesečni budžet
+
+Korisnik svojim troškovima dodjeljuje kategoriju i postavlja mjesečni limit po kategoriji. Server računa potrošnju, a
+Worker upozorava kad se limit približi ili pređe. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 81–84).
+
+| Ruta | Šta |
+|---|---|
+| `PUT /transactions/{id}/category` | kategorija moje poslane transakcije (`transactionCategoryId`, null je uklanja); primalac dobija 403 |
+| `GET /budgets?month=2026-05` | budžeti mjeseca (bez `month` tekući): limit, potrošeno, preostalo, procenat i stanje `Ok`/`Near`/`Over` |
+| `POST /budgets`, `PUT /budgets/{id}`, `DELETE /budgets/{id}` | budžet za kategoriju, valutu i mjesec (jedan po kategoriji i mjesecu), izmjena limita, meko brisanje |
+
+- **Potrošnja** su moje uspješne (`Completed`) transakcije drugom korisniku (prenos, plaćen zahtjev, trajni nalog) u
+  kategoriji, valuti budžeta i kalendarskom mjesecu po sarajevskom vremenu. Prenos između mojih kartica, korekcija i
+  uplata na štednju nisu trošak, a poništen prenos ispada sam. Potrošnja se ne čuva, nego se za cijelu stranicu računa
+  jednim `GroupBy` upitom, pa nikad ne kasni.
+- **Stanje:** `Near` od 80 % limita (konstanta `BudgetMath.NearPercent`), `Over` kad potrošnja pređe limit. Procenat je
+  zaokružen nadolje i može preći 100.
+- **Upozorenja šalje Worker** iz reda `transaction-completed.budget` (svaka knjižena transakcija) i
+  `transaction-categorized` (kategorija dodijeljena kasnije, jer plaćanje zahtjeva i trajni nalog nastaju bez nje).
+  Upozorenje ide samo pri prvom prelazu u `Near` i u `Over` u mjesecu: budžet pamti razinu (`WarnedState`), pa ni
+  sljedeća transakcija ni ponovljena poruka ne prave novo. Nov limit briše zapamćenu razinu, a novi mjesec je nov budžet.
+
 ## Omiljeni primaoci i QR kod
 
 Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoju karticu za primanje. Tok je u
@@ -505,6 +527,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | | platilac, kad podnosilac otkaže | "Zahtjev za 15,00 BAM je otkazan. Podnosilac: Kenan Ibrahimović." |
 | `StandingOrderDue` (`standing-order-due`) | vlasnik naloga, uspjeh | "Plaćeno 50,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik naloga, neuspjeh s razlogom | "Plaćanje 50,00 BAM nije izvršeno. Nedovoljno sredstava na kartici •••• 3020. Novi pokušaj je za sat. Primalac: Tarik Begić." |
+| `TransactionCompleted` (`transaction-completed.budget`) i `TransactionCategorized` (`transaction-categorized`) | vlasnik budžeta, pri prvom prelazu u blizu i preko limita | "Potrošili ste 82 % budžeta za kategoriju Hrana (05/2026): 410,00 BAM od 500,00 BAM." |
 | `SavingsGoalReached` (`savings-goal-reached`) | vlasnik, kad cilj prvi put dostigne iznos | "Cilj "Auto" je dostignut: 8.000,00 BAM." |
 | `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
 | | primalac originala, kad admin odobri | "Administrator je poništio transakciju TRV20261113107692. Sa kartice •••• 8241 skinuto je 148,36 BAM." |
@@ -520,7 +543,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
   se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`, `transaction-completed.budget`, `transaction-categorized`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag

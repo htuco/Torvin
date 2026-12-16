@@ -11,6 +11,7 @@ using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Model.Validation;
+using Torvin.Services.Budgets;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Messaging;
@@ -40,6 +41,9 @@ public interface ITransactionService
         CancellationToken cancellationToken = default);
 
     Task<StandingOrderExecutionStatus?> ExecuteStandingOrderAsync(StandingOrderDue message,
+        CancellationToken cancellationToken = default);
+
+    Task<TransactionResponse> SetCategoryAsync(int id, TransactionCategoryAssignRequest request,
         CancellationToken cancellationToken = default);
 }
 
@@ -73,6 +77,9 @@ public sealed class TransactionService(
 
     public static string RequesterCannotReceive(string currencyCode) =>
         $"Podnosilac zahtjeva trenutno ne može primiti novac u valuti {currencyCode}.";
+
+    public const string CategoryOnlySender = "Kategoriju transakcije dodjeljuje samo pošiljalac.";
+    public const string CategoryOnlyForPayments = "Kategorija se dodjeljuje samo plaćanjima drugom korisniku.";
 
     public const string ReversalCardMissing = "Kartica transakcije više ne postoji, pa povrat nije moguć.";
 
@@ -410,6 +417,52 @@ public sealed class TransactionService(
             .ToPagedResultAsync(search, cancellationToken);
     }
 
+    // Pošiljalac dodjeljuje kategoriju svom trošku i poslije prenosa, jer plaćanje zahtjeva i trajni nalog nastaju bez
+    // nje. Primalac transakciju vidi, ali je ne kategoriše (403), a tuđa i ona koju primalac ne vidi (neuspjela) su 404. Kad je kategorija postavljena, Worker
+    // ponovo provjerava budžet te kategorije (TransactionCategorized). Nije promjena novca, pa nema audita
+    public async Task<TransactionResponse> SetCategoryAsync(int id, TransactionCategoryAssignRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        await context.EnsureUserActiveAsync(userId, cancellationToken);
+
+        var transaction = await context.Transactions.Include(t => t.TransactionType)
+            .FirstOrDefaultAsync(t => t.Id == id && (t.SenderUserId == userId
+                || (t.ReceiverUserId == userId && t.TransactionStatus.Code != TransactionStatusCodes.Failed)),
+                cancellationToken)
+            ?? throw new NotFoundException(NotFound);
+        if (transaction.SenderUserId != userId)
+        {
+            throw new ForbiddenException(CategoryOnlySender);
+        }
+
+        if (!BudgetMath.SpendingTypes.Contains(transaction.TransactionType.Code))
+        {
+            throw new BusinessException(CategoryOnlyForPayments);
+        }
+
+        if (request.TransactionCategoryId is not null
+            && !await context.TransactionCategories.AnyAsync(c => c.Id == request.TransactionCategoryId, cancellationToken))
+        {
+            throw ValidationException.ForField("transactionCategoryId", CategoryMissing);
+        }
+
+        if (transaction.TransactionCategoryId != request.TransactionCategoryId)
+        {
+            transaction.TransactionCategoryId = request.TransactionCategoryId;
+            await context.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Transakcija {TransactionId}: kategorija {CategoryId}, promijenio korisnik {UserId}.",
+                transaction.Id, request.TransactionCategoryId, userId);
+
+            if (request.TransactionCategoryId is not null)
+            {
+                await PublishCategorizedAsync(transaction.Id, cancellationToken);
+            }
+        }
+
+        return await GetMineByIdAsync(transaction.Id, cancellationToken);
+    }
+
     public async Task<TransactionResponse> GetMineByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var userId = currentUser.UserId;
@@ -618,6 +671,20 @@ public sealed class TransactionService(
 
         logger.LogInformation("Transakcija {TransactionId} knjižena: korisnik {SenderUserId} → korisnik {ReceiverUserId}.",
             transaction.Id, transaction.SenderUserId, transaction.ReceiverUserId);
+    }
+
+    // Kategorija je već snimljena, pa greška reda ne smije korisniku javiti da izmjena nije uspjela. Ostaje u logu
+    private async Task PublishCategorizedAsync(int transactionId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await publisher.PublishAsync(QueueNames.TransactionCategorized,
+                new TransactionCategorized(Guid.NewGuid(), transactionId), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Kategorija transakcije {TransactionId} nije objavljena na red.", transactionId);
+        }
     }
 
     // Moje transakcije: sve koje sam poslao i uspjele koje sam primio. Neuspjeli prenos primaocu ništa nije promijenio
