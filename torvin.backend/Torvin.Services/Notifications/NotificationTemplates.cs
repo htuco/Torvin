@@ -78,6 +78,23 @@ public static class NotificationTemplates
         new(requesterUserId, NotificationType.TransactionReversed, "Poništenje odbijeno",
             $"Zahtjev za poništenje transakcije {referenceNumber} je odbijen. Razlog: {reason.Trim()}", reversalRequestId);
 
+    // Ishod trajnog naloga ide vlasniku i pokazuje na nalog. Primalac uspješnog plaćanja dobija "Primljena uplata" iz
+    // TransactionCompleted. Razlog neuspjeha je poruka servisa, ista kao kod ručnog prenosa
+    public static NotificationDraft StandingOrderExecuted(int ownerUserId, int standingOrderId, string amount,
+        string cardLast4, string recipientName, bool lastTerm) =>
+        new(ownerUserId, NotificationType.StandingOrderExecuted, "Trajni nalog izvršen",
+            $"Plaćeno {amount} s kartice •••• {cardLast4}.{(lastTerm ? " Ovo je bio zadnji termin naloga." : "")} Primalac: {recipientName}.",
+            standingOrderId);
+
+    public static NotificationDraft StandingOrderFailed(int ownerUserId, int standingOrderId, string amount,
+        string reason, string recipientName, bool stopped) =>
+        new(ownerUserId, NotificationType.StandingOrderExecuted,
+            stopped ? "Trajni nalog zaustavljen" : "Trajni nalog nije izvršen",
+            $"Plaćanje {amount} nije izvršeno. {reason} " +
+            (stopped ? "Nalog je zaustavljen poslije tri neuspjela pokušaja." : "Novi pokušaj je za sat.") +
+            $" Primalac: {recipientName}.",
+            standingOrderId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)

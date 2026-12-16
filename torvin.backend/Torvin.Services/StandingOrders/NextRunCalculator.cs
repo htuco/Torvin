@@ -40,6 +40,18 @@ public static class NextRunCalculator
         DateOnly fromDate) =>
         OccurrenceOnOrAfter(frequency, startDate, endDate, fromDate) is { } date ? ToRunUtc(date) : null;
 
+    // Sljedeći termin poslije izvršenja: najranije sutra, i po datumu termina i po datumu izvršenja. Kad je Worker bio
+    // ugašen, zakašnjeli termin se izvrši jednom, a propušteni se ne nadoknađuju, pa nema dvije uplate u danu. Do tog
+    // termina se neuspio termin ponovo pokušava
+    public static DateTime? NextRunAfterExecutionUtc(StandingOrderFrequency frequency, DateOnly startDate,
+        DateOnly? endDate, DateTime termUtc, DateTime executedAtUtc)
+    {
+        var termDate = LocalDate(termUtc);
+        var executionDate = LocalDate(executedAtUtc);
+        return NextRunUtc(frequency, startDate, endDate,
+            (termDate > executionDate ? termDate : executionDate).AddDays(1));
+    }
+
     // Termin n je uvijek početak + n mjeseci, a ne prethodni termin + 1 mjesec. AddMonths dan 31. spusti na zadnji dan
     // kraćeg mjeseca (28./29. februar, 30. april), a sljedeći termin se opet računa od 31., pa se nalog vraća na 31.
     private static DateOnly MonthlyOnOrAfter(DateOnly startDate, DateOnly first)

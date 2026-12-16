@@ -161,4 +161,44 @@ public class NextRunCalculatorTests
         Assert.Equal(D(2027, 1, 1), NextRunCalculator.LocalDate(new DateTime(2026, 12, 31, 23, 30, 0, DateTimeKind.Utc)));
         Assert.Equal(D(2026, 12, 31), NextRunCalculator.LocalDate(new DateTime(2026, 12, 31, 22, 30, 0, DateTimeKind.Utc)));
     }
+
+    private static DateTime Run(DateOnly date) => NextRunCalculator.ToRunUtc(date);
+
+    // Izvršenje u terminu: sljedeći mjesečni termin s 31. ide na 28. februar, pa opet na 31.
+    [Fact]
+    public void NextRunAfterExecution_Monthly_On31st_GoesThroughFebruary()
+    {
+        var start = D(2027, 1, 31);
+
+        var afterJanuary = NextRunCalculator.NextRunAfterExecutionUtc(StandingOrderFrequency.Monthly, start, null,
+            Run(D(2027, 1, 31)), Run(D(2027, 1, 31)).AddMinutes(1));
+        var afterFebruary = NextRunCalculator.NextRunAfterExecutionUtc(StandingOrderFrequency.Monthly, start, null,
+            Run(D(2027, 2, 28)), Run(D(2027, 2, 28)).AddMinutes(1));
+
+        Assert.Equal(Run(D(2027, 2, 28)), afterJanuary);
+        Assert.Equal(Run(D(2027, 3, 31)), afterFebruary);
+    }
+
+    // Worker je bio ugašen tri dana: zakašnjeli termin se izvrši danas, a sljedeći je sutra, ne i današnji
+    [Fact]
+    public void NextRunAfterExecution_LateExecution_NextIsTomorrow()
+    {
+        var start = D(2027, 3, 1);
+
+        var next = NextRunCalculator.NextRunAfterExecutionUtc(StandingOrderFrequency.Daily, start, null,
+            Run(D(2027, 3, 1)), Run(D(2027, 3, 4)).AddHours(2));
+
+        Assert.Equal(Run(D(2027, 3, 5)), next);
+    }
+
+    [Fact]
+    public void NextRunAfterExecution_OnceOrLastTerm_IsNull()
+    {
+        var start = D(2027, 3, 1);
+        var term = Run(start);
+
+        Assert.Null(NextRunCalculator.NextRunAfterExecutionUtc(StandingOrderFrequency.Once, start, start, term, term));
+        Assert.Null(NextRunCalculator.NextRunAfterExecutionUtc(StandingOrderFrequency.Weekly, start, D(2027, 3, 7),
+            term, term));
+    }
 }

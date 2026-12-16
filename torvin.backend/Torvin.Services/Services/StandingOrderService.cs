@@ -348,8 +348,8 @@ public sealed class StandingOrderService(
         order.Note,
     };
 
-    // Status je concurrency token: upis koji je pročitao status prije nego što ga je drugi zahtjev ili Worker promijenio
-    // ne uspijeva. Dvije izmjene koje ne mijenjaju status prolaze, i zadnja pobjeđuje
+    // Status i termin su concurrency tokeni: upis koji ih je pročitao prije nego što ih je drugi zahtjev ili Worker
+    // promijenio ne uspijeva. Dvije izmjene koje ne mijenjaju ni status ni termin prolaze, i zadnja pobjeđuje
     private async Task SaveAsync(CancellationToken cancellationToken)
     {
         try
