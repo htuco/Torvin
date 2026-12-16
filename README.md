@@ -421,8 +421,9 @@ povlači nazad. Tuđi cilj vraća 404. Tok je u `torvin.backend/Torvin.API/Torvi
   100, pa 99,99 % piše 99 dok cilj nije dostignut) i `daysLeft` (null bez roka, negativno kad je rok prošao).
 - **Sve ili ništa.** Pokret, balans kartice, stanje cilja i audit zapis (stari i novi balans kartice i stanje cilja)
   idu u jednoj transakciji baze. Kartica mora biti moja, aktivna i u valuti cilja, a povlačenje ne može preći stanje cilja.
-- **Istovremenost:** dvije uplate s iste kartice zaustavlja verzija reda kartice, a dvije uplate na isti cilj stanje cilja
-  kao concurrency token. Druga dobija "Cilj je u međuvremenu promijenjen. Osvježite podatke i pokušajte ponovo.".
+- **Istovremenost:** kartica i cilj imaju verziju reda (`RowVersion`). Dvije uplate s iste kartice, dvije uplate na isti
+  cilj ili brisanje cilja usred uplate: drugi upis dobija "Cilj je u međuvremenu promijenjen. Osvježite podatke i
+  pokušajte ponovo.", pa novac ne može ostati na obrisanom cilju.
 - Uplata nije prenos drugom korisniku: novac ostaje korisnikov, pa ne ulazi u historiju transakcija ni u budžet.
 - **Dostizanje cilja:** kad stanje prvi put dođe do cilja (uplatom ili smanjenjem cilja), API postavi `achievedAt` i
   poslije commita objavi `SavingsGoalReached` na red `savings-goal-reached`. Kasnije povlačenje ne briše `achievedAt`,
