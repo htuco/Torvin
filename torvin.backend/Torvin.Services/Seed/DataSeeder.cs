@@ -563,6 +563,10 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             ["Režije"] = AddBudget(mobile, "Režije", _now.Year, _now.Month, Math.Ceiling(Spent("Režije")) + 150m),
         };
 
+        // Upozorenja za Hranu i Zabavu su već u notifikacijama seeda, pa ih Worker ne ponavlja na sljedećoj transakciji
+        current["Hrana"].WarnedState = BudgetState.Near;
+        current["Zabava"].WarnedState = BudgetState.Over;
+
         for (var monthsBack = 1; monthsBack <= 2; monthsBack++)
         {
             var month = monthStart.AddMonths(-monthsBack);
