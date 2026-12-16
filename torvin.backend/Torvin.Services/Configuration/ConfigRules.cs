@@ -14,4 +14,8 @@ internal static class ConfigRules
 
     // HMAC-SHA256 potpis QR koda, isto 256 bita
     public const int ReceiveCodeKeyMinLength = 32;
+
+    // Zakazivač trajnih naloga: termin je u 08:00, pa je nalog izvršen najkasnije sat poslije
+    public const int MinSchedulerIntervalSeconds = 10;
+    public const int MaxSchedulerIntervalSeconds = 3600;
 }

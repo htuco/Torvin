@@ -49,6 +49,12 @@ public static class ConfigurationExtensions
             o.From = c[EnvVars.SmtpFrom] ?? "";
         });
 
+    public static IServiceCollection AddStandingOrderSchedulerOptions(this IServiceCollection services) =>
+        services.AddEnvOptions<StandingOrderSchedulerOptions>((o, c) =>
+        {
+            o.IntervalSeconds = ReadInt(c, EnvVars.StandingOrderIntervalSeconds);
+        });
+
     public static IServiceCollection AddApiOptions(this IServiceCollection services) =>
         services.AddEnvOptions<ApiOptions>((o, c) =>
         {

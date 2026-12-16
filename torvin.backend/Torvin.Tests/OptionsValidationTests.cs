@@ -146,4 +146,29 @@ public class OptionsValidationTests
 
         Assert.Contains("CORS_ORIGINS nije zadan.", exception.Message);
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("5")]
+    [InlineData("7200")]
+    [InlineData("minuta")]
+    public void InvalidSchedulerInterval_ErrorNamesVariable(string? value)
+    {
+        var variables = new Dictionary<string, string?> { ["STANDING_ORDER_INTERVAL_SECONDS"] = value };
+        using var provider = BuildProvider(variables, services => services.AddStandingOrderSchedulerOptions());
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => provider.GetRequiredService<IOptions<StandingOrderSchedulerOptions>>().Value);
+
+        Assert.Contains("STANDING_ORDER_INTERVAL_SECONDS mora biti broj sekundi između 10 i 3600.", exception.Message);
+    }
+
+    [Fact]
+    public void SchedulerInterval_IsRead()
+    {
+        var variables = new Dictionary<string, string?> { ["STANDING_ORDER_INTERVAL_SECONDS"] = "60" };
+        using var provider = BuildProvider(variables, services => services.AddStandingOrderSchedulerOptions());
+
+        Assert.Equal(60, provider.GetRequiredService<IOptions<StandingOrderSchedulerOptions>>().Value.IntervalSeconds);
+    }
 }
