@@ -119,7 +119,7 @@ public class AnomalyDetectorTests
         Assert.True(burst.IsAnomaly);
     }
 
-    // Istorija je jedan upit s agregatima: samo moji uspješni troškovi u 90 dana prije transakcije, bez nje same
+    // Istorija je jedan upit s agregatima: samo moji uspješni troškovi u valuti transakcije u 90 dana prije nje, bez nje same
     [Fact]
     public async Task LoadHistory_AggregatesOnlyMyPastSpending()
     {
@@ -142,6 +142,9 @@ public class AnomalyDetectorTests
         await TestTransactions.AddAsync(context, card, friendCard, 999m, statusCode: TransactionStatusCodes.Failed,
             createdAt: now.AddDays(-1));
         await TestTransactions.AddAsync(context, strangerCard, friendCard, 999m, createdAt: now.AddDays(-1));
+        var eurCard = await TestCards.AddAsync(context, me, 500m, currencyCode: CurrencyCodes.EUR, last4: "5555");
+        var friendEur = await TestCards.AddAsync(context, friend, 0m, currencyCode: CurrencyCodes.EUR, last4: "6666");
+        await TestTransactions.AddAsync(context, eurCard, friendEur, 999m, createdAt: now.AddDays(-2));
         var current = await TestTransactions.AddAsync(context, card, friendCard, 50m, createdAt: now);
 
         var history = await AnomalyDetector.LoadHistoryAsync(context, current, default);

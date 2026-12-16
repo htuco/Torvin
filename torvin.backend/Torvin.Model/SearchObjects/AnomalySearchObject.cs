@@ -10,7 +10,7 @@ public sealed class AnomalySearchObject : BaseSearchObject
 {
     public bool IsAnomaly { get; set; } = true;
 
-    [Range(0, 1, ErrorMessage = "Najmanji skor mora biti između 0 i 1.")]
+    [Range(0d, 1d, ErrorMessage = "Najmanji skor mora biti između 0 i 1.")]
     public decimal? MinScore { get; set; }
 
     public int? UserId { get; set; }

@@ -22,8 +22,9 @@ zakazao sam korisnik, a prenos između mojih kartica i korekcija poništenja nis
 
 ### Obrazac korisnika (istorija)
 
-Istorija su troškovi pošiljaoca (prenos, plaćen zahtjev, trajni nalog, sa statusom `Completed`) u **zadnjih 90 dana** prije
-transakcije, bez nje same. Čita se **jednim upitom** u kojem baza vraća samo agregate, bez učitavanja transakcija u memoriju:
+Istorija su troškovi pošiljaoca (prenos, plaćen zahtjev, trajni nalog, sa statusom `Completed`) **u valuti transakcije** u
+**zadnjih 90 dana** prije nje, bez nje same. Iznosi u različitim valutama se ne miješaju; apsolutni prag hladnog starta
+(1.000) je isti broj u svakoj valuti. Čita se **jednim upitom** u kojem baza vraća samo agregate, bez učitavanja transakcija u memoriju:
 
 | Agregat | Značenje |
 |---|---|

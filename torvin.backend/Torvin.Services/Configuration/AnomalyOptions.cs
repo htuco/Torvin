@@ -6,19 +6,19 @@ namespace Torvin.Services.Configuration;
 // bar jedna mora biti veća od 0
 public sealed class AnomalyOptions : IValidatableObject
 {
-    [Range(0, 1, ErrorMessage = EnvVars.AnomalyWeightAmount + ConfigRules.ZeroToOne)]
+    [Range(0d, 1d, ErrorMessage = EnvVars.AnomalyWeightAmount + ConfigRules.ZeroToOne)]
     public decimal WeightAmount { get; set; }
 
-    [Range(0, 1, ErrorMessage = EnvVars.AnomalyWeightFrequency + ConfigRules.ZeroToOne)]
+    [Range(0d, 1d, ErrorMessage = EnvVars.AnomalyWeightFrequency + ConfigRules.ZeroToOne)]
     public decimal WeightFrequency { get; set; }
 
-    [Range(0, 1, ErrorMessage = EnvVars.AnomalyWeightTime + ConfigRules.ZeroToOne)]
+    [Range(0d, 1d, ErrorMessage = EnvVars.AnomalyWeightTime + ConfigRules.ZeroToOne)]
     public decimal WeightTime { get; set; }
 
-    [Range(0, 1, ErrorMessage = EnvVars.AnomalyWeightRecipient + ConfigRules.ZeroToOne)]
+    [Range(0d, 1d, ErrorMessage = EnvVars.AnomalyWeightRecipient + ConfigRules.ZeroToOne)]
     public decimal WeightRecipient { get; set; }
 
-    [Range(0.01, 1, ErrorMessage = EnvVars.AnomalyThreshold + " mora biti broj između 0,01 i 1.")]
+    [Range(0.01d, 1d, ErrorMessage = EnvVars.AnomalyThreshold + " mora biti broj između 0,01 i 1.")]
     public decimal Threshold { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

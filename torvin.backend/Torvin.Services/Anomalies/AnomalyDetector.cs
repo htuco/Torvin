@@ -39,7 +39,7 @@ public sealed class AnomalyDetector(IOptions<AnomalyOptions> options)
         return new AnomalyResult(score, amount, frequency, time, recipient, score >= o.Threshold);
     }
 
-    // Obrazac pošiljaoca prije transakcije: troškovi (kao u budžetu) u zadnjih 90 dana, bez nje same. Svi brojevi su
+    // Obrazac pošiljaoca prije transakcije: troškovi (kao u budžetu) u valuti transakcije u zadnjih 90 dana, bez nje same. Svi brojevi su
     // agregati jednog GroupBy upita, pa se transakcije ne učitavaju u memoriju. Sat se poredi u UTC-u s prozorom ±1 sat,
     // koji pokriva i pomak ljetnog vremena
     public static async Task<AnomalyHistory> LoadHistoryAsync(TorvinDbContext context, Transaction transaction,
@@ -53,6 +53,7 @@ public sealed class AnomalyDetector(IOptions<AnomalyOptions> options)
 
         var history = await context.Transactions.AsNoTracking()
             .Where(t => t.SenderUserId == transaction.SenderUserId && t.Id != transaction.Id
+                && t.CurrencyId == transaction.CurrencyId
                 && t.TransactionStatus.Code == TransactionStatusCodes.Completed
                 && BudgetMath.SpendingTypes.Contains(t.TransactionType.Code)
                 && t.CreatedAt >= from && t.CreatedAt <= to)

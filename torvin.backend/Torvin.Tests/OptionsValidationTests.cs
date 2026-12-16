@@ -185,6 +185,28 @@ public class OptionsValidationTests
         Assert.Contains("ANOMALY_THRESHOLD", exception.Message);
     }
 
+    // Decimalne granice: -0,4 i 1,4 nisu težine (int granice bi ih zaokružile na 0 i 1)
+    [Theory]
+    [InlineData("-0.4")]
+    [InlineData("1.4")]
+    public void AnomalyWeightOutsideZeroToOne_IsRejected(string value)
+    {
+        var variables = new Dictionary<string, string?>
+        {
+            ["ANOMALY_WEIGHT_AMOUNT"] = value,
+            ["ANOMALY_WEIGHT_FREQUENCY"] = "0.20",
+            ["ANOMALY_WEIGHT_TIME"] = "0.15",
+            ["ANOMALY_WEIGHT_RECIPIENT"] = "0.25",
+            ["ANOMALY_THRESHOLD"] = "0.55",
+        };
+        using var provider = BuildProvider(variables, services => services.AddAnomalyOptions());
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => provider.GetRequiredService<IOptions<AnomalyOptions>>().Value);
+
+        Assert.Contains("ANOMALY_WEIGHT_AMOUNT mora biti broj između 0 i 1", exception.Message);
+    }
+
     [Fact]
     public void AnomalyOptions_AreRead_AndAllZeroWeightsAreRejected()
     {
