@@ -83,6 +83,7 @@ public sealed class RabbitMqPublisher(
             await RabbitMqTopology.DeclareReversalDecidedQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareStandingOrderDueQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareSavingsGoalReachedQueuesAsync(channel, cancellationToken);
+            await RabbitMqTopology.DeclareTransactionCategorizedQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareTransactionCompletedAsync(channel, cancellationToken);
             return _connection;
         }

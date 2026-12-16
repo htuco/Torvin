@@ -28,14 +28,28 @@ public static class RabbitMqTopology
         DeclareWithDeadLetterAsync(channel, QueueNames.SavingsGoalReached, QueueNames.SavingsGoalReachedDeadLetter,
             cancellationToken);
 
-    // Exchange i red notifikacija. Budžet i anomalije poslije vežu svoje redove za isti exchange
+    public static Task DeclareTransactionCategorizedQueuesAsync(IChannel channel,
+        CancellationToken cancellationToken = default) =>
+        DeclareWithDeadLetterAsync(channel, QueueNames.TransactionCategorized, QueueNames.TransactionCategorizedDeadLetter,
+            cancellationToken);
+
+    // Exchange i redovi koji čitaju svaku knjiženu transakciju: notifikacije i budžet. Anomalije poslije vežu svoj red za
+    // isti exchange
     public static async Task DeclareTransactionCompletedAsync(IChannel channel, CancellationToken cancellationToken = default)
     {
         await channel.ExchangeDeclareAsync(ExchangeNames.TransactionCompleted, ExchangeType.Fanout, durable: true,
             autoDelete: false, cancellationToken: cancellationToken);
-        await DeclareWithDeadLetterAsync(channel, QueueNames.TransactionNotifications,
-            QueueNames.TransactionNotificationsDeadLetter, cancellationToken);
-        await channel.QueueBindAsync(QueueNames.TransactionNotifications, ExchangeNames.TransactionCompleted, routingKey: "",
+        await DeclareBoundAsync(channel, QueueNames.TransactionNotifications, QueueNames.TransactionNotificationsDeadLetter,
+            cancellationToken);
+        await DeclareBoundAsync(channel, QueueNames.TransactionBudget, QueueNames.TransactionBudgetDeadLetter,
+            cancellationToken);
+    }
+
+    private static async Task DeclareBoundAsync(IChannel channel, string queue, string deadLetterQueue,
+        CancellationToken cancellationToken)
+    {
+        await DeclareWithDeadLetterAsync(channel, queue, deadLetterQueue, cancellationToken);
+        await channel.QueueBindAsync(queue, ExchangeNames.TransactionCompleted, routingKey: "",
             cancellationToken: cancellationToken);
     }
 

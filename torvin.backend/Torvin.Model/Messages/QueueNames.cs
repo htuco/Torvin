@@ -33,4 +33,12 @@ public static class QueueNames
     // (TransactionCompletedConsumer)
     public const string TransactionNotifications = "transaction-completed.notifications";
     public const string TransactionNotificationsDeadLetter = "transaction-completed.notifications.dlq";
+
+    // Red budžeta vezan za isti exchange. Worker iz njega provjerava budžet pošiljaoca (TransactionBudgetConsumer)
+    public const string TransactionBudget = "transaction-completed.budget";
+    public const string TransactionBudgetDeadLetter = "transaction-completed.budget.dlq";
+
+    // Kategorija dodijeljena poslije prenosa. Worker ponovo provjerava budžet (TransactionCategorizedConsumer)
+    public const string TransactionCategorized = "transaction-categorized";
+    public const string TransactionCategorizedDeadLetter = "transaction-categorized.dlq";
 }
