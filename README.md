@@ -527,7 +527,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | | platilac, kad podnosilac otkaže | "Zahtjev za 15,00 BAM je otkazan. Podnosilac: Kenan Ibrahimović." |
 | `StandingOrderDue` (`standing-order-due`) | vlasnik naloga, uspjeh | "Plaćeno 50,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik naloga, neuspjeh s razlogom | "Plaćanje 50,00 BAM nije izvršeno. Nedovoljno sredstava na kartici •••• 3020. Novi pokušaj je za sat. Primalac: Tarik Begić." |
-| `TransactionCompleted` (`transaction-completed.budget`) i `TransactionCategorized` (`transaction-categorized`) | vlasnik budžeta, pri prvom prelazu u blizu i preko limita | "Potrošili ste 82 % budžeta za kategoriju Hrana: 410,00 BAM od 500,00 BAM." |
+| `TransactionCompleted` (`transaction-completed.budget`) i `TransactionCategorized` (`transaction-categorized`) | vlasnik budžeta, pri prvom prelazu u blizu i preko limita | "Potrošili ste 82 % budžeta za kategoriju Hrana (05/2026): 410,00 BAM od 500,00 BAM." |
 | `SavingsGoalReached` (`savings-goal-reached`) | vlasnik, kad cilj prvi put dostigne iznos | "Cilj "Auto" je dostignut: 8.000,00 BAM." |
 | `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
 | | primalac originala, kad admin odobri | "Administrator je poništio transakciju TRV20261113107692. Sa kartice •••• 8241 skinuto je 148,36 BAM." |

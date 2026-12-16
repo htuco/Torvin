@@ -418,7 +418,7 @@ public sealed class TransactionService(
     }
 
     // Pošiljalac dodjeljuje kategoriju svom trošku i poslije prenosa, jer plaćanje zahtjeva i trajni nalog nastaju bez
-    // nje. Primalac transakciju vidi, ali je ne kategoriše (403), a tuđa je 404. Kad je kategorija postavljena, Worker
+    // nje. Primalac transakciju vidi, ali je ne kategoriše (403), a tuđa i ona koju primalac ne vidi (neuspjela) su 404. Kad je kategorija postavljena, Worker
     // ponovo provjerava budžet te kategorije (TransactionCategorized). Nije promjena novca, pa nema audita
     public async Task<TransactionResponse> SetCategoryAsync(int id, TransactionCategoryAssignRequest request,
         CancellationToken cancellationToken = default)
@@ -427,7 +427,8 @@ public sealed class TransactionService(
         await context.EnsureUserActiveAsync(userId, cancellationToken);
 
         var transaction = await context.Transactions.Include(t => t.TransactionType)
-            .FirstOrDefaultAsync(t => t.Id == id && (t.SenderUserId == userId || t.ReceiverUserId == userId),
+            .FirstOrDefaultAsync(t => t.Id == id && (t.SenderUserId == userId
+                || (t.ReceiverUserId == userId && t.TransactionStatus.Code != TransactionStatusCodes.Failed)),
                 cancellationToken)
             ?? throw new NotFoundException(NotFound);
         if (transaction.SenderUserId != userId)

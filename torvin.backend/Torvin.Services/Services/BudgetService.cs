@@ -37,7 +37,6 @@ public sealed class BudgetService(
     public const string NotFound = "Budžet nije pronađen.";
     public const string CategoryMissing = "Odabrana kategorija ne postoji.";
     public const string CurrencyMissing = "Odabrana valuta ne postoji.";
-    public const string MonthInvalid = "Mjesec mora biti između 1 i 12, a godina između 2000 i 2100.";
     public const string MonthFormat = BudgetSearchObject.MonthFormat;
     public const string Duplicate = "Budžet za tu kategoriju u tom mjesecu već postoji.";
     public const string Conflict = "Budžet je u međuvremenu promijenjen. Osvježite podatke i pokušajte ponovo.";
@@ -77,9 +76,14 @@ public sealed class BudgetService(
 
         // Provjere se ponavljaju i ovdje, jer servis mogu zvati i testovi bez validacije modela
         EnsureValidLimit(request.LimitAmount);
-        if (request.Month is < 1 or > 12 || request.Year is < 2000 or > 2100)
+        if (request.Year is < BudgetInsertRequest.MinYear or > BudgetInsertRequest.MaxYear)
         {
-            throw ValidationException.ForField("month", MonthInvalid);
+            throw ValidationException.ForField("year", BudgetInsertRequest.YearMessage);
+        }
+
+        if (request.Month is < 1 or > 12)
+        {
+            throw ValidationException.ForField("month", BudgetInsertRequest.MonthMessage);
         }
 
         await context.EnsureUserActiveAsync(userId, cancellationToken);
@@ -110,14 +114,20 @@ public sealed class BudgetService(
         };
         context.Budgets.Add(budget);
 
-        // Dva istovremena kreiranja istog budžeta: drugo odbije unique indeks, s istom porukom
+        // Dva istovremena kreiranja istog budžeta: drugo odbije unique indeks, s istom porukom. Druga greška baze ide dalje
         try
         {
             await context.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
-            throw ValidationException.ForField("transactionCategoryId", Duplicate);
+            if (await Mine(userId).AnyAsync(b => b.TransactionCategoryId == request.TransactionCategoryId
+                    && b.Year == request.Year && b.Month == request.Month, cancellationToken))
+            {
+                throw ValidationException.ForField("transactionCategoryId", Duplicate);
+            }
+
+            throw;
         }
 
         logger.LogInformation("Budžet {BudgetId} za {Year}-{Month} napravio korisnik {UserId}.", budget.Id, budget.Year,
