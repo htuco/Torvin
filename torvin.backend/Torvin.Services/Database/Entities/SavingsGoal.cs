@@ -20,5 +20,9 @@ public class SavingsGoal : BaseEntity, ISoftDeletable
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
 
+    // Uplata, povlačenje, izmjena i brisanje istog cilja u isto vrijeme: drugi upis dobija grešku konkurentnosti.
+    // Verzija reda se mijenja kod svake izmjene, pa i kod mekog brisanja, koje stanje ne dira
+    public byte[] RowVersion { get; set; } = [];
+
     public ICollection<SavingsMovement> Movements { get; set; } = [];
 }

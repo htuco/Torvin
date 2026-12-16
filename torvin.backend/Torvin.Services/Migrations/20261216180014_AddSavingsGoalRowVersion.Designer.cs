@@ -12,8 +12,8 @@ using Torvin.Services.Database;
 namespace Torvin.Services.Migrations
 {
     [DbContext(typeof(TorvinDbContext))]
-    [Migration("20261216174945_SavingsGoalAmountConcurrency")]
-    partial class SavingsGoalAmountConcurrency
+    [Migration("20261216180014_AddSavingsGoalRowVersion")]
+    partial class AddSavingsGoalRowVersion
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -893,7 +893,6 @@ namespace Torvin.Services.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("CurrentAmount")
-                        .IsConcurrencyToken()
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
 
@@ -913,6 +912,12 @@ namespace Torvin.Services.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<decimal>("TargetAmount")
                         .HasPrecision(19, 4)

@@ -86,4 +86,26 @@ public class SavingsGoalSqlServerTests(SqlServerFixture database)
 
         Assert.Equal((70m, 30m, 100m, 1), await StateAsync(goalId, first, second));
     }
+
+    // Brisanje praznog cilja između čitanja i snimanja uplate: uplata ne smije ostaviti novac na obrisanom cilju
+    [Fact]
+    public async Task DeleteDuringDeposit_DepositGetsConflict_AndCardKeepsMoney()
+    {
+        var (owner, first, second, goalId) = await SetupAsync();
+        var competing = new BeforeFirstSave(async () =>
+        {
+            await using var other = database.CreateContext();
+            await Service(other, owner).DeleteAsync(goalId);
+        });
+
+        await using var context = database.CreateContext(competing);
+        var exception = await Assert.ThrowsAsync<BusinessException>(() =>
+            Service(context, owner).DepositAsync(goalId, new() { CardId = first.Id, Amount = 50m }));
+
+        Assert.Equal(SavingsGoalService.Conflict, exception.Message);
+        await using var check = database.CreateContext();
+        Assert.Equal(100m, await check.Cards.Where(c => c.Id == first.Id).Select(c => c.Balance).SingleAsync());
+        Assert.True(await check.SavingsGoals.IgnoreQueryFilters().AnyAsync(g => g.Id == goalId && g.IsDeleted
+            && g.CurrentAmount == 0m));
+    }
 }
