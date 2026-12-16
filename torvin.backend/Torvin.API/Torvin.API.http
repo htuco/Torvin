@@ -514,3 +514,15 @@ Content-Type: application/json
 ###
 GET {{baseUrl}}/budgets?month=2026-11
 Authorization: Bearer {{mobile.response.body.token}}
+
+### 85. Anomalije: samo označene, najviši skor prvi, s doprinosom svakog signala (200; seed ima pet prenosa Harunu)
+GET {{baseUrl}}/admin/anomalies
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 86. Sve ocijenjene transakcije od skora 0,3 (i ispod praga) i korisnik bez admin role (403)
+GET {{baseUrl}}/admin/anomalies?isAnomaly=false&minScore=0.3
+Authorization: Bearer {{desktop.response.body.token}}
+
+###
+GET {{baseUrl}}/admin/anomalies
+Authorization: Bearer {{mobile.response.body.token}}
