@@ -3,6 +3,7 @@ namespace Torvin.Services.Configuration;
 internal static class ConfigRules
 {
     public const string NotSet = " nije zadan.";
+    public const string ZeroToOne = " mora biti broj između 0 i 1 (decimalna tačka).";
 
     public const int MinPort = 1;
     public const int MaxPort = 65535;

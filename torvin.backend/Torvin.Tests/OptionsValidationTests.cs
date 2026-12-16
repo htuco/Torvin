@@ -171,4 +171,62 @@ public class OptionsValidationTests
 
         Assert.Equal(60, provider.GetRequiredService<IOptions<StandingOrderSchedulerOptions>>().Value.IntervalSeconds);
     }
+
+    [Fact]
+    public void MissingAnomalyVariables_ErrorNamesVariables()
+    {
+        using var provider = BuildProvider([], services => services.AddAnomalyOptions());
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => provider.GetRequiredService<IOptions<AnomalyOptions>>().Value);
+
+        Assert.Contains("ANOMALY_WEIGHT_AMOUNT mora biti broj između 0 i 1", exception.Message);
+        Assert.Contains("ANOMALY_WEIGHT_RECIPIENT", exception.Message);
+        Assert.Contains("ANOMALY_THRESHOLD", exception.Message);
+    }
+
+    // Decimalne granice: -0,4 i 1,4 nisu težine (int granice bi ih zaokružile na 0 i 1)
+    [Theory]
+    [InlineData("-0.4")]
+    [InlineData("1.4")]
+    public void AnomalyWeightOutsideZeroToOne_IsRejected(string value)
+    {
+        var variables = new Dictionary<string, string?>
+        {
+            ["ANOMALY_WEIGHT_AMOUNT"] = value,
+            ["ANOMALY_WEIGHT_FREQUENCY"] = "0.20",
+            ["ANOMALY_WEIGHT_TIME"] = "0.15",
+            ["ANOMALY_WEIGHT_RECIPIENT"] = "0.25",
+            ["ANOMALY_THRESHOLD"] = "0.55",
+        };
+        using var provider = BuildProvider(variables, services => services.AddAnomalyOptions());
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => provider.GetRequiredService<IOptions<AnomalyOptions>>().Value);
+
+        Assert.Contains("ANOMALY_WEIGHT_AMOUNT mora biti broj između 0 i 1", exception.Message);
+    }
+
+    [Fact]
+    public void AnomalyOptions_AreRead_AndAllZeroWeightsAreRejected()
+    {
+        var variables = new Dictionary<string, string?>
+        {
+            ["ANOMALY_WEIGHT_AMOUNT"] = "0.40",
+            ["ANOMALY_WEIGHT_FREQUENCY"] = "0.20",
+            ["ANOMALY_WEIGHT_TIME"] = "0.15",
+            ["ANOMALY_WEIGHT_RECIPIENT"] = "0.25",
+            ["ANOMALY_THRESHOLD"] = "0.55",
+        };
+        using var provider = BuildProvider(variables, services => services.AddAnomalyOptions());
+        var zero = variables.ToDictionary(v => v.Key, v => v.Key == "ANOMALY_THRESHOLD" ? v.Value : "0");
+        using var zeroProvider = BuildProvider(zero, services => services.AddAnomalyOptions());
+
+        var options = provider.GetRequiredService<IOptions<AnomalyOptions>>().Value;
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => zeroProvider.GetRequiredService<IOptions<AnomalyOptions>>().Value);
+
+        Assert.Equal((0.40m, 0.55m), (options.WeightAmount, options.Threshold));
+        Assert.Contains("Bar jedna težina anomalije", exception.Message);
+    }
 }
