@@ -21,6 +21,10 @@ public static class QueueNames
     public const string ReversalDecided = "reversal-decided";
     public const string ReversalDecidedDeadLetter = "reversal-decided.dlq";
 
+    // Dospjeli trajni nalozi. Zakazivač Workera ih objavljuje, a Worker izvršava prenos (StandingOrderDueConsumer)
+    public const string StandingOrderDue = "standing-order-due";
+    public const string StandingOrderDueDeadLetter = "standing-order-due.dlq";
+
     // Red notifikacija vezan za exchange TransactionCompleted. Worker iz njega piše notifikacije učesnicima
     // (TransactionCompletedConsumer)
     public const string TransactionNotifications = "transaction-completed.notifications";

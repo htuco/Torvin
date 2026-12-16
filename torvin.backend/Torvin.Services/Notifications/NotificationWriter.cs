@@ -19,15 +19,7 @@ public sealed class NotificationWriter(TorvinDbContext context)
 
         foreach (var draft in drafts)
         {
-            context.Notifications.Add(new Notification
-            {
-                UserId = draft.UserId,
-                Type = draft.Type,
-                Title = draft.Title,
-                Message = draft.Message,
-                RelatedEntityId = draft.RelatedEntityId,
-                SourceMessageId = sourceMessageId,
-            });
+            context.Notifications.Add(draft.ToNotification(sourceMessageId));
         }
 
         try

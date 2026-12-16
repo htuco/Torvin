@@ -60,6 +60,26 @@ public class TransactionCompletedHandlerTests
         Assert.All(notifications, n => Assert.False(n.IsRead));
     }
 
+    // Vlasnik naloga je obaviješten pri izvršenju, pa ovdje samo primalac dobija "Primljena uplata"
+    [Fact]
+    public async Task StandingOrderPayment_NotifiesOnlyReceiver()
+    {
+        var context = await NewContextAsync();
+        var owner = await TestUsers.AddAsync(context, "vlasnik", AppRoles.User);
+        var receiver = await TestUsers.AddAsync(context, "primalac", AppRoles.User);
+        var from = await TestCards.AddAsync(context, owner, 100m, last4: "3020");
+        var to = await TestCards.AddAsync(context, receiver, 0m, last4: "8241");
+        var transaction = await TestTransactions.AddAsync(context, from, to, 40m, TransactionTypeCodes.StandingOrder);
+        var message = new TransactionCompleted(Guid.NewGuid(), transaction.Id, owner.Id, receiver.Id, 40m,
+            CurrencyCodes.BAM, null, transaction.CreatedAt);
+
+        Assert.True(await TransactionHandler(context).HandleAsync(Body(message), "id", default));
+
+        var notification = await context.Notifications.AsNoTracking().SingleAsync();
+        Assert.Equal((receiver.Id, NotificationType.TransactionReceived), (notification.UserId, notification.Type));
+        Assert.Equal("Primili ste 40,00 BAM na karticu •••• 8241. Pošiljalac: Test vlasnik.", notification.Message);
+    }
+
     [Fact]
     public async Task SameMessageTwice_IsAcknowledged_WithoutDuplicates()
     {

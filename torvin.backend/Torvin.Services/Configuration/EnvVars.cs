@@ -27,6 +27,8 @@ public static class EnvVars
     public const string SmtpUseSsl = "SMTP_USE_SSL";
     public const string SmtpFrom = "SMTP_FROM";
 
+    public const string StandingOrderIntervalSeconds = "STANDING_ORDER_INTERVAL_SECONDS";
+
     public const string CorsOrigins = "CORS_ORIGINS";
     public const string ApiPort = "API_PORT";
 

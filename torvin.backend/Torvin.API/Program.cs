@@ -2,7 +2,6 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Options;
 using Torvin.API.Infrastructure;
-using Torvin.API.Messaging;
 using Torvin.API.Middleware;
 using Torvin.Services;
 using Torvin.Services.Configuration;
