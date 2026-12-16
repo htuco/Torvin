@@ -890,6 +890,7 @@ namespace Torvin.Services.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("CurrentAmount")
+                        .IsConcurrencyToken()
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
 

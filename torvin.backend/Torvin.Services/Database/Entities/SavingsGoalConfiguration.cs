@@ -16,7 +16,8 @@ public class SavingsGoalConfiguration : IEntityTypeConfiguration<SavingsGoal>
 
         builder.Property(g => g.Name).IsRequired().HasMaxLength(100);
         builder.Property(g => g.TargetAmount).HasPrecision(19, 4);
-        builder.Property(g => g.CurrentAmount).HasPrecision(19, 4);
+        // Uplata i povlačenje mijenjaju stanje: upis uspijeva samo ako ga niko nije promijenio u međuvremenu
+        builder.Property(g => g.CurrentAmount).HasPrecision(19, 4).IsConcurrencyToken();
 
         builder.HasOne(g => g.User).WithMany().HasForeignKey(g => g.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(g => g.Currency).WithMany().HasForeignKey(g => g.CurrencyId).OnDelete(DeleteBehavior.Restrict);
