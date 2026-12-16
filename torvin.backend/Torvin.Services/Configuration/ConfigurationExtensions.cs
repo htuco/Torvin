@@ -55,6 +55,17 @@ public static class ConfigurationExtensions
             o.IntervalSeconds = ReadInt(c, EnvVars.StandingOrderIntervalSeconds);
         });
 
+    // Nepostavljena ili neispravna težina je -1, pa je hvata [Range] s porukom koja imenuje varijablu
+    public static IServiceCollection AddAnomalyOptions(this IServiceCollection services) =>
+        services.AddEnvOptions<AnomalyOptions>((o, c) =>
+        {
+            o.WeightAmount = ReadDecimal(c, EnvVars.AnomalyWeightAmount);
+            o.WeightFrequency = ReadDecimal(c, EnvVars.AnomalyWeightFrequency);
+            o.WeightTime = ReadDecimal(c, EnvVars.AnomalyWeightTime);
+            o.WeightRecipient = ReadDecimal(c, EnvVars.AnomalyWeightRecipient);
+            o.Threshold = ReadDecimal(c, EnvVars.AnomalyThreshold);
+        });
+
     public static IServiceCollection AddApiOptions(this IServiceCollection services) =>
         services.AddEnvOptions<ApiOptions>((o, c) =>
         {
@@ -83,4 +94,9 @@ public static class ConfigurationExtensions
     // Neispravan broj postaje 0, pa ga hvata [Range] s porukom koja imenuje varijablu, bez vrijednosti
     private static int ReadInt(IConfiguration configuration, string name) =>
         int.TryParse(configuration[name], out var value) ? value : 0;
+
+    // Decimalna tačka bez obzira na kulturu sistema (0.55), a neispravna vrijednost postaje -1
+    private static decimal ReadDecimal(IConfiguration configuration, string name) =>
+        decimal.TryParse(configuration[name], System.Globalization.NumberStyles.Number,
+            System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : -1;
 }
