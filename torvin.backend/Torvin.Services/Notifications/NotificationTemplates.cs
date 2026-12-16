@@ -113,6 +113,14 @@ public static class NotificationTemplates
         new(ownerUserId, NotificationType.BudgetWarning, "Budžet prekoračen",
             $"Prešli ste mjesečni budžet za kategoriju {categoryName} ({month:00}/{year}): {spent} od {limit}.", budgetId);
 
+    // Anomalija: šta je neuobičajeno (iznos, nov primalac, lokalno vrijeme) i šta korisnik da uradi. Pokazuje na transakciju
+    public static NotificationDraft AnomalyDetected(int senderUserId, int transactionId, string amount,
+        string? newRecipientName, string localTime) =>
+        new(senderUserId, NotificationType.Anomaly, "Neuobičajena transakcija",
+            $"Neuobičajena transakcija: {amount} " +
+            (newRecipientName is null ? "" : $"novom primaocu ({newRecipientName}) ") +
+            $"u {localTime}. Ako niste vi, blokirajte karticu.", transactionId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)
