@@ -91,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.sent('POST', '/standing-orders/9/pause'), hasLength(1));
-    expect(find.text('Nalog je pauziran.'), findsOneWidget);
+    expect(find.text('Nalog za 350,00 BAM je pauziran.'), findsOneWidget);
     expect(find.text('Pauziran'), findsOneWidget);
     expect(find.text('Nastavi'), findsOneWidget);
     expect(find.text('Sljedeće izvršenje'), findsNothing);

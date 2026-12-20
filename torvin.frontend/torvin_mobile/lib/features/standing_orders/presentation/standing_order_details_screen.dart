@@ -161,13 +161,13 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
       const SizedBox(height: AppConstants.spacingMD),
       if (active)
         OutlinedButton.icon(
-          onPressed: enabled(() => _run(() => _repository.pause(order.id), 'Nalog je pauziran.')),
+          onPressed: enabled(() => _run(() => _repository.pause(order.id), 'Nalog za ${_amount(order)} je pauziran.')),
           icon: const Icon(LucideIcons.pause, size: AppConstants.iconSize),
           label: const Text('Pauziraj'),
         )
       else
         FilledButton.icon(
-          onPressed: enabled(() => _run(() => _repository.resume(order.id), 'Nalog je nastavljen.')),
+          onPressed: enabled(() => _run(() => _repository.resume(order.id), 'Nalog za ${_amount(order)} je nastavljen.')),
           icon: const Icon(LucideIcons.play, size: AppConstants.iconSize),
           label: const Text('Nastavi'),
         ),
