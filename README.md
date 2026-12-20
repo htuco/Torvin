@@ -451,6 +451,26 @@ Worker upozorava kad se limit približi ili pređe. Tok je u `torvin.backend/Tor
   Upozorenje ide samo pri prvom prelazu u `Near` i u `Over` u mjesecu: budžet pamti razinu (`WarnedState`), pa ni
   sljedeća transakcija ni ponovljena poruka ne prave novo. Nov limit briše zapamćenu razinu, a novi mjesec je nov budžet.
 
+## Detekcija anomalija
+
+Worker za svaki prenos i plaćen zahtjev za novac računa skor anomalije iz korisnikovog uobičajenog obrasca (red
+`transaction-completed.anomalies`). Iznad praga pošiljalac dobija notifikaciju, a admin vidi sve ocijenjene transakcije.
+Kartica se ne blokira automatski. Algoritam (formula, signali, težine, prag i primjer iz seeda) je u
+`docs/recommender-dokumentacija.md`.
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /admin/anomalies` | admin | ocijenjene transakcije, najviši skor prvi, s doprinosom svakog signala; podrazumijevano samo anomalije (`isAnomaly=false` vraća sve), filteri `minScore`, `userId`, `dateFrom`, `dateTo`, `fts` |
+
+- **Četiri signala** (svaki od 0 do 1): iznos prema korisnikovom prosjeku i devijaciji, broj troškova u zadnjem satu prema
+  dnevnom prosjeku, sat u kojem korisnik rijetko šalje i prvi novac tom primaocu. Obrazac su troškovi iz zadnjih 90 dana,
+  pročitani jednim upitom s agregatima u bazi. Uz manje od 5 troškova (nov korisnik) računaju se samo iznos prema pragu od
+  1.000 i učestalost.
+- **Skor** je ponderisani prosjek signala, a težine i prag su u `.env` (`ANOMALY_WEIGHT_*`, `ANOMALY_THRESHOLD`). Čuva se i
+  doprinos svakog signala, pa se vidi zašto je transakcija označena.
+- Seed za svoje transakcije računa anomalije istim detektorom: pet noćnih prenosa korisniku Harunu Zukiću (1.200–2.500 BAM)
+  su označeni, a obične transakcije nisu.
+
 ## Omiljeni primaoci i QR kod
 
 Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoju karticu za primanje. Tok je u
@@ -528,6 +548,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | `StandingOrderDue` (`standing-order-due`) | vlasnik naloga, uspjeh | "Plaćeno 50,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik naloga, neuspjeh s razlogom | "Plaćanje 50,00 BAM nije izvršeno. Nedovoljno sredstava na kartici •••• 3020. Novi pokušaj je za sat. Primalac: Tarik Begić." |
 | `TransactionCompleted` (`transaction-completed.budget`) i `TransactionCategorized` (`transaction-categorized`) | vlasnik budžeta, pri prvom prelazu u blizu i preko limita | "Potrošili ste 82 % budžeta za kategoriju Hrana (05/2026): 410,00 BAM od 500,00 BAM." |
+| `TransactionCompleted` (`transaction-completed.anomalies`) | pošiljalac, kad je transakcija anomalija | "Neuobičajena transakcija: 2.500,00 BAM novom primaocu (Harun Zukić) u 03:09. Ako niste vi, blokirajte karticu." |
 | `SavingsGoalReached` (`savings-goal-reached`) | vlasnik, kad cilj prvi put dostigne iznos | "Cilj "Auto" je dostignut: 8.000,00 BAM." |
 | `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
 | | primalac originala, kad admin odobri | "Administrator je poništio transakciju TRV20261113107692. Sa kartice •••• 8241 skinuto je 148,36 BAM." |
@@ -543,7 +564,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
   se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`, `transaction-completed.budget`, `transaction-categorized`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag

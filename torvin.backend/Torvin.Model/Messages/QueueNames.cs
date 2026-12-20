@@ -38,6 +38,10 @@ public static class QueueNames
     public const string TransactionBudget = "transaction-completed.budget";
     public const string TransactionBudgetDeadLetter = "transaction-completed.budget.dlq";
 
+    // Red anomalija vezan za isti exchange. Worker iz njega računa skor anomalije (TransactionAnomalyConsumer)
+    public const string TransactionAnomalies = "transaction-completed.anomalies";
+    public const string TransactionAnomaliesDeadLetter = "transaction-completed.anomalies.dlq";
+
     // Kategorija dodijeljena poslije prenosa. Worker ponovo provjerava budžet (TransactionCategorizedConsumer)
     public const string TransactionCategorized = "transaction-categorized";
     public const string TransactionCategorizedDeadLetter = "transaction-categorized.dlq";

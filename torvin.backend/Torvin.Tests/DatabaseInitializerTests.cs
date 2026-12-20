@@ -32,7 +32,7 @@ public class DatabaseInitializerTests
         // Baza u memoriji ne podržava migracije, pa svaki pokušaj padne kao nedostupna baza
         await using var context = new TorvinDbContext(TestDatabase.CreateOptions());
         var logger = new WarningCounter<DatabaseInitializer>();
-        var seeder = new DataSeeder(context, NullLogger<DataSeeder>.Instance);
+        var seeder = new DataSeeder(context, TestAnomalies.Detector(), NullLogger<DataSeeder>.Instance);
         var initializer = new DatabaseInitializer(context, seeder, logger, TimeSpan.Zero);
 
         await Assert.ThrowsAnyAsync<Exception>(() => initializer.InitializeAsync());

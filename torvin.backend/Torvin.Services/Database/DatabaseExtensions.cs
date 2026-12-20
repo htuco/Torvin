@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Torvin.Services.Anomalies;
 using Torvin.Services.Configuration;
 using Torvin.Services.Seed;
 
@@ -28,6 +29,8 @@ public static class DatabaseExtensions
                 provider.GetRequiredService<AuditFieldsInterceptor>());
         });
 
+        // Detektor anomalija koriste Worker (svaka knjižena transakcija) i seed (demo anomalije), pa traži AnomalyOptions
+        services.AddSingleton<AnomalyDetector>();
         services.AddScoped<DataSeeder>();
         services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
         return services;
