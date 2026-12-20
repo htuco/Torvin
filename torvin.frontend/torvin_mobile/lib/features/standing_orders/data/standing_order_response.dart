@@ -67,7 +67,6 @@ class StandingOrderResponse {
     required this.sourceCardName,
     required this.sourceCardLast4,
     required this.currencyCode,
-    required this.recipientUserId,
     required this.recipientFirstName,
     required this.recipientLastName,
     required this.amount,
@@ -77,7 +76,6 @@ class StandingOrderResponse {
     required this.endDate,
     required this.nextExecutionAt,
     required this.status,
-    required this.createdAt,
   });
 
   factory StandingOrderResponse.fromJson(Map<String, dynamic> json) => StandingOrderResponse(
@@ -86,7 +84,6 @@ class StandingOrderResponse {
     sourceCardName: json['sourceCardName'] as String?,
     sourceCardLast4: json['sourceCardLast4'] as String,
     currencyCode: json['currencyCode'] as String,
-    recipientUserId: json['recipientUserId'] as int,
     recipientFirstName: json['recipientFirstName'] as String,
     recipientLastName: json['recipientLastName'] as String,
     amount: (json['amount'] as num).toDouble(),
@@ -96,7 +93,6 @@ class StandingOrderResponse {
     endDate: json['endDate'] == null ? null : _date(json['endDate'] as String),
     nextExecutionAt: json['nextExecutionAt'] == null ? null : DateTime.parse(json['nextExecutionAt'] as String).toUtc(),
     status: StandingOrderStatus.fromApi(json['status'] as String),
-    createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
   );
 
   final int id;
@@ -106,9 +102,6 @@ class StandingOrderResponse {
   final String? sourceCardName;
   final String sourceCardLast4;
   final String currencyCode;
-
-  /// Ne prikazuje se.
-  final int recipientUserId;
   final String recipientFirstName;
   final String recipientLastName;
   final double amount;
@@ -122,7 +115,6 @@ class StandingOrderResponse {
   /// UTC trenutak sljedećeg izvršenja (08:00 po lokalnom vremenu).
   final DateTime? nextExecutionAt;
   final StandingOrderStatus status;
-  final DateTime createdAt;
 
   String get recipientName => '$recipientFirstName $recipientLastName';
 
@@ -134,7 +126,6 @@ class StandingOrderResponse {
 /// neuspjeh ima razlog.
 class StandingOrderExecutionResponse {
   const StandingOrderExecutionResponse({
-    required this.id,
     required this.scheduledFor,
     required this.attemptNumber,
     required this.status,
@@ -144,7 +135,6 @@ class StandingOrderExecutionResponse {
   });
 
   factory StandingOrderExecutionResponse.fromJson(Map<String, dynamic> json) => StandingOrderExecutionResponse(
-    id: json['id'] as int,
     scheduledFor: DateTime.parse(json['scheduledFor'] as String).toUtc(),
     attemptNumber: json['attemptNumber'] as int,
     status: StandingOrderExecutionStatus.fromApi(json['status'] as String),
@@ -153,7 +143,6 @@ class StandingOrderExecutionResponse {
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
   );
 
-  final int id;
   final DateTime scheduledFor;
   final int attemptNumber;
   final StandingOrderExecutionStatus status;
