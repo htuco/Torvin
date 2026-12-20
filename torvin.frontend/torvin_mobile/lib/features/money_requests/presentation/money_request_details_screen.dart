@@ -5,7 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/details_panel.dart';
-import '../../../app/widgets/initials_avatar.dart';
+import '../../../app/widgets/person_header_card.dart';
 import '../../cards/data/card_providers.dart';
 import '../../transactions/data/transaction_providers.dart';
 import '../data/money_request_providers.dart';
@@ -154,7 +154,14 @@ class _MoneyRequestDetailsScreenState extends ConsumerState<MoneyRequestDetailsS
     return ListView(
       padding: MoneyRequestDetailsScreen._padding,
       children: [
-        _Header(request: request),
+        PersonHeaderCard(
+          firstName: request.counterpartyFirstName,
+          lastName: request.counterpartyLastName,
+          amount: request.amount,
+          currency: request.currencyCode,
+          statusLabel: request.status.label,
+          statusTone: request.status.tone,
+        ),
         const SizedBox(height: AppConstants.spacingMD),
         DetailsPanel(
           children: [
@@ -268,58 +275,6 @@ class _PayButton extends ConsumerWidget {
           InfoNote('Kartice za plaćanje se nisu učitale. ${ApiException.messageOf(activeCards.error!)}'),
         ],
       ],
-    );
-  }
-}
-
-/// Zaglavna kartica kao u detaljima transakcije (1p): avatar druge strane, ime, iznos i status. Iznos je bez
-/// predznaka, jer zahtjev ne pomjera novac dok nije plaćen.
-class _Header extends StatelessWidget {
-  const _Header({required this.request});
-
-  final MoneyRequestResponse request;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    const gap = SizedBox(height: AppConstants.spacingSM);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingLG, horizontal: AppConstants.spacingMD),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-        border: Border.all(color: scheme.outline),
-        boxShadow: const [AppConstants.cardShadow],
-      ),
-      child: Column(
-        children: [
-          InitialsAvatar(
-            firstName: request.counterpartyFirstName,
-            lastName: request.counterpartyLastName,
-            size: AppConstants.transactionAvatarSize,
-            initialsSize: AppConstants.transactionInitialsSize,
-          ),
-          gap,
-          Text(
-            request.counterpartyName,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-          ),
-          gap,
-          MoneyText(
-            request.amount,
-            currency: request.currencyCode,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontSize: AppConstants.transactionAmountSize,
-              height: AppConstants.transactionAmountLineHeight / AppConstants.transactionAmountSize,
-            ),
-          ),
-          gap,
-          StatusChip(label: request.status.label, tone: request.status.tone),
-        ],
-      ),
     );
   }
 }

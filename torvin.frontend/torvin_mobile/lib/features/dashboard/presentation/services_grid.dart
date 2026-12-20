@@ -5,24 +5,33 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../money_requests/data/money_request_providers.dart';
+import '../../standing_orders/data/standing_order_providers.dart';
+import '../../standing_orders/presentation/standing_order_appearance.dart';
 
 /// Pločica mreže "Usluge": modul koji nema svoj tab. Podnaslov je tekst ili stanje broja (zahtjevi na čekanju).
 typedef _Service = ({String label, Widget subtitle, IconData icon, String route});
 
-/// Mreža "Usluge" na dnu Početne (1b), u dvije kolone. Ima samo module koji rade, a trajni nalozi, AI asistent i
-/// PDF izvod dodaju svoju pločicu kad budu radili. "Zahtjevi za novac" su prvi i pokazuju broj na čekanju, kao 1b.
+/// Mreža "Usluge" na dnu Početne (1b), u dvije kolone. Ima samo module koji rade, a AI asistent i PDF izvod dodaju
+/// svoju pločicu kad budu radili. "Zahtjevi za novac" i "Trajni nalozi" su prvi i pokazuju broj, redom kao 1b.
 class ServicesGrid extends ConsumerWidget {
   const ServicesGrid({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingReceivedCountProvider);
+    final activeOrders = ref.watch(activeStandingOrderCountProvider);
     final services = <_Service>[
       (
         label: 'Zahtjevi za novac',
-        subtitle: _PendingCount(pending),
+        subtitle: _Count(pending, (count) => '$count na čekanju'),
         icon: LucideIcons.handCoins,
         route: AppRoutes.moneyRequests,
+      ),
+      (
+        label: 'Trajni nalozi',
+        subtitle: _Count(activeOrders, activeOrdersLabel),
+        icon: LucideIcons.repeat,
+        route: AppRoutes.standingOrders,
       ),
       (
         label: 'Omiljeni primaoci',
@@ -53,24 +62,30 @@ class ServicesGrid extends ConsumerWidget {
           const SizedBox(height: AppConstants.spacingSM),
           InfoNote('Broj zahtjeva na čekanju se nije učitao. ${ApiException.messageOf(pending.error!)}'),
         ],
+        if (activeOrders.hasError) ...[
+          const SizedBox(height: AppConstants.spacingSM),
+          InfoNote('Broj aktivnih naloga se nije učitao. ${ApiException.messageOf(activeOrders.error!)}'),
+        ],
       ],
     );
   }
 }
 
-/// "2 na čekanju" (1b). Dok se broj učitava, kratka linija skeletona u visini teksta; greška je napomena ispod mreže.
-class _PendingCount extends StatelessWidget {
-  const _PendingCount(this.pending);
+/// "2 na čekanju", "3 aktivna" (1b). Dok se broj učitava, kratka linija skeletona u visini teksta; greška je napomena
+/// ispod mreže.
+class _Count extends StatelessWidget {
+  const _Count(this.count, this.label);
 
-  final AsyncValue<int> pending;
+  final AsyncValue<int> count;
+  final String Function(int count) label;
 
   @override
   Widget build(BuildContext context) {
-    final count = pending.value;
-    if (count != null) {
-      return Text('$count na čekanju');
+    final value = count.value;
+    if (value != null) {
+      return Text(label(value));
     }
-    if (pending.hasError) {
+    if (count.hasError) {
       return const Text('Broj nije učitan');
     }
     final style = DefaultTextStyle.of(context).style;

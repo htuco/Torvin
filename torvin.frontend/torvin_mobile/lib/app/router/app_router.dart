@@ -21,6 +21,9 @@ import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/recipients/data/recipient_models.dart';
 import '../../features/recipients/presentation/favorites_screen.dart';
 import '../../features/recipients/presentation/scan_code_screen.dart';
+import '../../features/standing_orders/presentation/standing_order_details_screen.dart';
+import '../../features/standing_orders/presentation/standing_order_form_screen.dart';
+import '../../features/standing_orders/presentation/standing_orders_screen.dart';
 import '../../features/transactions/presentation/new_transaction_screen.dart';
 import '../../features/transactions/presentation/transaction_details_screen.dart';
 import '../../features/transactions/presentation/transaction_sent_screen.dart';
@@ -69,6 +72,26 @@ final routerProvider = Provider<GoRouter>((ref) {
                   path: ':id',
                   builder: (context, state) =>
                       _withId(context, state, (id) => MoneyRequestDetailsScreen(requestId: id)),
+                ),
+              ],
+            ),
+            GoRoute(
+              path: AppRoutes.standingOrders,
+              builder: (_, _) => const StandingOrdersScreen(),
+              routes: [
+                // "new" je prije ":id", da se ne pročita kao ID naloga
+                GoRoute(path: 'new', builder: (_, _) => const StandingOrderFormScreen()),
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) =>
+                      _withId(context, state, (id) => StandingOrderDetailsScreen(orderId: id)),
+                  routes: [
+                    GoRoute(
+                      path: 'edit',
+                      builder: (context, state) =>
+                          _withId(context, state, (id) => StandingOrderFormScreen(orderId: id)),
+                    ),
+                  ],
                 ),
               ],
             ),

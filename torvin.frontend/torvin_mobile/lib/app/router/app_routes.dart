@@ -16,6 +16,8 @@ abstract final class AppRoutes {
   static const String favorites = '/favorites';
   static const String moneyRequests = '/money-requests';
   static const String newMoneyRequest = '/money-requests/new';
+  static const String standingOrders = '/standing-orders';
+  static const String newStandingOrder = '/standing-orders/new';
   static const String notifications = '/notifications';
 
   static String cardDetails(int id) => '/cards/$id';
@@ -23,6 +25,8 @@ abstract final class AppRoutes {
   static String receiveCode(int id) => '/cards/$id/receive';
   static String transactionDetails(int id) => '/transactions/$id';
   static String moneyRequestDetails(int id) => '/money-requests/$id';
+  static String standingOrderDetails(int id) => '/standing-orders/$id';
+  static String editStandingOrder(int id) => '/standing-orders/$id/edit';
 
   /// Rute dostupne bez prijave: cijeli tok prijave, registracije i reseta lozinke.
   static const Set<String> publicRoutes = {login, register, verifyEmail, forgotPassword, resetPassword};
