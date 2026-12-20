@@ -38,7 +38,11 @@ public class DashboardServiceTests
             new(Context, CurrentUser, new FakeMessagePublisher(), new AuditService(Context, new HttpContextAccessor()),
                 NullLogger<TransactionService>.Instance);
 
-        public DashboardService Service => new(Context, CurrentUser, Cards, Transactions);
+        public SavingsGoalService Savings =>
+            new(Context, CurrentUser, new FakeMessagePublisher(), new AuditService(Context, new HttpContextAccessor()),
+                NullLogger<SavingsGoalService>.Instance);
+
+        public DashboardService Service => new(Context, CurrentUser, Cards, Transactions, Savings);
 
         public void ActAs(User user, string role = AppRoles.User)
         {
@@ -188,5 +192,29 @@ public class DashboardServiceTests
         var dashboard = await fixture.Service.GetMineAsync();
 
         Assert.True(Assert.Single(dashboard.Cards).IsBlockedByAdmin);
+    }
+
+    [Fact]
+    public async Task TopSavingsGoal_IsMyActiveGoalClosestToTarget_OrNull()
+    {
+        var fixture = await NewFixtureAsync();
+        Assert.Null((await fixture.Service.GetMineAsync()).TopSavingsGoal);
+
+        var bamId = await fixture.Context.Currencies.Where(c => c.Code == CurrencyCodes.BAM).Select(c => c.Id).SingleAsync();
+        fixture.Context.SavingsGoals.AddRange(
+            new SavingsGoal { UserId = fixture.Owner.Id, CurrencyId = bamId, Name = "Auto", TargetAmount = 2000m, CurrentAmount = 1240m },
+            new SavingsGoal { UserId = fixture.Owner.Id, CurrencyId = bamId, Name = "Kino", TargetAmount = 50m, CurrentAmount = 10m },
+            new SavingsGoal
+            {
+                UserId = fixture.Owner.Id, CurrencyId = bamId, Name = "Dostignut", TargetAmount = 10m, CurrentAmount = 10m,
+                AchievedAt = DateTime.UtcNow,
+            },
+            new SavingsGoal { UserId = fixture.Other.Id, CurrencyId = bamId, Name = "Tuđi", TargetAmount = 10m, CurrentAmount = 9m });
+        await fixture.Context.SaveChangesAsync();
+
+        var goal = (await fixture.Service.GetMineAsync()).TopSavingsGoal;
+
+        Assert.Equal("Auto", goal?.Name);
+        Assert.Equal(62, goal?.Percent);
     }
 }

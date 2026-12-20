@@ -25,6 +25,8 @@ public interface ISavingsGoalService
 
     Task<SavingsGoalResponse> GetMineByIdAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<SavingsGoalResponse?> GetMineClosestAsync(CancellationToken cancellationToken = default);
+
     Task<SavingsGoalResponse> CreateAsync(SavingsGoalInsertRequest request, CancellationToken cancellationToken = default);
 
     Task<SavingsGoalResponse> UpdateAsync(int id, SavingsGoalUpdateRequest request,
@@ -94,6 +96,21 @@ public sealed class SavingsGoalService(
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(NotFound);
         return ToResponse(row, Today());
+    }
+
+    // Cilj za karticu "Štednja" na Početnoj: aktivan (nedostignut) cilj koji je najbliži iznosu, a kod istog udjela onaj
+    // s ranijim rokom (cilj bez roka na kraju). Bez aktivnog cilja null
+    public async Task<SavingsGoalResponse?> GetMineClosestAsync(CancellationToken cancellationToken = default)
+    {
+        var row = await Mine(currentUser.UserId).Where(g => g.AchievedAt == null)
+            .OrderByDescending(g => g.CurrentAmount / g.TargetAmount)
+            .ThenBy(g => g.Deadline == null)
+            .ThenBy(g => g.Deadline)
+            .ThenByDescending(g => g.Id)
+            .Select(g => new GoalRow(g.Id, g.Name, g.TargetAmount, g.CurrentAmount, g.CurrencyId, g.Currency.Code,
+                g.Deadline, g.AchievedAt, g.CreatedAt))
+            .FirstOrDefaultAsync(cancellationToken);
+        return row is null ? null : ToResponse(row, Today());
     }
 
     public async Task<SavingsGoalResponse> CreateAsync(SavingsGoalInsertRequest request,
