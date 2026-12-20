@@ -6,6 +6,7 @@ import 'package:torvin_mobile/features/notifications/data/notification_providers
 import 'package:torvin_mobile/features/notifications/data/notification_response.dart';
 import 'package:torvin_mobile/features/notifications/presentation/notification_target.dart';
 
+import '../standing_orders/standing_order_details_screen_test.dart' show standingOrderJson;
 import '../support/fake_api.dart';
 
 Map<String, dynamic> notificationJson({
@@ -248,5 +249,26 @@ void main() {
     expect(notificationRoute(of('TransactionReversed')), isNull);
     expect(notificationRoute(of('System')), isNull);
     expect(notificationRoute(of('TransactionReceived', id: null)), isNull);
+  });
+
+  testWidgets('obavijest trajnog naloga ima ikonu naloga i vodi na njegove detalje', (tester) async {
+    final fake = api(
+      items: [
+        notificationJson(
+          type: 'StandingOrderExecuted',
+          title: 'Trajni nalog izvršen',
+          message: 'Plaćeno 350,00 BAM. Primalac: Marko Petrović.',
+          relatedEntityId: 9,
+        ),
+      ],
+    );
+    fake.routes['GET /standing-orders/9'] = (_) => json(200, standingOrderJson());
+    fake.routes['GET /standing-orders/9/executions'] = (_) => json(200, page([]));
+    await pumpAt(tester, fake, '/notifications');
+
+    expect(find.byIcon(LucideIcons.repeat), findsOneWidget);
+    await tester.tap(find.text('Trajni nalog izvršen'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Trajni nalog'), findsOneWidget);
   });
 }

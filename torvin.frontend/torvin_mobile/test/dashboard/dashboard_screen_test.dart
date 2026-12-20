@@ -15,6 +15,7 @@ void main() {
   FakeApi api(Map<String, dynamic> dashboard) => FakeApi({
         'GET /dashboard': (_) => json(200, dashboard),
         'GET /money-requests': (_) => json(200, {...page([]), 'totalCount': 2}),
+        'GET /standing-orders': (_) => json(200, {...page([]), 'totalCount': 3}),
       });
 
   Map<String, dynamic> eurCard() =>
@@ -75,10 +76,16 @@ void main() {
     expect(find.text('Omiljeni primaoci'), findsOneWidget);
     expect(find.text('Zahtjevi za novac'), findsOneWidget);
     expect(find.text('2 na čekanju'), findsOneWidget);
-    // Zahtjevi su prva pločica, kao u 1b
+    expect(find.text('Trajni nalozi'), findsOneWidget);
+    expect(find.text('3 aktivna'), findsOneWidget);
+    // Zahtjevi i nalozi su prvi red, kao u 1b, a omiljeni ispod
     expect(
       tester.getTopLeft(find.text('Zahtjevi za novac')).dx,
-      lessThan(tester.getTopLeft(find.text('Omiljeni primaoci')).dx),
+      lessThan(tester.getTopLeft(find.text('Trajni nalozi')).dx),
+    );
+    expect(
+      tester.getTopLeft(find.text('Zahtjevi za novac')).dy,
+      lessThan(tester.getTopLeft(find.text('Omiljeni primaoci')).dy),
     );
     expect(actionEnabled(tester, 'Zatraži'), isTrue);
     expect(find.text(DateFormatter.recent(DateTime.parse('2026-11-20T09:15:00Z'))), findsOneWidget);
@@ -269,5 +276,42 @@ void main() {
       find.text('Broj zahtjeva na čekanju se nije učitao. Servis trenutno nije dostupan.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('broj aktivnih naloga: tačan upit, a greška je napomena ispod Usluga', (tester) async {
+    final fake = api(dashboardJson(balances: [balanceJson('BAM', 0)], cards: [cardJson()]));
+    fake.routes['GET /standing-orders'] = (_) => json(500, {'message': 'Servis trenutno nije dostupan.'});
+    await pumpAt(tester, fake, '/dashboard');
+    await tester.scrollUntilVisible(find.text('Trajni nalozi'), 200, scrollable: find.byType(Scrollable).first);
+
+    final query = fake.sent('GET', '/standing-orders').single.url.queryParameters;
+    expect(query, {'page': '1', 'pageSize': '1', 'status': 'Active'});
+    expect(find.text('Broj nije učitan'), findsOneWidget);
+    expect(find.text('Broj aktivnih naloga se nije učitao. Servis trenutno nije dostupan.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Trajni nalozi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trajni nalozi'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Trajni nalozi'), findsOneWidget);
+  });
+
+  testWidgets('povlačenje nadolje ponovo traži broj aktivnih naloga, pa greška nestaje', (tester) async {
+    var status = 500;
+    final fake = api(dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()]));
+    fake.routes['GET /standing-orders'] = (_) => status == 500
+        ? json(500, {'message': 'Servis trenutno nije dostupan.'})
+        : json(200, {...page([]), 'totalCount': 3});
+    await pumpAt(tester, fake, '/dashboard');
+    expect(fake.sent('GET', '/standing-orders'), hasLength(1));
+
+    status = 200;
+    await tester.fling(find.text('Ukupan balans'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Trajni nalozi'), 200, scrollable: find.byType(Scrollable).first);
+
+    expect(fake.sent('GET', '/standing-orders'), hasLength(2));
+    expect(find.text('3 aktivna'), findsOneWidget);
+    expect(find.textContaining('Broj aktivnih naloga se nije učitao'), findsNothing);
   });
 }

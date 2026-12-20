@@ -138,4 +138,24 @@ void main() {
     await tester.pump();
     expect(tester.getSize(find.byType(TextField)).height, greaterThan(72));
   });
+
+  testWidgets('onemogućeno polje ima sekundarni tekst (DS), a omogućeno primarni', (tester) async {
+    Future<Color?> colorOf({required bool enabled}) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: TorvinTextField(
+            label: 'Primalac',
+            controller: TextEditingController(text: 'Marko Petrović'),
+            enabled: enabled,
+          ),
+        ),
+      ));
+      return tester.widget<TextField>(find.byType(TextField)).style?.color;
+    }
+
+    final scheme = AppTheme.lightTheme.colorScheme;
+    expect(await colorOf(enabled: false), scheme.onSurfaceVariant);
+    expect(await colorOf(enabled: true), isNot(scheme.onSurfaceVariant));
+  });
 }

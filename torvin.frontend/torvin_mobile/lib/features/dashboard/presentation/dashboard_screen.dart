@@ -7,6 +7,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/initials_avatar.dart';
 import '../../money_requests/data/money_request_providers.dart';
+import '../../standing_orders/data/standing_order_providers.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../data/dashboard_models.dart';
 import '../data/dashboard_providers.dart';
@@ -49,8 +50,9 @@ class DashboardScreen extends ConsumerWidget {
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
           // Greška osvježavanja je već u stanju providera (ekran greške), pa se ovdje samo ne propušta dalje
           onRefresh: () {
-            // Broj zahtjeva na čekanju u Uslugama nije dio `/dashboard`, pa se osvježava posebno
+            // Brojevi u Uslugama (zahtjevi na čekanju, aktivni nalozi) nisu dio `/dashboard`, pa se osvježavaju posebno
             ref.invalidate(pendingReceivedCountProvider);
+            ref.invalidate(activeStandingOrderCountProvider);
             return ref.refresh(dashboardProvider.future).then((_) {}, onError: (Object _) {});
           },
           child: ListView(

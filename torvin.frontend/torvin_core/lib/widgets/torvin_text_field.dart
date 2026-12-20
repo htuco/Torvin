@@ -69,7 +69,10 @@ class TorvinTextField extends FormField<String> {
                   textCapitalization: textCapitalization,
                   inputFormatters: inputFormatters,
                   autofillHints: autofillHints,
-                  style: theme.textTheme.bodyLarge,
+                  // Onemogućeno polje ima sekundarni tekst (DS), a `style` bi inače pregazio Materialovu boju
+                  style: enabled
+                      ? theme.textTheme.bodyLarge
+                      : theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   onChanged: (value) {
                     field.didChange(value);
                     onChanged?.call(value);
