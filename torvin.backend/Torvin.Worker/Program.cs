@@ -8,6 +8,7 @@ using Torvin.Worker.Anomalies;
 using Torvin.Worker.Budgets;
 using Torvin.Worker.Consumers;
 using Torvin.Worker.Email;
+using Torvin.Worker.NewsScheduling;
 using Torvin.Worker.StandingOrders;
 
 DotEnvLoader.LoadIfDevelopment();
@@ -19,6 +20,7 @@ builder.Services.AddRabbitMqOptions();
 builder.Services.AddSmtpOptions();
 builder.Services.AddStandingOrderSchedulerOptions();
 builder.Services.AddAnomalyOptions();
+builder.Services.AddNewsSchedulerOptions();
 
 builder.Services.AddTorvinDatabase();
 
@@ -42,6 +44,7 @@ builder.Services.AddScoped<AnomalyChecker>();
 builder.Services.AddScoped<TransactionAnomalyHandler>();
 builder.Services.AddScoped<TransactionBudgetHandler>();
 builder.Services.AddScoped<TransactionCategorizedHandler>();
+builder.Services.AddScoped<NewsPublishedHandler>();
 builder.Services.AddHostedService<TransactionCompletedConsumer>();
 builder.Services.AddHostedService<CardStatusChangedConsumer>();
 builder.Services.AddHostedService<MoneyRequestStatusChangedConsumer>();
@@ -50,6 +53,8 @@ builder.Services.AddHostedService<SavingsGoalReachedConsumer>();
 builder.Services.AddHostedService<TransactionBudgetConsumer>();
 builder.Services.AddHostedService<TransactionCategorizedConsumer>();
 builder.Services.AddHostedService<TransactionAnomalyConsumer>();
+builder.Services.AddHostedService<NewsPublishedConsumer>();
+builder.Services.AddHostedService<NewsScheduler>();
 
 // Izvršenje trajnih naloga ide kroz isto knjiženje kao API (TransactionService). Njegov konstruktor traži prijavljenog
 // korisnika, kojeg u Workeru nema: izvršenje naloga ga ne čita, a pristupnik HTTP konteksta ovdje vraća null
