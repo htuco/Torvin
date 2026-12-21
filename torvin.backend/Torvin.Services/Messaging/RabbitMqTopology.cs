@@ -20,14 +20,37 @@ public static class RabbitMqTopology
         DeclareWithDeadLetterAsync(channel, QueueNames.ReversalDecided, QueueNames.ReversalDecidedDeadLetter,
             cancellationToken);
 
-    // Exchange i red notifikacija. Budžet i anomalije poslije vežu svoje redove za isti exchange
+    public static Task DeclareStandingOrderDueQueuesAsync(IChannel channel, CancellationToken cancellationToken = default) =>
+        DeclareWithDeadLetterAsync(channel, QueueNames.StandingOrderDue, QueueNames.StandingOrderDueDeadLetter,
+            cancellationToken);
+
+    public static Task DeclareSavingsGoalReachedQueuesAsync(IChannel channel, CancellationToken cancellationToken = default) =>
+        DeclareWithDeadLetterAsync(channel, QueueNames.SavingsGoalReached, QueueNames.SavingsGoalReachedDeadLetter,
+            cancellationToken);
+
+    public static Task DeclareTransactionCategorizedQueuesAsync(IChannel channel,
+        CancellationToken cancellationToken = default) =>
+        DeclareWithDeadLetterAsync(channel, QueueNames.TransactionCategorized, QueueNames.TransactionCategorizedDeadLetter,
+            cancellationToken);
+
+    // Exchange i redovi koji čitaju svaku knjiženu transakciju: notifikacije, budžet i anomalije
     public static async Task DeclareTransactionCompletedAsync(IChannel channel, CancellationToken cancellationToken = default)
     {
         await channel.ExchangeDeclareAsync(ExchangeNames.TransactionCompleted, ExchangeType.Fanout, durable: true,
             autoDelete: false, cancellationToken: cancellationToken);
-        await DeclareWithDeadLetterAsync(channel, QueueNames.TransactionNotifications,
-            QueueNames.TransactionNotificationsDeadLetter, cancellationToken);
-        await channel.QueueBindAsync(QueueNames.TransactionNotifications, ExchangeNames.TransactionCompleted, routingKey: "",
+        await DeclareBoundAsync(channel, QueueNames.TransactionNotifications, QueueNames.TransactionNotificationsDeadLetter,
+            cancellationToken);
+        await DeclareBoundAsync(channel, QueueNames.TransactionBudget, QueueNames.TransactionBudgetDeadLetter,
+            cancellationToken);
+        await DeclareBoundAsync(channel, QueueNames.TransactionAnomalies, QueueNames.TransactionAnomaliesDeadLetter,
+            cancellationToken);
+    }
+
+    private static async Task DeclareBoundAsync(IChannel channel, string queue, string deadLetterQueue,
+        CancellationToken cancellationToken)
+    {
+        await DeclareWithDeadLetterAsync(channel, queue, deadLetterQueue, cancellationToken);
+        await channel.QueueBindAsync(queue, ExchangeNames.TransactionCompleted, routingKey: "",
             cancellationToken: cancellationToken);
     }
 

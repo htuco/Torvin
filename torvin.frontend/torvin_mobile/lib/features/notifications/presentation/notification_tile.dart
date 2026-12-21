@@ -16,6 +16,8 @@ class NotificationTile extends StatelessWidget {
     NotificationType.transactionSent => LucideIcons.arrowUpRight,
     NotificationType.moneyRequest => LucideIcons.handCoins,
     NotificationType.transactionReversed => LucideIcons.rotateCcw,
+    NotificationType.standingOrderExecuted => LucideIcons.repeat,
+    NotificationType.savingsGoalReached => LucideIcons.piggyBank,
     NotificationType.cardBlocked || NotificationType.cardStatusChanged => LucideIcons.creditCard,
     _ => LucideIcons.bell,
   };

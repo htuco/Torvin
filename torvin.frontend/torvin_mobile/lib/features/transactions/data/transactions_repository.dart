@@ -37,6 +37,12 @@ class TransactionsRepository {
   Future<TransactionResponse> getById(int id) async =>
       TransactionResponse.fromJson((await _api.get('/transactions/$id'))!);
 
+  /// Kategorija moje poslane transakcije (trošak), za budžet; `null` je briše. Pravila (samo pošiljalac, samo
+  /// plaćanje drugom korisniku) čuva server.
+  Future<TransactionResponse> setCategory(int id, {required int? categoryId}) async => TransactionResponse.fromJson(
+        (await _api.put('/transactions/$id/category', body: {'transactionCategoryId': categoryId}))!,
+      );
+
   /// Prenos s moje kartice drugom korisniku, u valuti kartice. Iznos ide kao decimalni broj iz feninga, bez
   /// računa u `double`. Primaočevu karticu bira server.
   Future<TransactionResponse> create({

@@ -71,25 +71,37 @@ Future<T?> showTorvinSheet<T>(BuildContext context, {required WidgetBuilder buil
     );
 
 Future<T?> _showOverDimmedScreen<T>(BuildContext context, WidgetBuilder layout) {
-  const b = AppConstants.dialogBackdropBrightness;
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Zatvori',
     barrierColor: Colors.transparent,
-    pageBuilder: (context, _, _) => Stack(
+    pageBuilder: (context, _, _) => DialogBackdrop(child: Builder(builder: layout)),
+  );
+}
+
+/// Zatamnjenje ekrana ispod dijaloga iz dizajna: boje ekrana se množe s 0,42, isto kao CSS `filter: brightness(.42)`,
+/// a ne providni crni sloj. Ide uz `barrierColor: Colors.transparent`, i za Materialove dijaloge (kalendar).
+class DialogBackdrop extends StatelessWidget {
+  const DialogBackdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const b = AppConstants.dialogBackdropBrightness;
+    return Stack(
       children: [
-        // Množi boje ekrana ispod s 0,42, isto kao CSS `filter: brightness(.42)` u dizajnu
         Positioned.fill(
           child: BackdropFilter(
             filter: const ColorFilter.matrix([b, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0]),
             child: const SizedBox.expand(),
           ),
         ),
-        Builder(builder: layout),
+        child,
       ],
-    ),
-  );
+    );
+  }
 }
 
 /// Pitanje prije nepovratne akcije. Vraća `true` samo kad korisnik potvrdi, a "Odustani", X i klik van dijaloga

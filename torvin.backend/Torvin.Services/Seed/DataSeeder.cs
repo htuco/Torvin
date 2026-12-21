@@ -4,18 +4,21 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
+using Torvin.Services.Anomalies;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Notifications;
 using Torvin.Services.Security;
 using Torvin.Services.Services;
+using Torvin.Services.StandingOrders;
+using Torvin.Services.StateMachines;
 
 namespace Torvin.Services.Seed;
 
 // Demo podaci s kojima se može testirati svaki ekran. Upisuju se jednom, na bazi bez korisnika, u jednoj
 // DB transakciji (sve ili ništa). Datumi su relativni na trenutak seedanja, da "ovaj mjesec" i grafikoni
 // zadnja tri mjeseca uvijek imaju podatke, a raspored je isti pri svakom seedanju (fiksan seed za Random)
-public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logger)
+public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyDetector, ILogger<DataSeeder> logger)
 {
     public const string DemoPassword = "test";
     internal const decimal MobileMainInitialBalance = 6000m;
@@ -81,6 +84,7 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         // Audit i notifikacije pokazuju na ID zapisa, a ID-evi postoje tek poslije prvog snimanja
         CreateAuditLogs(users, cards, reversals, moneyRequests);
         CreateNotifications(users, cards, reversals, moneyRequests, standingOrders, goals, budgets, news);
+        await CreateAnomaliesAsync(cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("Demo podaci su upisani: {Users} korisnika, {Cards} kartica, {Transactions} transakcija.",
@@ -112,6 +116,8 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             ["kenan"] = NewUser("kenan.ibrahimovic", "Kenan", "Ibrahimović", AppRoles.User, null, 110),
             ["ajla"] = NewUser("ajla.softic", "Ajla", "Softić", AppRoles.User, null, 108),
             ["dino"] = NewUser("dino.mehmedovic", "Dino", "Mehmedović", AppRoles.User, null, 105),
+            // Prima samo sumnjive noćne transakcije (detekcija anomalija): za svakog pošiljaoca je nov primalac
+            ["harun"] = NewUser("harun.zukic", "Harun", "Zukić", AppRoles.User, null, 12),
         };
 
         // Račun koji je administrator blokirao, za ekran blokiranja i aktiviranja
@@ -163,6 +169,7 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             ["ajla"] = NewCard(users["ajla"], "Prepaid", CardStatusCodes.Active, BamCode, 3000m, isDefault: true, null),
             ["ajlaClosed"] = NewCard(users["ajla"], "Debitna", CardStatusCodes.Closed, BamCode, 0m, isDefault: false, null),
             ["dino"] = NewCard(users["dino"], "Debitna", CardStatusCodes.Blocked, BamCode, 350m, isDefault: true, null),
+            ["harun"] = NewCard(users["harun"], "Debitna", CardStatusCodes.Active, BamCode, 0m, isDefault: true, null),
         };
     }
 
@@ -243,6 +250,18 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             "Nova jakna", TransactionStatusCodes.Failed);
         AddTransaction(others[3], others[2], 90m, TransactionTypeCodes.Transfer, DaysAgo(22), "Zabava",
             null, TransactionStatusCodes.Failed);
+
+        // Sumnjive transakcije za detekciju anomalija: noću, iznos višestruko veći od uobičajenog i novom primaocu. Svaka
+        // od njih mora preći prag bez obzira na to kad seed radi (vidi DataSeederTests)
+        (Card Sender, decimal Amount, int DaysAgo)[] suspicious =
+        [
+            (mobile, 2500m, 2), (others[0], 1500m, 4), (others[1], 1400m, 6), (others[3], 1200m, 8), (others[4], 1300m, 10),
+        ];
+        foreach (var (sender, amount, daysAgo) in suspicious)
+        {
+            AddTransaction(sender, cards["harun"], amount, TransactionTypeCodes.Transfer,
+                _now.Date.AddDays(-daysAgo).AddHours(2).AddMinutes(_random.Next(60)), "Ostalo");
+        }
 
         // Transferi u eurima idu samo između EUR kartica, jer se plaća u valuti kartice pošiljaoca
         AddTransaction(cards["mobileEur"], cards["tarikEur"], 60m, TransactionTypeCodes.Transfer, DaysAgo(40), "Kupovina");
@@ -397,19 +416,19 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         // Mjesečni: tri izvršenja iza nas, sljedeće za dva dana
         var monthlyStart = today.AddMonths(-3).AddDays(2);
         var monthly = NewStandingOrder(users["mobile"], cards["mobile"], users["selma"], 150m, "Kirija (moj dio)",
-            StandingOrderFrequency.Monthly, StandingOrderStatus.Active, monthlyStart, At(monthlyStart.AddMonths(3)));
+            StandingOrderFrequency.Monthly, StandingOrderStatus.Active, monthlyStart, RunAt(monthlyStart.AddMonths(3)));
         for (var month = 0; month < 3; month++)
         {
-            AddExecution(monthly, cards, At(monthlyStart.AddMonths(month)), attempt: 1, succeeded: true, "Režije");
+            AddExecution(monthly, cards, RunAt(monthlyStart.AddMonths(month)), attempt: 1, succeeded: true, "Režije");
         }
 
         // Sedmični: jedno izvršenje prvi put ne uspije, pa uspije u drugom pokušaju
         var weeklyStart = today.AddDays(-33);
         var weekly = NewStandingOrder(users["mobile"], cards["mobile"], users["tarik"], 20m, "Teretana",
-            StandingOrderFrequency.Weekly, StandingOrderStatus.Active, weeklyStart, At(weeklyStart.AddDays(35)));
+            StandingOrderFrequency.Weekly, StandingOrderStatus.Active, weeklyStart, RunAt(weeklyStart.AddDays(35)));
         for (var week = 0; week < 5; week++)
         {
-            var scheduledFor = At(weeklyStart.AddDays(7 * week));
+            var scheduledFor = RunAt(weeklyStart.AddDays(7 * week));
             if (week == 2)
             {
                 AddExecution(weekly, cards, scheduledFor, attempt: 1, succeeded: false, "Zdravlje");
@@ -424,7 +443,7 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         var pausedStart = today.AddMonths(-2);
         var paused = NewStandingOrder(users["mobile"], cards["mobile"], users["amina"], 50m, "Članarina u klubu",
             StandingOrderFrequency.Monthly, StandingOrderStatus.Paused, pausedStart, null);
-        AddExecution(paused, cards, At(pausedStart), attempt: 1, succeeded: true, "Zabava");
+        AddExecution(paused, cards, RunAt(pausedStart), attempt: 1, succeeded: true, "Zabava");
 
         var cancelled = NewStandingOrder(users["tarik"], cards["tarik"], users["mobile"], 100m, "Zajednički račun",
             StandingOrderFrequency.Monthly, StandingOrderStatus.Cancelled, today.AddMonths(-1), null);
@@ -433,9 +452,18 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         var once = NewStandingOrder(users["kenan"], cards["kenan"], users["mobile"], 75m, "Vraćanje duga",
             StandingOrderFrequency.Once, StandingOrderStatus.Completed, onceDate, null);
         once.EndDate = onceDate;
-        AddExecution(once, cards, At(onceDate), attempt: 1, succeeded: true, "Ostalo");
+        AddExecution(once, cards, RunAt(onceDate), attempt: 1, succeeded: true, "Ostalo");
 
-        return [monthly, weekly, paused, cancelled, once];
+        // Neuspio: isti termin tri puta bez sredstava, sat jedan poslije drugog, pa je nalog prešao u Failed
+        var failedDate = today.AddDays(-10);
+        var failed = NewStandingOrder(users["mobile"], cards["mobile"], users["amina"], 400m, "Godišnja članarina",
+            StandingOrderFrequency.Monthly, StandingOrderStatus.Failed, failedDate, null);
+        for (var attempt = 1; attempt <= StandingOrderStateMachine.MaxAttemptsPerRun; attempt++)
+        {
+            AddExecution(failed, cards, RunAt(failedDate), attempt, succeeded: false, "Zabava");
+        }
+
+        return [monthly, weekly, paused, cancelled, once, failed];
     }
 
     private StandingOrder NewStandingOrder(User owner, Card sourceCard, User recipient, decimal amount, string note,
@@ -452,7 +480,7 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             Status = status,
             StartDate = startDate,
             NextExecutionAt = nextExecutionAt,
-            CreatedAt = At(startDate).AddDays(-3),
+            CreatedAt = RunAt(startDate).AddDays(-3),
         };
 
         context.StandingOrders.Add(order);
@@ -462,8 +490,7 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
     private void AddExecution(StandingOrder order, Dictionary<string, Card> cards, DateTime scheduledFor, int attempt,
         bool succeeded, string category)
     {
-        // Ponovni pokušaj ide sat poslije neuspjelog
-        var executedAt = scheduledFor.AddHours(attempt - 1).AddMinutes(1);
+        var executedAt = scheduledFor + StandingOrderStateMachine.RetryDelay * (attempt - 1) + TimeSpan.FromMinutes(1);
         var execution = new StandingOrderExecution
         {
             StandingOrder = order,
@@ -552,6 +579,10 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
             ["Prijevoz"] = AddBudget(mobile, "Prijevoz", _now.Year, _now.Month, Math.Ceiling(Spent("Prijevoz") * 1.5m) + 50m),
             ["Režije"] = AddBudget(mobile, "Režije", _now.Year, _now.Month, Math.Ceiling(Spent("Režije")) + 150m),
         };
+
+        // Upozorenja za Hranu i Zabavu su već u notifikacijama seeda, pa ih Worker ne ponavlja na sljedećoj transakciji
+        current["Hrana"].WarnedState = BudgetState.Near;
+        current["Zabava"].WarnedState = BudgetState.Over;
 
         for (var monthsBack = 1; monthsBack <= 2; monthsBack++)
         {
@@ -890,6 +921,31 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
         });
     }
 
+    // ---------- Anomalije
+
+    // Isti detektor kao u Workeru, nad istorijom koja je već u bazi, pa demo skorovi odgovaraju algoritmu. Označene
+    // transakcije dobijaju i notifikaciju, kao od Workera
+    private async Task CreateAnomaliesAsync(CancellationToken cancellationToken)
+    {
+        foreach (var transaction in _transactions.Where(t => t.TransactionStatus.Code == TransactionStatusCodes.Completed))
+        {
+            var anomaly = await anomalyDetector.DetectAsync(context, transaction, transaction.TransactionType.Code,
+                cancellationToken);
+            if (anomaly is null)
+            {
+                continue;
+            }
+
+            anomaly.CreatedAt = transaction.CreatedAt.AddSeconds(5);
+            context.TransactionAnomalies.Add(anomaly);
+            if (anomaly.IsAnomaly)
+            {
+                Notify(transaction.SenderUser, AnomalyDetector.NotificationFor(transaction, anomaly), anomaly.CreatedAt,
+                    isRead: false);
+            }
+        }
+    }
+
     // ---------- Balansi
 
     // Balans je početni iznos plus primljeno minus poslano, plus i minus štednja. Neuspjela transakcija ne
@@ -937,7 +993,8 @@ public sealed class DataSeeder(TorvinDbContext context, ILogger<DataSeeder> logg
     // Trenutak između ponoći i sada
     private DateTime Today() => _now.Date.AddTicks((long)((_now - _now.Date).Ticks * _random.NextDouble()));
 
-    private static DateTime At(DateOnly date) => date.ToDateTime(new TimeOnly(8, 0), DateTimeKind.Utc);
+    // Termin trajnog naloga je u 08:00 po lokalnom vremenu, kao što ga računa API, pa seed i aplikacija pokazuju isto
+    private static DateTime RunAt(DateOnly date) => NextRunCalculator.ToRunUtc(date);
 
     private decimal Money(int min, int max) => Math.Round((decimal)(min + _random.NextDouble() * (max - min)), 2);
 

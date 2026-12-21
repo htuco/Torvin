@@ -115,6 +115,10 @@ namespace Torvin.Services.Migrations
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("WarnedState")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<int>("Year")
                         .HasColumnType("int");
 
@@ -133,6 +137,8 @@ namespace Torvin.Services.Migrations
                             t.HasCheckConstraint("CK_Budgets_LimitAmount", "[LimitAmount] > 0");
 
                             t.HasCheckConstraint("CK_Budgets_Month", "[Month] BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_Budgets_WarnedState", "[WarnedState] BETWEEN 1 AND 3");
                         });
                 });
 
@@ -910,6 +916,12 @@ namespace Torvin.Services.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<decimal>("TargetAmount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
@@ -997,6 +1009,7 @@ namespace Torvin.Services.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("NextExecutionAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Note")
@@ -1013,6 +1026,7 @@ namespace Torvin.Services.Migrations
                         .HasColumnType("date");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int>("UserId")
@@ -1032,7 +1046,7 @@ namespace Torvin.Services.Migrations
 
                             t.HasCheckConstraint("CK_StandingOrders_Frequency", "[Frequency] BETWEEN 1 AND 4");
 
-                            t.HasCheckConstraint("CK_StandingOrders_Status", "[Status] BETWEEN 1 AND 4");
+                            t.HasCheckConstraint("CK_StandingOrders_Status", "[Status] BETWEEN 1 AND 5");
                         });
                 });
 

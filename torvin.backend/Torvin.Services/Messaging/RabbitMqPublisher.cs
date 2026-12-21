@@ -1,15 +1,20 @@
 using System.Text.Json;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using Torvin.Model.Messages;
 using Torvin.Services.Configuration;
-using Torvin.Services.Messaging;
 
-namespace Torvin.API.Messaging;
+namespace Torvin.Services.Messaging;
 
-// Singleton s jednom konekcijom za cijeli API. Konekcija se otvara tek pri prvoj objavi, pa API (i testovi)
-// mogu startati i bez RabbitMQ-a. Kanal je kratkotrajan i otvara se po objavi
-public sealed class RabbitMqPublisher(IOptions<RabbitMqOptions> options, ILogger<RabbitMqPublisher> logger)
+// Singleton s jednom konekcijom za cijeli proces (API ili Worker). Konekcija se otvara tek pri prvoj objavi, pa API
+// (i testovi) mogu startati i bez RabbitMQ-a. Kanal je kratkotrajan i otvara se po objavi. Ime konekcije je ime
+// aplikacije (Torvin.API ili Torvin.Worker), pa se u RabbitMQ UI-ju vidi ko objavljuje
+public sealed class RabbitMqPublisher(
+    IOptions<RabbitMqOptions> options,
+    IHostEnvironment environment,
+    ILogger<RabbitMqPublisher> logger)
     : IMessagePublisher, IAsyncDisposable
 {
     private readonly SemaphoreSlim _connectionLock = new(1, 1);
@@ -67,7 +72,7 @@ public sealed class RabbitMqPublisher(IOptions<RabbitMqOptions> options, ILogger
                 await _connection.DisposeAsync();
             }
 
-            var factory = RabbitMqConnectionFactory.Create(options.Value, "torvin-api");
+            var factory = RabbitMqConnectionFactory.Create(options.Value, environment.ApplicationName);
             _connection = await factory.CreateConnectionAsync(cancellationToken);
 
             // Redovi postoje prije prve objave, i kad Worker još nije startao
@@ -76,6 +81,9 @@ public sealed class RabbitMqPublisher(IOptions<RabbitMqOptions> options, ILogger
             await RabbitMqTopology.DeclareCardStatusQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareMoneyRequestStatusQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareReversalDecidedQueuesAsync(channel, cancellationToken);
+            await RabbitMqTopology.DeclareStandingOrderDueQueuesAsync(channel, cancellationToken);
+            await RabbitMqTopology.DeclareSavingsGoalReachedQueuesAsync(channel, cancellationToken);
+            await RabbitMqTopology.DeclareTransactionCategorizedQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareTransactionCompletedAsync(channel, cancellationToken);
             return _connection;
         }

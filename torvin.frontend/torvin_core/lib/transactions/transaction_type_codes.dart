@@ -9,4 +9,7 @@ abstract final class TransactionTypeCodes {
 
   /// Prebacivanje balansa izgubljene ili ukradene kartice na moju aktivnu karticu. Pošiljalac i primalac sam ja.
   static const String ownCardTransfer = 'OwnCardTransfer';
+
+  /// Izvršenje trajnog naloga (Worker), prenos drugom korisniku.
+  static const String standingOrder = 'StandingOrder';
 }

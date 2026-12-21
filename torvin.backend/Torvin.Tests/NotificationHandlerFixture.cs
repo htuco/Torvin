@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Services.Database;
 using Torvin.Services.Notifications;
+using Torvin.Services.Services;
 using worker::Torvin.Worker.Consumers;
 
 namespace Torvin.Tests;
@@ -33,6 +34,12 @@ internal static class NotificationHandlerFixture
 
     public static ReversalDecidedHandler ReversalHandler(TorvinDbContext context) =>
         new(context, new NotificationWriter(context), Retry(), NullLogger<ReversalDecidedHandler>.Instance);
+
+    public static SavingsGoalReachedHandler SavingsHandler(TorvinDbContext context) =>
+        new(context, new NotificationWriter(context), Retry(), NullLogger<SavingsGoalReachedHandler>.Instance);
+
+    public static StandingOrderDueHandler StandingOrderHandler(TorvinDbContext context, ITransactionService transactions) =>
+        new(context, transactions, Retry(), NullLogger<StandingOrderDueHandler>.Instance);
 
     // Isto tijelo koje šalje RabbitMqPublisher
     public static ReadOnlyMemory<byte> Body<T>(T message) => JsonSerializer.SerializeToUtf8Bytes(message);

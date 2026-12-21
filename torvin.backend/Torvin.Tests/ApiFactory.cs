@@ -44,6 +44,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         [EnvVars.RabbitMqUser] = "test",
         [EnvVars.RabbitMqPassword] = "test",
         [EnvVars.CorsOrigins] = AllowedOrigin,
+        [EnvVars.AnomalyWeightAmount] = "0.40",
+        [EnvVars.AnomalyWeightFrequency] = "0.20",
+        [EnvVars.AnomalyWeightTime] = "0.15",
+        [EnvVars.AnomalyWeightRecipient] = "0.25",
+        [EnvVars.AnomalyThreshold] = "0.55",
     };
 
     public ApiFactory()

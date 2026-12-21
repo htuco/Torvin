@@ -28,6 +28,11 @@ public sealed class TransactionsController(ITransactionService transactionServic
     public async Task<IActionResult> Create(TransactionInsertRequest request, CancellationToken cancellationToken) =>
         StatusCode(StatusCodes.Status201Created, await transactionService.CreateAsync(request, cancellationToken));
 
+    [HttpPut("{id:int}/category")]
+    public Task<TransactionResponse> SetCategory(int id, TransactionCategoryAssignRequest request,
+        CancellationToken cancellationToken) =>
+        transactionService.SetCategoryAsync(id, request, cancellationToken);
+
     [HttpPost("{id:int}/reversal-requests")]
     public async Task<IActionResult> RequestReversal(int id, ReversalRequestInsertRequest request,
         CancellationToken cancellationToken) =>

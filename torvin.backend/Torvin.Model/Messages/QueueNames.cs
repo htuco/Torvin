@@ -21,8 +21,28 @@ public static class QueueNames
     public const string ReversalDecided = "reversal-decided";
     public const string ReversalDecidedDeadLetter = "reversal-decided.dlq";
 
+    // Dospjeli trajni nalozi. Zakazivač Workera ih objavljuje, a Worker izvršava prenos (StandingOrderDueConsumer)
+    public const string StandingOrderDue = "standing-order-due";
+    public const string StandingOrderDueDeadLetter = "standing-order-due.dlq";
+
+    // Prvi put dostignut cilj štednje. Worker iz njih piše notifikaciju vlasniku (SavingsGoalReachedConsumer)
+    public const string SavingsGoalReached = "savings-goal-reached";
+    public const string SavingsGoalReachedDeadLetter = "savings-goal-reached.dlq";
+
     // Red notifikacija vezan za exchange TransactionCompleted. Worker iz njega piše notifikacije učesnicima
     // (TransactionCompletedConsumer)
     public const string TransactionNotifications = "transaction-completed.notifications";
     public const string TransactionNotificationsDeadLetter = "transaction-completed.notifications.dlq";
+
+    // Red budžeta vezan za isti exchange. Worker iz njega provjerava budžet pošiljaoca (TransactionBudgetConsumer)
+    public const string TransactionBudget = "transaction-completed.budget";
+    public const string TransactionBudgetDeadLetter = "transaction-completed.budget.dlq";
+
+    // Red anomalija vezan za isti exchange. Worker iz njega računa skor anomalije (TransactionAnomalyConsumer)
+    public const string TransactionAnomalies = "transaction-completed.anomalies";
+    public const string TransactionAnomaliesDeadLetter = "transaction-completed.anomalies.dlq";
+
+    // Kategorija dodijeljena poslije prenosa. Worker ponovo provjerava budžet (TransactionCategorizedConsumer)
+    public const string TransactionCategorized = "transaction-categorized";
+    public const string TransactionCategorizedDeadLetter = "transaction-categorized.dlq";
 }

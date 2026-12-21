@@ -64,6 +64,7 @@ class FakeApi {
 
   static final Map<String, http.Response Function(http.Request request)> _defaults = {
     'GET /notifications/unread-count': (_) => json(200, {'count': 0}),
+    'GET /transaction-categories': (_) => json(200, page(transactionCategoriesJson)),
   };
 
   List<http.Request> sent(String method, String path) =>
@@ -165,8 +166,67 @@ Map<String, dynamic> dashboardJson({
   List<Map<String, dynamic>> balances = const [],
   List<Map<String, dynamic>> cards = const [],
   List<Map<String, dynamic>> transactions = const [],
+  Map<String, dynamic>? topSavingsGoal,
+  Map<String, dynamic>? monthBudget,
 }) =>
-    {'balances': balances, 'cards': cards, 'recentTransactions': transactions};
+    {
+      'balances': balances,
+      'cards': cards,
+      'recentTransactions': transactions,
+      'topSavingsGoal': topSavingsGoal,
+      'monthBudget': monthBudget,
+    };
+
+/// Budžet kategorije Hrana za mart 2026, blizu limita.
+Map<String, dynamic> budgetJson({
+  int id = 5,
+  String category = 'Hrana',
+  double limit = 500,
+  double spent = 410,
+  int percent = 82,
+  String state = 'Near',
+  int year = 2026,
+  int month = 3,
+}) =>
+    {
+      'id': id,
+      'transactionCategoryId': 1,
+      'transactionCategoryName': category,
+      'currencyId': 1,
+      'currencyCode': 'BAM',
+      'year': year,
+      'month': month,
+      'limitAmount': limit,
+      'spentAmount': spent,
+      'remainingAmount': limit > spent ? limit - spent : 0,
+      'percent': percent,
+      'state': state,
+    };
+
+Map<String, dynamic> savingsGoalJson({
+  int id = 3,
+  String name = 'Auto',
+  double target = 2000,
+  double saved = 1240,
+  int percent = 62,
+  String? deadline,
+  int? daysLeft,
+  String? achievedAt,
+}) =>
+    {
+      'id': id,
+      'name': name,
+      'targetAmount': target,
+      'currentAmount': saved,
+      'remainingAmount': target - saved,
+      'percent': percent,
+      'currencyId': 1,
+      'currencyCode': 'BAM',
+      'deadline': deadline,
+      'daysLeft': daysLeft,
+      'achievedAt': achievedAt,
+      'createdAt': '2026-11-20T09:15:00Z',
+    };
 
 const List<Map<String, dynamic>> cardStatusesJson = [
   {'id': 1, 'code': 'Pending', 'name': 'Na čekanju'},
@@ -231,3 +291,9 @@ class OneShotNotificationPoller extends NotificationPoller {
     return 0;
   }
 }
+
+/// Šifarnik kategorija transakcija (seed).
+const List<Map<String, dynamic>> transactionCategoriesJson = [
+  {'id': 1, 'name': 'Hrana', 'description': null},
+  {'id': 4, 'name': 'Zabava', 'description': null},
+];

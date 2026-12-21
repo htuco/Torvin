@@ -18,7 +18,7 @@ public sealed class SeededDatabase : IAsyncLifetime
     {
         await using var context = new TorvinDbContext(Options);
         await context.Database.EnsureCreatedAsync();
-        await new DataSeeder(context, NullLogger<DataSeeder>.Instance).SeedAsync();
+        await new DataSeeder(context, TestAnomalies.Detector(), NullLogger<DataSeeder>.Instance).SeedAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -27,6 +27,28 @@ public sealed class SeededDatabase : IAsyncLifetime
 public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededDatabase>
 {
     private TorvinDbContext NewContext() => new(database.Options);
+
+    // Pet sumnjivih noćnih transakcija novom primaocu (Harun) detektor označi, a nijednu običnu. Svaki analiziran trošak ima
+    // zapis sa skorom i doprinosom signala, čiji je zbir skor (svaki doprinos je zaokružen na dvije decimale)
+    [Fact]
+    public async Task SuspiciousTransactions_AreFlaggedByDetector()
+    {
+        await using var context = NewContext();
+
+        var anomalies = await context.TransactionAnomalies.AsNoTracking()
+            .Select(a => new { a.IsAnomaly, a.Score, a.AmountScore, a.FrequencyScore, a.TimeScore, a.RecipientScore,
+                Receiver = a.Transaction.ReceiverUser.Username })
+            .ToListAsync();
+        var toHarun = anomalies.Where(a => a.Receiver == "harun.zukic").ToList();
+
+        Assert.Equal(5, toHarun.Count);
+        Assert.All(toHarun, a => Assert.True(a.IsAnomaly));
+        Assert.All(anomalies, a => Assert.InRange(a.AmountScore + a.FrequencyScore + a.TimeScore + a.RecipientScore,
+            a.Score - 0.02m, a.Score + 0.02m));
+        Assert.Equal(5, anomalies.Count(a => a.IsAnomaly));
+        Assert.Equal(5, await context.Notifications.CountAsync(n => n.Type == NotificationType.Anomaly
+            && n.Message.Contains("Harun Zukić")));
+    }
 
     [Fact]
     public async Task DemoUsers_ExistWithRolesAndPassword()
@@ -98,8 +120,8 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
             await context.ReversalRequests.Select(r => r.Status).Distinct().CountAsync());
         Assert.Equal(Enum.GetValues<StandingOrderStatus>().Length,
             await context.StandingOrders.Select(o => o.Status).Distinct().CountAsync());
-        // Anomaliju i njenu notifikaciju upisuje detektor anomalija, pa ih seed nema
-        Assert.Equal(Enum.GetValues<NotificationType>().Length - 1,
+        // Svi tipovi notifikacija, i anomalija (seed je računa istim detektorom kao Worker)
+        Assert.Equal(Enum.GetValues<NotificationType>().Length,
             await context.Notifications.Select(n => n.Type).Distinct().CountAsync());
         Assert.Equal(await context.TransactionStatuses.CountAsync(),
             await context.Transactions.Select(t => t.TransactionStatusId).Distinct().CountAsync());
@@ -232,7 +254,7 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
         await using var context = NewContext();
         var usersBefore = await context.Users.CountAsync();
 
-        await new DataSeeder(context, NullLogger<DataSeeder>.Instance).SeedAsync();
+        await new DataSeeder(context, TestAnomalies.Detector(), NullLogger<DataSeeder>.Instance).SeedAsync();
 
         Assert.Equal(usersBefore, await context.Users.CountAsync());
     }

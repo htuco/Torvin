@@ -27,6 +27,14 @@ public static class EnvVars
     public const string SmtpUseSsl = "SMTP_USE_SSL";
     public const string SmtpFrom = "SMTP_FROM";
 
+    public const string StandingOrderIntervalSeconds = "STANDING_ORDER_INTERVAL_SECONDS";
+
+    public const string AnomalyWeightAmount = "ANOMALY_WEIGHT_AMOUNT";
+    public const string AnomalyWeightFrequency = "ANOMALY_WEIGHT_FREQUENCY";
+    public const string AnomalyWeightTime = "ANOMALY_WEIGHT_TIME";
+    public const string AnomalyWeightRecipient = "ANOMALY_WEIGHT_RECIPIENT";
+    public const string AnomalyThreshold = "ANOMALY_THRESHOLD";
+
     public const string CorsOrigins = "CORS_ORIGINS";
     public const string ApiPort = "API_PORT";
 

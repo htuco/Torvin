@@ -78,6 +78,16 @@ void main() {
       expect(DateFormatter.date(utc), '05.05.2026');
     });
 
+    test('datum za API je kalendarski dan s nulama, bez vremena', () {
+      expect(DateFormatter.apiDate(DateTime(2027, 3, 5, 23, 59)), '2027-03-05');
+    });
+
+    test('mjesec budžeta: naziv s godinom za ekran i GGGG-MM za API', () {
+      expect(DateFormatter.monthYear(2026, 12), 'Decembar 2026');
+      expect(DateFormatter.monthName(5), 'Maj');
+      expect(DateFormatter.apiMonth(2026, 3), '2026-03');
+    });
+
     test('rok važenja kartice je mjesec/godina', () {
       expect(DateFormatter.cardExpiry(DateTime(2028, 5, 31)), '05/28');
     });

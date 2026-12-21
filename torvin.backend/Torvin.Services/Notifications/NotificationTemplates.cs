@@ -78,6 +78,49 @@ public static class NotificationTemplates
         new(requesterUserId, NotificationType.TransactionReversed, "Poništenje odbijeno",
             $"Zahtjev za poništenje transakcije {referenceNumber} je odbijen. Razlog: {reason.Trim()}", reversalRequestId);
 
+    // Ishod trajnog naloga ide vlasniku i pokazuje na nalog. Primalac uspješnog plaćanja dobija "Primljena uplata" iz
+    // TransactionCompleted. Razlog neuspjeha je poruka servisa, ista kao kod ručnog prenosa
+    public static NotificationDraft StandingOrderExecuted(int ownerUserId, int standingOrderId, string amount,
+        string cardLast4, string recipientName, bool lastTerm) =>
+        new(ownerUserId, NotificationType.StandingOrderExecuted, "Trajni nalog izvršen",
+            $"Plaćeno {amount} s kartice •••• {cardLast4}.{(lastTerm ? " Ovo je bio zadnji termin naloga." : "")} Primalac: {recipientName}.",
+            standingOrderId);
+
+    public static NotificationDraft StandingOrderFailed(int ownerUserId, int standingOrderId, string amount,
+        string reason, string recipientName, bool stopped) =>
+        new(ownerUserId, NotificationType.StandingOrderExecuted,
+            stopped ? "Trajni nalog zaustavljen" : "Trajni nalog nije izvršen",
+            $"Plaćanje {amount} nije izvršeno. {reason} " +
+            (stopped ? "Nalog je zaustavljen poslije tri neuspjela pokušaja." : "Novi pokušaj je za sat.") +
+            $" Primalac: {recipientName}.",
+            standingOrderId);
+
+    public static NotificationDraft SavingsGoalReached(int ownerUserId, int savingsGoalId, string goalName,
+        string targetAmount) =>
+        new(ownerUserId, NotificationType.SavingsGoalReached, "Cilj štednje dostignut",
+            $"Cilj \"{goalName}\" je dostignut: {targetAmount}.", savingsGoalId);
+
+    // Budžet: prvo upozorenje kad potrošnja dođe do praga, drugo kad pređe limit. Pokazuje na budžet. Mjesec je u tekstu,
+    // jer kategorija dodijeljena staroj transakciji upozorava za njen mjesec
+    public static NotificationDraft BudgetNear(int ownerUserId, int budgetId, string categoryName, int year, int month,
+        int percent, string spent, string limit) =>
+        new(ownerUserId, NotificationType.BudgetWarning, "Budžet skoro potrošen",
+            $"Potrošili ste {percent} % budžeta za kategoriju {categoryName} ({month:00}/{year}): {spent} od {limit}.",
+            budgetId);
+
+    public static NotificationDraft BudgetOver(int ownerUserId, int budgetId, string categoryName, int year, int month,
+        string spent, string limit) =>
+        new(ownerUserId, NotificationType.BudgetWarning, "Budžet prekoračen",
+            $"Prešli ste mjesečni budžet za kategoriju {categoryName} ({month:00}/{year}): {spent} od {limit}.", budgetId);
+
+    // Anomalija: šta je neuobičajeno (iznos, nov primalac, lokalno vrijeme) i šta korisnik da uradi. Pokazuje na transakciju
+    public static NotificationDraft AnomalyDetected(int senderUserId, int transactionId, string amount,
+        string? newRecipientName, string localTime) =>
+        new(senderUserId, NotificationType.Anomaly, "Neuobičajena transakcija",
+            $"Neuobičajena transakcija: {amount} " +
+            (newRecipientName is null ? "" : $"novom primaocu ({newRecipientName}) ") +
+            $"u {localTime}. Ako niste vi, blokirajte karticu.", transactionId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)

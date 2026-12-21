@@ -15,6 +15,7 @@ void main() {
   FakeApi api(Map<String, dynamic> dashboard) => FakeApi({
         'GET /dashboard': (_) => json(200, dashboard),
         'GET /money-requests': (_) => json(200, {...page([]), 'totalCount': 2}),
+        'GET /standing-orders': (_) => json(200, {...page([]), 'totalCount': 3}),
       });
 
   Map<String, dynamic> eurCard() =>
@@ -70,21 +71,29 @@ void main() {
     // EUR je u kartici balansa i ispod EUR kartice
     expect(find.text('400,00 EUR'), findsNWidgets(2));
     expect(find.byType(VirtualCardView), findsNWidgets(2));
+    expect(actionEnabled(tester, 'Zatraži'), isTrue);
+    // Kartice napretka su između karusela i zadnjih transakcija (1b), pa su transakcije niže
+    await tester.scrollUntilVisible(find.text('Marko Petrović'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Marko Petrović'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Omiljeni primaoci'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Omiljeni primaoci'), findsOneWidget);
     expect(find.text('Zahtjevi za novac'), findsOneWidget);
     expect(find.text('2 na čekanju'), findsOneWidget);
-    // Zahtjevi su prva pločica, kao u 1b
+    expect(find.text('Trajni nalozi'), findsOneWidget);
+    expect(find.text('3 aktivna'), findsOneWidget);
+    // Zahtjevi i nalozi su prvi red, kao u 1b, a omiljeni ispod
     expect(
       tester.getTopLeft(find.text('Zahtjevi za novac')).dx,
-      lessThan(tester.getTopLeft(find.text('Omiljeni primaoci')).dx),
+      lessThan(tester.getTopLeft(find.text('Trajni nalozi')).dx),
     );
-    expect(actionEnabled(tester, 'Zatraži'), isTrue);
+    expect(
+      tester.getTopLeft(find.text('Zahtjevi za novac')).dy,
+      lessThan(tester.getTopLeft(find.text('Omiljeni primaoci')).dy),
+    );
     expect(find.text(DateFormatter.recent(DateTime.parse('2026-11-20T09:15:00Z'))), findsOneWidget);
     // Privremena dugmad stare Početne su nestala, a moduli koji još ne rade se ne prikazuju. "Obavijesti" je tab u
     // donjoj traci, pa se traži samo u sadržaju Početne
-    for (final missing in ['Pošalji novac', 'Obavijesti', 'Asistent', 'Štednja', 'Budžet']) {
+    for (final missing in ['Pošalji novac', 'Obavijesti', 'Asistent']) {
       expect(
         find.descendant(of: find.byType(DashboardScreen), matching: find.text(missing)),
         findsNothing,
@@ -269,5 +278,105 @@ void main() {
       find.text('Broj zahtjeva na čekanju se nije učitao. Servis trenutno nije dostupan.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('broj aktivnih naloga: tačan upit, a greška je napomena ispod Usluga', (tester) async {
+    final fake = api(dashboardJson(balances: [balanceJson('BAM', 0)], cards: [cardJson()]));
+    fake.routes['GET /standing-orders'] = (_) => json(500, {'message': 'Servis trenutno nije dostupan.'});
+    await pumpAt(tester, fake, '/dashboard');
+    await tester.scrollUntilVisible(find.text('Trajni nalozi'), 200, scrollable: find.byType(Scrollable).first);
+
+    final query = fake.sent('GET', '/standing-orders').single.url.queryParameters;
+    expect(query, {'page': '1', 'pageSize': '1', 'status': 'Active'});
+    expect(find.text('Broj nije učitan'), findsOneWidget);
+    expect(find.text('Broj aktivnih naloga se nije učitao. Servis trenutno nije dostupan.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Trajni nalozi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trajni nalozi'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Trajni nalozi'), findsOneWidget);
+  });
+
+  testWidgets('povlačenje nadolje ponovo traži broj aktivnih naloga, pa greška nestaje', (tester) async {
+    var status = 500;
+    final fake = api(dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()]));
+    fake.routes['GET /standing-orders'] = (_) => status == 500
+        ? json(500, {'message': 'Servis trenutno nije dostupan.'})
+        : json(200, {...page([]), 'totalCount': 3});
+    await pumpAt(tester, fake, '/dashboard');
+    expect(fake.sent('GET', '/standing-orders'), hasLength(1));
+
+    status = 200;
+    await tester.fling(find.text('Ukupan balans'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Trajni nalozi'), 200, scrollable: find.byType(Scrollable).first);
+
+    expect(fake.sent('GET', '/standing-orders'), hasLength(2));
+    expect(find.text('3 aktivna'), findsOneWidget);
+    expect(find.textContaining('Broj aktivnih naloga se nije učitao'), findsNothing);
+  });
+
+  testWidgets('kartica "Štednja" pokazuje najbliži cilj s trakom, a dodir otvara Štednju', (tester) async {
+    final fake = api(dashboardJson(
+      balances: [balanceJson('BAM', 1245)],
+      cards: [cardJson()],
+      topSavingsGoal: savingsGoalJson(),
+    ));
+    fake.routes['GET /savings-goals'] = (_) => json(200, page([savingsGoalJson()]));
+    await pumpAt(tester, fake, '/dashboard');
+
+    await tester.scrollUntilVisible(find.text('Štednja · Auto'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('1.240,00 BAM'), findsOneWidget);
+    expect(find.text('62 % od 2.000,00 BAM'), findsOneWidget);
+
+    await tester.tap(find.text('Štednja · Auto'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Štednja'), findsOneWidget);
+  });
+
+  testWidgets('bez aktivnog cilja kartica "Štednja" poziva da se napravi cilj', (tester) async {
+    await pumpAt(tester, api(dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()])), '/dashboard');
+
+    await tester.scrollUntilVisible(find.text('Nema aktivnog cilja'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Štednja'), findsOneWidget);
+    expect(find.text('Dodirnite da napravite cilj.'), findsOneWidget);
+  });
+
+  testWidgets('kartica "Budžet" pokazuje potrošeno u mjesecu, traku i stanje, a dodir otvara Budžet', (tester) async {
+    final fake = api(dashboardJson(
+      balances: [balanceJson('BAM', 1245)],
+      cards: [cardJson()],
+      monthBudget: {
+        'currencyCode': 'BAM',
+        'year': 2026,
+        'month': 5,
+        'limitAmount': 1000,
+        'spentAmount': 850,
+        'percent': 85,
+        'state': 'Near',
+      },
+    ));
+    fake.routes['GET /budgets'] = (_) => json(200, page([budgetJson()]));
+    await pumpAt(tester, fake, '/dashboard');
+
+    await tester.scrollUntilVisible(find.text('Budžet · Maj'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('850,00 BAM'), findsOneWidget);
+    expect(find.text('Blizu limita'), findsOneWidget);
+    // Tačka 8 i razmak 6 kao u 1b, a ne 7 i 4 iz reda liste
+    final status = tester.widget<StatusLabel>(find.byType(StatusLabel));
+    expect((status.dotSize, status.gap), (AppConstants.statusDotSize, AppConstants.chipGap));
+
+    await tester.tap(find.text('Budžet · Maj'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Budžet'), findsOneWidget);
+  });
+
+  testWidgets('bez budžeta kartica "Budžet" poziva da se postavi limit', (tester) async {
+    await pumpAt(tester, api(dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()])), '/dashboard');
+
+    await tester.scrollUntilVisible(find.text('Nema budžeta'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Budžet'), findsOneWidget);
+    expect(find.text('Dodirnite da postavite limit.'), findsOneWidget);
   });
 }

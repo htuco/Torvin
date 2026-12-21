@@ -31,6 +31,10 @@ public static class ServiceExtensions
         services.AddScoped<ITransactionService, TransactionService>();
         services.AddScoped<IMoneyRequestService, MoneyRequestService>();
         services.AddScoped<IReversalRequestService, ReversalRequestService>();
+        services.AddScoped<IStandingOrderService, StandingOrderService>();
+        services.AddScoped<ISavingsGoalService, SavingsGoalService>();
+        services.AddScoped<IBudgetService, BudgetService>();
+        services.AddScoped<IAnomalyService, AnomalyService>();
         services.AddScoped<IRecipientService, RecipientService>();
         services.AddScoped<IFavoriteRecipientService, FavoriteRecipientService>();
         services.AddScoped<IReceiveCodeService, ReceiveCodeService>();

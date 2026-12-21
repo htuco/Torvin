@@ -372,6 +372,105 @@ vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 53–64
   zahtjeva je kontrolna vrijednost pri upisu, pa druga akcija dobija "Zahtjev je u međuvremenu promijenjen. Osvježite
   podatke i pokušajte ponovo." umjesto dvostrukog povrata. Blokiran račun ne može tražiti ni otkazivati (403).
 
+## Trajni nalozi
+
+Korisnik zakazuje jednokratni budući ili ponavljajući (dnevni, sedmični, mjesečni) prenos drugom korisniku. API ga
+zakazuje, a izvršava ga Worker u 08:00 po sarajevskom vremenu.
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /standing-orders`, `GET /standing-orders/{id}` | korisnik | moji nalozi; filteri `status`, `frequency` |
+| `POST /standing-orders`, `PUT /standing-orders/{id}` | korisnik | kreiranje i izmjena (primalac se ne mijenja) |
+| `POST /standing-orders/{id}/pause`, `/resume`, `/cancel` | korisnik | pauza, nastavak, otkazivanje |
+| `GET /standing-orders/{id}/executions` | korisnik | historija pokušaja |
+| `GET /admin/standing-orders`, `/{id}`, `/{id}/executions` | admin | samo čitanje |
+
+- **Izvršenje ide preko reda.** Zakazivač u Workeru svakih `STANDING_ORDER_INTERVAL_SECONDS` sekundi (npr. 60) nađe
+  dospjele aktivne naloge i za svaki objavi poruku `StandingOrderDue` na red `standing-order-due`. Consumer u Workeru
+  izvršava nalog, pa izvršenje ima iste ponovne pokušaje (1, 2, 4, 8 s) i red neisporučenih kao ostale poruke. Nalog
+  čija je poruka završila u `standing-order-due.dlq` ostaje dospio, pa ga zakazivač u sljedećem krugu objavi ponovo:
+  ovdje red neisporučenih služi za dijagnozu, a ne kao zadnja stanica.
+- **Jedan nalog je jedna transakcija baze:** pokušaj, prenos (tip `StandingOrder`, iste provjere kao ručni prenos),
+  sljedeći termin ili kraj naloga, audit zapis i notifikacija vlasniku. Pad jednog naloga ne utiče na ostale.
+- **Nikad dvaput isti termin.** Izvršenje prvo "preuzme" nalog jednim uslovnim `UPDATE`-om (nalog aktivan i termin
+  jednak onom iz poruke). Drugi Worker ili ista poruka dvaput u isto vrijeme čekaju zaključan red i onda ne nađu ništa.
+  Izmjena, pauza ili otkazivanje naloga koje je korisnik pokrenuo baš dok Worker plaća termin dobija poruku "Nalog je u
+  međuvremenu promijenjen", jer su status i termin naloga concurrency tokeni.
+- **Neuspjeh** (nedovoljno sredstava, kartica nije aktivna, primalac ne može primiti) se zapisuje s razlogom i ne
+  mijenja balans. Isti termin se pokušava još dvaput, sat jedan poslije drugog, a poslije trećeg neuspjeha nalog
+  prelazi u `Failed`. Kad dođe sljedeći termin niza (računat od dana zadnjeg pokušaja), broji se iznova.
+- **Termini:** mjesečni nalog za 31. ide na 28./29. februar i 30. april i vraća se na 31. Sljedeći termin je najranije
+  sutra, pa i poslije dužeg prekida Workera nalog plati jednom, a propušteni termini se ne nadoknađuju.
+- Vlasnik dobija notifikaciju o svakom ishodu, a primalac "Primljena uplata". Plaćanje naloga se ne može poništiti,
+  jer nalog vlasnik može pauzirati ili otkazati.
+
+## Štednja
+
+Korisnik pravi ciljeve štednje (naziv, ciljani iznos, opcionalni rok, valuta) i na njih uplaćuje sa svoje kartice ili
+povlači nazad. Tuđi cilj vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 76–80).
+
+| Ruta | Šta |
+|---|---|
+| `GET /savings-goals`, `GET /savings-goals/{id}` | moji ciljevi, najnoviji prvi; filteri `achieved` (`true` dostignuti, `false` aktivni) i `fts` (naziv) |
+| `POST /savings-goals`, `PUT /savings-goals/{id}` | kreiranje (`name`, `targetAmount`, `currencyId`, `deadline`) i izmjena (valuta se ne mijenja) |
+| `DELETE /savings-goals/{id}` | brisanje praznog cilja (204); cilj s novcem vraća 400 "Prvo povucite 1.240,00 BAM s cilja." |
+| `POST /savings-goals/{id}/deposit`, `/withdraw` | uplata s kartice i povlačenje na karticu (`cardId`, `amount`) |
+| `GET /savings-goals/{id}/movements` | historija uplata i povlačenja |
+
+- **Napredak računa server:** `currentAmount`, `remainingAmount`, `percent` (cijeli broj zaokružen nadolje i najviše
+  100, pa 99,99 % piše 99 dok cilj nije dostignut) i `daysLeft` (null bez roka, negativno kad je rok prošao).
+- **Sve ili ništa.** Pokret, balans kartice, stanje cilja i audit zapis (stari i novi balans kartice i stanje cilja)
+  idu u jednoj transakciji baze. Kartica mora biti moja, aktivna i u valuti cilja, a povlačenje ne može preći stanje cilja.
+- **Istovremenost:** kartica i cilj imaju verziju reda (`RowVersion`). Dvije uplate s iste kartice, dvije uplate na isti
+  cilj ili brisanje cilja usred uplate: drugi upis dobija "Cilj je u međuvremenu promijenjen. Osvježite podatke i
+  pokušajte ponovo.", pa novac ne može ostati na obrisanom cilju.
+- Uplata nije prenos drugom korisniku: novac ostaje korisnikov, pa ne ulazi u historiju transakcija ni u budžet.
+- **Dostizanje cilja:** kad stanje prvi put dođe do cilja (uplatom ili smanjenjem cilja), API postavi `achievedAt` i
+  poslije commita objavi `SavingsGoalReached` na red `savings-goal-reached`. Kasnije povlačenje ne briše `achievedAt`,
+  pa nema druge obavijesti. Brisanje je meko, pa historija kretanja ostaje u bazi.
+
+## Kategorije i mjesečni budžet
+
+Korisnik svojim troškovima dodjeljuje kategoriju i postavlja mjesečni limit po kategoriji. Server računa potrošnju, a
+Worker upozorava kad se limit približi ili pređe. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 81–84).
+
+| Ruta | Šta |
+|---|---|
+| `PUT /transactions/{id}/category` | kategorija moje poslane transakcije (`transactionCategoryId`, null je uklanja); primalac dobija 403 |
+| `GET /budgets?month=2026-05` | budžeti mjeseca (bez `month` tekući): limit, potrošeno, preostalo, procenat i stanje `Ok`/`Near`/`Over` |
+| `POST /budgets`, `PUT /budgets/{id}`, `DELETE /budgets/{id}` | budžet za kategoriju, valutu i mjesec (jedan po kategoriji i mjesecu), izmjena limita, meko brisanje |
+
+- **Potrošnja** su moje uspješne (`Completed`) transakcije drugom korisniku (prenos, plaćen zahtjev, trajni nalog) u
+  kategoriji, valuti budžeta i kalendarskom mjesecu po sarajevskom vremenu. Prenos između mojih kartica, korekcija i
+  uplata na štednju nisu trošak, a poništen prenos ispada sam. Potrošnja se ne čuva, nego se za cijelu stranicu računa
+  jednim `GroupBy` upitom, pa nikad ne kasni.
+- **Stanje:** `Near` od 80 % limita (konstanta `BudgetMath.NearPercent`), `Over` kad potrošnja pređe limit. Procenat je
+  zaokružen nadolje i može preći 100.
+- **Upozorenja šalje Worker** iz reda `transaction-completed.budget` (svaka knjižena transakcija) i
+  `transaction-categorized` (kategorija dodijeljena kasnije, jer plaćanje zahtjeva i trajni nalog nastaju bez nje).
+  Upozorenje ide samo pri prvom prelazu u `Near` i u `Over` u mjesecu: budžet pamti razinu (`WarnedState`), pa ni
+  sljedeća transakcija ni ponovljena poruka ne prave novo. Nov limit briše zapamćenu razinu, a novi mjesec je nov budžet.
+
+## Detekcija anomalija
+
+Worker za svaki prenos i plaćen zahtjev za novac računa skor anomalije iz korisnikovog uobičajenog obrasca (red
+`transaction-completed.anomalies`). Iznad praga pošiljalac dobija notifikaciju, a admin vidi sve ocijenjene transakcije.
+Kartica se ne blokira automatski. Algoritam (formula, signali, težine, prag i primjer iz seeda) je u
+`docs/recommender-dokumentacija.md`.
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /admin/anomalies` | admin | ocijenjene transakcije, najviši skor prvi, s doprinosom svakog signala; podrazumijevano samo anomalije (`isAnomaly=false` vraća sve), filteri `minScore`, `userId`, `dateFrom`, `dateTo`, `fts` |
+
+- **Četiri signala** (svaki od 0 do 1): iznos prema korisnikovom prosjeku i devijaciji, broj troškova u zadnjem satu prema
+  dnevnom prosjeku, sat u kojem korisnik rijetko šalje i prvi novac tom primaocu. Obrazac su troškovi iz zadnjih 90 dana,
+  pročitani jednim upitom s agregatima u bazi. Uz manje od 5 troškova (nov korisnik) računaju se samo iznos prema pragu od
+  1.000 i učestalost.
+- **Skor** je ponderisani prosjek signala, a težine i prag su u `.env` (`ANOMALY_WEIGHT_*`, `ANOMALY_THRESHOLD`). Čuva se i
+  doprinos svakog signala, pa se vidi zašto je transakcija označena.
+- Seed za svoje transakcije računa anomalije istim detektorom: pet noćnih prenosa korisniku Harunu Zukiću (1.200–2.500 BAM)
+  su označeni, a obične transakcije nisu.
+
 ## Omiljeni primaoci i QR kod
 
 Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoju karticu za primanje. Tok je u
@@ -437,8 +536,8 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 
 | Događaj (red) | Ko dobija | Primjer |
 |---|---|---|
-| `TransactionCompleted` (`transaction-completed.notifications`) | primalac | "Primili ste 1.245,00 BAM na karticu •••• 8241. Pošiljalac: Emir Kovačević." |
-| | pošiljalac (potvrda) | "Poslali ste 1.245,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
+| `TransactionCompleted` (`transaction-completed.notifications`) | primalac (i plaćanja trajnog naloga) | "Primili ste 1.245,00 BAM na karticu •••• 8241. Pošiljalac: Emir Kovačević." |
+| | pošiljalac (potvrda; kod trajnog naloga ne, jer ga obavještava izvršenje) | "Poslali ste 1.245,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik, kod prenosa između svojih kartica (jedna poruka) | "Prebačeno 120,00 BAM s kartice •••• 1111 na karticu •••• 2222." |
 | `CardStatusChanged` (`card-status`) | vlasnik, kad je kartica blokirana, izgubljena ili ukradena | "Kartica •••• 4821 je blokirana." |
 | | vlasnik, za svaku promjenu koju uradi administrator (s razlogom) | "Administrator je promijenio status kartice •••• 4821 u "Zatvorena". Razlog: …" |
@@ -446,6 +545,11 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | | podnosilac, kad platilac prihvati | "Vaš zahtjev za 25,00 BAM je prihvaćen. Platilac: Emir Kovačević." |
 | | podnosilac, kad platilac odbije (s razlogom) | "Vaš zahtjev za 200,00 BAM je odbijen. Platilac: Emir Kovačević. Razlog: …" |
 | | platilac, kad podnosilac otkaže | "Zahtjev za 15,00 BAM je otkazan. Podnosilac: Kenan Ibrahimović." |
+| `StandingOrderDue` (`standing-order-due`) | vlasnik naloga, uspjeh | "Plaćeno 50,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
+| | vlasnik naloga, neuspjeh s razlogom | "Plaćanje 50,00 BAM nije izvršeno. Nedovoljno sredstava na kartici •••• 3020. Novi pokušaj je za sat. Primalac: Tarik Begić." |
+| `TransactionCompleted` (`transaction-completed.budget`) i `TransactionCategorized` (`transaction-categorized`) | vlasnik budžeta, pri prvom prelazu u blizu i preko limita | "Potrošili ste 82 % budžeta za kategoriju Hrana (05/2026): 410,00 BAM od 500,00 BAM." |
+| `TransactionCompleted` (`transaction-completed.anomalies`) | pošiljalac, kad je transakcija anomalija | "Neuobičajena transakcija: 2.500,00 BAM novom primaocu (Harun Zukić) u 03:09. Ako niste vi, blokirajte karticu." |
+| `SavingsGoalReached` (`savings-goal-reached`) | vlasnik, kad cilj prvi put dostigne iznos | "Cilj "Auto" je dostignut: 8.000,00 BAM." |
 | `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
 | | primalac originala, kad admin odobri | "Administrator je poništio transakciju TRV20261113107692. Sa kartice •••• 8241 skinuto je 148,36 BAM." |
 | | podnosilac, kad admin odbije (s obrazloženjem) | "Zahtjev za poništenje transakcije TRV20261121377890 je odbijen. Razlog: …" |
@@ -460,7 +564,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
   se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag

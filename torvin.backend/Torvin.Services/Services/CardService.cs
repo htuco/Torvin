@@ -46,7 +46,8 @@ public interface ICardService
 }
 
 // Kartice korisnika i ručna promjena statusa od strane admina. Svaki prelaz ide kroz CardStateMachine, ostavlja
-// audit zapis u istom snimanju i poslije snimanja šalje CardStatusChanged
+// audit zapis u istom snimanju i poslije snimanja šalje CardStatusChanged. Kartica koja prestane biti aktivna u istom
+// snimanju pauzira svoje aktivne trajne naloge
 public sealed class CardService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
@@ -321,7 +322,38 @@ public sealed class CardService(
         // Blokiranje ima svoju akciju, jer se po njoj zna ko je karticu blokirao (vidi EnsureNotBlockedByAdminAsync)
         audit.Add(toCode == CardStatusCodes.Blocked ? AuditActions.CardBlocked : AuditActions.CardStatusChanged,
             nameof(Card), card.Id, currentUser.UserId, new { Status = oldCode }, new { Status = toCode }, description);
+
+        if (oldCode == CardStatusCodes.Active)
+        {
+            await PauseStandingOrdersAsync(card, cancellationToken);
+        }
+
         return oldCode;
+    }
+
+    // Nalog ne smije trošiti karticu koja nije aktivna (blokirana, izgubljena, ukradena, zatvorena). Pauzira se, a ne
+    // obara, da ga korisnik nastavi kad deblokira karticu ili izmjenom odabere drugu. Deblokiranje ga ne nastavlja samo,
+    // jer nastavak opet pomjera novac
+    private async Task PauseStandingOrdersAsync(Card card, CancellationToken cancellationToken)
+    {
+        var orders = await context.StandingOrders
+            .Where(o => o.SourceCardId == card.Id && o.Status == StandingOrderStatus.Active)
+            .ToListAsync(cancellationToken);
+
+        foreach (var order in orders)
+        {
+            StandingOrderStateMachine.EnsureCanChange(order.Status, StandingOrderStatus.Paused);
+            order.Status = StandingOrderStatus.Paused;
+            order.NextExecutionAt = null;
+            audit.Add(AuditActions.StandingOrderStatusChanged, nameof(StandingOrder), order.Id, currentUser.UserId,
+                new { Status = nameof(StandingOrderStatus.Active) }, new { Status = nameof(StandingOrderStatus.Paused) },
+                "Trajni nalog je pauziran jer kartica više nije aktivna.");
+        }
+
+        if (orders.Count > 0)
+        {
+            logger.LogInformation("Kartica {CardId} više nije aktivna: pauzirano {Count} trajnih naloga.", card.Id, orders.Count);
+        }
     }
 
     // Dva istovremena zahtjeva nad istom karticom: drugi naiđe na RowVersion, a dvije istovremene aktivacije na

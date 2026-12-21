@@ -28,6 +28,7 @@ class TransactionResponse {
     required this.transactionTypeName,
     required this.transactionStatusCode,
     required this.transactionStatusName,
+    required this.transactionCategoryId,
     required this.transactionCategoryName,
     required this.note,
     required this.myCardLast4Digits,
@@ -48,6 +49,7 @@ class TransactionResponse {
         transactionTypeName: json['transactionTypeName'] as String,
         transactionStatusCode: json['transactionStatusCode'] as String,
         transactionStatusName: json['transactionStatusName'] as String,
+        transactionCategoryId: json['transactionCategoryId'] as int?,
         transactionCategoryName: json['transactionCategoryName'] as String?,
         note: json['note'] as String?,
         myCardLast4Digits: json['myCardLast4Digits'] as String?,
@@ -71,6 +73,8 @@ class TransactionResponse {
   final String transactionTypeName;
   final String transactionStatusCode;
   final String transactionStatusName;
+  /// Kategorija za budžet; bira je pošiljalac troška. Ne prikazuje se, nego njen naziv.
+  final int? transactionCategoryId;
   final String? transactionCategoryName;
   final String? note;
 

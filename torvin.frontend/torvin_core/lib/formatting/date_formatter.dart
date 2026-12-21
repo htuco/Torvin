@@ -9,6 +9,7 @@ class DateFormatter {
   static final DateFormat _date = DateFormat('dd.MM.yyyy');
   static final DateFormat _time = DateFormat('HH:mm');
   static final DateFormat _cardExpiry = DateFormat('MM/yy');
+  static final DateFormat _apiDate = DateFormat('yyyy-MM-dd');
 
   static String date(DateTime value) => _date.format(value.toLocal());
 
@@ -51,6 +52,33 @@ class DateFormatter {
   /// perioda tako prati dan koji korisnik vidi u historiji, a ne UTC dan. Pomak zone (ljetno i zimsko vrijeme) računa
   /// `toUtc` za taj dan.
   static String dayStartUtc(DateTime day) => DateTime(day.year, day.month, day.day).toUtc().toIso8601String();
+
+  /// Kalendarski dan za API (`DateOnly` na backendu, `2026-04-30`), bez vremena i zone.
+  static String apiDate(DateTime day) => _apiDate.format(day);
+
+  static const List<String> _months = [
+    'Januar',
+    'Februar',
+    'Mart',
+    'April',
+    'Maj',
+    'Juni',
+    'Juli',
+    'August',
+    'Septembar',
+    'Oktobar',
+    'Novembar',
+    'Decembar',
+  ];
+
+  /// Naziv mjeseca kao u dizajnu ("Budžet · Maj"), za mjesec 1–12.
+  static String monthName(int month) => _months[month - 1];
+
+  /// Mjesec budžeta: "Decembar 2026".
+  static String monthYear(int year, int month) => '${monthName(month)} $year';
+
+  /// Mjesec za API (`2026-05`, `BudgetSearchObject.Month`).
+  static String apiMonth(int year, int month) => '$year-${month.toString().padLeft(2, '0')}';
 
   /// Rok važenja kartice (`05/28`). To je kalendarski datum bez vremena, pa se zona ne mijenja.
   static String cardExpiry(DateTime value) => _cardExpiry.format(value);

@@ -11,10 +11,13 @@ using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Model.Validation;
+using Torvin.Services.Budgets;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Messaging;
+using Torvin.Services.Notifications;
 using Torvin.Services.Security;
+using Torvin.Services.StandingOrders;
 using Torvin.Services.StateMachines;
 
 namespace Torvin.Services.Services;
@@ -36,10 +39,16 @@ public interface ITransactionService
 
     Task<ReversalRequestDetailResponse> ApproveReversalAsync(int reversalRequestId,
         CancellationToken cancellationToken = default);
+
+    Task<StandingOrderExecutionStatus?> ExecuteStandingOrderAsync(StandingOrderDue message,
+        CancellationToken cancellationToken = default);
+
+    Task<TransactionResponse> SetCategoryAsync(int id, TransactionCategoryAssignRequest request,
+        CancellationToken cancellationToken = default);
 }
 
 // Interni prenos s kartice prijavljenog korisnika na karticu drugog korisnika, prebacivanje balansa izgubljene ili
-// ukradene kartice na svoju karticu, plaćanje prihvaćenog zahtjeva za novac, povrat odobrenog poništenja i historija iz pogleda učesnika. Prenos je u valuti kartice pošiljaoca, a primalac
+// ukradene kartice na svoju karticu, plaćanje prihvaćenog zahtjeva za novac, povrat odobrenog poništenja, izvršenje trajnog naloga (Worker) i historija iz pogleda učesnika. Prenos je u valuti kartice pošiljaoca, a primalac
 // mora imati aktivnu karticu u istoj valuti
 public sealed class TransactionService(
     TorvinDbContext context,
@@ -68,6 +77,9 @@ public sealed class TransactionService(
 
     public static string RequesterCannotReceive(string currencyCode) =>
         $"Podnosilac zahtjeva trenutno ne može primiti novac u valuti {currencyCode}.";
+
+    public const string CategoryOnlySender = "Kategoriju transakcije dodjeljuje samo pošiljalac.";
+    public const string CategoryOnlyForPayments = "Kategorija se dodjeljuje samo plaćanjima drugom korisniku.";
 
     public const string ReversalCardMissing = "Kartica transakcije više ne postoji, pa povrat nije moguć.";
 
@@ -290,6 +302,100 @@ public sealed class TransactionService(
             ?? throw new NotFoundException(ReversalRequestService.NotFound);
     }
 
+    // Worker izvršava dospio trajni nalog. Sve je jedna DB transakcija: preuzimanje naloga, zapis pokušaja, prenos ako
+    // može, sljedeći termin ili kraj naloga, audit i notifikacija vlasniku. Vraća ishod, a null kad nalog nije preuzet
+    // (termin je već obrađen, ili je nalog pauziran, otkazan ili izmijenjen). Prijavljenog korisnika ovdje nema, pa se
+    // ne čita: akter knjiženja je vlasnik naloga, a prelaza u Completed ili Failed sistem
+    public async Task<StandingOrderExecutionStatus?> ExecuteStandingOrderAsync(StandingOrderDue message,
+        CancellationToken cancellationToken = default)
+    {
+        await using var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        // Samo jedan izvršilac nađe nalog aktivan i s ovim terminom. SQL Server drži red zaključan do Commit, pa drugi
+        // Worker ili duplikat poruke čeka, a onda ne nađe ništa. Bez Commit se preuzimanje vraća
+        var now = DateTime.UtcNow;
+        var claimed = await context.StandingOrders
+            .Where(o => o.Id == message.StandingOrderId && o.Status == StandingOrderStatus.Active
+                && o.NextExecutionAt == message.DueAt && o.NextExecutionAt <= now)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(o => o.NextExecutionAt, (DateTime?)null), cancellationToken);
+        if (claimed == 0)
+        {
+            logger.LogInformation("Trajni nalog {StandingOrderId}: termin {DueAt:O} je već obrađen ili nalog nije aktivan, poruka {MessageId} se preskače.",
+                message.StandingOrderId, message.DueAt, message.MessageId);
+            return null;
+        }
+
+        var order = await context.StandingOrders
+            .Include(o => o.SourceCard).ThenInclude(c => c.CardStatus)
+            .Include(o => o.SourceCard).ThenInclude(c => c.Currency)
+            .SingleAsync(o => o.Id == message.StandingOrderId, cancellationToken);
+        var fromCard = order.SourceCard;
+        var recipientName = await context.Users.Where(u => u.Id == order.RecipientUserId)
+            .Select(u => u.FirstName + " " + u.LastName)
+            .SingleAsync(cancellationToken);
+        var amount = NotificationTemplates.Amount(order.Amount, fromCard.Currency.Code);
+
+        var execution = await NewExecutionAsync(order, message.DueAt, cancellationToken);
+        context.StandingOrderExecutions.Add(execution);
+
+        var toCard = await ActiveCardInCurrencyAsync(order.RecipientUserId, fromCard.CurrencyId, cancellationToken);
+        var failure = await StandingOrderFailureAsync(order, toCard, cancellationToken);
+        if (failure is not null)
+        {
+            execution.Status = StandingOrderExecutionStatus.Failed;
+            execution.FailureReason = failure;
+
+            // Pravilo iz 23: isti termin najviše tri puta, sat jedan poslije drugog, pa nalog prelazi u Failed
+            var stopped = execution.AttemptNumber >= StandingOrderStateMachine.MaxAttemptsPerRun;
+            if (stopped)
+            {
+                ChangeStandingOrderStatus(order, StandingOrderStatus.Failed,
+                    $"Trajni nalog zaustavljen poslije {execution.AttemptNumber} neuspjela pokušaja termina. {failure}");
+            }
+            else
+            {
+                order.NextExecutionAt = now + StandingOrderStateMachine.RetryDelay;
+            }
+
+            context.Notifications.Add(NotificationTemplates.StandingOrderFailed(order.UserId, order.Id, amount, failure,
+                recipientName, stopped).ToNotification(message.MessageId));
+            await SaveAsync(StandingOrderService.Conflict, cancellationToken);
+            await dbTransaction.CommitAsync(cancellationToken);
+
+            logger.LogWarning("Trajni nalog {StandingOrderId}: termin {ScheduledFor:O}, pokušaj {AttemptNumber} nije uspio ({Reason}). Nalog zaustavljen: {Stopped}.",
+                order.Id, execution.ScheduledFor, execution.AttemptNumber, failure, stopped);
+            return StandingOrderExecutionStatus.Failed;
+        }
+
+        var transaction = await NewTransactionAsync(fromCard, toCard!, order.Amount, TransactionTypeCodes.StandingOrder,
+            cancellationToken);
+        transaction.Note = order.Note;
+        execution.Status = StandingOrderExecutionStatus.Succeeded;
+        execution.Transaction = transaction;
+
+        order.NextExecutionAt = NextRunCalculator.NextRunAfterExecutionUtc(order.Frequency, order.StartDate,
+            order.EndDate, execution.ScheduledFor, now);
+        var lastTerm = order.NextExecutionAt is null;
+        if (lastTerm)
+        {
+            ChangeStandingOrderStatus(order, StandingOrderStatus.Completed, "Trajni nalog završen: izvršen zadnji termin.");
+        }
+
+        context.Notifications.Add(NotificationTemplates.StandingOrderExecuted(order.UserId, order.Id, amount,
+            fromCard.Last4Digits, recipientName, lastTerm).ToNotification(message.MessageId));
+
+        // Nalog, pokušaj, prelaz i notifikacija se snimaju u prvom snimanju knjiženja, zajedno s transakcijom
+        await BookAsync(transaction, fromCard, toCard!, order.UserId, string.Create(CultureInfo.InvariantCulture,
+            $"Trajni nalog {order.Id}: {order.Amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} na karticu •••• {toCard!.Last4Digits}."),
+            StandingOrderService.Conflict, cancellationToken);
+        await dbTransaction.CommitAsync(cancellationToken);
+
+        logger.LogInformation("Trajni nalog {StandingOrderId}: termin {ScheduledFor:O}, pokušaj {AttemptNumber} izvršen, transakcija {TransactionId}.",
+            order.Id, execution.ScheduledFor, execution.AttemptNumber, transaction.Id);
+        await PublishCompletedAsync(transaction, fromCard.Currency.Code, cancellationToken);
+        return StandingOrderExecutionStatus.Succeeded;
+    }
+
     public Task<PagedResult<TransactionResponse>> GetMineAsync(TransactionSearchObject search,
         CancellationToken cancellationToken = default)
     {
@@ -309,6 +415,52 @@ public sealed class TransactionService(
             .ThenByDescending(r => r.Transaction.Id)
             .Select(ToResponse)
             .ToPagedResultAsync(search, cancellationToken);
+    }
+
+    // Pošiljalac dodjeljuje kategoriju svom trošku i poslije prenosa, jer plaćanje zahtjeva i trajni nalog nastaju bez
+    // nje. Primalac transakciju vidi, ali je ne kategoriše (403), a tuđa i ona koju primalac ne vidi (neuspjela) su 404. Kad je kategorija postavljena, Worker
+    // ponovo provjerava budžet te kategorije (TransactionCategorized). Nije promjena novca, pa nema audita
+    public async Task<TransactionResponse> SetCategoryAsync(int id, TransactionCategoryAssignRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        await context.EnsureUserActiveAsync(userId, cancellationToken);
+
+        var transaction = await context.Transactions.Include(t => t.TransactionType)
+            .FirstOrDefaultAsync(t => t.Id == id && (t.SenderUserId == userId
+                || (t.ReceiverUserId == userId && t.TransactionStatus.Code != TransactionStatusCodes.Failed)),
+                cancellationToken)
+            ?? throw new NotFoundException(NotFound);
+        if (transaction.SenderUserId != userId)
+        {
+            throw new ForbiddenException(CategoryOnlySender);
+        }
+
+        if (!BudgetMath.SpendingTypes.Contains(transaction.TransactionType.Code))
+        {
+            throw new BusinessException(CategoryOnlyForPayments);
+        }
+
+        if (request.TransactionCategoryId is not null
+            && !await context.TransactionCategories.AnyAsync(c => c.Id == request.TransactionCategoryId, cancellationToken))
+        {
+            throw ValidationException.ForField("transactionCategoryId", CategoryMissing);
+        }
+
+        if (transaction.TransactionCategoryId != request.TransactionCategoryId)
+        {
+            transaction.TransactionCategoryId = request.TransactionCategoryId;
+            await context.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Transakcija {TransactionId}: kategorija {CategoryId}, promijenio korisnik {UserId}.",
+                transaction.Id, request.TransactionCategoryId, userId);
+
+            if (request.TransactionCategoryId is not null)
+            {
+                await PublishCategorizedAsync(transaction.Id, cancellationToken);
+            }
+        }
+
+        return await GetMineByIdAsync(transaction.Id, cancellationToken);
     }
 
     public async Task<TransactionResponse> GetMineByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -334,6 +486,76 @@ public sealed class TransactionService(
         }
 
         return card;
+    }
+
+    // Pokušaj pripada neuspjelom terminu dok ne dođe sljedeći termin niza, računat od kasnijeg od datuma termina i datuma
+    // zadnjeg pokušaja (isto pravilo kao poslije uspjeha). Tada je ponovni pokušaj istog termina, a inače nov termin s
+    // prvim pokušajem. Nastavak naloga istog dana tako ponovo pokušava neuspio termin (pravilo iz 23), a zakašnjeli
+    // termin (Worker je bio ugašen) dobija svoja tri pokušaja
+    private async Task<StandingOrderExecution> NewExecutionAsync(StandingOrder order, DateTime dueAt,
+        CancellationToken cancellationToken)
+    {
+        var last = await context.StandingOrderExecutions.AsNoTracking()
+            .Where(e => e.StandingOrderId == order.Id)
+            .OrderByDescending(e => e.Id)
+            .Select(e => new { e.ScheduledFor, e.AttemptNumber, e.Status, e.CreatedAt })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (last is { Status: StandingOrderExecutionStatus.Failed }
+            && last.AttemptNumber < StandingOrderStateMachine.MaxAttemptsPerRun)
+        {
+            var nextTerm = NextRunCalculator.NextRunAfterExecutionUtc(order.Frequency, order.StartDate, order.EndDate,
+                last.ScheduledFor, last.CreatedAt);
+            if (nextTerm is null || dueAt < nextTerm)
+            {
+                return new StandingOrderExecution
+                {
+                    StandingOrderId = order.Id,
+                    ScheduledFor = last.ScheduledFor,
+                    AttemptNumber = last.AttemptNumber + 1,
+                };
+            }
+        }
+
+        return new StandingOrderExecution { StandingOrderId = order.Id, ScheduledFor = dueAt, AttemptNumber = 1 };
+    }
+
+    // Razlog neuspjeha trajnog naloga ili null kad se može platiti. Poruke su iste kao kod ručnog prenosa. Kartica koja
+    // prestane biti aktivna već pauzira nalog (23), pa se ovo dešava kad je kartica promijenjena u međuvremenu
+    private async Task<string?> StandingOrderFailureAsync(StandingOrder order, Card? toCard,
+        CancellationToken cancellationToken)
+    {
+        var fromCard = order.SourceCard;
+        if (!await context.Users.AnyAsync(u => u.Id == order.UserId && u.IsActive, cancellationToken))
+        {
+            return AuthService.AccountBlocked;
+        }
+
+        if (fromCard.CardStatus.Code != CardStatusCodes.Active)
+        {
+            return CardNotActive(fromCard.Last4Digits);
+        }
+
+        if (!await CanReceiveAsync(order.RecipientUserId, cancellationToken))
+        {
+            return RecipientNotFound;
+        }
+
+        if (toCard is null)
+        {
+            return RecipientHasNoCard(fromCard.Currency.Code);
+        }
+
+        return fromCard.Balance < order.Amount ? InsufficientFunds(fromCard.Last4Digits) : null;
+    }
+
+    // Prelaz koji pravi sistem (Worker), pa audit nema aktera
+    private void ChangeStandingOrderStatus(StandingOrder order, StandingOrderStatus toStatus, string description)
+    {
+        StandingOrderStateMachine.EnsureCanChange(order.Status, toStatus);
+        audit.Add(AuditActions.StandingOrderStatusChanged, nameof(StandingOrder), order.Id, null,
+            new { Status = order.Status.ToString() }, new { Status = toStatus.ToString() }, description);
+        order.Status = toStatus;
     }
 
     private Task<Card?> OwnCardAsync(int userId, int cardId, CancellationToken cancellationToken) =>
@@ -449,6 +671,20 @@ public sealed class TransactionService(
 
         logger.LogInformation("Transakcija {TransactionId} knjižena: korisnik {SenderUserId} → korisnik {ReceiverUserId}.",
             transaction.Id, transaction.SenderUserId, transaction.ReceiverUserId);
+    }
+
+    // Kategorija je već snimljena, pa greška reda ne smije korisniku javiti da izmjena nije uspjela. Ostaje u logu
+    private async Task PublishCategorizedAsync(int transactionId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await publisher.PublishAsync(QueueNames.TransactionCategorized,
+                new TransactionCategorized(Guid.NewGuid(), transactionId), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Kategorija transakcije {TransactionId} nije objavljena na red.", transactionId);
+        }
     }
 
     // Moje transakcije: sve koje sam poslao i uspjele koje sam primio. Neuspjeli prenos primaocu ništa nije promijenio

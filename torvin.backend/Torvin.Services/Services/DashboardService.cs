@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
+using Torvin.Services.Budgets;
 using Torvin.Services.Database;
 using Torvin.Services.Security;
 
@@ -17,7 +18,9 @@ public sealed class DashboardService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
     ICardService cardService,
-    ITransactionService transactionService) : IDashboardService
+    ITransactionService transactionService,
+    ISavingsGoalService savingsGoalService,
+    IBudgetService budgetService) : IDashboardService
 {
     public const int RecentTransactionCount = 5;
 
@@ -27,7 +30,23 @@ public sealed class DashboardService(
         var cards = await cardService.GetMineOpenAsync(cancellationToken);
         var transactions = await transactionService.GetMineAsync(
             new TransactionSearchObject { PageSize = RecentTransactionCount }, cancellationToken);
-        return new DashboardResponse(balances, cards, transactions.Items);
+        var topSavingsGoal = await savingsGoalService.GetMineClosestAsync(cancellationToken);
+        return new DashboardResponse(balances, cards, transactions.Items, topSavingsGoal,
+            await MonthBudgetAsync(balances, cancellationToken));
+    }
+
+    // Kursa nema, pa se budžeti ne sabiraju preko valuta: kartica "Budžet" je u valuti prvog balansa, a to je valuta
+    // podrazumijevane kartice
+    private async Task<DashboardBudgetResponse?> MonthBudgetAsync(IReadOnlyList<CurrencyBalanceResponse> balances,
+        CancellationToken cancellationToken)
+    {
+        if (balances.Count == 0)
+        {
+            return null;
+        }
+
+        var (year, month) = BudgetMath.MonthOf(DateTime.UtcNow);
+        return await budgetService.GetMineMonthTotalAsync(balances[0].CurrencyCode, year, month, cancellationToken);
     }
 
     // Zbir svih mojih kartica po valuti, i prijavljenih, jer novac na njima ostaje moj (zatvorena ima 0).

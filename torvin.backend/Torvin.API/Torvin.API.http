@@ -394,3 +394,135 @@ Authorization: Bearer {{mobile.response.body.token}}
 ### 69. Sve notifikacije, sada sve pročitane (200)
 GET {{baseUrl}}/notifications?pageSize=5
 Authorization: Bearer {{mobile.response.body.token}}
+
+### 70. Moji trajni nalozi, filter po statusu (200). Seed ima naloge u svim statusima, i Failed s tri neuspjela pokušaja
+GET {{baseUrl}}/standing-orders?status=Active
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 71. Novi mjesečni nalog za 31. (201). Prvo izvršenje je početak u 08:00 po sarajevskom vremenu, kasnije zadnji dan kraćeg mjeseca
+# @name standingOrder
+POST {{baseUrl}}/standing-orders
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "sourceCardId": {{myCard.response.body.$.items[0].id}}, "recipientUserId": {{recipient.response.body.$.items[0].userId}}, "amount": 25.00, "frequency": "Monthly", "startDate": "2027-01-31", "note": "Kirija" }
+
+### 72. Izmjena iznosa i kraja (200, nextExecutionAt preračunat)
+PUT {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "sourceCardId": {{myCard.response.body.$.items[0].id}}, "amount": 30.00, "frequency": "Monthly", "startDate": "2027-01-31", "endDate": "2027-12-31", "note": "Kirija" }
+
+### 73. Pauza (200, nextExecutionAt null), nastavak (200) i otkazivanje (200, konačno)
+POST {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}/pause
+Authorization: Bearer {{mobile.response.body.token}}
+
+###
+POST {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}/resume
+Authorization: Bearer {{mobile.response.body.token}}
+
+###
+POST {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}/cancel
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 74. Nastavak otkazanog (400, "Otkazan nalog se ne može mijenjati.")
+POST {{baseUrl}}/standing-orders/{{standingOrder.response.body.id}}/resume
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 75. Nadzor: nalozi koji nisu uspjeli i historija pokušaja (200)
+# @name failedOrders
+GET {{baseUrl}}/admin/standing-orders?status=Failed
+Authorization: Bearer {{desktop.response.body.token}}
+
+###
+GET {{baseUrl}}/admin/standing-orders/{{failedOrders.response.body.$.items[0].id}}/executions
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 76. Štednja: novi cilj u valuti moje kartice (201, percent 0)
+# @name savingsGoal
+POST {{baseUrl}}/savings-goals
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "name": "Bicikl", "targetAmount": 300.00, "currencyId": {{myCard.response.body.$.items[0].currencyId}}, "deadline": "2027-06-30" }
+
+### 77. Uplata 300 s kartice (200, percent 100, achievedAt postavljen; Worker piše "Cilj štednje dostignut")
+POST {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}/deposit
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "cardId": {{myCard.response.body.$.items[0].id}}, "amount": 300.00 }
+
+### 78. Povlačenje više od stanja (400, "Na cilju je 300,00 BAM. Više od toga se ne može povući.")
+POST {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}/withdraw
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "cardId": {{myCard.response.body.$.items[0].id}}, "amount": 300.01 }
+
+### 79. Brisanje cilja s novcem (400, "Prvo povucite 300,00 BAM s cilja."), povlačenje i brisanje (204)
+DELETE {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}
+Authorization: Bearer {{mobile.response.body.token}}
+
+###
+POST {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}/withdraw
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "cardId": {{myCard.response.body.$.items[0].id}}, "amount": 300.00 }
+
+###
+DELETE {{baseUrl}}/savings-goals/{{savingsGoal.response.body.id}}
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 80. Moji ciljevi: dostignuti i historija kretanja (200)
+# @name achievedGoals
+GET {{baseUrl}}/savings-goals?achieved=true
+Authorization: Bearer {{mobile.response.body.token}}
+
+###
+GET {{baseUrl}}/savings-goals/{{achievedGoals.response.body.$.items[0].id}}/movements
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 81. Kategorija poslanog prenosa (200, transactionCategoryName "Hrana"; Worker ponovo provjerava budžet)
+PUT {{baseUrl}}/transactions/{{transfer.response.body.id}}/category
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "transactionCategoryId": 1 }
+
+### 82. Budžeti tekućeg mjeseca s potrošnjom, procentom i stanjem Ok/Near/Over (200)
+# @name budgets
+GET {{baseUrl}}/budgets
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 83. Drugi budžet za istu kategoriju i mjesec (400, "Budžet za tu kategoriju u tom mjesecu već postoji.")
+POST {{baseUrl}}/budgets
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "transactionCategoryId": {{budgets.response.body.$.items[0].transactionCategoryId}}, "currencyId": {{budgets.response.body.$.items[0].currencyId}}, "year": {{budgets.response.body.$.items[0].year}}, "month": {{budgets.response.body.$.items[0].month}}, "limitAmount": 300.00 }
+
+### 84. Nov limit (200; zapamćeno upozorenje se briše) i pregled prošlog mjeseca (?month=GGGG-MM)
+PUT {{baseUrl}}/budgets/{{budgets.response.body.$.items[0].id}}
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "limitAmount": 900.00 }
+
+###
+GET {{baseUrl}}/budgets?month=2026-11
+Authorization: Bearer {{mobile.response.body.token}}
+
+### 85. Anomalije: samo označene, najviši skor prvi, s doprinosom svakog signala (200; seed ima pet prenosa Harunu)
+GET {{baseUrl}}/admin/anomalies
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 86. Sve ocijenjene transakcije od skora 0,3 (i ispod praga) i korisnik bez admin role (403)
+GET {{baseUrl}}/admin/anomalies?isAnomaly=false&minScore=0.3
+Authorization: Bearer {{desktop.response.body.token}}
+
+###
+GET {{baseUrl}}/admin/anomalies
+Authorization: Bearer {{mobile.response.body.token}}
