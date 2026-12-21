@@ -308,10 +308,7 @@ public sealed class MoneyRequestService(
     // Korisnik je podnosilac ili platilac, a Fts traži po napomeni i imenu obje strane
     private static IQueryable<MoneyRequest> AdminFilter(IQueryable<MoneyRequest> query, AdminMoneyRequestSearchObject search)
     {
-        if (search.DateFrom > search.DateTo)
-        {
-            throw ValidationException.ForField("dateTo", TransactionService.DateRangeInvalid);
-        }
+        TransactionService.EnsureValidRanges(search.DateFrom, search.DateTo, null, null);
 
         if (search.Status is not null)
         {

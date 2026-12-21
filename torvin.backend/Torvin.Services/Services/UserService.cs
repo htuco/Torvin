@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Torvin.Model.Constants;
@@ -48,25 +49,23 @@ public sealed class UserService(
     public Task<PagedResult<UserResponse>> GetAllAsync(UserSearchObject search,
         CancellationToken cancellationToken = default)
     {
-        var query = Users();
+        var rows = Rows(Users());
         if (search.Status is not null)
         {
-            query = search.Status switch
-            {
-                UserStatus.Blocked => query.Where(u => !u.IsActive),
-                UserStatus.Unverified => query.Where(u => u.IsActive && !u.EmailConfirmed),
-                _ => query.Where(u => u.IsActive && u.EmailConfirmed),
-            };
+            rows = rows.Where(r => r.Status == search.Status);
         }
 
         if (!string.IsNullOrWhiteSpace(search.Fts))
         {
             var fts = search.Fts.Trim();
-            query = query.Where(u => u.FirstName.Contains(fts) || u.LastName.Contains(fts)
-                || u.Username.Contains(fts) || u.Email.Contains(fts));
+            rows = rows.Where(r => r.User.FirstName.Contains(fts) || r.User.LastName.Contains(fts)
+                || r.User.Username.Contains(fts) || r.User.Email.Contains(fts));
         }
 
-        return ToResponses(query.OrderByDescending(u => u.CreatedAt).ThenByDescending(u => u.Id))
+        return rows
+            .OrderByDescending(r => r.User.CreatedAt)
+            .ThenByDescending(r => r.User.Id)
+            .Select(ToResponse)
             .ToPagedResultAsync(search, cancellationToken);
     }
 
@@ -74,7 +73,9 @@ public sealed class UserService(
     // da oznaka admin blokade i pogled na obje strane transakcije ostanu na jednom mjestu
     public async Task<UserDetailResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var user = await ToResponses(Users().Where(u => u.Id == id)).FirstOrDefaultAsync(cancellationToken)
+        var user = await Rows(Users().Where(u => u.Id == id))
+            .Select(ToResponse)
+            .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(NotFound);
 
         // Kursa nema, pa svaka valuta ima svoj zbir
@@ -95,7 +96,7 @@ public sealed class UserService(
         CancellationToken cancellationToken = default)
     {
         var user = await LoadForChangeAsync(id, cancellationToken);
-        UserStateMachine.EnsureCanBlock(UserStateMachine.StatusOf(user.IsActive, user.EmailConfirmed));
+        UserStateMachine.EnsureCanBlock(user.Status);
 
         // Dužina se provjerava i poslije Trim, da razmaci ne prođu kao razlog u audit tragu i emailu
         var reason = (request.Reason ?? "").Trim();
@@ -125,7 +126,7 @@ public sealed class UserService(
     public async Task<UserDetailResponse> ActivateAsync(int id, CancellationToken cancellationToken = default)
     {
         var user = await LoadForChangeAsync(id, cancellationToken);
-        UserStateMachine.EnsureCanActivate(UserStateMachine.StatusOf(user.IsActive, user.EmailConfirmed));
+        UserStateMachine.EnsureCanActivate(user.Status);
 
         await using (var transaction = await context.Database.BeginTransactionAsync(cancellationToken))
         {
@@ -142,14 +143,14 @@ public sealed class UserService(
         return await GetByIdAsync(id, cancellationToken);
     }
 
-    private sealed record UserForChange(string FirstName, string Email, bool IsActive, bool EmailConfirmed);
+    private sealed record UserForChange(string FirstName, string Email, UserStatus Status);
 
-    // Admin račun (i vlastiti) se ne mijenja, jer admin nema kartice ni naloge, a bez admina nema ko da ga vrati
+    // Admin račun (i vlastiti) se ne mijenja, jer admin nema kartice ni naloge, a bez admina nema ko da ga vrati.
+    // Zato se ovdje čitaju svi računi, a ne samo korisnici: admin dobija jasnu poruku umjesto "nije pronađen"
     private async Task<UserForChange> LoadForChangeAsync(int id, CancellationToken cancellationToken)
     {
-        var user = await context.Users.AsNoTracking()
-            .Where(u => u.Id == id)
-            .Select(u => new { u.FirstName, u.Email, u.IsActive, u.EmailConfirmed, Role = u.Role.Name })
+        var user = await Rows(context.Users.AsNoTracking().Where(u => u.Id == id))
+            .Select(r => new { r.User.FirstName, r.User.Email, Role = r.User.Role.Name, r.Status })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(NotFound);
 
@@ -158,7 +159,7 @@ public sealed class UserService(
             throw new BusinessException(AdminCannotBeBlocked);
         }
 
-        return new UserForChange(user.FirstName, user.Email, user.IsActive, user.EmailConfirmed);
+        return new UserForChange(user.FirstName, user.Email, user.Status);
     }
 
     // Upis ide samo ako je račun još u očekivanom stanju. Interceptor ne vidi ExecuteUpdate, pa se ModifiedAt postavlja ovdje
@@ -202,19 +203,33 @@ public sealed class UserService(
         }
     }
 
+    // Korisnik i njegov status. Ovo je jedino mjesto koje izvodi status (lista, filter, detalj i provjera prije
+    // blokiranja ga čitaju odavde), i to u SQL-u: blokada ima prednost, pa potvrda emaila
+    private sealed class UserRow
+    {
+        public User User { get; init; } = null!;
+        public UserStatus Status { get; init; }
+    }
+
     private IQueryable<User> Users() =>
         context.Users.AsNoTracking().Where(u => u.Role.Name == AppRoles.User);
 
-    private static IQueryable<UserResponse> ToResponses(IQueryable<User> query) =>
-        query.Select(u => new UserResponse(
-            u.Id,
-            u.FirstName,
-            u.LastName,
-            u.Username,
-            u.Email,
-            u.PhoneNumber,
-            !u.IsActive ? UserStatus.Blocked : !u.EmailConfirmed ? UserStatus.Unverified : UserStatus.Active,
-            u.Cards.Count,
-            u.CreatedAt,
-            u.LastLoginAt));
+    private static IQueryable<UserRow> Rows(IQueryable<User> query) =>
+        query.Select(u => new UserRow
+        {
+            User = u,
+            Status = !u.IsActive ? UserStatus.Blocked : !u.EmailConfirmed ? UserStatus.Unverified : UserStatus.Active,
+        });
+
+    private static readonly Expression<Func<UserRow, UserResponse>> ToResponse = r => new UserResponse(
+        r.User.Id,
+        r.User.FirstName,
+        r.User.LastName,
+        r.User.Username,
+        r.User.Email,
+        r.User.PhoneNumber,
+        r.Status,
+        r.User.Cards.Count,
+        r.User.CreatedAt,
+        r.User.LastLoginAt);
 }

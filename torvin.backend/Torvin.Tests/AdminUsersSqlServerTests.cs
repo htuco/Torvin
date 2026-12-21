@@ -69,7 +69,7 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
     [Fact]
     public async Task Block_BlocksOnlyActiveCards_PausesOrders_AuditsAndSendsOneEmail()
     {
-        int adminId, userId, activeId, pendingId, lostId, orderId;
+        int adminId, userId, activeId, secondActiveId, pendingId, lostId, orderId, secondOrderId;
         await using (var context = database.CreateContext())
         {
             adminId = (await TestUsers.AddAsync(context, Name("adm"), AppRoles.Admin)).Id;
@@ -80,7 +80,10 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
             activeId = active.Id;
             pendingId = (await TestCards.AddAsync(context, user, 0m, CardStatusCodes.Pending, last4: "2222")).Id;
             lostId = (await TestCards.AddAsync(context, user, 5m, CardStatusCodes.Lost, last4: "3333")).Id;
+            var secondActive = await TestCards.AddAsync(context, user, 20m, currencyCode: CurrencyCodes.EUR, last4: "4444");
+            secondActiveId = secondActive.Id;
             orderId = (await AddOrderAsync(context, active, recipient)).Id;
+            secondOrderId = (await AddOrderAsync(context, secondActive, recipient)).Id;
         }
 
         var publisher = new FakeMessagePublisher();
@@ -96,10 +99,11 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
             .Select(c => new { c.Id, c.CardStatus.Code })
             .ToDictionaryAsync(c => c.Id, c => c.Code);
         Assert.Equal(CardStatusCodes.Blocked, statuses[activeId]);
+        Assert.Equal(CardStatusCodes.Blocked, statuses[secondActiveId]);
         Assert.Equal(CardStatusCodes.Pending, statuses[pendingId]);
         Assert.Equal(CardStatusCodes.Lost, statuses[lostId]);
-        Assert.Equal(StandingOrderStatus.Paused, await check.StandingOrders.Where(o => o.Id == orderId)
-            .Select(o => o.Status).SingleAsync());
+        Assert.All(await check.StandingOrders.Where(o => o.Id == orderId || o.Id == secondOrderId)
+            .Select(o => o.Status).ToListAsync(), status => Assert.Equal(StandingOrderStatus.Paused, status));
 
         var audit = await check.AuditLogs.Where(a => a.ActorUserId == adminId).Select(a => a.Action).ToListAsync();
         Assert.Contains(AuditActions.UserDeactivated, audit);

@@ -831,8 +831,9 @@ public sealed class TransactionService(
         return query;
     }
 
-    // Period i iznos: kraj ne smije biti prije početka. Ista provjera za korisničku i admin listu
-    private static void EnsureValidRanges(DateTimeOffset? dateFrom, DateTimeOffset? dateTo, decimal? amountFrom,
+    // Period i iznos: kraj ne smije biti prije početka. Istu provjeru koriste korisnička i admin lista transakcija i
+    // admin lista zahtjeva za novac (bez iznosa)
+    internal static void EnsureValidRanges(DateTimeOffset? dateFrom, DateTimeOffset? dateTo, decimal? amountFrom,
         decimal? amountTo)
     {
         var errors = new Dictionary<string, string[]>();
