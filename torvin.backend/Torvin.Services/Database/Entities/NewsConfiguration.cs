@@ -14,6 +14,9 @@ public class NewsConfiguration : IEntityTypeConfiguration<News>
         builder.Property(n => n.Image).IsRequired();
         builder.Property(n => n.ImageContentType).IsRequired().HasMaxLength(50);
 
+        // Liste sortiraju po datumu objave, a zakazivač Workera traži dospjele objave
+        builder.HasIndex(n => n.PublishedAt);
+
         builder.HasOne(n => n.AuthorUser).WithMany().HasForeignKey(n => n.AuthorUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

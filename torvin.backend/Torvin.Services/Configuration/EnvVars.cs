@@ -29,6 +29,9 @@ public static class EnvVars
 
     public const string StandingOrderIntervalSeconds = "STANDING_ORDER_INTERVAL_SECONDS";
 
+    public const string NewsImageMaxBytes = "NEWS_IMAGE_MAX_BYTES";
+    public const string NewsIntervalSeconds = "NEWS_INTERVAL_SECONDS";
+
     public const string AnomalyWeightAmount = "ANOMALY_WEIGHT_AMOUNT";
     public const string AnomalyWeightFrequency = "ANOMALY_WEIGHT_FREQUENCY";
     public const string AnomalyWeightTime = "ANOMALY_WEIGHT_TIME";
