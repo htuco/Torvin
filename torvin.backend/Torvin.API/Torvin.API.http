@@ -564,3 +564,19 @@ Authorization: Bearer {{desktop.response.body.token}}
 ### 94. Nadzor zahtjeva za novac na čekanju (200)
 GET {{baseUrl}}/admin/money-requests?status=Pending
 Authorization: Bearer {{desktop.response.body.token}}
+
+### 95. Pregled izvještaja transakcija za april (200: broj, zbirovi po tipu, statusu i valuti, maxRows)
+GET {{baseUrl}}/admin/reports/transactions/preview?dateFrom=2026-04-01T00:00:00%2B02:00&dateTo=2026-05-01T00:00:00%2B02:00
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 96. PDF istog skupa (200, application/pdf, transakcije_2026-04-01_2026-04-30.pdf)
+GET {{baseUrl}}/admin/reports/transactions/pdf?dateFrom=2026-04-01T00:00:00%2B02:00&dateTo=2026-05-01T00:00:00%2B02:00
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 97. Pregled i PDF stanja kartica (200)
+GET {{baseUrl}}/admin/reports/cards/preview
+Authorization: Bearer {{desktop.response.body.token}}
+
+###
+GET {{baseUrl}}/admin/reports/cards/pdf
+Authorization: Bearer {{desktop.response.body.token}}
