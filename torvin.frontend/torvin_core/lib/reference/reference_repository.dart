@@ -17,6 +17,9 @@ class ReferenceRepository {
 
   Future<List<CurrencyResponse>> currencies() => _all('/currencies', CurrencyResponse.fromJson);
 
+  Future<List<TransactionCategoryResponse>> transactionCategories() =>
+      _all('/transaction-categories', TransactionCategoryResponse.fromJson);
+
   Future<List<T>> _all<T>(String path, T Function(Map<String, dynamic> json) fromJson) async {
     final json = await _api.get(path, query: {'pageSize': PagedResult.maxPageSize});
     return PagedResult.fromJson(json!, fromJson).items;
