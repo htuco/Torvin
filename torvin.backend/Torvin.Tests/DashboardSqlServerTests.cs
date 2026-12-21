@@ -32,7 +32,8 @@ public class DashboardSqlServerTests(SqlServerFixture database)
             new CardService(context, currentUser, new EmailCodeService(context), publisher, audit,
                 NullLogger<CardService>.Instance),
             new TransactionService(context, currentUser, publisher, audit, NullLogger<TransactionService>.Instance),
-            new SavingsGoalService(context, currentUser, publisher, audit, NullLogger<SavingsGoalService>.Instance));
+            new SavingsGoalService(context, currentUser, publisher, audit, NullLogger<SavingsGoalService>.Instance),
+            new BudgetService(context, currentUser, NullLogger<BudgetService>.Instance));
     }
 
     private static async Task<SavingsGoal> AddGoalAsync(TorvinDbContext context, User owner, string name, decimal target,
@@ -96,5 +97,35 @@ public class DashboardSqlServerTests(SqlServerFixture database)
 
         Assert.Equal("Ranije", dashboard.TopSavingsGoal?.Name);
         Assert.Equal(70, dashboard.TopSavingsGoal?.Percent);
+    }
+
+    // Zbir budžeta: filter po kodu valute i GroupBy potrošnje moraju se prevesti. Mjesec je fiksan (mart 2026)
+    [Fact]
+    public async Task MonthBudget_SumsLimitAndSpending_InCurrencyAndMonth()
+    {
+        int ownerId;
+        await using (var context = database.CreateContext())
+        {
+            var owner = await TestUsers.AddAsync(context, $"dsb.{Guid.NewGuid():N}"[..30], AppRoles.User);
+            var other = await TestUsers.AddAsync(context, $"dsc.{Guid.NewGuid():N}"[..30], AppRoles.User);
+            ownerId = owner.Id;
+            var card = await TestCards.AddAsync(context, owner, 1000m, isDefault: true);
+            var otherCard = await TestCards.AddAsync(context, other, 0m);
+            context.Budgets.AddRange(
+                new Budget { UserId = owner.Id, TransactionCategoryId = 1, CurrencyId = card.CurrencyId, Year = 2026, Month = 3, LimitAmount = 200m },
+                new Budget { UserId = owner.Id, TransactionCategoryId = 4, CurrencyId = card.CurrencyId, Year = 2026, Month = 3, LimitAmount = 300m });
+            var spent = await TestTransactions.AddAsync(context, card, otherCard, 450m,
+                createdAt: new DateTime(2026, 3, 15, 10, 0, 0, DateTimeKind.Utc));
+            spent.TransactionCategoryId = 4;
+            await context.SaveChangesAsync();
+        }
+
+        await using var check = database.CreateContext();
+        var currentUser = new TestCurrentUser(ownerId);
+        var total = await new BudgetService(check, currentUser, NullLogger<BudgetService>.Instance)
+            .GetMineMonthTotalAsync(CurrencyCodes.BAM, 2026, 3);
+
+        Assert.Equal((500m, 450m, 90, Model.Enums.BudgetState.Near),
+            (total?.LimitAmount, total?.SpentAmount, total?.Percent, total?.State));
     }
 }
