@@ -48,6 +48,7 @@ erDiagram
         bool EmailConfirmed
         int FailedLoginCount
         datetime LockoutEndAt "null"
+        datetime LastLoginAt "null"
         bytes ProfileImage "null"
         string ProfileImageContentType "null" }
     UserPasswords { int Id PK
