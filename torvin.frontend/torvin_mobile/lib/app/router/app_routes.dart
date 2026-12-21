@@ -1,3 +1,5 @@
+import 'package:torvin_core/torvin_core.dart';
+
 /// Central route names used across the app.
 abstract final class AppRoutes {
   static const String root = '/';
@@ -20,6 +22,7 @@ abstract final class AppRoutes {
   static const String newStandingOrder = '/standing-orders/new';
   static const String savings = '/savings';
   static const String newSavingsGoal = '/savings/new';
+  static const String budget = '/budget';
   static const String notifications = '/notifications';
 
   static String cardDetails(int id) => '/cards/$id';
@@ -31,6 +34,10 @@ abstract final class AppRoutes {
   static String editStandingOrder(int id) => '/standing-orders/$id/edit';
   static String savingsGoalDetails(int id) => '/savings/$id';
   static String editSavingsGoal(int id) => '/savings/$id/edit';
+
+  /// Novi budžet za mjesec izabran na listi (`?month=2026-12`).
+  static String newBudget(int year, int month) => '/budget/new?month=${DateFormatter.apiMonth(year, month)}';
+  static String editBudget(int id) => '/budget/$id/edit';
 
   /// Rute dostupne bez prijave: cijeli tok prijave, registracije i reseta lozinke.
   static const Set<String> publicRoutes = {login, register, verifyEmail, forgotPassword, resetPassword};

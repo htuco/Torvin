@@ -20,6 +20,9 @@ public interface IBudgetService
 
     Task<BudgetResponse> GetMineByIdAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<DashboardBudgetResponse?> GetMineMonthTotalAsync(string currencyCode, int year, int month,
+        CancellationToken cancellationToken = default);
+
     Task<BudgetResponse> CreateAsync(BudgetInsertRequest request, CancellationToken cancellationToken = default);
 
     Task<BudgetResponse> UpdateAsync(int id, BudgetUpdateRequest request, CancellationToken cancellationToken = default);
@@ -53,7 +56,8 @@ public sealed class BudgetService(
             query = query.Where(b => b.TransactionCategory.Name.Contains(fts));
         }
 
-        var page = await query.OrderBy(b => b.TransactionCategory.Name).ThenBy(b => b.Id)
+        // Najnoviji budžet je prvi, pa se novi vidi na vrhu liste odmah poslije snimanja
+        var page = await query.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id)
             .Select(Row)
             .ToPagedResultAsync(search, cancellationToken);
         var spent = await SpentAsync(userId, year, month, page.Items, cancellationToken);
@@ -68,6 +72,28 @@ public sealed class BudgetService(
             ?? throw new NotFoundException(NotFound);
         var spent = await SpentAsync(userId, row.Year, row.Month, [row], cancellationToken);
         return ToResponse(row, spent);
+    }
+
+    // Budžeta u mjesecu ima koliko i kategorija, pa se čitaju svi. Potrošnja je isti GroupBy kao za listu
+    public async Task<DashboardBudgetResponse?> GetMineMonthTotalAsync(string currencyCode, int year, int month,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        var rows = await Mine(userId)
+            .Where(b => b.Year == year && b.Month == month && b.Currency.Code == currencyCode)
+            .Select(Row)
+            .ToListAsync(cancellationToken);
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+
+        var spent = await SpentAsync(userId, year, month, rows, cancellationToken);
+        var budgets = rows.Select(row => ToResponse(row, spent)).ToList();
+        var limit = budgets.Sum(b => b.LimitAmount);
+        var total = budgets.Sum(b => b.SpentAmount);
+        return new DashboardBudgetResponse(currencyCode, year, month, limit, total, BudgetMath.Percent(total, limit),
+            BudgetMath.StateOf(total, limit));
     }
 
     public async Task<BudgetResponse> CreateAsync(BudgetInsertRequest request, CancellationToken cancellationToken = default)

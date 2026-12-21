@@ -32,3 +32,14 @@ class CurrencyResponse {
   final String code;
   final String name;
 }
+
+/// Kategorija transakcije iz šifarnika ("Hrana", "Zabava"). Šifarnik uređuje admin.
+class TransactionCategoryResponse {
+  const TransactionCategoryResponse({required this.id, required this.name});
+
+  factory TransactionCategoryResponse.fromJson(Map<String, dynamic> json) =>
+      TransactionCategoryResponse(id: json['id'] as int, name: json['name'] as String);
+
+  final int id;
+  final String name;
+}

@@ -72,10 +72,20 @@ class StatusChip extends StatelessWidget {
 
 /// Status u redu liste (1o): tačka 7 i riječ 12/500, bez podloge, u istom redu s vremenom.
 class StatusLabel extends StatelessWidget {
-  const StatusLabel({super.key, required this.label, required this.tone});
+  const StatusLabel({
+    super.key,
+    required this.label,
+    required this.tone,
+    this.dotSize = AppConstants.statusLabelDotSize,
+    this.gap = AppConstants.spacingXS,
+  });
 
   final String label;
   final StatusTone tone;
+
+  /// Tačka 7 i razmak 4 su mjere reda liste (1o). Kartica napretka na Početnoj (1b) crta tačku 8 i razmak 6.
+  final double dotSize;
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
@@ -85,11 +95,11 @@ class StatusLabel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: AppConstants.statusLabelDotSize,
-          height: AppConstants.statusLabelDotSize,
+          width: dotSize,
+          height: dotSize,
           decoration: BoxDecoration(color: colors.dot, shape: BoxShape.circle),
         ),
-        const SizedBox(width: AppConstants.spacingXS),
+        SizedBox(width: gap),
         Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.labelText)),
       ],
     );

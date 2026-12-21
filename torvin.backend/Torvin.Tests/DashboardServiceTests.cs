@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Requests;
+using Torvin.Services.Budgets;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Security;
@@ -42,7 +43,9 @@ public class DashboardServiceTests
             new(Context, CurrentUser, new FakeMessagePublisher(), new AuditService(Context, new HttpContextAccessor()),
                 NullLogger<SavingsGoalService>.Instance);
 
-        public DashboardService Service => new(Context, CurrentUser, Cards, Transactions, Savings);
+        public BudgetService Budgets => new(Context, CurrentUser, NullLogger<BudgetService>.Instance);
+
+        public DashboardService Service => new(Context, CurrentUser, Cards, Transactions, Savings, Budgets);
 
         public void ActAs(User user, string role = AppRoles.User)
         {
@@ -216,5 +219,42 @@ public class DashboardServiceTests
 
         Assert.Equal("Auto", goal?.Name);
         Assert.Equal(62, goal?.Percent);
+    }
+
+    // Budžet tekućeg mjeseca u valuti podrazumijevane kartice; drugi mjesec i druga valuta se ne vide
+    [Fact]
+    public async Task MonthBudget_IsCurrentMonthInDefaultCardCurrency_OrNull()
+    {
+        var fixture = await NewFixtureAsync();
+        Assert.Null((await fixture.Service.GetMineAsync()).MonthBudget);
+
+        var card = await TestCards.AddAsync(fixture.Context, fixture.Owner, 100m, currencyCode: CurrencyCodes.EUR, isDefault: true);
+        await TestCards.AddAsync(fixture.Context, fixture.Owner, 100m, last4: "1111");
+        var bamId = await fixture.Context.Currencies.Where(c => c.Code == CurrencyCodes.BAM).Select(c => c.Id).SingleAsync();
+        var (year, month) = BudgetMath.MonthOf(DateTime.UtcNow);
+        fixture.Context.Budgets.Add(new Budget
+        {
+            UserId = fixture.Owner.Id, TransactionCategoryId = 1, CurrencyId = bamId, Year = year, Month = month, LimitAmount = 300m,
+        });
+        await fixture.Context.SaveChangesAsync();
+        Assert.Null((await fixture.Service.GetMineAsync()).MonthBudget);
+
+        fixture.Context.Budgets.AddRange(
+            new Budget
+            {
+                UserId = fixture.Owner.Id, TransactionCategoryId = 1, CurrencyId = card.CurrencyId, Year = year, Month = month,
+                LimitAmount = 400m,
+            },
+            new Budget
+            {
+                UserId = fixture.Owner.Id, TransactionCategoryId = 2, CurrencyId = card.CurrencyId, Year = year - 1, Month = month,
+                LimitAmount = 900m,
+            });
+        await fixture.Context.SaveChangesAsync();
+
+        var budget = (await fixture.Service.GetMineAsync()).MonthBudget;
+
+        Assert.Equal((CurrencyCodes.EUR, year, month, 400m, 0m, BudgetState.Ok),
+            (budget?.CurrencyCode, budget?.Year, budget?.Month, budget?.LimitAmount, budget?.SpentAmount, budget?.State));
     }
 }

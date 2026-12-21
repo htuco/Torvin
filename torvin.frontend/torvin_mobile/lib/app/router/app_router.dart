@@ -21,6 +21,9 @@ import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/recipients/data/recipient_models.dart';
 import '../../features/recipients/presentation/favorites_screen.dart';
 import '../../features/recipients/presentation/scan_code_screen.dart';
+import '../../features/budget/data/budget_providers.dart';
+import '../../features/budget/presentation/budget_form_screen.dart';
+import '../../features/budget/presentation/budget_screen.dart';
 import '../../features/savings/presentation/savings_goal_details_screen.dart';
 import '../../features/savings/presentation/savings_goal_form_screen.dart';
 import '../../features/savings/presentation/savings_screen.dart';
@@ -116,6 +119,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ],
             ),
+            GoRoute(
+              path: AppRoutes.budget,
+              builder: (_, _) => const BudgetScreen(),
+              routes: [
+                GoRoute(
+                  path: 'new',
+                  builder: (_, state) => BudgetFormScreen(month: _budgetMonth(state.uri.queryParameters['month'])),
+                ),
+                GoRoute(
+                  path: ':id/edit',
+                  builder: (context, state) => _withId(context, state, (id) => BudgetFormScreen(budgetId: id)),
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
@@ -182,4 +199,13 @@ final routerProvider = Provider<GoRouter>((ref) {
 Widget _withId(BuildContext context, GoRouterState state, Widget Function(int id) screen) {
   final id = int.tryParse(state.pathParameters['id'] ?? '');
   return id == null ? NotFoundPage(onBack: () => context.go(AppRoutes.root)) : screen(id);
+}
+
+/// Mjesec iz `?month=2026-12`; bez njega ili s neispravnim je tekući mjesec, a server provjerava godinu i mjesec.
+BudgetMonth _budgetMonth(String? value) {
+  final match = RegExp(r'^(\d{4})-(0[1-9]|1[0-2])$').firstMatch(value ?? '');
+  final now = DateTime.now();
+  return match == null
+      ? (year: now.year, month: now.month)
+      : (year: int.parse(match.group(1)!), month: int.parse(match.group(2)!));
 }

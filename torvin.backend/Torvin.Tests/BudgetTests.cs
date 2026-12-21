@@ -154,6 +154,43 @@ public class BudgetTests
     }
 
     [Fact]
+    public async Task List_NewestBudgetFirst()
+    {
+        var f = await FixtureAsync();
+        await f.BudgetAsync(500m);
+        await f.BudgetAsync(500m, category: Zabava);
+
+        var names = (await f.Budgets.GetMineAsync(March)).Items.Select(b => b.TransactionCategoryName).ToList();
+
+        // Abecedno bi Hrana bila prva
+        Assert.Equal(["Zabava", "Hrana"], names);
+    }
+
+    // Kartica "Budžet" na Početnoj: zbir limita i potrošnje budžeta mjeseca u jednoj valuti, a stanje iz zbira
+    [Fact]
+    public async Task MonthTotal_SumsBudgetsInCurrencyAndMonth_StateFromTotal()
+    {
+        var f = await FixtureAsync();
+        Assert.Null(await f.Budgets.GetMineMonthTotalAsync(CurrencyCodes.BAM, Year, Month));
+
+        await f.BudgetAsync(500m);
+        await f.BudgetAsync(500m, category: Zabava);
+        await f.BudgetAsync(900m, month: Month + 1);
+        var eurId = await f.Context.Currencies.Where(c => c.Code == CurrencyCodes.EUR).Select(c => c.Id).SingleAsync();
+        f.Context.Budgets.AddRange(
+            new Budget { UserId = f.Owner.Id, TransactionCategoryId = 2, CurrencyId = eurId, Year = Year, Month = Month, LimitAmount = 100m },
+            new Budget { UserId = f.Other.Id, TransactionCategoryId = Hrana, CurrencyId = f.Card.CurrencyId, Year = Year, Month = Month, LimitAmount = 100m });
+        await f.Context.SaveChangesAsync();
+        await f.SpendAsync(300m);
+        await f.SpendAsync(510m, category: Zabava);
+
+        var total = await f.Budgets.GetMineMonthTotalAsync(CurrencyCodes.BAM, Year, Month);
+
+        Assert.Equal((CurrencyCodes.BAM, 1000m, 810m, 81, BudgetState.Near),
+            (total?.CurrencyCode, total?.LimitAmount, total?.SpentAmount, total?.Percent, total?.State));
+    }
+
+    [Fact]
     public async Task Create_SecondBudgetForSameCategoryAndMonth_IsRejected()
     {
         var f = await FixtureAsync();
