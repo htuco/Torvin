@@ -616,6 +616,25 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
   vraća ručno (`PUT /admin/cards/{id}/status`). Korisnik ih ne može sam deblokirati.
 - Status korisnika nije kolona: `Blocked` je račun koji nije aktivan, `Unverified` aktivan bez potvrđenog emaila.
 
+### PDF izvještaji
+
+| Ruta | Šta |
+|---|---|
+| `GET /admin/reports/transactions/preview` | pregled prije generisanja: broj transakcija, zbirovi po tipu, statusu i valuti i ukupno po valuti; filteri isti kao `GET /admin/transactions` |
+| `GET /admin/reports/transactions/pdf` | PDF istog skupa, ime fajla iz perioda (`transakcije_2026-04-01_2026-04-30.pdf`) |
+| `GET /admin/reports/cards/preview` | pregled stanja kartica: grupe po statusu, tipu i valuti s brojem kartica i balansom; filteri isti kao `GET /admin/cards` |
+| `GET /admin/reports/cards/pdf` | PDF istog skupa (`stanje-kartica_2026-12-21.pdf`) |
+
+- Izvještaj ima isti skup kao lista s istim filterima, pa desktop pravi "PDF za prikazani skup" istim parametrima.
+  Pregled računa zbirove u bazi, a PDF iz redova koje prikazuje, istim grupisanjem, pa su za iste podatke brojke iste,
+  a tabela i zbirovi u PDF-u se nikad ne razilaze (i kad transakcija nastane dok se izvještaj pravi).
+- Znak kojeg font nema (npr. emoji u imenu) u PDF-u postaje prazan kvadrat, a izvještaj se ipak napravi.
+- Najviše 10.000 stavki po izvještaju; veći izvještaj vraća 400 s porukom da se suze filteri, a pregled vraća
+  `maxRows`, pa desktop to zna unaprijed. Zbirovi su po valuti, jer kursa nema.
+- PDF pravi QuestPDF (Community licenca, besplatna za ovaj projekat) u istom zahtjevu. Font Inter je ugrađen u
+  `Torvin.Services` (licenca SIL OFL u `Reports/Fonts/OFL-Inter.txt`), a sistemski fontovi se ne koriste, pa PDF ima
+  ispravne dijakritike i isti izgled u Dockeru i na Windowsu.
+
 ## Model baze
 
 Baza se zove `230181` i ima 19 glavnih i 7 referentnih tabela. ERD je u `docs/Torvin - ERD.pdf`, a izvor

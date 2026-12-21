@@ -770,8 +770,9 @@ public sealed class TransactionService(
         return query;
     }
 
-    // Admin filter: korisnik i kartica su bilo koja strana transakcije, a Fts traži po imenu obje strane
-    private static IQueryable<Transaction> AdminFilter(IQueryable<Transaction> query, AdminTransactionSearchObject search)
+    // Admin filter: korisnik i kartica su bilo koja strana transakcije, a Fts traži po imenu obje strane. Dijele ga
+    // admin lista i PDF izvještaj, da izvještaj bude tačno prikazani skup liste
+    internal static IQueryable<Transaction> AdminFilter(IQueryable<Transaction> query, AdminTransactionSearchObject search)
     {
         EnsureValidRanges(search.DateFrom, search.DateTo, search.AmountFrom, search.AmountTo);
 
