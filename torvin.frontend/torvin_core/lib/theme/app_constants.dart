@@ -152,6 +152,12 @@ class AppConstants {
   static const double carouselDotActiveWidth = 20;
   static const double balanceCurrencySize = 20;
 
+  /// Kartice napretka na Početnoj (1b, Štednja i Budžet) i traka napretka: ikona 16 uz naslov 13/500, traka visoka 8
+  /// sa zaobljenjem 4, iznos 16/600.
+  static const double progressIconSize = 16;
+  static const double progressBarHeight = 8;
+  static const double progressBarRadius = 4;
+
   /// Gradijent kartice balansa (1b: `linear-gradient(135deg, … 0%, … 70%)`). CSS 135° je pravac dolje desno pod 45°
   /// bez obzira na oblik kartice, a druga boja počinje na 70 %.
   static const double balanceGradientAngle = math.pi / 4;

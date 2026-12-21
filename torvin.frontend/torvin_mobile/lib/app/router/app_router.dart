@@ -21,6 +21,9 @@ import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/recipients/data/recipient_models.dart';
 import '../../features/recipients/presentation/favorites_screen.dart';
 import '../../features/recipients/presentation/scan_code_screen.dart';
+import '../../features/savings/presentation/savings_goal_details_screen.dart';
+import '../../features/savings/presentation/savings_goal_form_screen.dart';
+import '../../features/savings/presentation/savings_screen.dart';
 import '../../features/standing_orders/presentation/standing_order_details_screen.dart';
 import '../../features/standing_orders/presentation/standing_order_form_screen.dart';
 import '../../features/standing_orders/presentation/standing_orders_screen.dart';
@@ -90,6 +93,24 @@ final routerProvider = Provider<GoRouter>((ref) {
                       path: 'edit',
                       builder: (context, state) =>
                           _withId(context, state, (id) => StandingOrderFormScreen(orderId: id)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            GoRoute(
+              path: AppRoutes.savings,
+              builder: (_, _) => const SavingsScreen(),
+              routes: [
+                // "new" je prije ":id", da se ne pročita kao ID cilja
+                GoRoute(path: 'new', builder: (_, _) => const SavingsGoalFormScreen()),
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) => _withId(context, state, (id) => SavingsGoalDetailsScreen(goalId: id)),
+                  routes: [
+                    GoRoute(
+                      path: 'edit',
+                      builder: (context, state) => _withId(context, state, (id) => SavingsGoalFormScreen(goalId: id)),
                     ),
                   ],
                 ),
