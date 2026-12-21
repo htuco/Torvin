@@ -172,6 +172,44 @@ public class OptionsValidationTests
         Assert.Equal(60, provider.GetRequiredService<IOptions<StandingOrderSchedulerOptions>>().Value.IntervalSeconds);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("5")]
+    public void InvalidNewsSchedulerInterval_ErrorNamesVariable(string? value)
+    {
+        var variables = new Dictionary<string, string?> { ["NEWS_INTERVAL_SECONDS"] = value };
+        using var provider = BuildProvider(variables, services => services.AddNewsSchedulerOptions());
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => provider.GetRequiredService<IOptions<NewsSchedulerOptions>>().Value);
+
+        Assert.Contains("NEWS_INTERVAL_SECONDS mora biti broj sekundi između 10 i 3600.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("1000")]
+    [InlineData("20000000")]
+    public void InvalidNewsImageMaxBytes_ErrorNamesVariable(string? value)
+    {
+        var variables = new Dictionary<string, string?> { ["NEWS_IMAGE_MAX_BYTES"] = value };
+        using var provider = BuildProvider(variables, services => services.AddNewsImageOptions());
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => provider.GetRequiredService<IOptions<NewsImageOptions>>().Value);
+
+        Assert.Contains("NEWS_IMAGE_MAX_BYTES mora biti broj bajtova između 102400 i 10485760.", exception.Message);
+    }
+
+    [Fact]
+    public void NewsImageMaxBytes_IsRead()
+    {
+        var variables = new Dictionary<string, string?> { ["NEWS_IMAGE_MAX_BYTES"] = "2097152" };
+        using var provider = BuildProvider(variables, services => services.AddNewsImageOptions());
+
+        Assert.Equal(2097152, provider.GetRequiredService<IOptions<NewsImageOptions>>().Value.MaxBytes);
+    }
+
     [Fact]
     public void MissingAnomalyVariables_ErrorNamesVariables()
     {

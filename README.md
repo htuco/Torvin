@@ -554,6 +554,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | `TransactionCompleted` (`transaction-completed.budget`) i `TransactionCategorized` (`transaction-categorized`) | vlasnik budžeta, pri prvom prelazu u blizu i preko limita | "Potrošili ste 82 % budžeta za kategoriju Hrana (05/2026): 410,00 BAM od 500,00 BAM." |
 | `TransactionCompleted` (`transaction-completed.anomalies`) | pošiljalac, kad je transakcija anomalija | "Neuobičajena transakcija: 2.500,00 BAM novom primaocu (Harun Zukić) u 03:09. Ako niste vi, blokirajte karticu." |
 | `SavingsGoalReached` (`savings-goal-reached`) | vlasnik, kad cilj prvi put dostigne iznos | "Cilj "Auto" je dostignut: 8.000,00 BAM." |
+| `NewsPublished` (`news-published`) | svaki aktivan korisnik s potvrđenim emailom, kad obavijesti dođe vrijeme objave | "Nova obavijest: Planirano održavanje" |
 | `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
 | | primalac originala, kad admin odobri | "Administrator je poništio transakciju TRV20261113107692. Sa kartice •••• 8241 skinuto je 148,36 BAM." |
 | | podnosilac, kad admin odbije (s obrazloženjem) | "Zahtjev za poništenje transakcije TRV20261121377890 je odbijen. Razlog: …" |
@@ -568,7 +569,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
   se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`, `news-published`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag
@@ -615,6 +616,28 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
 - **Aktivacija** vraća pristup i šalje email, ali ne vraća kartice: ne zna se koje je admin blokirao ranije, pa ih
   vraća ručno (`PUT /admin/cards/{id}/status`). Korisnik ih ne može sam deblokirati.
 - Status korisnika nije kolona: `Blocked` je račun koji nije aktivan, `Unverified` aktivan bez potvrđenog emaila.
+
+### Obavijesti (News)
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /admin/news`, `/{id}` | admin | sve obavijesti, najnovije prve; filter `isPublished` (`true` objavljene, `false` zakazane), `fts` po naslovu |
+| `POST /admin/news`, `PUT /admin/news/{id}` | admin | multipart forma: `title`, `content`, `publishedAt` (prazno = odmah) i `image` (pri izmjeni neobavezna) |
+| `DELETE /admin/news/{id}` | admin | mekano brisanje (204) |
+| `GET /news`, `/{id}` | prijavljen | samo objavljene, najnovije prve; `fts` po naslovu |
+| `GET /news/{id}/image` | prijavljen | slika sa svojim `Content-Type`; admin dobija i sliku zakazane obavijesti |
+
+- **Slika** se provjerava po zaglavlju i po prvim bajtovima fajla (magic bytes): dozvoljeni su JPEG, PNG i WebP, a
+  tekst preimenovan u `.png` ili PNG poslan kao `image/jpeg` dobija 400. Najveća veličina je `NEWS_IMAGE_MAX_BYTES`.
+  Slika je u bazi i nikad nije u JSON-u: lista i detalji vraćaju `imageUrl` (`/news/{id}/image?v=…`), a `v` se
+  mijenja sa svakom izmjenom, pa klijent ne prikazuje staru sliku iz keša.
+- **Zakazivanje:** zadat datum objave mora biti u budućnosti (najviše godinu dana). Objavljenoj obavijesti se datum
+  više ne mijenja, a naslov, tekst i slika mogu.
+- **Notifikacija ide kroz Worker.** Zakazivač svakih `NEWS_INTERVAL_SECONDS` sekundi nađe obavijesti kojima je došlo
+  vrijeme, a notifikacija nije poslana, i objavi `NewsPublished` na red `news-published`. Consumer u jednoj transakciji
+  uslovnim `UPDATE`-om označi obavijest kao poslanu (`NotifiedAt`) i jednim snimanjem upiše notifikaciju svakom
+  aktivnom korisniku. Objava odmah i zakazana idu istim putem, pa notifikacija stiže u sljedećem krugu zakazivača.
+  Ista obavijest nikad ne pravi dvije notifikacije, ni kad zakazivač pošalje više poruka za nju.
 
 ### PDF izvještaji
 

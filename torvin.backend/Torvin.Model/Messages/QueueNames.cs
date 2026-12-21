@@ -45,4 +45,9 @@ public static class QueueNames
     // Kategorija dodijeljena poslije prenosa. Worker ponovo provjerava budžet (TransactionCategorizedConsumer)
     public const string TransactionCategorized = "transaction-categorized";
     public const string TransactionCategorizedDeadLetter = "transaction-categorized.dlq";
+
+    // Objave kojima je došlo vrijeme objave. Zakazivač Workera ih objavljuje, a Worker piše notifikacije svim aktivnim
+    // korisnicima (NewsPublishedConsumer)
+    public const string NewsPublished = "news-published";
+    public const string NewsPublishedDeadLetter = "news-published.dlq";
 }

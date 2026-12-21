@@ -28,6 +28,7 @@ builder.Services.AddReceiveCodeOptions();
 builder.Services.AddRabbitMqOptions();
 builder.Services.AddCorsOptions();
 builder.Services.AddAnomalyOptions();
+builder.Services.AddNewsImageOptions();
 builder.Services.AddTorvinServices();
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddTorvinJwtAuthentication();

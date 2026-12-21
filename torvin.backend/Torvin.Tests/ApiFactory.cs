@@ -49,6 +49,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         [EnvVars.AnomalyWeightTime] = "0.15",
         [EnvVars.AnomalyWeightRecipient] = "0.25",
         [EnvVars.AnomalyThreshold] = "0.55",
+        [EnvVars.NewsImageMaxBytes] = TestImages.MaxBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
     };
 
     public ApiFactory()

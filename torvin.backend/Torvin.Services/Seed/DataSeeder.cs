@@ -650,12 +650,26 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
                 Image = LoadImage(image),
                 ImageContentType = "image/jpeg",
                 PublishedAt = publishedAt,
+                NotifiedAt = publishedAt,
                 CreatedAt = publishedAt,
             };
             context.News.Add(item);
             news.Add(item);
         }
 
+        // Zakazana objava (filter "zakazano" na desktopu): korisnici je ne vide, a notifikaciju šalje Worker kad dođe vrijeme
+        context.News.Add(new News
+        {
+            AuthorUser = users["desktop"],
+            Title = "Radno vrijeme podrške za praznike",
+            Content = "Tokom praznika podrška odgovara na upite od 09:00 do 15:00. Transferi, kartice i trajni nalozi rade kao i inače, bez prekida.",
+            Image = LoadImage("news-4.jpg"),
+            ImageContentType = "image/jpeg",
+            PublishedAt = DaysAgo(-3),
+            CreatedAt = _now,
+        });
+
+        // Vraća samo objavljene, jer seed notifikacije postoje samo za njih
         return news;
     }
 
@@ -897,7 +911,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
 
         foreach (var item in news.TakeLast(2))
         {
-            Notify(mobile, NotificationType.System, "Nova obavijest", item.Title, item.PublishedAt, isRead: false, item.Id);
+            Notify(mobile, NotificationTemplates.NewsPublished(mobile.Id, item.Id, item.Title), item.PublishedAt, isRead: false);
         }
     }
 

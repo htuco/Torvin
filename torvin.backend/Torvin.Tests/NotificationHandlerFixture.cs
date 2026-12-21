@@ -38,6 +38,9 @@ internal static class NotificationHandlerFixture
     public static SavingsGoalReachedHandler SavingsHandler(TorvinDbContext context) =>
         new(context, new NotificationWriter(context), Retry(), NullLogger<SavingsGoalReachedHandler>.Instance);
 
+    public static NewsPublishedHandler NewsHandler(TorvinDbContext context) =>
+        new(context, new NotificationWriter(context), Retry(), NullLogger<NewsPublishedHandler>.Instance);
+
     public static StandingOrderDueHandler StandingOrderHandler(TorvinDbContext context, ITransactionService transactions) =>
         new(context, transactions, Retry(), NullLogger<StandingOrderDueHandler>.Instance);
 

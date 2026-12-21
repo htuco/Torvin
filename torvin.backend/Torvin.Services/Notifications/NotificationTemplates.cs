@@ -121,6 +121,9 @@ public static class NotificationTemplates
             (newRecipientName is null ? "" : $"novom primaocu ({newRecipientName}) ") +
             $"u {localTime}. Ako niste vi, blokirajte karticu.", transactionId);
 
+    public static NotificationDraft NewsPublished(int userId, int newsId, string newsTitle) =>
+        new(userId, NotificationType.System, "Nova obavijest", newsTitle, newsId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)
