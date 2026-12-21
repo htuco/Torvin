@@ -56,7 +56,8 @@ public sealed class BudgetService(
             query = query.Where(b => b.TransactionCategory.Name.Contains(fts));
         }
 
-        var page = await query.OrderBy(b => b.TransactionCategory.Name).ThenBy(b => b.Id)
+        // Najnoviji budžet je prvi, pa se novi vidi na vrhu liste odmah poslije snimanja
+        var page = await query.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id)
             .Select(Row)
             .ToPagedResultAsync(search, cancellationToken);
         var spent = await SpentAsync(userId, year, month, page.Items, cancellationToken);

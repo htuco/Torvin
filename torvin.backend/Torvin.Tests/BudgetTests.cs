@@ -153,6 +153,19 @@ public class BudgetTests
             budget.State));
     }
 
+    [Fact]
+    public async Task List_NewestBudgetFirst()
+    {
+        var f = await FixtureAsync();
+        await f.BudgetAsync(500m);
+        await f.BudgetAsync(500m, category: Zabava);
+
+        var names = (await f.Budgets.GetMineAsync(March)).Items.Select(b => b.TransactionCategoryName).ToList();
+
+        // Abecedno bi Hrana bila prva
+        Assert.Equal(["Zabava", "Hrana"], names);
+    }
+
     // Kartica "Budžet" na Početnoj: zbir limita i potrošnje budžeta mjeseca u jednoj valuti, a stanje iz zbira
     [Fact]
     public async Task MonthTotal_SumsBudgetsInCurrencyAndMonth_StateFromTotal()

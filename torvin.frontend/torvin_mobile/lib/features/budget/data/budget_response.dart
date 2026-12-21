@@ -25,7 +25,6 @@ class BudgetResponse {
     required this.month,
     required this.limitAmount,
     required this.spentAmount,
-    required this.remainingAmount,
     required this.percent,
     required this.state,
   });
@@ -38,7 +37,6 @@ class BudgetResponse {
     month: json['month'] as int,
     limitAmount: (json['limitAmount'] as num).toDouble(),
     spentAmount: (json['spentAmount'] as num).toDouble(),
-    remainingAmount: (json['remainingAmount'] as num).toDouble(),
     percent: json['percent'] as int,
     state: BudgetState.fromApi(json['state'] as String),
   );
@@ -50,7 +48,6 @@ class BudgetResponse {
   final int month;
   final double limitAmount;
   final double spentAmount;
-  final double remainingAmount;
   final int percent;
   final BudgetState state;
 }
@@ -60,9 +57,7 @@ class BudgetResponse {
 class DashboardBudgetResponse {
   const DashboardBudgetResponse({
     required this.currencyCode,
-    required this.year,
     required this.month,
-    required this.limitAmount,
     required this.spentAmount,
     required this.percent,
     required this.state,
@@ -70,18 +65,16 @@ class DashboardBudgetResponse {
 
   factory DashboardBudgetResponse.fromJson(Map<String, dynamic> json) => DashboardBudgetResponse(
     currencyCode: json['currencyCode'] as String,
-    year: json['year'] as int,
     month: json['month'] as int,
-    limitAmount: (json['limitAmount'] as num).toDouble(),
     spentAmount: (json['spentAmount'] as num).toDouble(),
     percent: json['percent'] as int,
     state: BudgetState.fromApi(json['state'] as String),
   );
 
   final String currencyCode;
-  final int year;
+
+  /// Mjesec 1–12 za naslov "Budžet · Maj".
   final int month;
-  final double limitAmount;
   final double spentAmount;
   final int percent;
   final BudgetState state;
