@@ -250,19 +250,7 @@ public sealed class CardService(
     public async Task<PagedResult<CardResponse>> GetAllAsync(AdminCardSearchObject search,
         CancellationToken cancellationToken = default)
     {
-        var query = Filter(context.Cards.AsNoTracking(), search);
-        if (search.UserId is not null)
-        {
-            query = query.Where(c => c.UserId == search.UserId);
-        }
-
-        if (!string.IsNullOrWhiteSpace(search.Fts))
-        {
-            var fts = search.Fts.Trim();
-            query = query.Where(c => (c.Name != null && c.Name.Contains(fts)) || c.Last4Digits.Contains(fts)
-                || c.User.FirstName.Contains(fts) || c.User.LastName.Contains(fts) || c.User.Username.Contains(fts));
-        }
-
+        var query = AdminFilter(context.Cards.AsNoTracking(), search);
         var page = await Newest(query).ToPagedResultAsync<Card, CardResponse>(search, cancellationToken);
         return page with { Items = await WithAdminBlockAsync(page.Items, cancellationToken) };
     }
@@ -503,6 +491,26 @@ public sealed class CardService(
         var card = await context.Cards.AsNoTracking().Where(c => c.Id == id).ProjectToType<CardResponse>()
             .SingleAsync(cancellationToken);
         return (await WithAdminBlockAsync([card], cancellationToken))[0];
+    }
+
+    // Admin filter: uz status i tip i vlasnik, a pretraga traži i po imenu vlasnika. Dijele ga admin lista i PDF
+    // izvještaj stanja kartica, da izvještaj bude tačno prikazani skup liste
+    internal static IQueryable<Card> AdminFilter(IQueryable<Card> query, AdminCardSearchObject search)
+    {
+        query = Filter(query, search);
+        if (search.UserId is not null)
+        {
+            query = query.Where(c => c.UserId == search.UserId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search.Fts))
+        {
+            var fts = search.Fts.Trim();
+            query = query.Where(c => (c.Name != null && c.Name.Contains(fts)) || c.Last4Digits.Contains(fts)
+                || c.User.FirstName.Contains(fts) || c.User.LastName.Contains(fts) || c.User.Username.Contains(fts));
+        }
+
+        return query;
     }
 
     private static IQueryable<Card> Filter(IQueryable<Card> query, CardSearchObject search)
