@@ -165,8 +165,34 @@ Map<String, dynamic> dashboardJson({
   List<Map<String, dynamic>> balances = const [],
   List<Map<String, dynamic>> cards = const [],
   List<Map<String, dynamic>> transactions = const [],
+  Map<String, dynamic>? topSavingsGoal,
 }) =>
-    {'balances': balances, 'cards': cards, 'recentTransactions': transactions};
+    {'balances': balances, 'cards': cards, 'recentTransactions': transactions, 'topSavingsGoal': topSavingsGoal};
+
+Map<String, dynamic> savingsGoalJson({
+  int id = 3,
+  String name = 'Auto',
+  double target = 2000,
+  double saved = 1240,
+  int percent = 62,
+  String? deadline,
+  int? daysLeft,
+  String? achievedAt,
+}) =>
+    {
+      'id': id,
+      'name': name,
+      'targetAmount': target,
+      'currentAmount': saved,
+      'remainingAmount': target - saved,
+      'percent': percent,
+      'currencyId': 1,
+      'currencyCode': 'BAM',
+      'deadline': deadline,
+      'daysLeft': daysLeft,
+      'achievedAt': achievedAt,
+      'createdAt': '2026-11-20T09:15:00Z',
+    };
 
 const List<Map<String, dynamic>> cardStatusesJson = [
   {'id': 1, 'code': 'Pending', 'name': 'Na čekanju'},

@@ -14,6 +14,7 @@ import '../data/dashboard_providers.dart';
 import 'balance_card.dart';
 import 'card_carousel.dart';
 import 'dashboard_empty_states.dart';
+import 'progress_cards.dart';
 import 'quick_actions.dart';
 import 'services_grid.dart';
 
@@ -104,6 +105,8 @@ class DashboardScreen extends ConsumerWidget {
               : 'Izgubljene, ukradene i zatvorene kartice su u tabu Kartice.',
           onAdd: () => context.push(AppRoutes.newCard),
         )),
+      // Kartice napretka su između karusela i zadnjih transakcija, kao u 1b
+      if (!data.isNewUser) ...[gap, _inset(ProgressCards(topSavingsGoal: data.topSavingsGoal))],
       gap,
       _inset(_RecentTransactions(transactions: data.recentTransactions)),
       if (!data.isNewUser) ...[gap, _inset(const ServicesGrid())],

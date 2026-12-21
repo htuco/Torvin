@@ -17,7 +17,8 @@ public sealed class DashboardService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
     ICardService cardService,
-    ITransactionService transactionService) : IDashboardService
+    ITransactionService transactionService,
+    ISavingsGoalService savingsGoalService) : IDashboardService
 {
     public const int RecentTransactionCount = 5;
 
@@ -27,7 +28,8 @@ public sealed class DashboardService(
         var cards = await cardService.GetMineOpenAsync(cancellationToken);
         var transactions = await transactionService.GetMineAsync(
             new TransactionSearchObject { PageSize = RecentTransactionCount }, cancellationToken);
-        return new DashboardResponse(balances, cards, transactions.Items);
+        var topSavingsGoal = await savingsGoalService.GetMineClosestAsync(cancellationToken);
+        return new DashboardResponse(balances, cards, transactions.Items, topSavingsGoal);
     }
 
     // Zbir svih mojih kartica po valuti, i prijavljenih, jer novac na njima ostaje moj (zatvorena ima 0).

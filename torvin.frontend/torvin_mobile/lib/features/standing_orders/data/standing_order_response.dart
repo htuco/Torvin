@@ -54,10 +54,6 @@ enum StandingOrderExecutionStatus {
 /// Datum bez vremena (`DateOnly` na backendu, "2026-04-30").
 DateTime _date(String value) => DateTime.parse(value);
 
-/// Datum za API: "2026-04-30".
-String apiDate(DateTime date) =>
-    '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-
 /// Moj trajni nalog (`StandingOrderResponse` na backendu). Valuta je valuta izvorne kartice, a sljedeće izvršenje
 /// postoji samo dok je nalog aktivan.
 class StandingOrderResponse {

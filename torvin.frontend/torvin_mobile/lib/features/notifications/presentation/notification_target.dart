@@ -14,6 +14,7 @@ String? notificationRoute(NotificationResponse notification) {
     NotificationType.transactionReceived || NotificationType.transactionSent => AppRoutes.transactionDetails(id),
     NotificationType.moneyRequest => AppRoutes.moneyRequestDetails(id),
     NotificationType.standingOrderExecuted => AppRoutes.standingOrderDetails(id),
+    NotificationType.savingsGoalReached => AppRoutes.savingsGoalDetails(id),
     NotificationType.cardBlocked || NotificationType.cardStatusChanged => AppRoutes.cardDetails(id),
     _ => null,
   };
