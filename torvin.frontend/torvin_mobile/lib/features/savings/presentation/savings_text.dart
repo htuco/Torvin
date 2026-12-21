@@ -4,8 +4,6 @@ import '../data/savings_goal_response.dart';
 
 /// Tekstovi napretka cilja, isti u listi, detaljima i na Početnoj.
 extension SavingsGoalText on SavingsGoalResponse {
-  String get amountText => MoneyFormatter.format(currentAmount, currency: currencyCode);
-
   String get targetText => MoneyFormatter.format(targetAmount, currency: currencyCode);
 
   /// "62 % od 2.000,00 BAM" (1b).
