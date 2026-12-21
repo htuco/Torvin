@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/widgets/amount_field.dart';
 import 'package:torvin_mobile/app/widgets/date_field.dart';
-import 'package:torvin_mobile/features/standing_orders/data/standing_order_response.dart';
 
 import '../support/fake_api.dart';
 import 'standing_order_details_screen_test.dart' show executionJson, standingOrderJson;
@@ -121,8 +120,8 @@ void main() {
       'sourceCardId': 7,
       'amount': 350,
       'frequency': 'Weekly',
-      'startDate': apiDate(today),
-      'endDate': apiDate(today),
+      'startDate': DateFormatter.apiDate(today),
+      'endDate': DateFormatter.apiDate(today),
       'note': 'Kirija',
     });
     expect(find.text('Nalog za 350,00 BAM je zakazan.'), findsOneWidget);
@@ -155,7 +154,7 @@ void main() {
   testWidgets('izmjena: primalac samo za čitanje, popunjena polja i PUT bez primaoca', (tester) async {
     final start = DateTime(today.year, today.month, today.day + 3);
     final order = standingOrderJson(
-      startDate: apiDate(start),
+      startDate: DateFormatter.apiDate(start),
       nextExecutionAt: DateTime(start.year, start.month, start.day, 8).toUtc().toIso8601String(),
     );
     final fake = api(order: order);
@@ -175,7 +174,7 @@ void main() {
       'sourceCardId': 7,
       'amount': 400,
       'frequency': 'Monthly',
-      'startDate': apiDate(start),
+      'startDate': DateFormatter.apiDate(start),
       'endDate': null,
       'note': 'Kirija',
     });
@@ -205,14 +204,14 @@ void main() {
   testWidgets('izmjena aktivnog naloga bez promjene termina pokazuje termin sa servera', (tester) async {
     // Server je preskočio termin koji je danas već plaćen, pa je sljedeći za mjesec, a ne danas
     final next = DateTime(today.year, today.month + 1, today.day, 8);
-    final order = standingOrderJson(startDate: apiDate(today), nextExecutionAt: next.toUtc().toIso8601String());
+    final order = standingOrderJson(startDate: DateFormatter.apiDate(today), nextExecutionAt: next.toUtc().toIso8601String());
     await pumpAt(tester, api(order: order, executions: [executionJson()]), '/standing-orders/9/edit');
 
     expect(find.text('Sljedeće izvršenje: ${DateFormatter.date(next)}'), findsOneWidget);
   });
 
   testWidgets('jednokratni: greška kraja sa servera stoji ispod polja Datum', (tester) async {
-    final fake = api(order: standingOrderJson(frequency: 'Once', endDate: apiDate(today), startDate: apiDate(today)));
+    final fake = api(order: standingOrderJson(frequency: 'Once', endDate: DateFormatter.apiDate(today), startDate: DateFormatter.apiDate(today)));
     fake.routes['PUT /standing-orders/9'] = (_) => json(400, {
           'message': 'Podaci nisu ispravni.',
           'errors': {

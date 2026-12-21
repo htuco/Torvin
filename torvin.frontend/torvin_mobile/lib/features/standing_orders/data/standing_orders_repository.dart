@@ -70,8 +70,8 @@ class StandingOrdersRepository {
     'sourceCardId': input.sourceCardId,
     'amount': MoneyFormatter.fromCents(input.amountCents),
     'frequency': input.frequency.apiName,
-    'startDate': apiDate(input.startDate),
-    'endDate': input.frequency == StandingOrderFrequency.once || input.endDate == null ? null : apiDate(input.endDate!),
+    'startDate': DateFormatter.apiDate(input.startDate),
+    'endDate': input.frequency == StandingOrderFrequency.once || input.endDate == null ? null : DateFormatter.apiDate(input.endDate!),
     'note': input.note,
   };
 }
