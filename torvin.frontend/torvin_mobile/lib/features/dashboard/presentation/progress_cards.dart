@@ -115,10 +115,7 @@ class _ProgressCard extends StatelessWidget {
       decoration: const BoxDecoration(borderRadius: radius, boxShadow: [AppConstants.cardShadow]),
       child: Material(
         color: scheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: scheme.outline),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: scheme.outline)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

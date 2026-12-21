@@ -64,6 +64,12 @@ class _NewBudget extends ConsumerWidget {
       (AsyncError(:final error), _, _) when !cards.isLoading => _loadError(error, retry),
       (_, AsyncError(:final error), _) when !currencies.isLoading => _loadError(error, retry),
       (_, _, AsyncError(:final error)) when !categories.isLoading => _loadError(error, retry),
+      // Šifarnik kategorija uređuje admin, pa može biti prazan; korisnik tu ništa ne može, pa nema akcije
+      (_, _, AsyncData(value: final categoryList)) when categoryList.isEmpty => EmptyState.screen(
+        icon: LucideIcons.tag,
+        title: 'Nema kategorija',
+        message: 'Budžet se postavlja po kategoriji troška, a kategorije dodaje administrator. Pokušajte kasnije.',
+      ),
       (AsyncData(value: final cardList), _, _) when cardList.isEmpty => EmptyState.screen(
         icon: LucideIcons.chartPie,
         title: 'Za budžet je potrebna kartica',

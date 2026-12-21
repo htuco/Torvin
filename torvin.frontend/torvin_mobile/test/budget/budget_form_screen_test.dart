@@ -49,6 +49,15 @@ void main() {
     expect(find.text('Sačuvaj budžet'), findsNothing);
   });
 
+  testWidgets('bez kategorija u šifarniku forma se ne otvara, nego kaže zašto', (tester) async {
+    final fake = api();
+    fake.routes['GET /transaction-categories'] = (_) => json(200, page([]));
+    await pumpAt(tester, fake, '/budget/new?month=2026-03');
+
+    expect(find.text('Nema kategorija'), findsOneWidget);
+    expect(find.text('Sačuvaj budžet'), findsNothing);
+  });
+
   testWidgets('bez kategorije i limita ništa se ne šalje', (tester) async {
     final fake = api();
     await pumpAt(tester, fake, '/budget/new?month=2026-03');

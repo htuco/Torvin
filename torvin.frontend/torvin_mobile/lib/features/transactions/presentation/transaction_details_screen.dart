@@ -97,7 +97,8 @@ class _Details extends StatelessWidget {
               ),
             if (note != null) DetailsRow.text(icon: LucideIcons.messageSquare, label: 'Napomena', text: note),
             // Kategoriju troška pokazuje polje ispod panela, gdje se i mijenja
-            if (category != null && !categoryEditable) DetailsRow.text(icon: LucideIcons.tag, label: 'Kategorija', text: category),
+            if (category != null && !categoryEditable)
+              DetailsRow.text(icon: LucideIcons.tag, label: 'Kategorija', text: category),
             DetailsRow.text(icon: LucideIcons.hash, label: 'Referenca', text: transaction.referenceNumber),
           ],
         ),
