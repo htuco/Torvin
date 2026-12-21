@@ -7,10 +7,11 @@ import '../../../app/widgets/initials_avatar.dart';
 import '../../recipients/data/recipient_providers.dart';
 import '../../reversals/presentation/reversal_section.dart';
 import '../data/transaction_providers.dart';
+import 'transaction_category_field.dart';
 
 /// Detalji jedne moje transakcije iz mog pogleda (poslano ili primljeno). ID-evi se ne prikazuju, a za podršku je
 /// tu referentni broj. Prenos između mojih kartica pokazuje obje kartice umjesto druge strane, bez omiljenih. Moja
-/// poslana transakcija drugom korisniku ima i poništenje.
+/// poslana transakcija drugom korisniku ima i poništenje, a moj trošak i kategoriju za budžet.
 class TransactionDetailsScreen extends ConsumerWidget {
   const TransactionDetailsScreen({super.key, required this.transactionId});
 
@@ -53,6 +54,7 @@ class _Details extends StatelessWidget {
     final otherCard = transaction.counterpartyCardLast4Digits;
     final note = transaction.note;
     final category = transaction.transactionCategoryName;
+    final categoryEditable = TransactionCategoryField.appliesTo(transaction);
     final sent = transaction.direction == TransactionDirection.sent;
     final own = transaction.isOwnCardTransfer;
 
@@ -94,10 +96,15 @@ class _Details extends StatelessWidget {
                 text: CardResponse.mask(otherCard),
               ),
             if (note != null) DetailsRow.text(icon: LucideIcons.messageSquare, label: 'Napomena', text: note),
-            if (category != null) DetailsRow.text(icon: LucideIcons.tag, label: 'Kategorija', text: category),
+            // Kategoriju troška pokazuje polje ispod panela, gdje se i mijenja
+            if (category != null && !categoryEditable) DetailsRow.text(icon: LucideIcons.tag, label: 'Kategorija', text: category),
             DetailsRow.text(icon: LucideIcons.hash, label: 'Referenca', text: transaction.referenceNumber),
           ],
         ),
+        if (categoryEditable) ...[
+          const SizedBox(height: AppConstants.spacingMD),
+          TransactionCategoryField(transaction: transaction),
+        ],
         if (!own) ...[
           const SizedBox(height: AppConstants.spacingMD),
           _AddFavorite(transaction: transaction),

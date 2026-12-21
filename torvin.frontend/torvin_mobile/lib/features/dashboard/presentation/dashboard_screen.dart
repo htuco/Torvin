@@ -106,7 +106,10 @@ class DashboardScreen extends ConsumerWidget {
           onAdd: () => context.push(AppRoutes.newCard),
         )),
       // Kartice napretka su između karusela i zadnjih transakcija, kao u 1b
-      if (!data.isNewUser) ...[gap, _inset(ProgressCards(topSavingsGoal: data.topSavingsGoal))],
+      if (!data.isNewUser) ...[
+        gap,
+        _inset(ProgressCards(topSavingsGoal: data.topSavingsGoal, monthBudget: data.monthBudget)),
+      ],
       gap,
       _inset(_RecentTransactions(transactions: data.recentTransactions)),
       if (!data.isNewUser) ...[gap, _inset(const ServicesGrid())],

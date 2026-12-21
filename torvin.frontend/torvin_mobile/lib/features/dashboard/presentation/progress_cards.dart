@@ -4,15 +4,18 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/progress_bar.dart';
+import '../../budget/data/budget_response.dart';
+import '../../budget/presentation/budget_text.dart';
 import '../../savings/data/savings_goal_response.dart';
 import '../../savings/presentation/savings_text.dart';
 
-/// Kartice napretka na Početnoj (1b), u dvije kolone ispod karusela: "Štednja" s najbližim ciljem. Dodir otvara modul
-/// (1b: "Štednja i Budžet se otvaraju s kartica napretka").
+/// Kartice napretka na Početnoj (1b), u dvije kolone ispod karusela: "Štednja" s najbližim ciljem i "Budžet" s
+/// budžetom tekućeg mjeseca. Dodir otvara modul (1b: "Štednja i Budžet se otvaraju s kartica napretka").
 class ProgressCards extends StatelessWidget {
-  const ProgressCards({super.key, required this.topSavingsGoal});
+  const ProgressCards({super.key, required this.topSavingsGoal, required this.monthBudget});
 
   final SavingsGoalResponse? topSavingsGoal;
+  final DashboardBudgetResponse? monthBudget;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +26,7 @@ class ProgressCards extends StatelessWidget {
         children: [
           Expanded(child: _SavingsCard(goal: topSavingsGoal)),
           const SizedBox(width: AppConstants.spacingRow),
-          const Expanded(child: SizedBox()),
+          Expanded(child: _BudgetCard(budget: monthBudget)),
         ],
       ),
     );
@@ -57,6 +60,39 @@ class _SavingsCard extends StatelessWidget {
   }
 }
 
+class _BudgetCard extends StatelessWidget {
+  const _BudgetCard({required this.budget});
+
+  final DashboardBudgetResponse? budget;
+
+  @override
+  Widget build(BuildContext context) {
+    final budget = this.budget;
+    final theme = Theme.of(context);
+    return _ProgressCard(
+      icon: LucideIcons.chartPie,
+      title: budget == null ? 'Budžet' : 'Budžet · ${DateFormatter.monthName(budget.month)}',
+      onTap: () => context.push(AppRoutes.budget),
+      children: budget == null
+          ? [
+              Text('Nema budžeta', style: _ProgressCard.amountStyle(theme)),
+              Text('Dodirnite da postavite limit.', style: FieldNote.captionStyle(theme)),
+            ]
+          : [
+              MoneyText(budget.spentAmount, currency: budget.currencyCode, style: _ProgressCard.amountStyle(theme)),
+              ProgressBar(percent: budget.percent, color: budget.state.barColor(context)),
+              // Tačka 8 i razmak 6 kao u 1b, a ne mjere reda liste
+              StatusLabel(
+                label: budget.state.label,
+                tone: budget.state.tone,
+                dotSize: AppConstants.statusDotSize,
+                gap: AppConstants.chipGap,
+              ),
+            ],
+    );
+  }
+}
+
 /// Kartica iz 1b: podloga, ivica, zaobljenje 20 i sjena kartice, padding 16, razmak 8; naslov 13/500 sekundarni s
 /// ikonom 16 u primarnoj boji, iznos 16/600.
 class _ProgressCard extends StatelessWidget {
@@ -79,7 +115,10 @@ class _ProgressCard extends StatelessWidget {
       decoration: const BoxDecoration(borderRadius: radius, boxShadow: [AppConstants.cardShadow]),
       child: Material(
         color: scheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: scheme.outline)),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: scheme.outline),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
