@@ -43,6 +43,10 @@ public interface ICardService
     Task<PagedResult<CardResponse>> GetAllAsync(AdminCardSearchObject search, CancellationToken cancellationToken = default);
 
     Task<CardResponse> ChangeStatusAsync(int id, CardStatusChangeRequest request, CancellationToken cancellationToken = default);
+
+    Task<CardResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+
+    Task BlockActiveCardsAsync(int userId, string reason, CancellationToken cancellationToken = default);
 }
 
 // Kartice korisnika i ručna promjena statusa od strane admina. Svaki prelaz ide kroz CardStateMachine, ostavlja
@@ -288,6 +292,40 @@ public sealed class CardService(
         return await ChangeAndSaveAsync(card, target.Code, CardActor.Admin, reason, reason, cancellationToken);
     }
 
+    // Admin detalj bilo koje kartice. Historija statusa je u audit tragu, a transakcije u admin listi s filterom kartice
+    public async Task<CardResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        if (!await context.Cards.AnyAsync(c => c.Id == id, cancellationToken))
+        {
+            throw new NotFoundException(NotFound);
+        }
+
+        return await GetResponseAsync(id, cancellationToken);
+    }
+
+    // Admin blokira korisnika: njegove aktivne kartice postaju blokirane od strane admina, pa ih korisnik poslije
+    // aktivacije ne može sam deblokirati, a nalozi s njih se pauziraju. Ne snima i ne šalje CardStatusChanged:
+    // pozivalac snima sve u jednoj transakciji, a korisnik o blokadi dobija jedan email. Tri upita bez obzira na broj
+    // kartica: kartice, status Blocked i nalozi svih kartica odjednom
+    public async Task BlockActiveCardsAsync(int userId, string reason, CancellationToken cancellationToken = default)
+    {
+        var cards = await context.Cards.Include(c => c.CardStatus)
+            .Where(c => c.UserId == userId && c.CardStatus.Code == CardStatusCodes.Active)
+            .ToListAsync(cancellationToken);
+        if (cards.Count == 0)
+        {
+            return;
+        }
+
+        var blocked = await StatusAsync(CardStatusCodes.Blocked, cancellationToken);
+        foreach (var card in cards)
+        {
+            ApplyStatus(card, blocked, CardActor.Admin, reason);
+        }
+
+        await PauseStandingOrdersAsync([.. cards.Select(c => c.Id)], cancellationToken);
+    }
+
     // Korisnik vidi samo svoje kartice. Tuđa kartica daje isti odgovor kao nepostojeća, da se ne otkrije da postoji
     private async Task<Card> LoadOwnAsync(int id, CancellationToken cancellationToken)
     {
@@ -306,27 +344,35 @@ public sealed class CardService(
         return await GetResponseAsync(card.Id, cancellationToken);
     }
 
-    // Jedino mjesto koje mijenja status kartice. Ne snima, da pozivalac snimi prelaz zajedno sa svojim izmjenama
+    // Prelaz jedne kartice s pauzom njenih naloga. Ne snima, da pozivalac snimi prelaz zajedno sa svojim izmjenama
     private async Task<string> ApplyStatusAsync(Card card, string toCode, CardActor actor, string description,
         CancellationToken cancellationToken)
     {
-        var oldCode = card.CardStatus.Code;
-        CardStateMachine.EnsureCanChange(oldCode, toCode, actor);
+        var oldCode = ApplyStatus(card, await StatusAsync(toCode, cancellationToken), actor, description);
+        if (oldCode == CardStatusCodes.Active)
+        {
+            await PauseStandingOrdersAsync([card.Id], cancellationToken);
+        }
 
-        card.CardStatus = await StatusAsync(toCode, cancellationToken);
-        if (FinalStatuses.Contains(toCode))
+        return oldCode;
+    }
+
+    // Jedino mjesto koje mijenja status kartice: provjera prelaza, podrazumijevana kartica i audit. Kartica koja je
+    // bila aktivna traži i pauzu naloga (PauseStandingOrdersAsync), koju pozivalac radi za sve svoje kartice odjednom
+    private string ApplyStatus(Card card, CardStatus status, CardActor actor, string description)
+    {
+        var oldCode = card.CardStatus.Code;
+        CardStateMachine.EnsureCanChange(oldCode, status.Code, actor);
+
+        card.CardStatus = status;
+        if (FinalStatuses.Contains(status.Code))
         {
             card.IsDefault = false;
         }
 
         // Blokiranje ima svoju akciju, jer se po njoj zna ko je karticu blokirao (vidi EnsureNotBlockedByAdminAsync)
-        audit.Add(toCode == CardStatusCodes.Blocked ? AuditActions.CardBlocked : AuditActions.CardStatusChanged,
-            nameof(Card), card.Id, currentUser.UserId, new { Status = oldCode }, new { Status = toCode }, description);
-
-        if (oldCode == CardStatusCodes.Active)
-        {
-            await PauseStandingOrdersAsync(card, cancellationToken);
-        }
+        audit.Add(status.Code == CardStatusCodes.Blocked ? AuditActions.CardBlocked : AuditActions.CardStatusChanged,
+            nameof(Card), card.Id, currentUser.UserId, new { Status = oldCode }, new { Status = status.Code }, description);
 
         return oldCode;
     }
@@ -334,10 +380,10 @@ public sealed class CardService(
     // Nalog ne smije trošiti karticu koja nije aktivna (blokirana, izgubljena, ukradena, zatvorena). Pauzira se, a ne
     // obara, da ga korisnik nastavi kad deblokira karticu ili izmjenom odabere drugu. Deblokiranje ga ne nastavlja samo,
     // jer nastavak opet pomjera novac
-    private async Task PauseStandingOrdersAsync(Card card, CancellationToken cancellationToken)
+    private async Task PauseStandingOrdersAsync(IReadOnlyCollection<int> cardIds, CancellationToken cancellationToken)
     {
         var orders = await context.StandingOrders
-            .Where(o => o.SourceCardId == card.Id && o.Status == StandingOrderStatus.Active)
+            .Where(o => cardIds.Contains(o.SourceCardId) && o.Status == StandingOrderStatus.Active)
             .ToListAsync(cancellationToken);
 
         foreach (var order in orders)
@@ -352,7 +398,7 @@ public sealed class CardService(
 
         if (orders.Count > 0)
         {
-            logger.LogInformation("Kartica {CardId} više nije aktivna: pauzirano {Count} trajnih naloga.", card.Id, orders.Count);
+            logger.LogInformation("Kartice {CardIds} više nisu aktivne: pauzirano {Count} trajnih naloga.", cardIds, orders.Count);
         }
     }
 

@@ -168,6 +168,9 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
   | `POST /auth/reset-password` | isto, a promjenu odobrava kod iz maila |
 
 - `POST /auth/logout` opoziva token na serveru, pa isti token odmah dobija 401.
+- Kad admin blokira korisnika, njegov postojeći token dobija 401 već na sljedećem zahtjevu, a nova prijava 403
+  ("Račun je blokiran"). Uz svaki zahtjev server provjerava da li je račun aktivan; odgovor drži u kešu minut, a
+  blokiranje i aktivacija ga brišu. Keš je u procesu API-ja, a API radi kao jedna instanca.
 - Registracija ne prima rolu: svaki novi račun je `User`, s nepotvrđenim emailom. Na email stiže šestocifreni
   kod koji važi 15 minuta. Prijava prije potvrde vraća 403 i šalje novi kod (najviše jednom u minuti).
 - Zaboravljena lozinka uvijek vraća isti odgovor, i za email koji ne postoji. Kod za reset važi 30 minuta, a
@@ -231,6 +234,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 | `POST /cards/{id}/cancel` | korisnik | otkazivanje kartice na čekanju (`Pending` → `Closed`) |
 | `POST /cards/{id}/move-balance` | korisnik | cijeli balans izgubljene ili ukradene kartice na moju aktivnu karticu iste valute (`toCardId`) |
 | `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, korisnika (`userId`) i pretraga po vlasniku |
+| `GET /admin/cards/{id}` | admin | detalji bilo koje kartice; historija statusa je u audit tragu (`entityType=Card`), a transakcije u `GET /admin/transactions?cardId=` |
 | `PUT /admin/cards/{id}/status` | admin | ručna promjena statusa uz obavezan razlog |
 
 - **Broj kartice se ne čuva.** Server provjerava 16 cifara, kontrolnu cifru (Luhn) i mrežu iz prvih cifara
@@ -586,6 +590,31 @@ vrijednosti). Knjiženje korektivne transakcije ima admina kao aktera.
   zahtjeva (npr. grešku), pa se zapis traga i log mogu povezati.
 - Period radi kao u historiji transakcija: početak prvog dana uključivo, početak dana poslije zadnjeg isključivo, s
   vremenskom zonom.
+
+## Administracija
+
+Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
+
+| Ruta | Šta |
+|---|---|
+| `GET /admin/dashboard?range=Today\|Last7Days\|Last30Days` | KPI (korisnici, aktivne i blokirane kartice, transakcije danas i ukupno), promet perioda i prethodnog perioda iste dužine, volumen po danu za grafikon, posljednje transakcije i "Čeka na obradu" (poništenja, neverifikovani korisnici, prijavljene kartice); podrazumijevano `Last30Days` |
+| `GET /admin/users` | korisnici (bez admina); filter `status` (`Active`, `Blocked`, `Unverified`), `fts` po imenu, prezimenu, korisničkom imenu i emailu |
+| `GET /admin/users/{id}` | detalj: profil s posljednjom prijavom, balans po valuti, kartice i zadnjih 5 transakcija |
+| `POST /admin/users/{id}/block` | blokiranje uz `reason` (5–200 znakova); odgovor je osvježen detalj |
+| `POST /admin/users/{id}/activate` | ponovna aktivacija; odgovor je osvježen detalj |
+| `GET /admin/transactions`, `/{id}` | sve transakcije s obje strane; filteri `dateFrom`–`dateTo`, `transactionTypeId`, `transactionStatusId`, `userId` i `cardId` (bilo koja strana), `amountFrom`–`amountTo`, `fts`; `anomalyScore` kad je transakcija anomalija |
+| `GET /admin/money-requests`, `/{id}` | nadzor zahtjeva za novac; filteri `status`, period, `userId` (podnosilac ili platilac), `fts` |
+
+- **Promet je samo u BAM.** Kursa nema, pa se valute ne sabiraju. Promet ostalih valuta stoji kao napomena
+  (`otherCurrencyTurnover`). Promet su uspješne transakcije; poništena (`Reversed`) i neuspjela se ne broje.
+- Dani dashboarda su lokalni (Europe/Sarajevo). Baza grupiše promet po satu u UTC-u, a server ga slaže u lokalne dane,
+  pa je dan tačan i kad se mijenja ljetno vrijeme. Promjenu u procentima računa desktop iz sadašnje i prethodne vrijednosti.
+- **Blokiranje** u jednoj transakciji: račun postaje neaktivan (uslovni upis, pa dvije istovremene blokade ne prolaze
+  obje), aktivne kartice postaju blokirane od strane admina, nalozi s njih se pauziraju, i sve ide u audit trag
+  (`UserDeactivated`, `CardBlocked`). Korisnik dobija email s razlogom. Admin račun (ni vlastiti) se ne blokira.
+- **Aktivacija** vraća pristup i šalje email, ali ne vraća kartice: ne zna se koje je admin blokirao ranije, pa ih
+  vraća ručno (`PUT /admin/cards/{id}/status`). Korisnik ih ne može sam deblokirati.
+- Status korisnika nije kolona: `Blocked` je račun koji nije aktivan, `Unverified` aktivan bez potvrđenog emaila.
 
 ## Model baze
 

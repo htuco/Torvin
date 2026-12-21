@@ -108,36 +108,44 @@ public sealed class AuthService(
             throw new BusinessException(InvalidCredentials);
         }
 
-        if (user.FailedLoginCount != 0 || user.LockoutEndAt is not null)
+        // Ispravna lozinka briše pogrešne pokušaje. Uspješna prijava to snima zajedno s vremenom prijave, a odbijena
+        // (blokiran, nepotvrđen, pogrešna aplikacija) samo brisanje
+        var hadFailures = user.FailedLoginCount != 0 || user.LockoutEndAt is not null;
+        try
         {
-            await UpdateLoginStateAsync(user, u =>
+            // Ove provjere idu tek poslije lozinke, da se stanje računa ne otkriva bez ispravne lozinke
+            if (!user.IsActive)
             {
-                u.FailedLoginCount = 0;
-                u.LockoutEndAt = null;
-            }, cancellationToken);
-        }
-
-        // Ove provjere idu tek poslije lozinke, da se stanje računa ne otkriva bez ispravne lozinke
-        if (!user.IsActive)
-        {
-            throw new ForbiddenException(AccountBlocked);
-        }
-
-        // Novi kod ide kroz prijavu, pa nema posebnog anonimnog endpointa za ponovno slanje
-        if (!user.EmailConfirmed)
-        {
-            if (await codes.CanSendAsync(user.Id, EmailTokenPurpose.Registration, cancellationToken))
-            {
-                var code = await codes.CreateAsync(user, EmailTokenPurpose.Registration, cancellationToken);
-                await context.SaveChangesAsync(cancellationToken);
-                await PublishRegistrationCodeAsync(user, code, cancellationToken);
-                logger.LogInformation("Nepotvrđen korisnik {UserId} je dobio novi kod pri prijavi.", user.Id);
+                throw new ForbiddenException(AccountBlocked);
             }
 
-            throw new ForbiddenException(EmailNotConfirmed);
+            // Novi kod ide kroz prijavu, pa nema posebnog anonimnog endpointa za ponovno slanje
+            if (!user.EmailConfirmed)
+            {
+                if (await codes.CanSendAsync(user.Id, EmailTokenPurpose.Registration, cancellationToken))
+                {
+                    var code = await codes.CreateAsync(user, EmailTokenPurpose.Registration, cancellationToken);
+                    await context.SaveChangesAsync(cancellationToken);
+                    await PublishRegistrationCodeAsync(user, code, cancellationToken);
+                    logger.LogInformation("Nepotvrđen korisnik {UserId} je dobio novi kod pri prijavi.", user.Id);
+                }
+
+                throw new ForbiddenException(EmailNotConfirmed);
+            }
+
+            EnsureAppMatchesRole(request.App!.Value, user.Role.Name);
+        }
+        catch (ForbiddenException) when (hadFailures)
+        {
+            await UpdateLoginStateAsync(user, ResetFailures, cancellationToken);
+            throw;
         }
 
-        EnsureAppMatchesRole(request.App!.Value, user.Role.Name);
+        await UpdateLoginStateAsync(user, u =>
+        {
+            ResetFailures(u);
+            u.LastLoginAt = now;
+        }, cancellationToken);
 
         var token = tokens.Issue(user.Id, user.Role.Name);
         logger.LogInformation("Korisnik {UserId} se prijavio u aplikaciju {App}.", user.Id, request.App);
@@ -355,6 +363,12 @@ public sealed class AuthService(
     }
 
     // Desktop je samo za administratore, a mobilna samo za korisnike (prijava teme §4)
+    private static void ResetFailures(User user)
+    {
+        user.FailedLoginCount = 0;
+        user.LockoutEndAt = null;
+    }
+
     private static void EnsureAppMatchesRole(ClientApp app, string role)
     {
         if (app == ClientApp.Desktop && role != AppRoles.Admin)

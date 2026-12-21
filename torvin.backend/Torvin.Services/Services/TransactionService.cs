@@ -45,6 +45,11 @@ public interface ITransactionService
 
     Task<TransactionResponse> SetCategoryAsync(int id, TransactionCategoryAssignRequest request,
         CancellationToken cancellationToken = default);
+
+    Task<PagedResult<AdminTransactionResponse>> GetAllAsync(AdminTransactionSearchObject search,
+        CancellationToken cancellationToken = default);
+
+    Task<AdminTransactionResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 }
 
 // Interni prenos s kartice prijavljenog korisnika na karticu drugog korisnika, prebacivanje balansa izgubljene ili
@@ -472,6 +477,19 @@ public sealed class TransactionService(
             ?? throw new NotFoundException(NotFound);
     }
 
+    // Admin vidi sve transakcije, i neuspjele, jer nadzire cijeli sistem
+    public Task<PagedResult<AdminTransactionResponse>> GetAllAsync(AdminTransactionSearchObject search,
+        CancellationToken cancellationToken = default) =>
+        AdminRows(AdminFilter(context.Transactions.AsNoTracking(), search)
+                .OrderByDescending(t => t.CreatedAt)
+                .ThenByDescending(t => t.Id))
+            .ToPagedResultAsync(search, cancellationToken);
+
+    public async Task<AdminTransactionResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+        await AdminRows(context.Transactions.AsNoTracking().Where(t => t.Id == id))
+            .FirstOrDefaultAsync(cancellationToken)
+        ?? throw new NotFoundException(NotFound);
+
     // Token blokiranog korisnika važi do isteka, pa se račun provjerava i ovdje
     // Povrat ide na iste kartice kao original, u bilo kom statusu osim zatvorenog: izgubljena ili ukradena kartica
     // prima povrat, a vlasnik ga prebaci na drugu karticu
@@ -694,21 +712,7 @@ public sealed class TransactionService(
 
     private static IQueryable<Transaction> Filter(IQueryable<Transaction> query, TransactionSearchObject search, int userId)
     {
-        var errors = new Dictionary<string, string[]>();
-        if (search.DateFrom > search.DateTo)
-        {
-            errors["dateTo"] = [DateRangeInvalid];
-        }
-
-        if (search.AmountFrom > search.AmountTo)
-        {
-            errors["amountTo"] = [AmountRangeInvalid];
-        }
-
-        if (errors.Count > 0)
-        {
-            throw new ValidationException(errors);
-        }
+        EnsureValidRanges(search.DateFrom, search.DateTo, search.AmountFrom, search.AmountTo);
 
         // CreatedAt je u UTC-u, pa se granice perioda porede kao UTC trenuci, bez obzira na zonu u kojoj su poslane
         if (search.DateFrom is not null)
@@ -765,6 +769,117 @@ public sealed class TransactionService(
 
         return query;
     }
+
+    // Admin filter: korisnik i kartica su bilo koja strana transakcije, a Fts traži po imenu obje strane
+    private static IQueryable<Transaction> AdminFilter(IQueryable<Transaction> query, AdminTransactionSearchObject search)
+    {
+        EnsureValidRanges(search.DateFrom, search.DateTo, search.AmountFrom, search.AmountTo);
+
+        if (search.DateFrom is not null)
+        {
+            var from = search.DateFrom.Value.UtcDateTime;
+            query = query.Where(t => t.CreatedAt >= from);
+        }
+
+        if (search.DateTo is not null)
+        {
+            var to = search.DateTo.Value.UtcDateTime;
+            query = query.Where(t => t.CreatedAt < to);
+        }
+
+        if (search.TransactionTypeId is not null)
+        {
+            query = query.Where(t => t.TransactionTypeId == search.TransactionTypeId);
+        }
+
+        if (search.TransactionStatusId is not null)
+        {
+            query = query.Where(t => t.TransactionStatusId == search.TransactionStatusId);
+        }
+
+        if (search.UserId is not null)
+        {
+            query = query.Where(t => t.SenderUserId == search.UserId || t.ReceiverUserId == search.UserId);
+        }
+
+        if (search.CardId is not null)
+        {
+            query = query.Where(t => t.SenderCardId == search.CardId || t.ReceiverCardId == search.CardId);
+        }
+
+        if (search.AmountFrom is not null)
+        {
+            query = query.Where(t => t.Amount >= search.AmountFrom);
+        }
+
+        if (search.AmountTo is not null)
+        {
+            query = query.Where(t => t.Amount <= search.AmountTo);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search.Fts))
+        {
+            var fts = search.Fts.Trim();
+            query = query.Where(t => (t.Note != null && t.Note.Contains(fts))
+                || t.ReferenceNumber.Contains(fts)
+                || t.SenderUser.FirstName.Contains(fts) || t.SenderUser.LastName.Contains(fts)
+                || t.SenderUser.Username.Contains(fts)
+                || t.ReceiverUser.FirstName.Contains(fts) || t.ReceiverUser.LastName.Contains(fts)
+                || t.ReceiverUser.Username.Contains(fts));
+        }
+
+        return query;
+    }
+
+    // Period i iznos: kraj ne smije biti prije početka. Istu provjeru koriste korisnička i admin lista transakcija i
+    // admin lista zahtjeva za novac (bez iznosa)
+    internal static void EnsureValidRanges(DateTimeOffset? dateFrom, DateTimeOffset? dateTo, decimal? amountFrom,
+        decimal? amountTo)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (dateFrom > dateTo)
+        {
+            errors["dateTo"] = [DateRangeInvalid];
+        }
+
+        if (amountFrom > amountTo)
+        {
+            errors["amountTo"] = [AmountRangeInvalid];
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new ValidationException(errors);
+        }
+    }
+
+    // Obje strane i ocjena anomalije u jednom upitu (anomalija je podupit, jer transakcija nema navigaciju na nju)
+    private IQueryable<AdminTransactionResponse> AdminRows(IQueryable<Transaction> query) =>
+        query.Select(t => new AdminTransactionResponse(
+            t.Id,
+            t.ReferenceNumber,
+            t.Amount,
+            t.Currency.Code,
+            t.TransactionType.Code,
+            t.TransactionType.Name,
+            t.TransactionStatus.Code,
+            t.TransactionStatus.Name,
+            t.TransactionCategory != null ? t.TransactionCategory.Name : null,
+            t.Note,
+            t.SenderUserId,
+            t.SenderUser.FirstName,
+            t.SenderUser.LastName,
+            t.SenderCardId,
+            t.SenderCard != null ? t.SenderCard.Last4Digits : null,
+            t.ReceiverUserId,
+            t.ReceiverUser.FirstName,
+            t.ReceiverUser.LastName,
+            t.ReceiverCardId,
+            t.ReceiverCard != null ? t.ReceiverCard.Last4Digits : null,
+            context.TransactionAnomalies.Where(a => a.TransactionId == t.Id && a.IsAnomaly)
+                .Select(a => (decimal?)a.Score)
+                .FirstOrDefault(),
+            t.CreatedAt));
 
     // Transakcija i strana s koje je gledam. Prenos između mojih kartica ima mene i kao pošiljaoca i kao primaoca, pa
     // je moja strana pošiljalac kad sam poslao i (ako lista ima filter kartice) kad je ta kartica kartica pošiljaoca.

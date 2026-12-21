@@ -64,6 +64,35 @@ public class AuthServiceTests
         Assert.Equal(0, user.FailedLoginCount);
     }
 
+    // Uspješna prijava briše pogrešne pokušaje i pamti vrijeme prijave, a odbijena s ispravnom lozinkom samo briše pokušaje
+    [Theory]
+    [InlineData(true, ClientApp.Mobile, true)]
+    [InlineData(false, ClientApp.Mobile, false)]
+    [InlineData(true, ClientApp.Desktop, false)]
+    public async Task CorrectPassword_ResetsFailures_AndSetsLastLoginOnlyOnSuccess(bool isActive, ClientApp app,
+        bool succeeds)
+    {
+        await using var context = await NewContextAsync();
+        var user = await TestUsers.AddAsync(context, "amina", AppRoles.User, isActive: isActive);
+        user.FailedLoginCount = 3;
+        user.LockoutEndAt = DateTime.UtcNow.AddMinutes(-1);
+        await context.SaveChangesAsync();
+
+        var login = NewService(context).LoginAsync(Login("amina", app: app));
+        if (succeeds)
+        {
+            await login;
+        }
+        else
+        {
+            await Assert.ThrowsAsync<ForbiddenException>(() => login);
+        }
+
+        Assert.Equal(0, user.FailedLoginCount);
+        Assert.Null(user.LockoutEndAt);
+        Assert.Equal(succeeds, user.LastLoginAt is not null);
+    }
+
     [Fact]
     public async Task LoginByEmail_IgnoresLetterCase()
     {
