@@ -9,7 +9,7 @@ namespace Torvin.Services.Notifications;
 public static class NotificationTemplates
 {
     // Format iznosa ne zavisi od kulture sistema, pa je isti u Dockeru i u testovima: 1.245,00 BAM
-    private static readonly NumberFormatInfo AmountFormat = new()
+    internal static readonly NumberFormatInfo AmountFormat = new()
     {
         NumberDecimalSeparator = ",",
         NumberGroupSeparator = ".",

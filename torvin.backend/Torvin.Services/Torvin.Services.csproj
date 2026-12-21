@@ -18,10 +18,16 @@
     <EmbeddedResource Include="Seed\Images\*.jpg" LogicalName="SeedImages.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Font PDF izvještaja je dio dll-a: Linux kontejner nema fontove s našim dijakriticima. Licenca OFL je uz font -->
+  <ItemGroup>
+    <EmbeddedResource Include="Reports\Fonts\*.otf" LogicalName="ReportFonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Mapster" Version="10.0.14" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.13" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
   </ItemGroup>
 

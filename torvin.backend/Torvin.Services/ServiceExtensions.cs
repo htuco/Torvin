@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Torvin.Services.Reports;
 using Torvin.Services.Security;
 using Torvin.Services.Services;
 
@@ -42,6 +43,7 @@ public static class ServiceExtensions
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAdminDashboardService, AdminDashboardService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IReportService, ReportService>();
         services.AddScoped<INotificationService, NotificationService>();
         return services;
     }
