@@ -32,6 +32,11 @@ public interface IMoneyRequestService
         CancellationToken cancellationToken = default);
 
     Task<MoneyRequestResponse> CancelAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<PagedResult<AdminMoneyRequestResponse>> GetAllAsync(AdminMoneyRequestSearchObject search,
+        CancellationToken cancellationToken = default);
+
+    Task<AdminMoneyRequestResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 }
 
 // Zahtjevi za novac prijavljenog korisnika: slanje, liste i prelazi koji ne pomjeraju novac. Svaki prelaz ide kroz
@@ -73,6 +78,21 @@ public sealed class MoneyRequestService(
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(NotFound);
     }
+
+    // Nadzor svih zahtjeva između korisnika (prijava §4.1). Samo čitanje, jer zahtjevom upravljaju njegovi učesnici
+    public Task<PagedResult<AdminMoneyRequestResponse>> GetAllAsync(AdminMoneyRequestSearchObject search,
+        CancellationToken cancellationToken = default) =>
+        AdminFilter(context.MoneyRequests.AsNoTracking(), search)
+            .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.Id)
+            .Select(ToAdminResponse)
+            .ToPagedResultAsync(search, cancellationToken);
+
+    public async Task<AdminMoneyRequestResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+        await context.MoneyRequests.AsNoTracking().Where(r => r.Id == id)
+            .Select(ToAdminResponse)
+            .FirstOrDefaultAsync(cancellationToken)
+        ?? throw new NotFoundException(NotFound);
 
     public async Task<MoneyRequestResponse> CreateAsync(MoneyRequestInsertRequest request,
         CancellationToken cancellationToken = default)
@@ -284,6 +304,67 @@ public sealed class MoneyRequestService(
 
         return query;
     }
+
+    // Korisnik je podnosilac ili platilac, a Fts traži po napomeni i imenu obje strane
+    private static IQueryable<MoneyRequest> AdminFilter(IQueryable<MoneyRequest> query, AdminMoneyRequestSearchObject search)
+    {
+        if (search.DateFrom > search.DateTo)
+        {
+            throw ValidationException.ForField("dateTo", TransactionService.DateRangeInvalid);
+        }
+
+        if (search.Status is not null)
+        {
+            query = query.Where(r => r.Status == search.Status);
+        }
+
+        if (search.DateFrom is not null)
+        {
+            var from = search.DateFrom.Value.UtcDateTime;
+            query = query.Where(r => r.CreatedAt >= from);
+        }
+
+        if (search.DateTo is not null)
+        {
+            var to = search.DateTo.Value.UtcDateTime;
+            query = query.Where(r => r.CreatedAt < to);
+        }
+
+        if (search.UserId is not null)
+        {
+            query = query.Where(r => r.RequesterUserId == search.UserId || r.PayerUserId == search.UserId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search.Fts))
+        {
+            var fts = search.Fts.Trim();
+            query = query.Where(r => (r.Note != null && r.Note.Contains(fts))
+                || r.RequesterUser.FirstName.Contains(fts) || r.RequesterUser.LastName.Contains(fts)
+                || r.RequesterUser.Username.Contains(fts)
+                || r.PayerUser.FirstName.Contains(fts) || r.PayerUser.LastName.Contains(fts)
+                || r.PayerUser.Username.Contains(fts));
+        }
+
+        return query;
+    }
+
+    private static readonly Expression<Func<MoneyRequest, AdminMoneyRequestResponse>> ToAdminResponse =
+        r => new AdminMoneyRequestResponse(
+            r.Id,
+            r.RequesterUserId,
+            r.RequesterUser.FirstName,
+            r.RequesterUser.LastName,
+            r.PayerUserId,
+            r.PayerUser.FirstName,
+            r.PayerUser.LastName,
+            r.Amount,
+            r.Currency.Code,
+            r.Note,
+            r.Status,
+            r.RejectionReason,
+            r.CreatedAt,
+            r.RespondedAt,
+            r.TransactionId);
 
     // Smjer i druga strana zavise od toga ko gleda, pa projekcija dobija prijavljenog korisnika. I dalje je jedan upit
     private static Expression<Func<MoneyRequest, MoneyRequestResponse>> ToResponse(int userId) => r => new MoneyRequestResponse(

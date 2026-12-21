@@ -1,0 +1,21 @@
+using Torvin.Model.Enums;
+
+namespace Torvin.Model.Responses;
+
+// Zahtjev za novac iz pogleda admina: podnosilac traži novac od platioca. TransactionId pokazuje na plaćanje
+public sealed record AdminMoneyRequestResponse(
+    int Id,
+    int RequesterUserId,
+    string RequesterFirstName,
+    string RequesterLastName,
+    int PayerUserId,
+    string PayerFirstName,
+    string PayerLastName,
+    decimal Amount,
+    string CurrencyCode,
+    string? Note,
+    MoneyRequestStatus Status,
+    string? RejectionReason,
+    DateTime CreatedAt,
+    DateTime? RespondedAt,
+    int? TransactionId) : IHasId;

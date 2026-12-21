@@ -43,6 +43,10 @@ public interface ICardService
     Task<PagedResult<CardResponse>> GetAllAsync(AdminCardSearchObject search, CancellationToken cancellationToken = default);
 
     Task<CardResponse> ChangeStatusAsync(int id, CardStatusChangeRequest request, CancellationToken cancellationToken = default);
+
+    Task<CardResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+
+    Task BlockActiveCardsAsync(int userId, string reason, CancellationToken cancellationToken = default);
 }
 
 // Kartice korisnika i ručna promjena statusa od strane admina. Svaki prelaz ide kroz CardStateMachine, ostavlja
@@ -286,6 +290,32 @@ public sealed class CardService(
         }
 
         return await ChangeAndSaveAsync(card, target.Code, CardActor.Admin, reason, reason, cancellationToken);
+    }
+
+    // Admin detalj bilo koje kartice. Historija statusa je u audit tragu, a transakcije u admin listi s filterom kartice
+    public async Task<CardResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        if (!await context.Cards.AnyAsync(c => c.Id == id, cancellationToken))
+        {
+            throw new NotFoundException(NotFound);
+        }
+
+        return await GetResponseAsync(id, cancellationToken);
+    }
+
+    // Admin blokira korisnika: njegove aktivne kartice postaju blokirane od strane admina, pa ih korisnik poslije
+    // aktivacije ne može sam deblokirati, a nalozi s njih se pauziraju. Ne snima i ne šalje CardStatusChanged:
+    // pozivalac snima sve u jednoj transakciji, a korisnik o blokadi dobija jedan email
+    public async Task BlockActiveCardsAsync(int userId, string reason, CancellationToken cancellationToken = default)
+    {
+        var cards = await context.Cards.Include(c => c.CardStatus)
+            .Where(c => c.UserId == userId && c.CardStatus.Code == CardStatusCodes.Active)
+            .ToListAsync(cancellationToken);
+
+        foreach (var card in cards)
+        {
+            await ApplyStatusAsync(card, CardStatusCodes.Blocked, CardActor.Admin, reason, cancellationToken);
+        }
     }
 
     // Korisnik vidi samo svoje kartice. Tuđa kartica daje isti odgovor kao nepostojeća, da se ne otkrije da postoji

@@ -138,6 +138,7 @@ public sealed class AuthService(
         }
 
         EnsureAppMatchesRole(request.App!.Value, user.Role.Name);
+        await UpdateLoginStateAsync(user, u => u.LastLoginAt = now, cancellationToken);
 
         var token = tokens.Issue(user.Id, user.Role.Name);
         logger.LogInformation("Korisnik {UserId} se prijavio u aplikaciju {App}.", user.Id, request.App);

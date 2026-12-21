@@ -15,6 +15,7 @@ public static class ServiceExtensions
         services.AddSingleton<IReceiveCodeSigner, ReceiveCodeSigner>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<ITokenRevocationService, TokenRevocationService>();
+        services.AddScoped<IActiveUserCheck, ActiveUserCheck>();
         services.AddScoped<IEmailCodeService, EmailCodeService>();
         services.AddScoped<IAuthService, AuthService>();
 
@@ -39,6 +40,8 @@ public static class ServiceExtensions
         services.AddScoped<IFavoriteRecipientService, FavoriteRecipientService>();
         services.AddScoped<IReceiveCodeService, ReceiveCodeService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+        services.AddScoped<IUserService, UserService>();
         services.AddScoped<INotificationService, NotificationService>();
         return services;
     }
