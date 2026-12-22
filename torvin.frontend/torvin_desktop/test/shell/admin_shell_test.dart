@@ -27,8 +27,8 @@ void main() {
 
     // Naziv uz logo u sidebaru i početak breadcrumba
     expect(find.text('Torvin Admin'), findsNWidgets(2));
-    // Stavka u sidebaru i breadcrumb
-    expect(find.text('Dashboard'), findsNWidgets(2));
+    // Stavka u sidebaru, breadcrumb i naslov ekrana
+    expect(find.text('Dashboard'), findsNWidgets(3));
     expect(find.text('Admin Torvin'), findsOneWidget);
     expect(find.text('AT'), findsOneWidget);
 
