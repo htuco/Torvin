@@ -14,6 +14,12 @@ enum EmptyStateAction {
 
   /// Obrubljena neutralna akcija 44 s tekstom 14 ("Ukloni filtere", 1o i 1r).
   outlined,
+
+  /// Glavna akcija admina 40 s paddingom 16 ("Otvori Korisnike", 2b).
+  adminPrimary,
+
+  /// Obrubljena akcija admina 40 s paddingom 16 ("Ukloni filtere", 2e).
+  adminOutlined,
 }
 
 /// Lista ili ekran bez podataka: ikona, naslov, objašnjenje i (ako ima smisla) akcija koja to mijenja. Akcija bez
@@ -33,7 +39,8 @@ class EmptyState extends StatelessWidget {
     this.actionIcon,
     this.actionNote,
   })  : _screen = false,
-        bottomInset = 0;
+        bottomInset = 0,
+        messageWidth = AppConstants.emptyMessageWidth;
 
   const EmptyState.screen({
     super.key,
@@ -46,6 +53,7 @@ class EmptyState extends StatelessWidget {
     this.actionIcon,
     this.actionNote,
     this.bottomInset = AppConstants.screenStateBottomInsetLarge,
+    this.messageWidth = AppConstants.screenStateMessageWidth,
   }) : _screen = true;
 
   final IconData icon;
@@ -63,6 +71,9 @@ class EmptyState extends StatelessWidget {
 
   /// Koliko je sadržaj ekrana podignut od sredine: 64 (1n, 1r) ili 48 (ekran kartica, kao 1i i 1j).
   final double bottomInset;
+
+  /// Najveća širina poruke: 240 u sekciji, 280 na cijelom ekranu, a na desktopu admina 420 (2b, 2e).
+  final double messageWidth;
 
   final bool _screen;
 
@@ -97,8 +108,9 @@ class EmptyState extends StatelessWidget {
         title: title,
         message: message,
         bottomInset: bottomInset,
+        messageWidth: messageWidth,
         action: action,
-        actionGap: actionStyle == EmptyStateAction.primary
+        actionGap: actionStyle == EmptyStateAction.primary || actionStyle == EmptyStateAction.adminPrimary
             ? AppConstants.screenStatePrimaryActionGap
             : AppConstants.spacingMD,
       );
@@ -115,7 +127,7 @@ class EmptyState extends StatelessWidget {
             Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
             const SizedBox(height: AppConstants.spacingRow),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppConstants.emptyMessageWidth),
+              constraints: BoxConstraints(maxWidth: messageWidth),
               child: Text(
                 message,
                 style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -148,14 +160,31 @@ class EmptyState extends StatelessWidget {
           icon: icon,
           label: text,
         ),
+      EmptyStateAction.adminPrimary => FilledButton.icon(
+          onPressed: onAction,
+          style: _secondaryStyle(theme, AppConstants.compactButtonHeight, padding: AppConstants.adminActionPadding),
+          icon: icon,
+          label: text,
+        ),
+      EmptyStateAction.adminOutlined => OutlinedButton.icon(
+          onPressed: onAction,
+          style: _secondaryStyle(theme, AppConstants.compactButtonHeight, padding: AppConstants.adminActionPadding),
+          icon: icon,
+          label: text,
+        ),
     };
   }
 
-  /// Manja akcija od dugmeta 48: zadata visina, padding 20 i tekst 14/600, a boje ostaju iz teme dugmeta. Bez
-  /// Flutterove dodirne površine 48, koja bi dugme spustila ispod razmaka iz dizajna.
-  static ButtonStyle _secondaryStyle(ThemeData theme, double height) => ButtonStyle(
+  /// Manja akcija od dugmeta 48: zadata visina, padding 20 (admin 16) i tekst 14/600, a boje ostaju iz teme dugmeta.
+  /// Bez Flutterove dodirne površine 48, koja bi dugme spustila ispod razmaka iz dizajna.
+  static ButtonStyle _secondaryStyle(
+    ThemeData theme,
+    double height, {
+    double padding = AppConstants.secondaryActionPadding,
+  }) =>
+      ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size(0, height)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.secondaryActionPadding)),
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: padding)),
         textStyle: WidgetStatePropertyAll(theme.textTheme.labelLarge),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       );

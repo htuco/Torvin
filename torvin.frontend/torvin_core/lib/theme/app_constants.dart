@@ -53,6 +53,10 @@ class AppConstants {
   static const double statusDotSize = 8;
   static const double chipHeight = 28;
 
+  /// Kompaktan chip statusa u tabelama i panelima admina (2a, 2d): visina 24, padding 10, tekst 12.
+  static const double chipHeightCompact = 24;
+  static const double chipPaddingCompact = 10;
+
   /// Tačka ili ikona ↔ riječ u čipu (status, filter).
   static const double chipGap = 6;
   static const double iconSize = 18;
@@ -187,6 +191,9 @@ class AppConstants {
   static const double secondaryActionHeight = 44;
   static const double secondaryActionPadding = 20;
 
+  /// Akcija praznog stanja admina (2b, 2e): dugme 40 s paddingom 16.
+  static const double adminActionPadding = 16;
+
   /// Kartica greške ispod liste (1s): red naslova i "Pokušaj" visine 20, a ikona 2 niže da stoji uz prvi red.
   static const double alertRowLineHeight = 20;
   static const double alertIconOffset = 2;
@@ -248,6 +255,9 @@ class AppConstants {
   static const double screenStateTitleSize = 20;
   static const double screenStateTitleLineHeight = 28;
   static const double screenStateMessageWidth = 280;
+
+  /// Poruka praznog stanja admina (2b, 2e) je šira: do 420.
+  static const double adminStateMessageWidth = 420;
   static const double screenStatePrimaryActionGap = 20;
   static const double screenStateBottomInset = 48;
   static const double screenStateBottomInsetLarge = 64;
@@ -338,4 +348,56 @@ class AppConstants {
   /// Širine filtera admina: status 160 (2d "Svi statusi"), a period 172 (2g), da stane "dd.MM.yyyy – dd.MM.yyyy".
   static const double filterStatusWidth = 160;
   static const double filterPeriodWidth = 172;
+
+  /// Dashboard admina (2a): sekcije 16 jedna od druge, prekidač perioda (okvir s paddingom 3, segmenti 32 visine
+  /// s paddingom 14, zaobljenje 9, 2 između njih).
+  static const double dashboardGap = 16;
+  static const double rangeToggleInset = 3;
+  static const double rangeToggleGap = 2;
+  static const double rangeSegmentHeight = 32;
+  static const double rangeSegmentPadding = 14;
+  static const double rangeSegmentRadius = 9;
+
+  /// KPI kartica (2a): padding 16/20, 6 između redova, ikona 16 u kućici 32, vrijednost 26/34.
+  static const EdgeInsets kpiCardPadding = EdgeInsets.symmetric(vertical: 16, horizontal: 20);
+  static const double kpiCardGap = 6;
+  static const double kpiIconBox = 32;
+  static const double kpiIconSize = 16;
+  static const double kpiValueSize = 26;
+  static const double kpiValueLineHeight = 34;
+
+  /// Grafikon volumena (2a): kartica s paddingom 20/24, visina crteža 160, Y osa 40 široka i 12 od stupaca, stupci
+  /// 6 jedan od drugog sa zaobljenjem 4 gore, oznake osa 11/12, a tooltip s paddingom 6/12 i zaobljenjem 12.
+  static const EdgeInsets chartCardPadding = EdgeInsets.symmetric(vertical: 20, horizontal: 24);
+  static const double chartHeight = 160;
+  static const double chartAxisWidth = 40;
+  static const double chartAxisGap = 12;
+  static const double chartBarGap = 6;
+  static const double chartBarRadius = 4;
+  static const double chartAxisLabelSize = 11;
+  static const double chartAxisLabelHeight = 20;
+  static const double chartAxisLabelLineHeight = 12;
+  static const EdgeInsets chartTooltipPadding = EdgeInsets.symmetric(vertical: 6, horizontal: 12);
+
+  /// "Čeka na obradu" (2a): kartica 320 s paddingom 20, naslov 12 od prvog reda, redovi 4 jedan od drugog s
+  /// paddingom 10, ikona 18 u kućici 36, broj 18.
+  static const double pendingQueueWidth = 320;
+  static const double pendingQueueTitleGap = 12;
+  static const double pendingQueueRowPadding = 10;
+  static const double pendingQueueIconBox = 36;
+  static const double pendingQueueCountSize = 18;
+
+  /// Tabela "Posljednje transakcije" (2a): red 44 plus donja ivica, prva i zadnja ćelija 24 od ivice kartice.
+  static const double recentTableRowHeight = 44 + borderWidthThin;
+  static const double recentTableEdgePadding = 24;
+
+  /// Korisnik u tabeli (2d): avatar 32 i 10 do imena. Pločica kartice u panelu 44×30 sa zaobljenjem 8 i tačka
+  /// statusa 5 od riječi, a tab panela ima padding 12/4 i 20 do sljedećeg (16 + razmak 4).
+  static const double userAvatarGap = 10;
+  static const double cardThumbWidth = 44;
+  static const double cardThumbHeight = 30;
+  static const EdgeInsets detailsTabPadding = EdgeInsets.symmetric(vertical: 12, horizontal: 4);
+  static const double detailsTabGap = 20;
+  static const double cardStatusDotGap = 5;
+  static const double detailsTabIndicator = 2;
 }
