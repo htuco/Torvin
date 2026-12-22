@@ -57,6 +57,82 @@ class PanelError extends StatelessWidget {
   }
 }
 
+/// Zaglavlje panela koji samo čita: ikona u krugu tinta primarne, naslov 18/24 sa statusom ispod i X (2d).
+class PanelHeader extends StatelessWidget {
+  const PanelHeader({super.key, required this.icon, required this.title, required this.onClose, this.status});
+
+  final IconData icon;
+  final String title;
+  final Widget? status;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppConstants.detailsPanelPadding),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: scheme.outline)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: AppConstants.detailsPanelIconSize,
+            height: AppConstants.detailsPanelIconSize,
+            decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
+            child: Icon(icon, size: AppConstants.iconSize, color: scheme.primary),
+          ),
+          const SizedBox(width: AppConstants.detailsPanelIconGap),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleLarge),
+                if (status case final status?) ...[const SizedBox(height: AppConstants.spacingXS), status],
+              ],
+            ),
+          ),
+          PanelCloseButton(onPressed: onClose),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dugmad na dnu panela koja otvaraju povezan zapis na drugom ekranu.
+class PanelLinks extends StatelessWidget {
+  const PanelLinks({super.key, required this.children});
+
+  /// Dva dugmeta s ikonom staju jedno do drugog tek s užim bočnim paddingom.
+  static final ButtonStyle pairStyle = OutlinedButton.styleFrom(
+    padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingRow),
+  );
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppConstants.detailsPanelPadding,
+        0,
+        AppConstants.detailsPanelPadding,
+        AppConstants.detailsPanelPadding,
+      ),
+      child: Row(
+        children: [
+          for (final (index, child) in children.indexed) ...[
+            if (index > 0) const SizedBox(width: AppConstants.spacingSM),
+            Expanded(child: child),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Tabovi ispod zaglavlja panela (2d, "Kartice (2)" i "Transakcije"): aktivan je 600 u boji greške s crtom 2 primarne
 /// ispod, a neaktivan 500 sekundaran.
 class PanelTabs extends StatelessWidget {
@@ -124,12 +200,30 @@ class _PanelTab extends StatelessWidget {
   }
 }
 
-/// Sekcija ispod zaglavlja panela: naslov 13/16 600 kao "Posljednje transakcije" u 2d, 8 do mreže podataka.
+/// Mreža podataka u sekciji ispod zaglavlja panela.
 class PanelSection extends StatelessWidget {
   const PanelSection({super.key, required this.title, required this.items, this.first = true});
 
   final String title;
   final List<InfoItem> items;
+
+  /// Vidi `PanelContentSection.first`.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => PanelContentSection(
+    title: title,
+    first: first,
+    child: InfoGrid(items: items),
+  );
+}
+
+/// Sekcija ispod zaglavlja panela: naslov 13/16 600 kao "Posljednje transakcije" u 2d, 8 do sadržaja.
+class PanelContentSection extends StatelessWidget {
+  const PanelContentSection({super.key, required this.title, required this.child, this.first = false});
+
+  final String title;
+  final Widget child;
 
   /// Prva sekcija je 16 od zaglavlja. Sljedeća nema gornji padding: prethodna završava s 12 + 4, pa je između
   /// njih 16, kao u 2d.
@@ -158,7 +252,7 @@ class PanelSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppConstants.spacingSM),
-          InfoGrid(items: items),
+          child,
           const SizedBox(height: AppConstants.spacingRow),
         ],
       ),

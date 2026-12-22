@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../shared/period_query.dart';
+
 /// Primijenjeni filteri transakcija. Isti objekat pravi upit za listu, zbir i PDF, pa izvještaj sadrži tačno prikazani
 /// skup.
 class TransactionFilter {
@@ -61,16 +63,12 @@ class TransactionFilter {
     amountToCents: identical(amountToCents, _same) ? this.amountToCents : amountToCents as int?,
   );
 
-  /// Parametri za server. Period je po lokalnim danima, a kraj je isključiv, pa se šalje početak dana poslije zadnjeg.
+  /// Parametri za server.
   Map<String, Object?> get query {
-    final period = this.period;
     final from = amountFromCents;
     final to = amountToCents;
     return {
-      'dateFrom': period == null ? null : DateFormatter.dayStartUtc(period.start),
-      'dateTo': period == null
-          ? null
-          : DateFormatter.dayStartUtc(DateTime(period.end.year, period.end.month, period.end.day + 1)),
+      ...periodQuery(period),
       'transactionStatusId': statusId,
       'transactionTypeId': typeId,
       'fts': fts.isEmpty ? null : fts,

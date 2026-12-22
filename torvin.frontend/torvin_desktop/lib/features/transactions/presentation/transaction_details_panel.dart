@@ -44,46 +44,18 @@ class _Details extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(AppConstants.detailsPanelPadding),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: scheme.outline)),
+        PanelHeader(
+          icon: LucideIcons.arrowLeftRight,
+          title: MoneyFormatter.format(transaction.amount, currency: transaction.currencyCode),
+          status: StatusChip(
+            label: transaction.transactionStatusName,
+            tone: TransactionAppearance.tone(transaction.transactionStatusCode),
+            compact: true,
           ),
-          child: Row(
-            children: [
-              Container(
-                width: AppConstants.detailsPanelIconSize,
-                height: AppConstants.detailsPanelIconSize,
-                decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
-                child: Icon(LucideIcons.arrowLeftRight, size: AppConstants.iconSize, color: scheme.primary),
-              ),
-              const SizedBox(width: AppConstants.detailsPanelIconGap),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      MoneyFormatter.format(transaction.amount, currency: transaction.currencyCode),
-                      style: theme.textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: AppConstants.spacingXS),
-                    StatusChip(
-                      label: transaction.transactionStatusName,
-                      tone: TransactionAppearance.tone(transaction.transactionStatusCode),
-                      compact: true,
-                    ),
-                  ],
-                ),
-              ),
-              PanelCloseButton(onPressed: onClose),
-            ],
-          ),
+          onClose: onClose,
         ),
         PanelSection(
           title: 'Transakcija',

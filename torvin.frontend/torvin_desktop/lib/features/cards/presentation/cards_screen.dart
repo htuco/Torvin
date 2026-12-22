@@ -165,7 +165,10 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                   AsyncError(:final error) when !list.isLoading => ErrorState.adminScreen(
                     title: 'Lista nije učitana',
                     message: ApiException.messageOf(error),
-                    onRetry: () => ref.invalidate(cardListProvider),
+                    onRetry: () {
+                      ref.invalidate(cardListProvider);
+                      ref.invalidate(cardCountProvider);
+                    },
                   ),
                   _ when list.isLoading || page == null => const SkeletonList(
                     padding: EdgeInsets.all(AppConstants.spacingMD),

@@ -4,6 +4,9 @@ import 'dart:convert';
 /// promijenila. Čitaju se polja koja ekrani prikazuju.
 class AuditLogResponse {
   const AuditLogResponse({
+    required this.id,
+    required this.action,
+    required this.entityType,
     required this.actorFirstName,
     required this.actorLastName,
     required this.oldValues,
@@ -13,6 +16,9 @@ class AuditLogResponse {
   });
 
   factory AuditLogResponse.fromJson(Map<String, dynamic> json) => AuditLogResponse(
+    id: json['id'] as int,
+    action: json['action'] as String,
+    entityType: json['entityType'] as String,
     actorFirstName: json['actorUserFirstName'] as String?,
     actorLastName: json['actorUserLastName'] as String?,
     oldValues: _values(json['oldValues'] as String?),
@@ -21,6 +27,12 @@ class AuditLogResponse {
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
   );
 
+  /// Označava odabran red. Ne prikazuje se.
+  final int id;
+
+  /// Kod akcije i vrsta zapisa; nazive daje `AuditLabels`.
+  final String action;
+  final String entityType;
   final String? actorFirstName;
   final String? actorLastName;
   final Map<String, dynamic> oldValues;

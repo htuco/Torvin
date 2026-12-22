@@ -1,6 +1,5 @@
 import 'package:torvin_core/torvin_core.dart';
 
-
 /// Ono što forma šalje i za novi nalog i za izmjenu. Primalac se šalje samo za novi nalog, jer ga izmjena ne mijenja.
 typedef StandingOrderInput = ({
   int sourceCardId,

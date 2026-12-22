@@ -5,7 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../shared/card_thumb.dart';
 import '../../../shared/decision_dialog.dart';
 import '../../../shared/details_panel.dart';
-import '../../../shared/panel_pager.dart';
+import '../../../shared/panel_paged_list.dart';
 import '../../../shared/panel_transaction_row.dart';
 import '../data/card_providers.dart';
 import '../data/card_transitions.dart';
@@ -178,7 +178,7 @@ class _DetailsState extends ConsumerState<_Details> {
             AppConstants.spacingMD,
           ),
           child: _tab == 0
-              ? _PagedTab(
+              ? PanelPagedList(
                   key: const ValueKey('transactions'),
                   title: 'Transakcije nisu učitane',
                   empty: 'Kartica još nema transakcija.',
@@ -186,71 +186,22 @@ class _DetailsState extends ConsumerState<_Details> {
                   row: (transaction) =>
                       PanelTransactionRow(transaction: transaction, sent: transaction.senderCardId == _card.id),
                 )
-              : _PagedTab(
+              : PanelPagedList(
                   key: const ValueKey('history'),
                   title: 'Historija nije učitana',
                   empty: 'Status kartice još nije mijenjan.',
                   provider: (page) => cardHistoryProvider((cardId: _card.id, page: page)),
                   row: (change) => _StatusChangeRow(change: change),
+                  // Historija čeka i šifarnik statusa, koji ekran drži u grešci dok se ne pročita ponovo
+                  onRetry: () {
+                    if (ref.read(cardStatusesProvider).hasError) {
+                      ref.invalidate(cardStatusesProvider);
+                    }
+                  },
                 ),
         ),
       ],
     );
-  }
-}
-
-/// Kratka lista u tabu sa svojim stranicama.
-class _PagedTab<T extends Object> extends ConsumerStatefulWidget {
-  const _PagedTab({super.key, required this.title, required this.empty, required this.provider, required this.row});
-
-  final String title;
-  final String empty;
-  final FutureProvider<PagedResult<T>> Function(int page) provider;
-  final Widget Function(T item) row;
-
-  @override
-  ConsumerState<_PagedTab<T>> createState() => _PagedTabState<T>();
-}
-
-class _PagedTabState<T extends Object> extends ConsumerState<_PagedTab<T>> {
-  int _page = 1;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final provider = widget.provider(_page);
-
-    return switch (ref.watch(provider)) {
-      AsyncData(:final value) when value.totalCount == 0 => Text(
-        widget.empty,
-        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-      ),
-      AsyncData(:final value) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final item in value.items) widget.row(item),
-          PanelPager(result: value, onPage: (page) => setState(() => _page = page)),
-        ],
-      ),
-      AsyncError(:final error) => ErrorState(
-        title: widget.title,
-        message: ApiException.messageOf(error),
-        onRetry: () {
-          // Historija čeka i šifarnik statusa, koji ekran drži u grešci dok se ne pročita ponovo
-          if (ref.read(cardStatusesProvider).hasError) {
-            ref.invalidate(cardStatusesProvider);
-          }
-          ref.invalidate(provider);
-        },
-      ),
-      _ => const Column(
-        children: [
-          SkeletonRow(),
-          SizedBox(height: AppConstants.spacingRow),
-          SkeletonRow(index: 1),
-        ],
-      ),
-    };
   }
 }
 

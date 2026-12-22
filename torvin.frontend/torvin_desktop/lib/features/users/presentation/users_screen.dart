@@ -132,7 +132,10 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                   AsyncError(:final error) when !list.isLoading => ErrorState.screen(
                     title: 'Lista nije učitana',
                     message: ApiException.messageOf(error),
-                    onRetry: () => ref.invalidate(userListProvider),
+                    onRetry: () {
+                      ref.invalidate(userListProvider);
+                      ref.invalidate(userCountsProvider);
+                    },
                   ),
                   _ when list.isLoading || page == null => const SkeletonList(
                     padding: EdgeInsets.all(AppConstants.spacingMD),

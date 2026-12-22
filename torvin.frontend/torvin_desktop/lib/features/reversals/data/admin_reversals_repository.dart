@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../shared/period_query.dart';
 import 'reversal_detail_response.dart';
 
 /// Zahtjevi za poništenje svih korisnika za administratora (`admin/reversal-requests`). Odluku provjerava server
@@ -13,8 +14,7 @@ class AdminReversalsRepository {
 
   final ApiClient _api;
 
-  /// Najnoviji prvi (sort na serveru). Period je po lokalnim danima, a kraj je isključiv na serveru, pa se šalje
-  /// početak dana poslije zadnjeg, kao na historiji transakcija.
+  /// Najnoviji prvi (sort na serveru).
   Future<PagedResult<ReversalRequestResponse>> getPage({
     required int page,
     ReversalRequestStatus? status,
@@ -27,10 +27,7 @@ class AdminReversalsRepository {
         'page': page,
         'pageSize': pageSize,
         'status': status?.apiName,
-        'dateFrom': period == null ? null : DateFormatter.dayStartUtc(period.start),
-        'dateTo': period == null
-            ? null
-            : DateFormatter.dayStartUtc(DateTime(period.end.year, period.end.month, period.end.day + 1)),
+        ...periodQuery(period),
         'fts': fts.isEmpty ? null : fts,
       },
     );

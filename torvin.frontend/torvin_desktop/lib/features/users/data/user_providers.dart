@@ -86,14 +86,19 @@ final userCountsProvider = FutureProvider.autoDispose<({int total, int active})>
 }, retry: noRetry);
 
 /// Korisnik čiji su detalji otvoreni desno; `null` kad panel nije otvoren.
+///
+/// Nije `autoDispose`, jer ga drugi ekrani (npr. Anomalije) postave prije nego što se ovaj otvori. Traje jednu prijavu.
 class SelectedUser extends Notifier<int?> {
   @override
-  int? build() => null;
+  int? build() {
+    ref.watch(authControllerProvider.select((auth) => auth.value?.token));
+    return null;
+  }
 
   void select(int? id) => state = id;
 }
 
-final selectedUserProvider = NotifierProvider.autoDispose<SelectedUser, int?>(SelectedUser.new);
+final selectedUserProvider = NotifierProvider<SelectedUser, int?>(SelectedUser.new);
 
 /// Detalji jednog korisnika, blokiranje i aktivacija. Server vraća osvježen detalj, pa se panel, red tabele i
 /// brojevi u zaglavlju mijenjaju bez ponovnog učitavanja liste.

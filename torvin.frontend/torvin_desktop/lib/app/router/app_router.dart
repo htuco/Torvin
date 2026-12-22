@@ -2,10 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../features/anomalies/presentation/anomalies_screen.dart';
+import '../../features/audit/presentation/audit_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/cards/presentation/cards_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/money_requests/presentation/money_requests_screen.dart';
 import '../../features/reversals/presentation/reversals_screen.dart';
+import '../../features/standing_orders/presentation/standing_orders_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../../features/users/presentation/users_screen.dart';
 import '../shell/admin_shell.dart';
@@ -33,6 +37,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: AppRoutes.cards, builder: (_, _) => const CardsScreen()),
           GoRoute(path: AppRoutes.transactions, builder: (_, _) => const TransactionsScreen()),
           GoRoute(path: AppRoutes.reversals, builder: (_, _) => const ReversalsScreen()),
+          GoRoute(path: AppRoutes.moneyRequests, builder: (_, _) => const MoneyRequestsScreen()),
+          GoRoute(path: AppRoutes.standingOrders, builder: (_, _) => const StandingOrdersScreen()),
+          GoRoute(path: AppRoutes.anomalies, builder: (_, _) => const AnomaliesScreen()),
+          GoRoute(path: AppRoutes.audit, builder: (_, _) => const AuditScreen()),
         ],
       ),
     ],
