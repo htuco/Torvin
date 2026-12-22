@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../shared/details_panel.dart';
+import '../../cards/data/card_providers.dart';
 import '../../users/data/user_providers.dart';
 import '../../users/data/user_response.dart';
 import '../data/admin_dashboard_response.dart';
@@ -125,13 +126,16 @@ class _Content extends ConsumerWidget {
                         context.go(AppRoutes.users);
                       },
                     ),
-                    // Ekran Kartice dolazi s taskom 34, pa red zasad samo broji
                     PendingQueueItem(
                       label: 'Prijavljene kartice',
                       icon: LucideIcons.triangleAlert,
                       state: 'Izgubljene ili ukradene',
                       tone: StatusTone.error,
                       count: data.reportedCardCount,
+                      onTap: () {
+                        ref.read(cardFilterProvider.notifier).showReported();
+                        context.go(AppRoutes.cards);
+                      },
                     ),
                   ],
                 ),

@@ -110,6 +110,8 @@ public class AuditLogsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
         Assert.Equal([9001], await EntityIdsAsync(client, "entityId=9001"));
         Assert.Equal([9001], await EntityIdsAsync(client, "fts=stanarinu"));
         Assert.Equal([9002], await EntityIdsAsync(client, $"fts={ApiFactory.AdminUsername}"));
+        // Puno ime ("Ime Prezime"), kako ga admin upiše u pretragu
+        Assert.Equal([9002], await EntityIdsAsync(client, $"fts=Test%20{ApiFactory.AdminUsername}"));
         // Lokalni dan 2. novembra (UTC+1): od ponoći uključivo do ponoći sljedećeg dana isključivo
         Assert.Equal([9002],
             await EntityIdsAsync(client, "dateFrom=2026-11-02T00:00:00%2B01:00&dateTo=2026-11-03T00:00:00%2B01:00"));

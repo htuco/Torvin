@@ -692,8 +692,11 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         List<MoneyRequest> moneyRequests)
     {
         var admin = users["desktop"];
-        AddCardBlockedAudit(users["mobile"], cards["mobileBlocked"], "Korisnik je blokirao karticu.", _mobileCardBlockedAt);
-        AddCardBlockedAudit(admin, cards["dino"], "Administrator je blokirao karticu uz blokadu računa.", _dinoBlockedAt);
+        AddCardStatusAudit(users["mobile"], cards["mobileBlocked"], "Korisnik je blokirao karticu.", _mobileCardBlockedAt);
+        AddCardStatusAudit(admin, cards["dino"], "Administrator je blokirao karticu uz blokadu računa.", _dinoBlockedAt);
+        AddCardStatusAudit(users["amina"], cards["aminaLost"], "Korisnik je prijavio karticu kao izgubljenu.", DaysAgo(20));
+        AddCardStatusAudit(users["kenan"], cards["kenanStolen"], "Korisnik je prijavio karticu kao ukradenu.", DaysAgo(12));
+        AddCardStatusAudit(admin, cards["ajlaClosed"], "Zatvorena na zahtjev vlasnika.", DaysAgo(30));
 
         context.AuditLogs.Add(new AuditLog
         {
@@ -805,16 +808,18 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         });
     }
 
-    private void AddCardBlockedAudit(User actor, Card card, string description, DateTime at)
+    // Prelaz iz aktivne u sadašnji status kartice, kao da je prošao kroz API
+    private void AddCardStatusAudit(User actor, Card card, string description, DateTime at)
     {
+        var status = card.CardStatus.Code;
         context.AuditLogs.Add(new AuditLog
         {
             ActorUser = actor,
-            Action = AuditActions.CardBlocked,
+            Action = status == CardStatusCodes.Blocked ? AuditActions.CardBlocked : AuditActions.CardStatusChanged,
             EntityType = nameof(Card),
             EntityId = card.Id,
             OldValues = $$"""{"Status":"{{CardStatusCodes.Active}}"}""",
-            NewValues = $$"""{"Status":"{{CardStatusCodes.Blocked}}"}""",
+            NewValues = $$"""{"Status":"{{status}}"}""",
             Description = description,
             CreatedAt = at,
         });

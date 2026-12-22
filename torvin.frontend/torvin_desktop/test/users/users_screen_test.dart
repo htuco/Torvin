@@ -168,6 +168,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('panel čiji se detalji ne učitaju može se zatvoriti', (tester) async {
+    final server = _Server();
+    server.api.routes['GET $_path/$_id'] = (_) => json(503, {'message': 'Servis nije dostupan.'});
+    await _open(tester, server);
+    expect(find.text('Detalji nisu učitani'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Zatvori detalje'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detalji nisu učitani'), findsNothing);
+  });
+
   testWidgets('pretraga i status idu na server i vraćaju prvu stranicu', (tester) async {
     final server = _Server();
     await pumpAdminAt(tester, server.api, '/users', session: adminSession(), size: const Size(1440, 900));

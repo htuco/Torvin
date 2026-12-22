@@ -91,7 +91,7 @@ public sealed class AuditService(TorvinDbContext context, IHttpContextAccessor a
         {
             var fts = search.Fts.Trim();
             query = query.Where(a => (a.Description != null && a.Description.Contains(fts))
-                || (a.ActorUser != null && (a.ActorUser.FirstName.Contains(fts) || a.ActorUser.LastName.Contains(fts)
+                || (a.ActorUser != null && ((a.ActorUser.FirstName + " " + a.ActorUser.LastName).Contains(fts)
                     || a.ActorUser.Username.Contains(fts))));
         }
 

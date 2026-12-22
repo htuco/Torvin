@@ -503,11 +503,17 @@ public sealed class CardService(
             query = query.Where(c => c.UserId == search.UserId);
         }
 
+        if (search.IsReported is { } reported)
+        {
+            query = query.Where(c =>
+                (c.CardStatus.Code == CardStatusCodes.Lost || c.CardStatus.Code == CardStatusCodes.Stolen) == reported);
+        }
+
         if (!string.IsNullOrWhiteSpace(search.Fts))
         {
             var fts = search.Fts.Trim();
             query = query.Where(c => (c.Name != null && c.Name.Contains(fts)) || c.Last4Digits.Contains(fts)
-                || c.User.FirstName.Contains(fts) || c.User.LastName.Contains(fts) || c.User.Username.Contains(fts));
+                || (c.User.FirstName + " " + c.User.LastName).Contains(fts) || c.User.Username.Contains(fts));
         }
 
         return query;

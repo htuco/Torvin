@@ -242,7 +242,7 @@ class TablePagination extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
-          _PageButton(
+          PageButton(
             tooltip: 'Prethodna stranica',
             onPressed: page > 1 ? () => onPage(page - 1) : null,
             child: const Icon(LucideIcons.chevronLeft, size: AppConstants.paginationIconSize),
@@ -255,7 +255,7 @@ class TablePagination extends StatelessWidget {
                 child: Text('…', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
               )
             else
-              _PageButton(
+              PageButton(
                 current: p == page,
                 // Broj od tri i više cifara ima širu kućicu (40), kao zadnja stranica u 2d
                 wide: p >= 100,
@@ -264,7 +264,7 @@ class TablePagination extends StatelessWidget {
               ),
           ],
           const SizedBox(width: AppConstants.spacingXS),
-          _PageButton(
+          PageButton(
             tooltip: 'Sljedeća stranica',
             onPressed: page < pageCount ? () => onPage(page + 1) : null,
             child: const Icon(LucideIcons.chevronRight, size: AppConstants.paginationIconSize),
@@ -277,8 +277,9 @@ class TablePagination extends StatelessWidget {
 
 /// Kućica 32 (zaobljenje 12): trenutna stranica je puna primarna, ostale obrubljene, a onemogućena strelica je
 /// prigušena (`subdued`, #90A1B9 u obje teme).
-class _PageButton extends StatelessWidget {
-  const _PageButton({
+class PageButton extends StatelessWidget {
+  const PageButton({
+    super.key,
     required this.onPressed,
     required this.child,
     this.current = false,

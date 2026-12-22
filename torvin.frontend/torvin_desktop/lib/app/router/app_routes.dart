@@ -4,6 +4,7 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String dashboard = '/dashboard';
   static const String users = '/users';
+  static const String cards = '/cards';
   static const String transactions = '/transactions';
   static const String reversals = '/reversals';
 

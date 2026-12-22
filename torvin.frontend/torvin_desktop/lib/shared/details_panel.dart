@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-// Dijelovi panela detalja desno od tabele (2d), zajednički za poništenja i korisnike
+// Dijelovi panela detalja desno od tabele (2d), zajednički za sve ekrane s detaljima
 
 /// Kartica panela kao u 2d: zaobljenje 20, ivica i sjena. Sadržaj je unutar ivice i odsječen po zaobljenju (kao
 /// `overflow:hidden`), pa skrolovan tekst ne prelazi preko ivice kartice.
@@ -26,6 +26,98 @@ class PanelCard extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppConstants.radiusCard - AppConstants.borderWidthThin),
           child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Detalji koji se nisu učitali: poruka, ponovni pokušaj i X, da se panel može zatvoriti i bez podataka.
+class PanelError extends StatelessWidget {
+  const PanelError({super.key, required this.error, required this.onRetry, required this.onClose});
+
+  final Object error;
+  final VoidCallback onRetry;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return PanelCard(
+      child: Stack(
+        children: [
+          ErrorState(title: 'Detalji nisu učitani', message: ApiException.messageOf(error), onRetry: onRetry),
+          Positioned(
+            top: AppConstants.detailsPanelPadding,
+            right: AppConstants.detailsPanelPadding,
+            child: PanelCloseButton(onPressed: onClose),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tabovi ispod zaglavlja panela (2d, "Kartice (2)" i "Transakcije"): aktivan je 600 u boji greške s crtom 2 primarne
+/// ispod, a neaktivan 500 sekundaran.
+class PanelTabs extends StatelessWidget {
+  const PanelTabs({super.key, required this.labels, required this.current, required this.onChanged});
+
+  final List<String> labels;
+  final int current;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppConstants.detailsPanelPadding),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: scheme.outline)),
+      ),
+      child: Row(
+        children: [
+          for (final (index, label) in labels.indexed) ...[
+            if (index > 0) const SizedBox(width: AppConstants.detailsTabGap),
+            _PanelTab(label: label, active: index == current, onTap: () => onChanged(index)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PanelTab extends StatelessWidget {
+  const _PanelTab({required this.label, required this.active, required this.onTap});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: AppConstants.detailsTabPadding,
+        // Crta preko donjeg ruba (kao inset sjena u 2d), da aktivan tab ne bude viši od neaktivnog
+        foregroundDecoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: active ? scheme.primary : Colors.transparent,
+              width: AppConstants.detailsTabIndicator,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+            color: active ? scheme.error : scheme.onSurfaceVariant,
+          ),
         ),
       ),
     );
