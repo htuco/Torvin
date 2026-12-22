@@ -391,7 +391,7 @@ public sealed class TransactionService(
 
         // Nalog, pokušaj, prelaz i notifikacija se snimaju u prvom snimanju knjiženja, zajedno s transakcijom
         await BookAsync(transaction, fromCard, toCard!, order.UserId, string.Create(CultureInfo.InvariantCulture,
-            $"Trajni nalog {order.Id}: {order.Amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} na karticu •••• {toCard!.Last4Digits}."),
+            $"Trajni nalog: {order.Amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} na karticu •••• {toCard!.Last4Digits}."),
             StandingOrderService.Conflict, cancellationToken);
         await dbTransaction.CommitAsync(cancellationToken);
 
