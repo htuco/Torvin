@@ -116,7 +116,7 @@ class _ReversalsScreenState extends ConsumerState<ReversalsScreen> {
                   ),
                   // Sat podnošenja je u detaljima
                   Text(DateFormatter.date(row.createdAt), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  StatusChip(label: row.status.label, tone: row.status.tone),
+                  StatusChip(label: row.status.label, tone: row.status.tone, compact: true),
                 ],
                 placeholder: switch (list) {
                   AsyncError(:final error) when !list.isLoading => ErrorState.screen(
@@ -132,15 +132,17 @@ class _ReversalsScreenState extends ConsumerState<ReversalsScreen> {
                     title: 'Nema zahtjeva na čekanju',
                     message: 'Novi zahtjevi korisnika pojavljuju se ovdje.',
                     bottomInset: AppConstants.screenStateBottomInset,
+                    messageWidth: AppConstants.adminStateMessageWidth,
                   ),
                   _ when page.items.isEmpty => EmptyState.screen(
                     icon: LucideIcons.searchX,
                     title: 'Nema zahtjeva za ove filtere',
                     message: 'Promijenite pretragu, status ili period, ili uklonite filtere.',
                     actionLabel: 'Ukloni filtere',
-                    actionStyle: EmptyStateAction.outlined,
+                    actionStyle: EmptyStateAction.adminOutlined,
                     onAction: _clearFilters,
                     bottomInset: AppConstants.screenStateBottomInset,
+                    messageWidth: AppConstants.adminStateMessageWidth,
                   ),
                   _ => null,
                 },
