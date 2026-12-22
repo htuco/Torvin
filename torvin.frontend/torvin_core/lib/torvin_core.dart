@@ -2,6 +2,7 @@ export 'package:lucide_icons_flutter/lucide_icons.dart';
 
 export 'api/api_client.dart';
 export 'api/api_exception.dart';
+export 'api/downloaded_file.dart';
 export 'api/paged_result.dart';
 export 'auth/auth_controller.dart';
 export 'auth/auth_providers.dart';
