@@ -243,7 +243,7 @@ public sealed class TransactionService(
                 $"Plaćen zahtjev za novac: {moneyRequest.Amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits}."));
 
         return await PostAsync(dbTransaction, transaction, fromCard, toCard, string.Create(CultureInfo.InvariantCulture,
-            $"Plaćanje zahtjeva za novac {moneyRequest.Id}: {moneyRequest.Amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} na karticu •••• {toCard.Last4Digits}."),
+            $"Plaćanje zahtjeva za novac: {moneyRequest.Amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} na karticu •••• {toCard.Last4Digits}."),
             MoneyRequestService.Conflict, cancellationToken);
     }
 
@@ -823,9 +823,9 @@ public sealed class TransactionService(
             var fts = search.Fts.Trim();
             query = query.Where(t => (t.Note != null && t.Note.Contains(fts))
                 || t.ReferenceNumber.Contains(fts)
-                || t.SenderUser.FirstName.Contains(fts) || t.SenderUser.LastName.Contains(fts)
+                || (t.SenderUser.FirstName + " " + t.SenderUser.LastName).Contains(fts)
                 || t.SenderUser.Username.Contains(fts)
-                || t.ReceiverUser.FirstName.Contains(fts) || t.ReceiverUser.LastName.Contains(fts)
+                || (t.ReceiverUser.FirstName + " " + t.ReceiverUser.LastName).Contains(fts)
                 || t.ReceiverUser.Username.Contains(fts));
         }
 

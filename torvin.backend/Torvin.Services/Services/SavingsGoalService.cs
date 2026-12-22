@@ -275,7 +275,7 @@ public sealed class SavingsGoalService(
         });
         audit.Add(deposit ? AuditActions.SavingsDeposit : AuditActions.SavingsWithdrawal, nameof(SavingsGoal), goal.Id,
             userId, oldValues, Balances(card, goal), string.Create(CultureInfo.InvariantCulture,
-                $"{(deposit ? "Uplata" : "Povlačenje")} {request.Amount:0.00} {goal.Currency.Code}: kartica •••• {card.Last4Digits}, cilj {goal.Id}."));
+                $"{(deposit ? "Uplata" : "Povlačenje")} {request.Amount:0.00} {goal.Currency.Code}: kartica •••• {card.Last4Digits}, cilj „{goal.Name}“."));
 
         await SaveAsync(cancellationToken);
         await dbTransaction.CommitAsync(cancellationToken);

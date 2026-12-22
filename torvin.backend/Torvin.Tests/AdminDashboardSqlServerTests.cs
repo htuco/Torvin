@@ -145,9 +145,10 @@ public class AdminDashboardSqlServerTests(SqlServerFixture database)
     {
         int senderId, receiverId, receiverCardId, flaggedId, plainId;
         var receiverName = Name("prm");
+        var senderName = Name("pos");
         await using (var context = database.CreateContext())
         {
-            var sender = await TestUsers.AddAsync(context, Name("pos"), AppRoles.User);
+            var sender = await TestUsers.AddAsync(context, senderName, AppRoles.User);
             var receiver = await TestUsers.AddAsync(context, receiverName, AppRoles.User);
             senderId = sender.Id;
             receiverId = receiver.Id;
@@ -179,6 +180,12 @@ public class AdminDashboardSqlServerTests(SqlServerFixture database)
         Assert.Equal("9001", flagged.SenderCardLast4);
         Assert.Equal("9002", flagged.ReceiverCardLast4);
         Assert.Null((await service.GetByIdAsync(plainId)).AnomalyScore);
+
+        // Puno ime ("Ime Prezime") obje strane, kako ga admin upiše u filter korisnika
+        var byFullReceiver = await service.GetAllAsync(new AdminTransactionSearchObject { Fts = $"Test {receiverName}" });
+        var byFullSender = await service.GetAllAsync(new AdminTransactionSearchObject { Fts = $"Test {senderName}" });
+        Assert.Equal([plainId, flaggedId], byFullReceiver.Items.Select(t => t.Id));
+        Assert.Equal([plainId, flaggedId], byFullSender.Items.Select(t => t.Id));
 
         await Assert.ThrowsAsync<NotFoundException>(() => service.GetByIdAsync(int.MaxValue));
         var invalid = await Assert.ThrowsAsync<ValidationException>(() => service.GetAllAsync(
