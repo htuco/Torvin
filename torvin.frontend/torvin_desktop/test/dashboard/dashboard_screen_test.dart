@@ -185,6 +185,18 @@ void main() {
     expect(api.sent('GET', '/admin/transactions'), isNotEmpty);
   });
 
+  testWidgets('"Prijavljene kartice" otvara Kartice s izgubljenim i ukradenim', (tester) async {
+    final api = _api((_) => json(200, _dashboard()));
+    await pumpAdminAt(tester, api, '/dashboard', session: adminSession(), size: const Size(1440, 900));
+
+    await tester.tap(find.text('Prijavljene kartice'));
+    await tester.pumpAndSettle();
+
+    final list = api.sent('GET', '/admin/cards').where((request) => request.url.queryParameters['pageSize'] == '10');
+    expect(list.single.url.queryParameters, containsPair('isReported', 'true'));
+    expect(find.text('Prijavljene'), findsOneWidget); // izabran u padajućoj listi statusa
+  });
+
   testWidgets('dashboard na najužem prozoru i u tamnoj temi nema overflowa', (tester) async {
     final api = _api((_) => json(200, _dashboard()));
     await pumpAdminAt(tester, api, '/dashboard', session: adminSession());

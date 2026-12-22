@@ -20,6 +20,7 @@ class AdminTransactionResponse {
     required this.createdAt,
     this.transactionCategoryName,
     this.note,
+    this.senderCardId,
     this.senderCardLast4,
     this.receiverCardLast4,
     this.anomalyScore,
@@ -42,6 +43,7 @@ class AdminTransactionResponse {
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
     transactionCategoryName: json['transactionCategoryName'] as String?,
     note: json['note'] as String?,
+    senderCardId: json['senderCardId'] as int?,
     senderCardLast4: json['senderCardLast4'] as String?,
     receiverCardLast4: json['receiverCardLast4'] as String?,
     anomalyScore: (json['anomalyScore'] as num?)?.toDouble(),
@@ -63,6 +65,9 @@ class AdminTransactionResponse {
   final DateTime createdAt;
   final String? transactionCategoryName;
   final String? note;
+
+  /// Samo za smjer u detalju kartice.
+  final int? senderCardId;
   final String? senderCardLast4;
   final String? receiverCardLast4;
 

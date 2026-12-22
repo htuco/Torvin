@@ -26,12 +26,10 @@ class ReversalDetailsPanel extends ConsumerWidget {
           child: _Details(detail: value, onClose: onClose),
         ),
       ),
-      AsyncError(:final error) => PanelCard(
-        child: ErrorState(
-          title: 'Detalji nisu učitani',
-          message: ApiException.messageOf(error),
-          onRetry: () => ref.invalidate(reversalDetailProvider(id)),
-        ),
+      AsyncError(:final error) => PanelError(
+        error: error,
+        onRetry: () => ref.invalidate(reversalDetailProvider(id)),
+        onClose: onClose,
       ),
       _ => const Align(alignment: Alignment.topCenter, child: SkeletonPanel()),
     };

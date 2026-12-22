@@ -21,7 +21,10 @@ class AdminShell extends ConsumerWidget {
     ),
     _NavGroup(
       label: 'Korisnici i kartice',
-      items: [_NavItem(label: 'Korisnici', icon: LucideIcons.users, route: AppRoutes.users)],
+      items: [
+        _NavItem(label: 'Korisnici', icon: LucideIcons.users, route: AppRoutes.users),
+        _NavItem(label: 'Kartice', icon: LucideIcons.creditCard, route: AppRoutes.cards),
+      ],
     ),
     _NavGroup(
       label: 'Promet',

@@ -1,0 +1,36 @@
+import 'dart:convert';
+
+/// Zapis audit traga (`AuditLogResponse` na backendu). Stare i nove vrijednosti su JSON samo s poljima koja je akcija
+/// promijenila. Čitaju se polja koja ekrani prikazuju.
+class AuditLogResponse {
+  const AuditLogResponse({
+    required this.actorFirstName,
+    required this.actorLastName,
+    required this.oldValues,
+    required this.newValues,
+    required this.description,
+    required this.createdAt,
+  });
+
+  factory AuditLogResponse.fromJson(Map<String, dynamic> json) => AuditLogResponse(
+    actorFirstName: json['actorUserFirstName'] as String?,
+    actorLastName: json['actorUserLastName'] as String?,
+    oldValues: _values(json['oldValues'] as String?),
+    newValues: _values(json['newValues'] as String?),
+    description: json['description'] as String?,
+    createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
+  );
+
+  final String? actorFirstName;
+  final String? actorLastName;
+  final Map<String, dynamic> oldValues;
+  final Map<String, dynamic> newValues;
+  final String? description;
+  final DateTime createdAt;
+
+  /// Zapis bez korisnika je akcija sistema (npr. izvršenje trajnog naloga).
+  String get actor => actorFirstName == null ? 'Sistem' : '$actorFirstName $actorLastName';
+
+  static Map<String, dynamic> _values(String? json) =>
+      json == null ? const {} : jsonDecode(json) as Map<String, dynamic>;
+}

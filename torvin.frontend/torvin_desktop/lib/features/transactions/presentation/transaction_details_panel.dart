@@ -26,21 +26,10 @@ class TransactionDetailsPanel extends ConsumerWidget {
           child: _Details(transaction: value, onClose: onClose),
         ),
       ),
-      AsyncError(:final error) => PanelCard(
-        child: Stack(
-          children: [
-            ErrorState(
-              title: 'Detalji nisu učitani',
-              message: ApiException.messageOf(error),
-              onRetry: () => ref.invalidate(transactionDetailProvider(id)),
-            ),
-            Positioned(
-              top: AppConstants.detailsPanelPadding,
-              right: AppConstants.detailsPanelPadding,
-              child: PanelCloseButton(onPressed: onClose),
-            ),
-          ],
-        ),
+      AsyncError(:final error) => PanelError(
+        error: error,
+        onRetry: () => ref.invalidate(transactionDetailProvider(id)),
+        onClose: onClose,
       ),
       _ => const Align(alignment: Alignment.topCenter, child: SkeletonPanel()),
     };

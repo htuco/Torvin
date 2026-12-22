@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/admin_transaction_response.dart';
+import '../../../shared/card_thumb.dart';
 import '../../../shared/decision_dialog.dart';
 import '../../../shared/details_panel.dart';
+import '../../../shared/panel_transaction_row.dart';
 import '../../../shared/user_avatar.dart';
 import '../data/user_providers.dart';
 import '../data/user_response.dart';
@@ -28,12 +30,10 @@ class UserDetailsPanel extends ConsumerWidget {
           child: _Details(detail: value, onClose: onClose),
         ),
       ),
-      AsyncError(:final error) => PanelCard(
-        child: ErrorState(
-          title: 'Detalji nisu učitani',
-          message: ApiException.messageOf(error),
-          onRetry: () => ref.invalidate(userDetailProvider(id)),
-        ),
+      AsyncError(:final error) => PanelError(
+        error: error,
+        onRetry: () => ref.invalidate(userDetailProvider(id)),
+        onClose: onClose,
       ),
       _ => const Align(alignment: Alignment.topCenter, child: SkeletonPanel()),
     };
@@ -163,10 +163,10 @@ class _DetailsState extends ConsumerState<_Details> {
             ],
           ),
         ),
-        _Tabs(
-          cardCount: detail.cards.length,
-          showTransactions: _showTransactions,
-          onChanged: (value) => setState(() => _showTransactions = value),
+        PanelTabs(
+          labels: ['Kartice (${detail.cards.length})', 'Transakcije'],
+          current: _showTransactions ? 1 : 0,
+          onChanged: (index) => setState(() => _showTransactions = index == 1),
         ),
         if (_showTransactions)
           _TransactionList(user: user, transactions: detail.recentTransactions)
@@ -184,72 +184,6 @@ class _DetailsState extends ConsumerState<_Details> {
   }
 }
 
-/// Tabovi "Kartice (n)" i "Transakcije" (2d): aktivan je 600 u boji greške s crtom 2 primarne ispod, a neaktivan
-/// 500 sekundaran.
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.cardCount, required this.showTransactions, required this.onChanged});
-
-  final int cardCount;
-  final bool showTransactions;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppConstants.detailsPanelPadding),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: scheme.outline)),
-      ),
-      child: Row(
-        children: [
-          _Tab(label: 'Kartice ($cardCount)', active: !showTransactions, onTap: () => onChanged(false)),
-          const SizedBox(width: AppConstants.detailsTabGap),
-          _Tab(label: 'Transakcije', active: showTransactions, onTap: () => onChanged(true)),
-        ],
-      ),
-    );
-  }
-}
-
-class _Tab extends StatelessWidget {
-  const _Tab({required this.label, required this.active, required this.onTap});
-
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: AppConstants.detailsTabPadding,
-        // Crta preko donjeg ruba (kao inset sjena u 2d), da aktivan tab ne bude viši od neaktivnog
-        foregroundDecoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: active ? scheme.primary : Colors.transparent,
-              width: AppConstants.detailsTabIndicator,
-            ),
-          ),
-        ),
-        child: Text(
-          label,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-            color: active ? scheme.error : scheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Kartice korisnika (2d): pločica u boji tipa, naziv i zadnje 4 cifre, mreža i istek, a desno balans i status.
 class _CardList extends StatelessWidget {
   const _CardList({required this.cards});
@@ -259,7 +193,6 @@ class _CardList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = context.torvinColors;
     final secondary = theme.textTheme.labelMedium?.copyWith(
       fontWeight: FontWeight.w400,
       color: theme.colorScheme.onSurfaceVariant,
@@ -281,16 +214,7 @@ class _CardList extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingSM),
                     child: Row(
                       children: [
-                        Container(
-                          width: AppConstants.cardThumbWidth,
-                          height: AppConstants.cardThumbHeight,
-                          decoration: BoxDecoration(
-                            color: CardAppearance.isLocked(card.cardStatusCode)
-                                ? colors.cardBlocked
-                                : CardAppearance.color(colors, card.cardTypeId),
-                            borderRadius: BorderRadius.circular(AppConstants.radiusGrid),
-                          ),
-                        ),
+                        CardThumb(card: card),
                         const SizedBox(width: AppConstants.spacingRow),
                         Expanded(
                           child: Column(
@@ -303,7 +227,7 @@ class _CardList extends StatelessWidget {
                                 style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
                               ),
                               Text(
-                                '${_networkLabel(card.network)} · ističe ${DateFormatter.cardExpiry(card.expiresAt)}',
+                                '${CardThumb.networkLabel(card.network)} · ističe ${DateFormatter.cardExpiry(card.expiresAt)}',
                                 style: secondary,
                               ),
                             ],
@@ -328,12 +252,6 @@ class _CardList extends StatelessWidget {
             ),
     );
   }
-
-  /// Mreža kako je piše 2d: "VISA" velikim slovima, a "Mastercard" kao naziv.
-  static String _networkLabel(CardNetwork network) => switch (network) {
-    CardNetwork.visa => 'VISA',
-    CardNetwork.mastercard => 'Mastercard',
-  };
 }
 
 /// Transakcije korisnika (2d): druga strana i datum lijevo, a iznos iz pogleda korisnika desno (primljeno zeleno s
@@ -350,7 +268,6 @@ class _TransactionList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = context.torvinColors;
     final secondary = theme.colorScheme.onSurfaceVariant;
     final text = theme.textTheme.bodySmall;
     final title = this.title;
@@ -380,61 +297,7 @@ class _TransactionList extends StatelessWidget {
             Text('Korisnik još nema transakcija.', style: text?.copyWith(color: secondary))
           else
             for (final transaction in transactions)
-              _TransactionRow(transaction: transaction, sent: transaction.senderUserId == user.id, colors: colors),
-        ],
-      ),
-    );
-  }
-}
-
-class _TransactionRow extends StatelessWidget {
-  const _TransactionRow({required this.transaction, required this.sent, required this.colors});
-
-  final AdminTransactionResponse transaction;
-
-  /// Korisnik je pošiljalac, pa je iznos trošak.
-  final bool sent;
-  final TorvinColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final text = theme.textTheme.bodySmall;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingSM),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: theme.colorScheme.surfaceContainerHigh)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: sent ? transaction.receiver : transaction.sender,
-                    style: const TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                  TextSpan(
-                    text: ' · ${DateFormatter.date(transaction.createdAt)}',
-                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text,
-            ),
-          ),
-          Text(
-            MoneyFormatter.format(
-              sent ? -transaction.amount : transaction.amount,
-              currency: transaction.currencyCode,
-              signed: true,
-            ),
-            style: text?.copyWith(fontWeight: FontWeight.w600, color: sent ? colors.errorText : colors.successText),
-          ),
+              PanelTransactionRow(transaction: transaction, sent: transaction.senderUserId == user.id),
         ],
       ),
     );

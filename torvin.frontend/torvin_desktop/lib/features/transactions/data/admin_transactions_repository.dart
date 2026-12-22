@@ -20,6 +20,16 @@ class AdminTransactionsRepository {
     return PagedResult.fromJson(json!, AdminTransactionResponse.fromJson);
   }
 
+  /// Transakcije jedne kartice, bilo da je s nje poslano ili na nju primljeno.
+  Future<PagedResult<AdminTransactionResponse>> getForCard(
+    int cardId, {
+    required int page,
+    required int pageSize,
+  }) async {
+    final json = await _api.get('/admin/transactions', query: {'page': page, 'pageSize': pageSize, 'cardId': cardId});
+    return PagedResult.fromJson(json!, AdminTransactionResponse.fromJson);
+  }
+
   /// Broj svih transakcija za zaglavlje: ukupan broj iz stranice s jednim redom, bez posebnog endpointa.
   Future<int> count() async {
     final json = await _api.get('/admin/transactions', query: {'page': 1, 'pageSize': 1});
