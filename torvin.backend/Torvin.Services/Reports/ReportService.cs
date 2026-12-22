@@ -260,6 +260,11 @@ public sealed class ReportService(TorvinDbContext context, ICurrentUserService c
                 : "svi")}",
         ];
 
+        if (search.IsReported is { } reported)
+        {
+            parameters.Add($"Prijavljene (izgubljene i ukradene): {(reported ? "da" : "ne")}");
+        }
+
         if (search.UserId is { } userId)
         {
             parameters.Add($"Korisnik: {await UserNameAsync(userId, cancellationToken)}");

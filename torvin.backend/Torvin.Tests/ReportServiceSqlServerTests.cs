@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Torvin.Model.Constants;
@@ -112,6 +113,37 @@ public class ReportServiceSqlServerTests(SqlServerFixture database)
         var pdf = await reports.GetCardPdfAsync(search);
         Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf.Content, 0, 4));
         Assert.StartsWith("stanje-kartica_", pdf.FileName);
+    }
+
+    [Fact]
+    public async Task ReportedCards_AreLostAndStolen_InListAndReport()
+    {
+        int adminId;
+        var owner = Name("rep");
+        await using (var context = database.CreateContext())
+        {
+            adminId = (await TestUsers.AddAsync(context, Name("adm"), AppRoles.Admin)).Id;
+            var user = await TestUsers.AddAsync(context, owner, AppRoles.User);
+            await TestCards.AddAsync(context, user, 1m, last4: "2101");
+            await TestCards.AddAsync(context, user, 2m, CardStatusCodes.Blocked, last4: "2102");
+            await TestCards.AddAsync(context, user, 3m, CardStatusCodes.Lost, last4: "2103");
+            await TestCards.AddAsync(context, user, 4m, CardStatusCodes.Stolen, last4: "2104");
+        }
+
+        await using var check = database.CreateContext();
+        // Vlasnik se traži punim imenom, kako ga admin upiše
+        Task<List<string>> Last4Async(bool? reported) => CardService
+            .AdminFilter(check.Cards.AsNoTracking(), new AdminCardSearchObject { Fts = $"Test {owner}", IsReported = reported })
+            .OrderBy(c => c.Last4Digits).Select(c => c.Last4Digits).ToListAsync();
+
+        Assert.Equal(["2101", "2102", "2103", "2104"], await Last4Async(null));
+        Assert.Equal(["2103", "2104"], await Last4Async(true));
+        Assert.Equal(["2101", "2102"], await Last4Async(false));
+
+        var report = await Reports(check, adminId).BuildCardReportAsync(
+            new AdminCardSearchObject { Fts = $"Test {owner}", IsReported = true }, CancellationToken.None);
+        Assert.Equal(2, report.Summary.Count);
+        Assert.Contains("Prijavljene (izgubljene i ukradene): da", report.Header.Parameters);
     }
 
     // Odgovori su zapisi s listama, a lista se poredi po referenci, pa se dijelovi porede posebno. Pregled grupiše u
