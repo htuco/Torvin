@@ -447,3 +447,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Dashboard broji izgubljene i ukradene zajedno, a lista je filtrirala samo jedan status, pa se brojevi ne bi slagali. Historija statusa nema svoju tabelu, nego je u audit tragu, gdje su kodovi umjesto naziva. Panel čiji se detalji ne učitaju nije se mogao zatvoriti.
 - Rjesenje/odluke: Novi filter na serveru spaja oba statusa, da paginacija i broj ostanu tačni. Dijalog nudi samo prelaze koje administrator smije napraviti, a server i dalje odlučuje. Kartica s balansom se ne može zatvoriti, pa je ta stavka onemogućena uz objašnjenje. Nazivi statusa u historiji dolaze iz šifarnika. Tabovi, red transakcije i greška panela su sada zajednički dijelovi, jer ih koriste i korisnici i kartice.
 - Sljedece: Nadzor zahtjeva i naloga, audit trag i anomalije.
+
+### [2026-12-22] Desktop: zahtjevi, nalozi, audit trag i anomalije
+- Kontekst: Administrator nije mogao vidjeti zahtjeve za novac, trajne naloge, audit trag ni anomalije, iako backend za sve to već ima podatke. Vidljive anomalije su i uslov uz koji je tema odobrena.
+- Danas uradjeno: Četiri nova ekrana, svaki s filterima, stranicama sa servera i detaljima desno. Trajni nalog ima historiju pokušaja s razlogom neuspjeha. Audit trag pokazuje ko je šta promijenio, sa starom i novom vrijednošću. Anomalije su poredane po skoru, a iz detalja se otvara transakcija ili korisnik. Pretraga nalazi puno ime i na ovim listama.
+- Problemi/blokade: Audit čuva kodove i JSON, a u njemu ima i ID-eva, koji ne smiju na ekran. Modeli naloga i status zahtjeva su postojali samo u mobilnoj aplikaciji. Izbor transakcije se gubio pri prelasku na drugi ekran.
+- Rjesenje/odluke: Kodovi se prevode na jednom mjestu, prikazuju se samo promijenjena polja, a ID se preskače. Nepoznat kod se ipak prikaže, da zapis ne nestane iz traga. Modeli su premješteni u zajednički paket umjesto da se kopiraju. Četiri ekrana koriste isti okvir liste, jer se razlikuju samo po kolonama i filterima. Izabrana transakcija i korisnik traju do odjave.
+- Sljedece: Desktop izvještaji i referentni podaci.
