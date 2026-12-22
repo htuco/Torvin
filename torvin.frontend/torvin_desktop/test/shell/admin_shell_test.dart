@@ -9,9 +9,9 @@ void main() {
     await pumpAdminAt(tester, FakeApi({}), '/dashboard', session: adminSession());
 
     expect(find.text('PREGLED'), findsOneWidget);
+    expect(find.text('KORISNICI I KARTICE'), findsOneWidget);
     expect(find.text('PROMET'), findsOneWidget);
     // Moduli iz ostalih grupa još ne rade, pa se grupe ne crtaju (nema onemogućenih stavki bez funkcije)
-    expect(find.text('KORISNICI I KARTICE'), findsNothing);
     expect(find.text('SISTEM'), findsNothing);
 
     final active = tester.widget<Material>(
