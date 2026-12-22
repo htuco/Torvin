@@ -336,9 +336,9 @@ public sealed class MoneyRequestService(
         {
             var fts = search.Fts.Trim();
             query = query.Where(r => (r.Note != null && r.Note.Contains(fts))
-                || r.RequesterUser.FirstName.Contains(fts) || r.RequesterUser.LastName.Contains(fts)
+                || (r.RequesterUser.FirstName + " " + r.RequesterUser.LastName).Contains(fts)
                 || r.RequesterUser.Username.Contains(fts)
-                || r.PayerUser.FirstName.Contains(fts) || r.PayerUser.LastName.Contains(fts)
+                || (r.PayerUser.FirstName + " " + r.PayerUser.LastName).Contains(fts)
                 || r.PayerUser.Username.Contains(fts));
         }
 
