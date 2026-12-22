@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import '../data/dashboard_models.dart';
 import '../data/dashboard_providers.dart';
 
 /// Kartica ukupnog balansa (1b): zbir po valuti, a prvi red je valuta podrazumijevane kartice. Oko sakriva iznose

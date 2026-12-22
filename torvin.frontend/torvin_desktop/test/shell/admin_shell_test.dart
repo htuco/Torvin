@@ -9,9 +9,9 @@ void main() {
     await pumpAdminAt(tester, FakeApi({}), '/dashboard', session: adminSession());
 
     expect(find.text('PREGLED'), findsOneWidget);
+    expect(find.text('KORISNICI I KARTICE'), findsOneWidget);
     expect(find.text('PROMET'), findsOneWidget);
     // Moduli iz ostalih grupa još ne rade, pa se grupe ne crtaju (nema onemogućenih stavki bez funkcije)
-    expect(find.text('KORISNICI I KARTICE'), findsNothing);
     expect(find.text('SISTEM'), findsNothing);
 
     final active = tester.widget<Material>(
@@ -27,8 +27,8 @@ void main() {
 
     // Naziv uz logo u sidebaru i početak breadcrumba
     expect(find.text('Torvin Admin'), findsNWidgets(2));
-    // Stavka u sidebaru i breadcrumb
-    expect(find.text('Dashboard'), findsNWidgets(2));
+    // Stavka u sidebaru, breadcrumb i naslov ekrana
+    expect(find.text('Dashboard'), findsNWidgets(3));
     expect(find.text('Admin Torvin'), findsOneWidget);
     expect(find.text('AT'), findsOneWidget);
 

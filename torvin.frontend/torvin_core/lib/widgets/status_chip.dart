@@ -38,18 +38,21 @@ enum StatusTone { success, warning, error, neutral }
 
 /// Status uvijek tačkom i riječju (DS v2): boja nikad nije jedini nosilac značenja.
 class StatusChip extends StatelessWidget {
-  const StatusChip({super.key, required this.label, required this.tone});
+  const StatusChip({super.key, required this.label, required this.tone, this.compact = false});
 
   final String label;
   final StatusTone tone;
+
+  /// Manji chip iz tabela i panela admina (2a, 2d): 24 visine, padding 10, tekst 12.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final colors = _toneColors(context.torvinColors, tone);
 
     return Container(
-      height: AppConstants.chipHeight,
-      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingRow),
+      height: compact ? AppConstants.chipHeightCompact : AppConstants.chipHeight,
+      padding: EdgeInsets.symmetric(horizontal: compact ? AppConstants.chipPaddingCompact : AppConstants.spacingRow),
       decoration: BoxDecoration(color: colors.tint, borderRadius: BorderRadius.circular(AppConstants.radiusFull)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -62,7 +65,8 @@ class StatusChip extends StatelessWidget {
           const SizedBox(width: AppConstants.chipGap),
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.chipText, fontWeight: FontWeight.w500),
+            style: (compact ? Theme.of(context).textTheme.labelMedium : Theme.of(context).textTheme.bodySmall)
+                ?.copyWith(color: colors.chipText, fontWeight: FontWeight.w500),
           ),
         ],
       ),

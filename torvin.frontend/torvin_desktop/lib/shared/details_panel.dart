@@ -1,0 +1,175 @@
+import 'package:flutter/material.dart';
+import 'package:torvin_core/torvin_core.dart';
+
+// Dijelovi panela detalja desno od tabele (2d), zajednički za poništenja i korisnike
+
+/// Kartica panela kao u 2d: zaobljenje 20, ivica i sjena. Sadržaj je unutar ivice i odsječen po zaobljenju (kao
+/// `overflow:hidden`), pa skrolovan tekst ne prelazi preko ivice kartice.
+class PanelCard extends StatelessWidget {
+  const PanelCard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+        border: Border.all(color: scheme.outline),
+        boxShadow: const [AppConstants.cardShadow],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppConstants.borderWidthThin),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppConstants.radiusCard - AppConstants.borderWidthThin),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Sekcija ispod zaglavlja panela: naslov 13/16 600 kao "Posljednje transakcije" u 2d, 8 do mreže podataka.
+class PanelSection extends StatelessWidget {
+  const PanelSection({super.key, required this.title, required this.items, this.first = true});
+
+  final String title;
+  final List<InfoItem> items;
+
+  /// Prva sekcija je 16 od zaglavlja. Sljedeća nema gornji padding: prethodna završava s 12 + 4, pa je između
+  /// njih 16, kao u 2d.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppConstants.detailsPanelPadding,
+        first ? AppConstants.spacingMD : 0,
+        AppConstants.detailsPanelPadding,
+        AppConstants.spacingXS,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+              height: AppConstants.detailsSectionTitleLineHeight / theme.textTheme.bodySmall!.fontSize!,
+            ),
+          ),
+          const SizedBox(height: AppConstants.spacingSM),
+          InfoGrid(items: items),
+          const SizedBox(height: AppConstants.spacingRow),
+        ],
+      ),
+    );
+  }
+}
+
+class InfoItem {
+  const InfoItem(this.label, this.value, {this.wide = false, this.strong = false});
+
+  final String label;
+  final String value;
+
+  /// Preko obje kolone (razlog, napomena).
+  final bool wide;
+
+  /// Iznos: 14/600 kao "Ukupan balans" u 2d.
+  final bool strong;
+}
+
+/// Mreža dvije kolone iz 2d: labela 13/18 sekundarna iznad vrijednosti 13/18 500, razmak 12 između redova i 16
+/// između kolona. Široka stavka zauzima cijeli red.
+class InfoGrid extends StatelessWidget {
+  const InfoGrid({super.key, required this.items});
+
+  final List<InfoItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <List<InfoItem>>[];
+    for (final item in items) {
+      if (item.wide || rows.isEmpty || rows.last.length == 2 || rows.last.first.wide) {
+        rows.add([item]);
+      } else {
+        rows.last.add(item);
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, row) in rows.indexed) ...[
+          if (index > 0) const SizedBox(height: AppConstants.spacingRow),
+          if (row.first.wide)
+            _InfoCell(info: row.first)
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _InfoCell(info: row.first)),
+                const SizedBox(width: AppConstants.detailsGridColumnGap),
+                Expanded(child: row.length == 2 ? _InfoCell(info: row.last) : const SizedBox.shrink()),
+              ],
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _InfoCell extends StatelessWidget {
+  const _InfoCell({required this.info});
+
+  final InfoItem info;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme.bodySmall;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(info.label, style: text?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(info.value, style: info.strong ? theme.textTheme.titleSmall : text?.copyWith(fontWeight: FontWeight.w500)),
+      ],
+    );
+  }
+}
+
+/// X zatvara panel: kućica 36 s ivicom i zaobljenjem 12, ikona 18 (2d).
+class PanelCloseButton extends StatelessWidget {
+  const PanelCloseButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return IconButton(
+      tooltip: 'Zatvori detalje',
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        fixedSize: const Size.square(AppConstants.detailsPanelCloseSize),
+        minimumSize: const Size.square(AppConstants.detailsPanelCloseSize),
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radiusIcon),
+          side: BorderSide(color: scheme.outline),
+        ),
+      ),
+      icon: Icon(LucideIcons.x, size: AppConstants.iconSize, color: scheme.onSurface),
+    );
+  }
+}

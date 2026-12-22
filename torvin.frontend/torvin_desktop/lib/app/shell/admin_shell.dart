@@ -20,6 +20,10 @@ class AdminShell extends ConsumerWidget {
       items: [_NavItem(label: 'Dashboard', icon: LucideIcons.layoutDashboard, route: AppRoutes.dashboard)],
     ),
     _NavGroup(
+      label: 'Korisnici i kartice',
+      items: [_NavItem(label: 'Korisnici', icon: LucideIcons.users, route: AppRoutes.users)],
+    ),
+    _NavGroup(
       label: 'Promet',
       items: [
         _NavItem(label: 'Poništenja', icon: LucideIcons.rotateCcw, route: AppRoutes.reversals, countsPending: true),
