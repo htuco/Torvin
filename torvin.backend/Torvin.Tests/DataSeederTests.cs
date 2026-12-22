@@ -176,6 +176,26 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
         Assert.Equal(rejected.RejectionReason, newValues.RootElement.GetProperty("RejectionReason").GetString());
     }
 
+    // Historija statusa na desktopu se čita iz audit traga, pa ga ima svaka kartica koja je izašla iz upotrebe
+    [Fact]
+    public async Task CardsOutOfUse_HaveAuditTrailOfTheirStatus()
+    {
+        await using var context = NewContext();
+        var cards = await context.Cards.AsNoTracking().Include(c => c.CardStatus)
+            .Where(c => c.CardStatus.Code != CardStatusCodes.Active && c.CardStatus.Code != CardStatusCodes.Pending)
+            .ToListAsync();
+        var audits = await context.AuditLogs.AsNoTracking().Where(a => a.EntityType == "Card").ToListAsync();
+
+        Assert.NotEmpty(cards);
+        Assert.Equal(cards.Count, audits.Count);
+        foreach (var card in cards)
+        {
+            var audit = Assert.Single(audits, a => a.EntityId == card.Id);
+            Assert.Equal($$"""{"Status":"{{card.CardStatus.Code}}"}""", audit.NewValues);
+            Assert.True(audit.CreatedAt > card.CreatedAt);
+        }
+    }
+
     // Isti trag kao kroz API: podnošenje od podnosioca za svaki zahtjev, pa otkazivanje (podnosilac) ili odluka (admin)
     [Fact]
     public async Task EveryReversal_HasRequestedAudit_AndItsTransition()
