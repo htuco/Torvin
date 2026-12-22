@@ -258,6 +258,9 @@ class AppConstants {
 
   /// Poruka praznog stanja admina (2b, 2e) je šira: do 420.
   static const double adminStateMessageWidth = 420;
+
+  /// Šira poruka stanja u tabeli transakcija (2h, 2i).
+  static const double adminWideStateMessageWidth = 440;
   static const double screenStatePrimaryActionGap = 20;
   static const double screenStateBottomInset = 48;
   static const double screenStateBottomInsetLarge = 64;
@@ -348,6 +351,20 @@ class AppConstants {
   /// Širine filtera admina: status 160 (2d "Svi statusi"), a period 172 (2g), da stane "dd.MM.yyyy – dd.MM.yyyy".
   static const double filterStatusWidth = 160;
   static const double filterPeriodWidth = 172;
+
+  /// Kartica filtera Transakcija (2g): labela 12/16 i 6 do polja, status 120, tip 136, dva polja iznosa zajedno 172 s 6
+  /// oko crtice. Period je jedno polje umjesto dva od 124 s razmakom 12, pa ima njihovu širinu. Ispod 1000 se filteri
+  /// prelome u dva reda, da pretraga ostane čitljiva na prozoru 1280.
+  static const double filterLabelGap = 6;
+  static const double filterCardStatusWidth = 120;
+  static const double filterCardTypeWidth = 136;
+  static const double filterCardAmountWidth = 172;
+  static const double filterCardPeriodWidth = 260;
+  static const double filterCardBreakpoint = 1000;
+
+  /// Red "Aktivni filteri" (2h, 2i): čip 32 s paddingom 12 lijevo i 10 desno, 8 između čipova.
+  static const double activeFilterChipHeight = 32;
+  static const EdgeInsets activeFilterChipPadding = EdgeInsets.only(left: 12, right: 10);
 
   /// Dashboard admina (2a): sekcije 16 jedna od druge, prekidač perioda (okvir s paddingom 3, segmenti 32 visine
   /// s paddingom 14, zaobljenje 9, 2 između njih).

@@ -135,6 +135,38 @@ void main() {
     expect(error.message, 'Kartica nije pronađena.');
   });
 
+  test('preuzimanje vraća bajtove i naziv iz zaglavlja, uz token i filtere', () async {
+    final api = clientReturning(http.Response.bytes(
+      [37, 80, 68, 70],
+      200,
+      headers: {
+        'content-type': 'application/pdf',
+        'content-disposition': "attachment; filename=transakcije_2026-05-05.pdf; filename*=UTF-8''transakcije_2026-05-05.pdf",
+      },
+    ));
+
+    final file = await api.download('/admin/reports/transactions/pdf', query: {'fts': 'Ana', 'cardId': null});
+
+    expect(file.bytes, [37, 80, 68, 70]);
+    expect(file.fileName, 'transakcije_2026-05-05.pdf');
+    expect(lastRequest.headers['Authorization'], 'Bearer token-123');
+    expect(lastRequest.url.queryParameters, {'fts': 'Ana'});
+  });
+
+  test('naziv preuzetog fajla je bez putanje, a bez zaglavlja ga nema', () {
+    expect(DownloadedFile.nameFrom(r'attachment; filename="..\..\a/b.pdf"'), 'b.pdf');
+    expect(DownloadedFile.nameFrom(null), isNull);
+    expect(DownloadedFile.nameFrom('attachment'), isNull);
+  });
+
+  test('greška preuzimanja prenosi poruku servera, a 401 odjavljuje', () async {
+    final tooMany = clientReturning(jsonResponse(400, {'message': 'Izvještaj ima 12.000 stavki.'}));
+    expect((await _capture(tooMany.download('/admin/reports/transactions/pdf'))).message, 'Izvještaj ima 12.000 stavki.');
+
+    await _capture(clientReturning(jsonResponse(401, {'message': 'Istekla.'})).download('/admin/reports/transactions/pdf'));
+    expect(unauthorizedCalls, 1);
+  });
+
   test('PUT šalje tijelo i token, a DELETE s 204 vraća null', () async {
     final api = clientReturning(jsonResponse(200, {'id': 3, 'nickname': 'Cimerka'}));
     expect(await api.put('/favorite-recipients/3', body: {'nickname': 'Cimerka'}), {'id': 3, 'nickname': 'Cimerka'});

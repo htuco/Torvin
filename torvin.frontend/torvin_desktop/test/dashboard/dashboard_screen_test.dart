@@ -174,6 +174,17 @@ void main() {
     expect(find.text('Neverifikovani'), findsOneWidget); // izabran u padajućoj listi statusa
   });
 
+  testWidgets('"Sve transakcije" otvara ekran Transakcije', (tester) async {
+    final api = _api((_) => json(200, _dashboard()));
+    await pumpAdminAt(tester, api, '/dashboard', session: adminSession(), size: const Size(1440, 900));
+
+    await tester.tap(find.text('Sve transakcije'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('PDF izvještaj'), findsOneWidget);
+    expect(api.sent('GET', '/admin/transactions'), isNotEmpty);
+  });
+
   testWidgets('dashboard na najužem prozoru i u tamnoj temi nema overflowa', (tester) async {
     final api = _api((_) => json(200, _dashboard()));
     await pumpAdminAt(tester, api, '/dashboard', session: adminSession());

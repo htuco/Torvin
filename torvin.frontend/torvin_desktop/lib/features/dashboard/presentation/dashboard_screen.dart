@@ -142,6 +142,7 @@ class _Content extends ConsumerWidget {
         const SizedBox(height: AppConstants.dashboardGap),
         RecentTransactionsCard(
           transactions: data.recentTransactions.take(DashboardScreen.recentTransactionRows).toList(),
+          onShowAll: () => context.go(AppRoutes.transactions),
         ),
       ],
     );

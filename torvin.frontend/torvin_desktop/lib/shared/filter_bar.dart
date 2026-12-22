@@ -57,7 +57,14 @@ Widget _clearButton(BuildContext context, {required String tooltip, required Voi
 /// Pretraga tabele bez labele (2d): lupa lijevo, X desno briše tekst, a server se pita tek kad korisnik stane s
 /// kucanjem. `onSearch` dobija tekst bez razmaka na krajevima, a prazan tekst znači "bez pretrage".
 class FilterSearchField extends StatefulWidget {
-  const FilterSearchField({super.key, required this.hint, required this.onSearch, this.controller});
+  const FilterSearchField({
+    super.key,
+    required this.hint,
+    required this.onSearch,
+    this.controller,
+    this.onSubmitted,
+    this.iconSize = AppConstants.iconSize,
+  });
 
   /// Koliko se čeka poslije zadnjeg slova.
   static const Duration delay = Duration(milliseconds: 300);
@@ -70,6 +77,12 @@ class FilterSearchField extends StatefulWidget {
 
   /// Zadaje ga ekran koji pretragu briše ("Ukloni filtere").
   final TextEditingController? controller;
+
+  /// Enter u polju, za ekran koji filtere šalje dugmetom "Primijeni" (2g).
+  final VoidCallback? onSubmitted;
+
+  /// Lupa je 18 (2d), a u kartici filtera transakcija 16 (2g).
+  final double iconSize;
 
   @override
   State<FilterSearchField> createState() => _FilterSearchFieldState();
@@ -125,6 +138,7 @@ class _FilterSearchFieldState extends State<FilterSearchField> {
     return TextField(
       controller: _controller,
       onChanged: _onChanged,
+      onSubmitted: (_) => widget.onSubmitted?.call(),
       textInputAction: TextInputAction.search,
       inputFormatters: [LengthLimitingTextInputFormatter(FilterSearchField.maxLength)],
       style: theme.textTheme.bodyMedium,
@@ -132,7 +146,7 @@ class _FilterSearchFieldState extends State<FilterSearchField> {
         hintText: widget.hint,
         hintStyle: theme.textTheme.bodyMedium?.copyWith(color: muted),
         contentPadding: _filterPadding,
-        prefixIcon: _leadingIcon(LucideIcons.search, AppConstants.iconSize),
+        prefixIcon: _leadingIcon(LucideIcons.search, widget.iconSize),
         prefixIconConstraints: const BoxConstraints(),
         suffixIcon: _hasText ? _clearButton(context, tooltip: 'Obriši pretragu', onPressed: _clear) : null,
         suffixIconConstraints: const BoxConstraints(),

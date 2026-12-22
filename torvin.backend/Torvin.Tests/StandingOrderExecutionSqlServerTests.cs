@@ -128,6 +128,7 @@ public class StandingOrderExecutionSqlServerTests(SqlServerFixture database)
             .SingleAsync(t => t.Id == execution.TransactionId);
         Assert.Equal(TransactionTypeCodes.StandingOrder, transaction.TransactionType.Code);
         Assert.True(await check.AuditLogs.AnyAsync(a => a.Action == AuditActions.TransactionCompleted
+            && a.Description!.StartsWith("Trajni nalog: 30.00")
             && a.EntityId == transaction.Id && a.ActorUserId == owner.Id));
         var notification = await check.Notifications.SingleAsync(n => n.UserId == owner.Id);
         Assert.Equal((NotificationType.StandingOrderExecuted, "Trajni nalog izvršen", message.MessageId),

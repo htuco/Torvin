@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
 import 'api_exception.dart';
+import 'downloaded_file.dart';
 
 /// Jedini put do API-ja: base URL iz `AppConfig`, token u headeru i greške u obliku `ApiException`.
 class ApiClient {
@@ -16,6 +17,9 @@ class ApiClient {
   });
 
   static const Duration timeout = Duration(seconds: 15);
+
+  /// Preuzimanje fajla traje duže od običnog poziva: server PDF pravi tek kad ga admin zatraži.
+  static const Duration downloadTimeout = Duration(seconds: 60);
   static const String genericMessage = 'Došlo je do greške. Pokušajte ponovo.';
   static const String unreachableMessage = 'Server nije dostupan. Provjerite vezu i pokušajte ponovo.';
 
@@ -48,25 +52,50 @@ class ApiClient {
       );
 
   /// Čitanje s tokenom. Parametar s vrijednošću `null` se ne šalje, pa filter koji nije izabran ne ide u adresu.
-  Future<Map<String, dynamic>?> get(String path, {Map<String, Object?> query = const {}}) {
+  Future<Map<String, dynamic>?> get(String path, {Map<String, Object?> query = const {}}) => _send(
+        authorized: true,
+        headers: {'Accept': 'application/json'},
+        request: (headers) => _httpClient.get(_uri(path, query), headers: headers),
+      );
+
+  /// Preuzimanje fajla (PDF izvještaj) s tokenom. Greška servera stiže kao JSON, pa je ista kao kod ostalih poziva.
+  Future<DownloadedFile> download(String path, {Map<String, Object?> query = const {}}) async {
+    final response = await _respond(
+      authorized: true,
+      headers: {'Accept': '*/*'},
+      request: (headers) => _httpClient.get(_uri(path, query), headers: headers),
+      limit: downloadTimeout,
+    );
+    return DownloadedFile(
+      bytes: response.bodyBytes,
+      fileName: DownloadedFile.nameFrom(response.headers['content-disposition']),
+    );
+  }
+
+  static Uri _uri(String path, Map<String, Object?> query) {
     final parameters = {
       for (final entry in query.entries)
         if (entry.value != null) entry.key: entry.value.toString(),
     };
     final uri = Uri.parse('${AppConfig.apiBaseUrl}$path');
-    return _send(
-      authorized: true,
-      headers: {'Accept': 'application/json'},
-      request: (headers) =>
-          _httpClient.get(parameters.isEmpty ? uri : uri.replace(queryParameters: parameters), headers: headers),
-    );
+    return parameters.isEmpty ? uri : uri.replace(queryParameters: parameters);
   }
 
-  /// Zajedničko za svaku metodu: token, istek vremena, 401 → prijava i greška u obliku `ApiException`.
   Future<Map<String, dynamic>?> _send({
     required bool authorized,
     required Map<String, String> headers,
     required Future<http.Response> Function(Map<String, String> headers) request,
+  }) async {
+    final response = await _respond(authorized: authorized, headers: headers, request: request, limit: timeout);
+    return response.body.isEmpty ? null : jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  /// Zajedničko za svaku metodu: token, istek vremena, 401 → prijava i greška u obliku `ApiException`.
+  Future<http.Response> _respond({
+    required bool authorized,
+    required Map<String, String> headers,
+    required Future<http.Response> Function(Map<String, String> headers) request,
+    required Duration limit,
   }) async {
     if (authorized) {
       final token = await _readToken();
@@ -77,7 +106,7 @@ class ApiClient {
 
     final http.Response response;
     try {
-      response = await request(headers).timeout(timeout);
+      response = await request(headers).timeout(limit);
     } on SocketException {
       throw const ApiException(statusCode: 0, message: unreachableMessage);
     } on http.ClientException {
@@ -87,7 +116,7 @@ class ApiClient {
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      return response.body.isEmpty ? null : jsonDecode(response.body) as Map<String, dynamic>;
+      return response;
     }
 
     // 401 na zaštićenoj ruti znači istekao ili opozvan token, pa korisnik ide na prijavu

@@ -117,6 +117,8 @@ public class SavingsGoalServiceTests
         Assert.Equal((SavingsMovementType.Deposit, 250m, f.Card.Id), (movement.Type, movement.Amount, movement.CardId));
         var auditLog = await f.Context.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == AuditActions.SavingsDeposit);
         Assert.Equal((id, f.Owner.Id), (auditLog.EntityId, auditLog.ActorUserId));
+        // Admin čita opis na ekranu, pa u njemu stoji naziv cilja, a ne ID
+        Assert.EndsWith($"cilj „{goal.Name}“.", auditLog.Description);
         Assert.Empty(f.Reached);
     }
 

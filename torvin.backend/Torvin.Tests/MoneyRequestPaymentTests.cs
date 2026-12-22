@@ -117,6 +117,9 @@ public class MoneyRequestPaymentTests
             .SingleAsync(a => a.Action == AuditActions.MoneyRequestStatusChanged);
         Assert.Equal("""{"Status":"Accepted"}""", requestAudit.OldValues);
         Assert.Equal("""{"Status":"Paid"}""", requestAudit.NewValues);
+        var paymentAudit = await fixture.Context.AuditLogs.AsNoTracking()
+            .SingleAsync(a => a.Action == AuditActions.TransactionCompleted);
+        Assert.StartsWith("Plaćanje zahtjeva za novac: 40.00", paymentAudit.Description);
 
         // Obje strane dobijaju obavijest iz TransactionCompleted, kao kod svakog prenosa
         var (queue, message) = Assert.Single(fixture.Publisher.Published);

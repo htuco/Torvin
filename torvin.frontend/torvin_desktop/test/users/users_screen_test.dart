@@ -157,7 +157,7 @@ void main() {
     expect(find.text('−55,00 BAM'), findsNWidgets(2));
     expect(find.text('+55,00 BAM'), findsOneWidget);
 
-    await tester.tap(find.text('Transakcije'));
+    await tester.tap(find.text('Transakcije').last);
     await tester.pumpAndSettle();
     expect(find.text('−55,00 BAM'), findsNWidgets(3));
     expect(find.text('+55,00 BAM'), findsNWidgets(2));

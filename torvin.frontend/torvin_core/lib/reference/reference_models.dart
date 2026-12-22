@@ -43,3 +43,25 @@ class TransactionCategoryResponse {
   final int id;
   final String name;
 }
+
+/// Tip transakcije iz šifarnika ("Interni transfer", "Trajni nalog"), za filter admina.
+class TransactionTypeResponse {
+  const TransactionTypeResponse({required this.id, required this.name});
+
+  factory TransactionTypeResponse.fromJson(Map<String, dynamic> json) =>
+      TransactionTypeResponse(id: json['id'] as int, name: json['name'] as String);
+
+  final int id;
+  final String name;
+}
+
+/// Status transakcije iz šifarnika ("Izvršena", "Neuspjela"), za filter admina.
+class TransactionStatusResponse {
+  const TransactionStatusResponse({required this.id, required this.name});
+
+  factory TransactionStatusResponse.fromJson(Map<String, dynamic> json) =>
+      TransactionStatusResponse(id: json['id'] as int, name: json['name'] as String);
+
+  final int id;
+  final String name;
+}
