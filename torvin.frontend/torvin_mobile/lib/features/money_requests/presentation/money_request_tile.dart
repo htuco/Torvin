@@ -3,7 +3,6 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/person_list_tile.dart';
 import '../data/money_request_response.dart';
-import 'money_request_status.dart';
 
 /// Red liste zahtjeva: druga strana, poruka ili datum sa statusom i iznos bez predznaka, jer zahtjev ne pomjera
 /// novac dok nije plaćen.

@@ -10,7 +10,6 @@ import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../data/money_request_providers.dart';
 import '../data/money_request_response.dart';
-import 'money_request_status.dart';
 import 'money_request_tile.dart';
 
 /// Moji zahtjevi za novac: primljeni (traže novac od mene) i poslani, s filterom statusa. Primljeni su prvi, jer

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/person_list_tile.dart';
-import '../data/standing_order_response.dart';
-import 'standing_order_appearance.dart';
 
 /// Red liste naloga: primalac, učestalost i sljedeće izvršenje (samo dok je nalog aktivan) sa statusom i iznos.
 class StandingOrderTile extends StatelessWidget {

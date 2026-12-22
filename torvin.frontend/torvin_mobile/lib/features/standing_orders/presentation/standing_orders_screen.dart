@@ -9,8 +9,6 @@ import '../../../app/widgets/filter_chips.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../data/standing_order_providers.dart';
-import '../data/standing_order_response.dart';
-import 'standing_order_appearance.dart';
 import 'standing_order_tile.dart';
 
 /// Moji trajni nalozi s filterom statusa, kao lista zahtjeva za novac.

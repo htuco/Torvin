@@ -1,6 +1,23 @@
-import 'package:torvin_core/torvin_core.dart';
+import '../widgets/status_chip.dart';
 
-import '../data/money_request_response.dart';
+/// Status zahtjeva za novac, isto kao `MoneyRequestStatus` na backendu. Prelaze čuva server
+/// (`MoneyRequestStateMachine`): plaćen, odbijen i otkazan zahtjev su konačni.
+enum MoneyRequestStatus {
+  pending('Pending'),
+  accepted('Accepted'),
+  rejected('Rejected'),
+  paid('Paid'),
+  cancelled('Cancelled');
+
+  const MoneyRequestStatus(this.apiName);
+
+  final String apiName;
+
+  static MoneyRequestStatus fromApi(String value) => values.firstWhere(
+    (status) => status.apiName == value,
+    orElse: () => throw FormatException('Nepoznat status zahtjeva za novac: $value'),
+  );
+}
 
 /// Naziv i ton statusa zahtjeva, isti u listi i u detaljima. API šalje samo kod statusa (enum).
 extension MoneyRequestStatusAppearance on MoneyRequestStatus {
