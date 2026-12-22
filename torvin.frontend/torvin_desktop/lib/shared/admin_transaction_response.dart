@@ -1,3 +1,5 @@
+import 'package:torvin_core/torvin_core.dart';
+
 /// Transakcija iz pogleda administratora (`AdminTransactionResponse` na backendu): obje strane, jer admin nije
 /// učesnik. Čitaju se polja koja ekrani prikazuju, a ID-evi korisnika služe samo da se odredi smjer u detalju korisnika.
 class AdminTransactionResponse {
@@ -16,6 +18,11 @@ class AdminTransactionResponse {
     required this.receiverFirstName,
     required this.receiverLastName,
     required this.createdAt,
+    this.transactionCategoryName,
+    this.note,
+    this.senderCardLast4,
+    this.receiverCardLast4,
+    this.anomalyScore,
   });
 
   factory AdminTransactionResponse.fromJson(Map<String, dynamic> json) => AdminTransactionResponse(
@@ -33,6 +40,11 @@ class AdminTransactionResponse {
     receiverFirstName: json['receiverFirstName'] as String,
     receiverLastName: json['receiverLastName'] as String,
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
+    transactionCategoryName: json['transactionCategoryName'] as String?,
+    note: json['note'] as String?,
+    senderCardLast4: json['senderCardLast4'] as String?,
+    receiverCardLast4: json['receiverCardLast4'] as String?,
+    anomalyScore: (json['anomalyScore'] as num?)?.toDouble(),
   );
 
   final int id;
@@ -49,8 +61,24 @@ class AdminTransactionResponse {
   final String receiverFirstName;
   final String receiverLastName;
   final DateTime createdAt;
+  final String? transactionCategoryName;
+  final String? note;
+  final String? senderCardLast4;
+  final String? receiverCardLast4;
+
+  /// Skor (0–1) samo kad je transakcija označena kao anomalija, inače `null`.
+  final double? anomalyScore;
+
+  bool get isAnomaly => anomalyScore != null;
 
   String get sender => '$senderFirstName $senderLastName';
 
   String get receiver => '$receiverFirstName $receiverLastName';
+
+  /// "Ime Prezime · •••• 1234", a bez kartice samo ime.
+  String get senderWithCard => _withCard(sender, senderCardLast4);
+
+  String get receiverWithCard => _withCard(receiver, receiverCardLast4);
+
+  static String _withCard(String name, String? last4) => last4 == null ? name : '$name · ${CardResponse.mask(last4)}';
 }

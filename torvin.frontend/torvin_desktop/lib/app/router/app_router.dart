@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/reversals/presentation/reversals_screen.dart';
+import '../../features/transactions/presentation/transactions_screen.dart';
 import '../../features/users/presentation/users_screen.dart';
 import '../shell/admin_shell.dart';
 import 'app_routes.dart';
@@ -28,6 +29,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
           GoRoute(path: AppRoutes.users, builder: (_, _) => const UsersScreen()),
+          GoRoute(path: AppRoutes.transactions, builder: (_, _) => const TransactionsScreen()),
           GoRoute(path: AppRoutes.reversals, builder: (_, _) => const ReversalsScreen()),
         ],
       ),

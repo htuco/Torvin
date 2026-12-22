@@ -5,11 +5,12 @@ import '../../../shared/admin_transaction_response.dart';
 import '../../../shared/details_panel.dart';
 
 /// "Posljednje transakcije" (2a): kartica s naslovom i tabelom od 6 kolona, red 44 sa zebrom, a prva i zadnja
-/// ćelija 24 od ivice. Redovi se ne otvaraju, jer detalj transakcije u adminu dolazi s ekranom Transakcije.
+/// ćelija 24 od ivice. "Sve transakcije ›" vodi na ekran Transakcije, gdje se otvaraju detalji.
 class RecentTransactionsCard extends StatelessWidget {
-  const RecentTransactionsCard({super.key, required this.transactions});
+  const RecentTransactionsCard({super.key, required this.transactions, required this.onShowAll});
 
   final List<AdminTransactionResponse> transactions;
+  final VoidCallback onShowAll;
 
   /// Udio širine kolona: datum, pošiljalac, primalac, tip, iznos, status.
   static const List<int> _flex = [3, 3, 3, 2, 2, 3];
@@ -30,7 +31,23 @@ class RecentTransactionsCard extends StatelessWidget {
               horizontal: AppConstants.recentTableEdgePadding,
               vertical: AppConstants.spacingMD,
             ),
-            child: Text('Posljednje transakcije', style: theme.textTheme.titleMedium),
+            child: Row(
+              children: [
+                Expanded(child: Text('Posljednje transakcije', style: theme.textTheme.titleMedium)),
+                InkWell(
+                  onTap: onShowAll,
+                  borderRadius: BorderRadius.circular(AppConstants.radiusGrid),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Sve transakcije', style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary)),
+                      const SizedBox(width: AppConstants.spacingXS),
+                      Icon(LucideIcons.arrowRight, size: AppConstants.filterTrailingIconSize, color: scheme.primary),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           Container(
             height: AppConstants.tableHeaderHeight,

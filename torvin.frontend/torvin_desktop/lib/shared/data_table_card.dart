@@ -27,6 +27,7 @@ class DataTableCard<T> extends StatelessWidget {
     this.onRowTap,
     this.pagination,
     this.placeholder,
+    this.rowHeight = AppConstants.tableRowHeight,
   });
 
   final List<TableColumn> columns;
@@ -39,6 +40,9 @@ class DataTableCard<T> extends StatelessWidget {
   final ValueChanged<T>? onRowTap;
   final TablePagination? pagination;
   final Widget? placeholder;
+
+  /// Red je 52 (2d), a u Transakcijama 44 (2g).
+  final double rowHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +77,7 @@ class DataTableCard<T> extends StatelessWidget {
                         return _DataRow(
                           columns: columns,
                           cells: cells(row),
+                          height: rowHeight,
                           zebra: index.isOdd,
                           selected: isSelected?.call(row) ?? false,
                           onTap: onRowTap == null ? null : () => onRowTap!(row),
@@ -143,6 +148,7 @@ class _DataRow extends StatelessWidget {
   const _DataRow({
     required this.columns,
     required this.cells,
+    required this.height,
     required this.zebra,
     required this.selected,
     required this.onTap,
@@ -150,6 +156,7 @@ class _DataRow extends StatelessWidget {
 
   final List<TableColumn> columns;
   final List<Widget> cells;
+  final double height;
   final bool zebra;
   final bool selected;
   final VoidCallback? onTap;
@@ -167,7 +174,7 @@ class _DataRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          height: AppConstants.tableRowHeight,
+          height: height,
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: colors.tableHeader)),
           ),

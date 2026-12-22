@@ -26,6 +26,7 @@ class AdminShell extends ConsumerWidget {
     _NavGroup(
       label: 'Promet',
       items: [
+        _NavItem(label: 'Transakcije', icon: LucideIcons.arrowLeftRight, route: AppRoutes.transactions),
         _NavItem(label: 'Poništenja', icon: LucideIcons.rotateCcw, route: AppRoutes.reversals, countsPending: true),
       ],
     ),
