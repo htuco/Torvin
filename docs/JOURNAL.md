@@ -461,3 +461,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Liste šifarnika su sortirane od najstarijeg, pa bi nov zapis bio na zadnjoj stranici. Isti redoslijed trebaju padajuće liste u obje aplikacije. Prva stranica se kešira, a ključ keša ne zna za redoslijed. Šifarnici nemaju ista polja: neki imaju kod, neki opis, a valuta simbol.
 - Rjesenje/odluke: Novi parametar `newestFirst` šalje samo ovaj ekran i on zaobilazi keš, pa padajuće liste ostaju iste. Jedna tabela i jedna forma rade za svih šest, a šta koji šifarnik ima piše na jednom mjestu. Kod se poslije dodavanja ne mijenja, jer se na njega veže logika. Zapis koji se koristi server ne briše, a razlog ostaje u dijalogu.
 - Sljedece: Obavijesti sa slikom na desktopu, pa izvještaji.
+
+### [2026-12-23] Desktop: obavijesti sa slikom
+- Kontekst: Backend obavijesti postoji od 21.12, ali ih je administrator mogao dodati samo kroz API. Prijava traži naslov, tekst, sliku i datum i vrijeme objave.
+- Danas uradjeno: Ekran Obavijesti s tabelom i malom slikom, pretragom, filterom objavljenih i zakazanih, detaljima desno, dodavanjem, izmjenom i brisanjem uz potvrdu. Objava je odmah ili zakazana preko kalendara i sata. Kalendar je sada na bosanskom.
+- Problemi/blokade: API klijent nije znao slati fajl. Slika traži token, pa obično učitavanje slike s adrese ne radi. Server odbija sliku čiji prijavljeni tip nije stvarni, a ekstenzija može lagati. Lista po datumu objave bi novu objavu stavila ispod ranije zakazanih.
+- Rjesenje/odluke: Klijent je dobio slanje forme s fajlom, s istim tokenom i istim greškama kao ostali pozivi. Tip slike se čita iz prvih bajtova, kao na serveru. Slika se preuzima kroz isti klijent, a u tabeli se dekodira na malu veličinu. Termin se šalje kao UTC, a objavljenoj obavijesti se datum ne šalje. Administratoru je prva zadnja dodana, a korisnicima ostaje redoslijed po datumu objave. Polje datuma je premješteno iz mobilne u zajednički paket.
+- Sljedece: Ekran izvještaja s pregledom, preuzimanjem i ispisom.
