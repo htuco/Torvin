@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../shared/details_panel.dart';
+import '../../../shared/segmented_toggle.dart';
 import '../../cards/data/card_providers.dart';
 import '../../users/data/user_providers.dart';
 import '../../users/data/user_response.dart';
@@ -49,7 +50,13 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
         // Bez prometa period nema šta da pokaže (2b)
-        if (!empty) _RangeToggle(selected: range, onSelected: ref.read(dashboardRangeProvider.notifier).select),
+        if (!empty)
+          SegmentedToggle<AdminDashboardRange>(
+            values: AdminDashboardRange.values,
+            label: (value) => value.label,
+            selected: range,
+            onSelected: ref.read(dashboardRangeProvider.notifier).select,
+          ),
       ],
     );
 
@@ -276,62 +283,14 @@ class _EmptyDashboard extends StatelessWidget {
               messageWidth: AppConstants.adminStateMessageWidth,
               actionIcon: LucideIcons.users,
               onAction: () => context.go(AppRoutes.users),
+              secondaryLabel: 'Podesi ref. podatke',
+              secondaryIcon: LucideIcons.database,
+              onSecondary: () => context.go(AppRoutes.referenceData),
               bottomInset: 0,
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Prekidač perioda (2a): okvir s ivicom, izabran segment taman s 600, ostali sekundarni s 500.
-class _RangeToggle extends StatelessWidget {
-  const _RangeToggle({required this.selected, required this.onSelected});
-
-  final AdminDashboardRange selected;
-  final ValueChanged<AdminDashboardRange> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(AppConstants.rangeToggleInset),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        border: Border.all(color: scheme.outline),
-        borderRadius: BorderRadius.circular(AppConstants.radiusControl),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (index, range) in AdminDashboardRange.values.indexed) ...[
-            if (index > 0) const SizedBox(width: AppConstants.rangeToggleGap),
-            Material(
-              color: range == selected ? scheme.inverseSurface : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppConstants.rangeSegmentRadius),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppConstants.rangeSegmentRadius),
-                onTap: range == selected ? null : () => onSelected(range),
-                child: Container(
-                  height: AppConstants.rangeSegmentHeight,
-                  padding: const EdgeInsets.symmetric(horizontal: AppConstants.rangeSegmentPadding),
-                  alignment: Alignment.center,
-                  child: Text(
-                    range.label,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: range == selected ? FontWeight.w600 : FontWeight.w500,
-                      color: range == selected ? scheme.onInverseSurface : context.torvinColors.neutralChip,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

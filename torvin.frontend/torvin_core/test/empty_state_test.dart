@@ -100,6 +100,36 @@ void main() {
       expect(find.descendant(of: find.byType(FilledButton), matching: find.byIcon(LucideIcons.plus)), findsOneWidget);
     });
 
+    testWidgets('dvije akcije admina su iste visine 40, 12 jedna od druge (2b)', (tester) async {
+      var opened = 0;
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: EmptyState.screen(
+            icon: LucideIcons.chartColumn,
+            title: 'Još nema prometa',
+            message: 'Lista se popuni s prvom transakcijom.',
+            actionLabel: 'Otvori Korisnike',
+            actionStyle: EmptyStateAction.adminPrimary,
+            onAction: () {},
+            secondaryLabel: 'Podesi ref. podatke',
+            secondaryIcon: LucideIcons.database,
+            onSecondary: () => opened++,
+          ),
+        ),
+      ));
+
+      final main = tester.getRect(find.byType(FilledButton));
+      final secondary = tester.getRect(find.byType(OutlinedButton));
+      expect((main.height, secondary.height), (40, 40));
+      expect(secondary.top, main.top);
+      expect(secondary.left - main.right, 12);
+      expect(find.descendant(of: find.byType(OutlinedButton), matching: find.byIcon(LucideIcons.database)), findsOneWidget);
+
+      await tester.tap(find.byType(OutlinedButton));
+      expect(opened, 1);
+    });
+
     testWidgets('obrubljena akcija je 16 ispod poruke, a sadržaj je podignut donjim razmakom', (tester) async {
       await pumpScreen(
         tester,

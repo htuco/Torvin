@@ -1,3 +1,3 @@
 namespace Torvin.Model.SearchObjects;
 
-public sealed class TransactionCategorySearchObject : BaseSearchObject;
+public sealed class TransactionCategorySearchObject : ReferenceSearchObject;

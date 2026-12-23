@@ -39,6 +39,9 @@ class EmptyState extends StatelessWidget {
     this.actionIcon,
     this.actionNote,
   })  : _screen = false,
+        secondaryLabel = null,
+        secondaryIcon = null,
+        onSecondary = null,
         bottomInset = 0,
         messageWidth = AppConstants.emptyMessageWidth;
 
@@ -52,6 +55,9 @@ class EmptyState extends StatelessWidget {
     this.actionStyle = EmptyStateAction.primary,
     this.actionIcon,
     this.actionNote,
+    this.secondaryLabel,
+    this.secondaryIcon,
+    this.onSecondary,
     this.bottomInset = AppConstants.screenStateBottomInsetLarge,
     this.messageWidth = AppConstants.screenStateMessageWidth,
   }) : _screen = true;
@@ -68,6 +74,11 @@ class EmptyState extends StatelessWidget {
 
   /// Razlog zašto akcija nije dostupna, ispod nje (npr. granica otvorenih kartica).
   final String? actionNote;
+
+  /// Druga, obrubljena akcija admina desno od glavne ("Podesi ref. podatke", 2b).
+  final String? secondaryLabel;
+  final IconData? secondaryIcon;
+  final VoidCallback? onSecondary;
 
   /// Koliko je sadržaj ekrana podignut od sredine: 64 (1n, 1r) ili 48 (ekran kartica, kao 1i i 1j).
   final double bottomInset;
@@ -87,7 +98,27 @@ class EmptyState extends StatelessWidget {
       color: theme.colorScheme.primary,
     );
     final actionNote = this.actionNote;
-    final button = actionLabel == null ? null : _action(theme, actionLabel);
+    final secondaryLabel = this.secondaryLabel;
+    final main = actionLabel == null ? null : _action(theme, actionLabel);
+    final button = main == null || secondaryLabel == null
+        ? main
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              main,
+              const SizedBox(width: AppConstants.spacingRow),
+              OutlinedButton.icon(
+                onPressed: onSecondary,
+                style: _secondaryStyle(
+                  theme,
+                  AppConstants.compactButtonHeight,
+                  padding: AppConstants.adminActionPadding,
+                ),
+                icon: secondaryIcon == null ? null : Icon(secondaryIcon),
+                label: Text(secondaryLabel),
+              ),
+            ],
+          );
     final action = button == null || actionNote == null
         ? button
         : Column(

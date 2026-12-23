@@ -79,6 +79,19 @@ public class ReferenceDataApiTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
+    public async Task Admin_NewestFirst_ReturnsNewRecordOnTop()
+    {
+        var client = await AdminAsync();
+        await client.GetAsync("/card-types?newestFirst=true");
+
+        var create = await client.PostAsJsonAsync("/card-types", new { name = "Poklon kartica" });
+        var created = await create.Content.ReadFromJsonAsync<CardTypeResponse>();
+        var list = await client.GetFromJsonAsync<PagedResult<CardTypeResponse>>("/card-types?newestFirst=true");
+
+        Assert.Equal(created!.Id, list!.Items[0].Id);
+    }
+
+    [Fact]
     public async Task Admin_DeletingCurrencyInUse_GetsBadRequestWithReason()
     {
         var client = await AdminAsync();

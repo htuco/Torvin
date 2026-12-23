@@ -74,6 +74,24 @@ public class ReferenceDataServiceTests
         Assert.Equal(2, result.Page);
     }
 
+    // Ista veličina stranice znači isti ključ keša, pa bi jedan redoslijed inače vratio drugi
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetPaged_NewestFirst_DoesNotShareCacheWithDropdownOrder(bool newestFirst)
+    {
+        await using var context = await NewContextAsync();
+        var service = Categories(context);
+        int[] ascending = [1, 2, 3, 4, 5, 6, 7];
+        int[] descending = [7, 6, 5, 4, 3, 2, 1];
+
+        foreach (var newest in new[] { newestFirst, !newestFirst, newestFirst })
+        {
+            var result = await service.GetPagedAsync(new TransactionCategorySearchObject { NewestFirst = newest });
+            Assert.Equal(newest ? descending : ascending, result.Items.Select(category => category.Id));
+        }
+    }
+
     [Fact]
     public async Task GetPaged_FtsAndCode_FilterInDatabase()
     {
