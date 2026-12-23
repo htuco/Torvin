@@ -52,6 +52,9 @@ services:
       DB_PORT: "1433"
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
+    # Rezervni AI model može raditi na računaru domaćinu, a na Linuxu ovo ime treba dodati ručno
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${API_PORT}:8080"
     # Ako API padne (npr. baza nakratko nedostupna), Docker ga ponovo pokrene

@@ -196,6 +196,10 @@ vrijeme čekanja i dnevni broj pitanja po korisniku su u `.env` (`AI_BASE_URL`, 
 `AI_TIMEOUT_SECONDS`, `AI_DAILY_MESSAGE_LIMIT`). Bez `AI_API_KEY` sistem se normalno pokreće, a asistent odgovara da
 trenutno nije dostupan.
 
+Opcionalno, `AI_FALLBACK_BASE_URL` i `AI_FALLBACK_MODEL` zadaju rezervni servis koji se pita kad glavni ne odgovori
+(nema ključa, greška ili isteklo vrijeme), npr. model pokrenut lokalno kroz [Ollamu](https://ollama.com). Dobija isti
+upit kao glavni, a ključ glavnog servisa mu se ne šalje.
+
 | Ruta | Šta radi |
 |---|---|
 | `POST /assistant/messages` | pitanje (najviše 500 znakova); vraća `answer` i `sources` (tip i opis, bez ID-eva) |

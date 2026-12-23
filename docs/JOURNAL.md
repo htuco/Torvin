@@ -524,3 +524,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: nemam jos pravi kljuc, pa odgovor modela nisam vidio uzivo.
 - Rjesenje/odluke: model stoji iza interfejsa i testira se laznim odgovorom. Pitanja o ulaganju odbija server, ne model. Kontekst se skuplja samo po temi pitanja, bez imena i balansa.
 - Sljedece: ekran asistenta na mobilnoj.
+
+### [2026-12-23] Rezervni model za asistenta
+- Kontekst: besplatan servis ima dnevnu kvotu, a asistent ne bi trebao stati kad se ona potrosi.
+- Danas uradjeno: opcioni rezervni servis u `.env`, klijent ga pita tek kad glavni ne odgovori.
+- Problemi/blokade: lokalni model jos nisam instalirao, pa je rezerva provjerena samo testovima.
+- Rjesenje/odluke: isti format upita za oba servisa, a kljuc glavnog se rezervnom ne salje. Eksterni servis ostaje glavni put.
+- Sljedece: kljuc za glavni servis i lokalni model.
