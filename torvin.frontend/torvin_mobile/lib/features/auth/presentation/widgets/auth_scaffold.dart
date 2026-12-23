@@ -13,13 +13,25 @@ class AuthScaffold extends StatelessWidget {
     required this.hero,
     required this.title,
     required this.subtitle,
+    this.subtitleSpans = const [],
     this.largeTitle = false,
+    this.header,
+    this.scrollController,
     required this.child,
   });
 
   final AuthHero hero;
   final String title;
   final String subtitle;
+
+  /// Nastavak podnaslova s drugim stilom (npr. podebljan email).
+  final List<InlineSpan> subtitleSpans;
+
+  /// Iznad naslova (traka koraka registracije).
+  final Widget? header;
+
+  /// Zadaje ga ekran koji na istom okviru mijenja sadržaj, da se vrati na vrh.
+  final ScrollController? scrollController;
 
   /// Naslov prijave je veći od ostalih.
   final bool largeTitle;
@@ -45,6 +57,7 @@ class AuthScaffold extends StatelessWidget {
             value: SystemUiOverlayStyle.dark,
             child: Scaffold(
               body: CustomScrollView(
+                controller: scrollController,
                 slivers: [
                   SliverFillRemaining(
                     hasScrollBody: false,
@@ -53,10 +66,7 @@ class AuthScaffold extends StatelessWidget {
                         Positioned(left: 0, right: 0, top: 0, child: hero),
                         Column(
                           children: [
-                            SizedBox(
-                              height:
-                                  hero.height + top - AuthStyle.sheetOverlap,
-                            ),
+                            SizedBox(height: hero.height + top - AuthStyle.sheetOverlap),
                             Expanded(
                               child: Container(
                                 decoration: BoxDecoration(
@@ -65,32 +75,24 @@ class AuthScaffold extends StatelessWidget {
                                     top: Radius.circular(AuthStyle.sheetRadius),
                                   ),
                                 ),
-                                padding: const EdgeInsets.all(
-                                  AppConstants.spacingLG,
-                                ),
+                                padding: const EdgeInsets.all(AppConstants.spacingLG),
                                 child: SafeArea(
                                   top: false,
                                   child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
+                                      ?header,
                                       Text(
                                         title,
-                                        style: theme.textTheme.headlineSmall
-                                            ?.copyWith(
-                                              fontSize: size,
-                                              height: lineHeight / size,
-                                            ),
+                                        style: theme.textTheme.headlineSmall?.copyWith(
+                                          fontSize: size,
+                                          height: lineHeight / size,
+                                        ),
                                       ),
-                                      const SizedBox(
-                                        height: AppConstants.spacingXS,
-                                      ),
-                                      Text(
-                                        subtitle,
-                                        style: theme.textTheme.bodyLarge
-                                            ?.copyWith(
-                                              color: scheme.onSurfaceVariant,
-                                            ),
+                                      const SizedBox(height: AppConstants.spacingXS),
+                                      Text.rich(
+                                        TextSpan(text: subtitle, children: subtitleSpans),
+                                        style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
                                       ),
                                       Expanded(child: child),
                                     ],

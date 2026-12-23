@@ -19,7 +19,8 @@ class SubmitButton extends StatelessWidget {
 
   final String label;
   final bool busy;
-  final VoidCallback onPressed;
+  /// `null` dok forma nije spremna za slanje (npr. kod još nema svih cifara).
+  final VoidCallback? onPressed;
 
   /// Ikona uz tekst: iza teksta za korak dalje (strelica u "Nastavi", 1k), a ispred za završnu akciju
   /// (`send` u "Pošalji", DS).

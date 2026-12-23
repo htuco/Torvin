@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,20 +18,12 @@ class VerifyEmailScreen extends ConsumerStatefulWidget {
 }
 
 class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with ApiFormState<VerifyEmailScreen> {
-  /// Pauza između dva koda, ista kao na serveru.
-  static const int _resendSeconds = 60;
-
   late final _email = TextEditingController(text: widget.step.email);
   final _code = TextEditingController();
   final _emailField = GlobalKey<FormFieldState<String>>();
   late String? _notice = widget.step.notice;
-  Timer? _countdown;
-  int _secondsLeft = 0;
-  bool _resending = false;
-
   @override
   void dispose() {
-    _countdown?.cancel();
     _email.dispose();
     _code.dispose();
     super.dispose();
@@ -47,38 +37,23 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with ApiF
       });
 
   // Za novi kod treba samo ispravan email, pa se kod ne provjerava
-  Future<void> _resend() async {
+  Future<bool> _resend() async {
     if (!_emailField.currentState!.validate()) {
-      return;
+      return false;
     }
-    setState(() => _resending = true);
     try {
       await ref.read(authRepositoryProvider).resendVerification(email: _email.text.trim());
       if (mounted) {
         // Server odgovara isto za svaki email, pa ni poruka ne tvrdi da nalog postoji
         setState(() => _notice = 'Ako nalog čeka potvrdu, poslali smo novi kod.');
-        _startCountdown();
       }
+      return true;
     } on ApiException catch (error) {
       if (mounted) {
         setState(() => _notice = error.message);
       }
-    } finally {
-      if (mounted) {
-        setState(() => _resending = false);
-      }
+      return false;
     }
-  }
-
-  void _startCountdown() {
-    _countdown?.cancel();
-    setState(() => _secondsLeft = _resendSeconds);
-    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() => _secondsLeft--);
-      if (_secondsLeft <= 0) {
-        timer.cancel();
-      }
-    });
   }
 
   @override
@@ -93,7 +68,6 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with ApiF
       child: Builder(
         builder: (context) {
           final theme = Theme.of(context);
-          final secondary = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
           return Form(
         key: formKey,
         child: Column(
@@ -134,27 +108,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with ApiF
               validator: Validators.combine([Validators.required('Kod je obavezan.'), Validators.code]),
             ),
             const SizedBox(height: AppConstants.spacingMD),
-            if (_secondsLeft > 0)
-              Text.rich(
-                TextSpan(
-                  text: 'Novi kod možete zatražiti za ',
-                  children: [
-                    TextSpan(
-                      text: '${_secondsLeft ~/ 60}:${(_secondsLeft % 60).toString().padLeft(2, '0')}',
-                      style: TextStyle(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface),
-                    ),
-                  ],
-                ),
-                style: secondary,
-              )
-            else
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text('Nemate kod ili je istekao?', style: secondary),
-                  AuthTextLink(label: 'Pošalji novi kod', onPressed: _resending ? null : _resend),
-                ],
-              ),
+            ResendCodeRow(question: 'Nemate kod ili je istekao?', onResend: _resend),
             const SizedBox(height: AppConstants.spacingSM),
             FormErrorText(apiError?.message),
             const Spacer(),
