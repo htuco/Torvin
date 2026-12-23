@@ -43,6 +43,28 @@ public class OptionsValidationTests
         Assert.Contains("SQL_SA_PASSWORD nije zadan.", exception.Message);
     }
 
+    [Theory]
+    [InlineData("http://localhost:11434/v1", null)]
+    [InlineData(null, "gemma3:4b")]
+    public void HalfConfiguredAiFallback_IsRejected(string? url, string? model)
+    {
+        var variables = new Dictionary<string, string?>
+        {
+            ["AI_BASE_URL"] = "http://ai-test/v1",
+            ["AI_MODEL"] = "test-model",
+            ["AI_TIMEOUT_SECONDS"] = "30",
+            ["AI_DAILY_MESSAGE_LIMIT"] = "30",
+            ["AI_FALLBACK_BASE_URL"] = url,
+            ["AI_FALLBACK_MODEL"] = model,
+        };
+        using var provider = BuildProvider(variables, services => services.AddAiOptions());
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => provider.GetRequiredService<IOptions<AiOptions>>().Value);
+
+        Assert.Contains("AI_FALLBACK_BASE_URL i AI_FALLBACK_MODEL se postavljaju zajedno.", exception.Message);
+    }
+
     [Fact]
     public void ShortJwtKey_ErrorDoesNotContainValue()
     {

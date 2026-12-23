@@ -86,6 +86,8 @@ public static class ConfigurationExtensions
             o.Model = c[EnvVars.AiModel] ?? "";
             o.TimeoutSeconds = ReadInt(c, EnvVars.AiTimeoutSeconds);
             o.DailyMessageLimit = ReadInt(c, EnvVars.AiDailyMessageLimit);
+            o.FallbackBaseUrl = ReadOptional(c, EnvVars.AiFallbackBaseUrl);
+            o.FallbackModel = ReadOptional(c, EnvVars.AiFallbackModel);
         });
 
     public static IServiceCollection AddApiOptions(this IServiceCollection services) =>
@@ -112,6 +114,9 @@ public static class ConfigurationExtensions
             .ValidateOnStart();
         return services;
     }
+
+    private static string? ReadOptional(IConfiguration configuration, string key) =>
+        string.IsNullOrWhiteSpace(configuration[key]) ? null : configuration[key];
 
     // Neispravan broj postaje 0, pa ga hvata [Range] s porukom koja imenuje varijablu, bez vrijednosti
     private static int ReadInt(IConfiguration configuration, string name) =>

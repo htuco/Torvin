@@ -14,12 +14,14 @@ public class AiClientTests
         public int Calls { get; private set; }
         public string? Body { get; private set; }
         public string? Authorization { get; private set; }
+        public List<(string Url, string? Authorization)> Requests { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
             Body = await request.Content!.ReadAsStringAsync(cancellationToken);
             Authorization = request.Headers.Authorization?.ToString();
+            Requests.Add((request.RequestUri!.ToString(), Authorization));
             return respond(++Calls);
         }
     }
@@ -29,9 +31,15 @@ public class AiClientTests
         Content = JsonContent.Create(new { choices = new[] { new { message = new { role = "assistant", content } } } }),
     };
 
-    private static AiClient Client(StubHandler handler, string key = "tajni-kljuc") =>
+    private static AiClient Client(StubHandler handler, string key = "tajni-kljuc", string? fallbackUrl = null) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("http://ai-test/v1/") },
-            Options.Create(new AiOptions { ApiKey = key, Model = "test-model" }), NullLogger<AiClient>.Instance);
+            Options.Create(new AiOptions
+            {
+                ApiKey = key,
+                Model = "test-model",
+                FallbackBaseUrl = fallbackUrl,
+                FallbackModel = fallbackUrl is null ? null : "lokalni-model",
+            }), NullLogger<AiClient>.Instance);
 
     private static Task<string?> CompleteAsync(AiClient client) => client.CompleteAsync([new AiMessage("user", "Zdravo")]);
 
@@ -73,6 +81,43 @@ public class AiClientTests
         var handler = new StubHandler(_ => throw new TaskCanceledException());
 
         Assert.Null(await CompleteAsync(Client(handler)));
+        Assert.Equal(1, handler.Calls);
+    }
+
+    [Fact]
+    public async Task PrimaryFailure_UsesFallback_WithoutKey()
+    {
+        var handler = new StubHandler(call => call == 1 ? new(HttpStatusCode.Unauthorized) : Ok("Lokalno"));
+
+        Assert.Equal("Lokalno", await CompleteAsync(Client(handler, fallbackUrl: "http://lokalni/v1")));
+
+        Assert.Equal(("http://lokalni/v1/chat/completions", null), handler.Requests[1]);
+        Assert.Contains("\"model\":\"lokalni-model\"", handler.Body);
+    }
+
+    [Fact]
+    public async Task PrimaryTimeout_UsesFallback()
+    {
+        var handler = new StubHandler(call => call == 1 ? throw new TaskCanceledException() : Ok("Lokalno"));
+
+        Assert.Equal("Lokalno", await CompleteAsync(Client(handler, fallbackUrl: "http://lokalni/v1")));
+    }
+
+    [Fact]
+    public async Task WithoutKey_OnlyFallbackIsCalled()
+    {
+        var handler = new StubHandler(_ => Ok("Lokalno"));
+
+        Assert.Equal("Lokalno", await CompleteAsync(Client(handler, key: "", fallbackUrl: "http://lokalni/v1/")));
+        Assert.Equal("http://lokalni/v1/chat/completions", Assert.Single(handler.Requests).Url);
+    }
+
+    [Fact]
+    public async Task PrimarySuccess_DoesNotCallFallback()
+    {
+        var handler = new StubHandler(_ => Ok("Glavni"));
+
+        Assert.Equal("Glavni", await CompleteAsync(Client(handler, fallbackUrl: "http://lokalni/v1")));
         Assert.Equal(1, handler.Calls);
     }
 

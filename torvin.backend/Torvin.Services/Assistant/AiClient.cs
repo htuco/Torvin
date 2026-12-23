@@ -29,21 +29,42 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
         CancellationToken cancellationToken = default)
     {
         var settings = options.Value;
+        string? answer = null;
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            logger.LogWarning("AI ključ nije postavljen, asistent nije dostupan");
-            return null;
+            logger.LogWarning("AI ključ nije postavljen");
+        }
+        else
+        {
+            answer = await SendAsync("chat/completions", settings.Model, settings.ApiKey, messages, cancellationToken);
         }
 
+        if (answer is not null || settings.FallbackBaseUrl is null)
+        {
+            return answer;
+        }
+
+        // Puna adresa, i namjerno bez ključa: ključ glavnog servisa ne ide nikome drugom
+        return await SendAsync(settings.FallbackBaseUrl.TrimEnd('/') + "/chat/completions", settings.FallbackModel!,
+            apiKey: null, messages, cancellationToken);
+    }
+
+    private async Task<string?> SendAsync(string url, string model, string? apiKey, IReadOnlyList<AiMessage> messages,
+        CancellationToken cancellationToken)
+    {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Post, "chat/completions")
+                using var request = new HttpRequestMessage(HttpMethod.Post, url)
                 {
-                    Content = JsonContent.Create(new CompletionRequest(settings.Model, messages)),
+                    Content = JsonContent.Create(new CompletionRequest(model, messages)),
                 };
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
+                if (apiKey is not null)
+                {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                }
+
                 using var response = await http.SendAsync(request, cancellationToken);
 
                 if (response.IsSuccessStatusCode)

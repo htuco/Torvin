@@ -43,6 +43,8 @@ public static class EnvVars
     public const string AiModel = "AI_MODEL";
     public const string AiTimeoutSeconds = "AI_TIMEOUT_SECONDS";
     public const string AiDailyMessageLimit = "AI_DAILY_MESSAGE_LIMIT";
+    public const string AiFallbackBaseUrl = "AI_FALLBACK_BASE_URL";
+    public const string AiFallbackModel = "AI_FALLBACK_MODEL";
 
     public const string CorsOrigins = "CORS_ORIGINS";
     public const string ApiPort = "API_PORT";
