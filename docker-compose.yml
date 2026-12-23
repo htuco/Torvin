@@ -79,8 +79,9 @@ services:
       DB_PORT: "1433"
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
+      # Unutar Dockera je podrazumijevano Mailpit; drugi SMTP se zadaje u .env
+      SMTP_HOST: ${SMTP_DOCKER_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_DOCKER_PORT:-1025}
     # Ako Worker padne (npr. RabbitMQ nakratko nedostupan), Docker ga ponovo pokrene, da poruke ne čekaju
     restart: unless-stopped
     depends_on:
