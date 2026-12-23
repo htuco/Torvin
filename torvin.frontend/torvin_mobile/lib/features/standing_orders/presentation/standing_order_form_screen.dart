@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/amount_field.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../cards/data/card_providers.dart';
 import '../../recipients/data/recipient_models.dart';
 import '../../recipients/data/recipient_providers.dart';
@@ -39,11 +40,8 @@ class StandingOrderFormScreen extends ConsumerWidget {
   }
 }
 
-Widget _loadError(Object error, VoidCallback onRetry) => ErrorState.screen(
-  title: 'Forma se nije učitala',
-  message: ApiException.messageOf(error),
-  onRetry: onRetry,
-);
+Widget _loadError(Object error, VoidCallback onRetry) =>
+    ErrorState.screen(title: 'Forma se nije učitala', message: ApiException.messageOf(error), onRetry: onRetry);
 
 /// Novi nalog: aktivne kartice i omiljeni se traže paralelno. Omiljeni nisu preduslov, pa njihova greška ne ruši formu.
 class _NewOrder extends ConsumerWidget {
@@ -111,7 +109,8 @@ class _EditOrder extends ConsumerWidget {
       return EmptyState.screen(
         icon: LucideIcons.circleX,
         title: 'Nalog se ne može mijenjati',
-        message: 'Mijenjati se može samo aktivan ili pauziran nalog. Ovaj nalog je ${orderValue.status.label.toLowerCase()}.',
+        message:
+            'Mijenjati se može samo aktivan ili pauziran nalog. Ovaj nalog je ${orderValue.status.label.toLowerCase()}.',
       );
     }
 
@@ -444,7 +443,7 @@ class _StandingOrderFormState extends ConsumerState<_StandingOrderForm> with Api
         SliverFillRemaining(
           hasScrollBody: false,
           child: Padding(
-            padding: padding.copyWith(top: AppConstants.spacingMD),
+            padding: padding.copyWith(top: AppConstants.spacingMD).withBottomInset(context),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.stretch,

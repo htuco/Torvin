@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/amount_field.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../cards/data/card_providers.dart';
 import '../../recipients/data/recipient_models.dart';
 import '../../recipients/data/recipient_providers.dart';
@@ -246,7 +247,7 @@ class _NewMoneyRequestFormState extends ConsumerState<_NewMoneyRequestForm> with
         SliverFillRemaining(
           hasScrollBody: false,
           child: Padding(
-            padding: padding.copyWith(top: AppConstants.spacingMD),
+            padding: padding.copyWith(top: AppConstants.spacingMD).withBottomInset(context),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.stretch,

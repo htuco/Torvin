@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/amount_field.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../data/card_providers.dart';
 import '../data/cards_repository.dart';
 
@@ -61,7 +62,7 @@ class _ReceiveCodeScreenState extends ConsumerState<ReceiveCodeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('QR za primanje')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppConstants.spacingLG),
+        padding: const EdgeInsets.all(AppConstants.spacingLG).withBottomInset(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

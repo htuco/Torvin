@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
@@ -78,7 +79,12 @@ class _NewsListState extends ConsumerState<NewsList> {
         onLoadMore: () => ref.read(newsFeedProvider(_fts).notifier).loadMore(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, AppConstants.spacingMD),
+          padding: const EdgeInsets.fromLTRB(
+            AppConstants.spacingLG,
+            0,
+            AppConstants.spacingLG,
+            AppConstants.spacingMD,
+          ).withBottomInset(context),
           children: [
             DetailsPanel.list(
               children: [

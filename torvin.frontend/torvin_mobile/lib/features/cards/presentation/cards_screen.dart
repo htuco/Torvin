@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/dashed_border.dart';
 import '../../../app/widgets/filter_chips.dart';
 import '../../../app/widgets/load_more_listener.dart';
@@ -54,6 +55,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -130,7 +132,12 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
     return LoadMoreListener(
       onLoadMore: () => ref.read(cardListProvider(_statusId).notifier).loadMore(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, AppConstants.spacingLG),
+        padding: const EdgeInsets.fromLTRB(
+          AppConstants.spacingLG,
+          0,
+          AppConstants.spacingLG,
+          AppConstants.spacingLG,
+        ).withBottomInset(context),
         children: [
           Text(
             CardsScreen.countLabel(page.totalCount),

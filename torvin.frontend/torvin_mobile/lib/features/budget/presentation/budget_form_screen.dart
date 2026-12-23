@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/amount_field.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../cards/data/card_providers.dart';
 import '../../dashboard/data/dashboard_providers.dart';
 import '../data/budget_providers.dart';
@@ -317,7 +318,7 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> with ApiFormState<_Bud
         SliverFillRemaining(
           hasScrollBody: false,
           child: Padding(
-            padding: padding.copyWith(top: AppConstants.spacingMD),
+            padding: padding.copyWith(top: AppConstants.spacingMD).withBottomInset(context),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../app/widgets/bottom_inset.dart';
 import '../data/news_providers.dart';
 
 /// Detalji obavijesti: slika (najviše pola ekrana), naslov, datum objave i tekst.
@@ -26,6 +27,7 @@ class NewsDetailsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('News')),
       body: SafeArea(
+        bottom: false,
         child: news.when(
           loading: () => const SkeletonList(padding: _padding),
           error: (error, _) => ErrorState.screen(
@@ -44,7 +46,7 @@ class NewsDetailsScreen extends ConsumerWidget {
     final imageHeight = math.min(AppConstants.newsPanelImageHeight, MediaQuery.sizeOf(context).height / 2);
 
     return ListView(
-      padding: _padding,
+      padding: _padding.withBottomInset(context),
       children: [
         NewsImage(news.imageUrl, height: imageHeight),
         const SizedBox(height: AppConstants.spacingMD),

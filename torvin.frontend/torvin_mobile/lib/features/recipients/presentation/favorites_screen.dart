@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/initials_avatar.dart';
 import '../../../app/widgets/load_more_listener.dart';
@@ -103,9 +104,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
           ),
           Expanded(
             child: favorites.when(
-              loading: () => const SkeletonList(
-                padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
-              ),
+              loading: () => const SkeletonList(padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG)),
               error: (error, _) => ErrorState.screen(
                 title: 'Omiljeni se nisu učitali',
                 message: ApiException.messageOf(error),
@@ -135,7 +134,12 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     return LoadMoreListener(
       onLoadMore: () => ref.read(favoriteListProvider(_fts).notifier).loadMore(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, AppConstants.spacingLG),
+        padding: const EdgeInsets.fromLTRB(
+          AppConstants.spacingLG,
+          0,
+          AppConstants.spacingLG,
+          AppConstants.spacingLG,
+        ).withBottomInset(context),
         children: [
           DetailsPanel.list(
             children: [
