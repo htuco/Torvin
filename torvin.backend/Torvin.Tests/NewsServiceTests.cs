@@ -136,6 +136,24 @@ public class NewsServiceTests
     }
 
     [Fact]
+    public async Task AdminList_NewestAddedFirst_PublicList_ByPublishDate()
+    {
+        var (context, admin, user) = await SetupAsync();
+        var image = TestImages.File(TestImages.Png(), "image/png");
+        var scheduled = await admin.CreateAsync(Request("Zakazana", DateTime.UtcNow.AddDays(2)), image);
+        var older = await admin.CreateAsync(Request("Starija"), image);
+        var latest = await admin.CreateAsync(Request("Zadnja dodana"), image);
+        (await context.News.SingleAsync(n => n.Id == latest.Id)).PublishedAt = DateTime.UtcNow.AddDays(-3);
+        await context.SaveChangesAsync();
+
+        var all = await admin.GetAllAsync(new AdminNewsSearchObject());
+        var published = await user.GetPublishedAsync(new NewsSearchObject());
+
+        Assert.Equal([latest.Id, older.Id, scheduled.Id], all.Items.Select(n => n.Id));
+        Assert.Equal([older.Id, latest.Id], published.Items.Select(n => n.Id));
+    }
+
+    [Fact]
     public async Task ImageOfScheduledNews_IsOnlyForAdmin()
     {
         var (_, admin, user) = await SetupAsync();

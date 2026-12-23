@@ -57,7 +57,9 @@ public sealed class NewsService(
 
     public Task<PagedResult<NewsResponse>> GetPublishedAsync(NewsSearchObject search,
         CancellationToken cancellationToken = default) =>
-        PageAsync(Filter(Published(DateTime.UtcNow), search), search, cancellationToken);
+        PageAsync(
+            Filter(Published(DateTime.UtcNow), search).OrderByDescending(n => n.PublishedAt).ThenByDescending(n => n.Id),
+            search, cancellationToken);
 
     public async Task<NewsResponse> GetPublishedByIdAsync(int id, CancellationToken cancellationToken = default) =>
         await SingleAsync(Published(DateTime.UtcNow).Where(n => n.Id == id), cancellationToken);
@@ -74,7 +76,8 @@ public sealed class NewsService(
                 : query.Where(n => n.PublishedAt > now);
         }
 
-        return PageAsync(query, search, cancellationToken);
+        // Adminu je prva zadnja dodana. Po datumu objave bi objava odmah bila ispod ranije zakazanih
+        return PageAsync(query.OrderByDescending(n => n.Id), search, cancellationToken);
     }
 
     public async Task<NewsResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
@@ -180,12 +183,10 @@ public sealed class NewsService(
     }
 
     // Lista i detalji čitaju red bez slike, a URL slike se sastavlja poslije upita, jer SQL ne prevodi Ticks
-    private static async Task<PagedResult<NewsResponse>> PageAsync(IQueryable<News> query, BaseSearchObject search,
+    private static async Task<PagedResult<NewsResponse>> PageAsync(IOrderedQueryable<News> query, BaseSearchObject search,
         CancellationToken cancellationToken)
     {
-        var page = await query.OrderByDescending(n => n.PublishedAt).ThenByDescending(n => n.Id)
-            .Select(ToRow(DateTime.UtcNow))
-            .ToPagedResultAsync(search, cancellationToken);
+        var page = await query.Select(ToRow(DateTime.UtcNow)).ToPagedResultAsync(search, cancellationToken);
 
         return new PagedResult<NewsResponse>(page.Items.Select(ToResponse).ToList(), page.TotalCount, page.Page,
             page.PageSize);

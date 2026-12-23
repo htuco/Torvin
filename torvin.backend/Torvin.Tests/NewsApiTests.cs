@@ -58,6 +58,24 @@ public class NewsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyn
         Assert.Equal(ImageUpload.ImageInvalid, Assert.Single(error!.Errors![ImageUpload.Field]));
     }
 
+    // Desktop šalje lokalni termin kao UTC sa Z, pa ga server ne smije pomjeriti za zonu računara
+    [Fact]
+    public async Task ScheduledNews_PublishedAtWithZ_KeepsTheSameInstant()
+    {
+        using var client = factory.CreateClient();
+        var token = await TokenAsync(client, ApiFactory.AdminUsername, "Desktop");
+        var publishedAt = DateTime.UtcNow.Date.AddDays(3).AddHours(8);
+        var form = Form("Zakazana", TestImages.Png(), "image/png", "slika.png");
+        form.Add(new StringContent(publishedAt.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'")), "publishedAt");
+
+        var response = await client.SendAsync(Request(HttpMethod.Post, "/admin/news", token, form));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var news = (await response.Content.ReadFromJsonAsync<NewsResponse>())!;
+        Assert.Equal(publishedAt, news.PublishedAt.ToUniversalTime());
+        Assert.False(news.IsPublished);
+    }
+
     [Fact]
     public async Task AdminRoutes_AreOnlyForAdmin()
     {
