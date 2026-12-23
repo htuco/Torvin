@@ -37,11 +37,11 @@ class FieldNote extends StatelessWidget {
     );
   }
 
-  /// Labela polja: 13/16, srednja debljina, sekundarna boja (DS v2).
+  /// Labela polja: 13/16, srednja debljina, sekundarna boja (DS v2). Tema može dati drugu boju (`FieldLabelTheme`).
   static TextStyle? labelStyle(ThemeData theme) => theme.textTheme.bodySmall?.copyWith(
         height: 16 / 13,
         fontWeight: FontWeight.w500,
-        color: theme.colorScheme.onSurfaceVariant,
+        color: theme.extension<FieldLabelTheme>()?.color ?? theme.colorScheme.onSurfaceVariant,
       );
 
   /// Podnaslov u redu ili pločici ("Dostupno …" u biraču kartice, podnaslov primaoca i Usluga): 12/16, 400,
@@ -50,4 +50,18 @@ class FieldNote extends StatelessWidget {
         fontWeight: FontWeight.w400,
         color: theme.colorScheme.onSurfaceVariant,
       );
+}
+
+/// Boja labele polja u dijelu aplikacije čiji dizajn je drugačiji od ostatka (ekrani prijave na mobilnoj).
+class FieldLabelTheme extends ThemeExtension<FieldLabelTheme> {
+  const FieldLabelTheme(this.color);
+
+  final Color color;
+
+  @override
+  FieldLabelTheme copyWith({Color? color}) => FieldLabelTheme(color ?? this.color);
+
+  @override
+  FieldLabelTheme lerp(FieldLabelTheme? other, double t) =>
+      other == null ? this : FieldLabelTheme(Color.lerp(color, other.color, t)!);
 }
