@@ -44,7 +44,7 @@ void main() {
     expect(find.text('Zaboravljena lozinka?'), findsOneWidget);
   });
 
-  testWidgets('registracija vodi na potvrdu emaila s porukom backenda i popunjenim emailom', (tester) async {
+  testWidgets('registracija kroz tri koraka vodi na potvrdu emaila', (tester) async {
     final requests = await pumpApp(
       tester,
       http.Response(
@@ -62,19 +62,27 @@ void main() {
     Finder field(String label) => find.widgetWithText(TorvinTextField, label);
     await tester.enterText(field('Ime'), 'Amra');
     await tester.enterText(field('Prezime'), 'Hodžić');
+    await tester.ensureVisible(find.text('Nastavi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nastavi'));
+    await tester.pumpAndSettle();
     await tester.enterText(field('Korisničko ime'), 'amra.h');
     await tester.enterText(field('Email'), 'amra@domena.ba');
+    await tester.ensureVisible(find.text('Nastavi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nastavi'));
+    await tester.pumpAndSettle();
     await tester.enterText(field('Lozinka'), 'Lozinka1!');
     await tester.enterText(field('Potvrda lozinke'), 'Lozinka1!');
     await tester.ensureVisible(find.text('Registruj se'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Registruj se'));
     await tester.pumpAndSettle();
 
     final body = jsonDecode(requests.single.body) as Map<String, dynamic>;
     expect(requests.single.url.path, '/auth/register');
     expect(body['phoneNumber'], isNull);
-    expect(find.text('Potvrda emaila'), findsOneWidget);
-    expect(find.text('Registracija je uspjela. Poslali smo kod za potvrdu na vaš email.'), findsOneWidget);
-    expect(find.widgetWithText(TorvinTextField, 'amra@domena.ba'), findsOneWidget);
+    expect(find.text('Provjerite email'), findsOneWidget);
+    expect(find.text('Poslali smo 6-cifreni kod na amra@domena.ba.'), findsOneWidget);
   });
 }

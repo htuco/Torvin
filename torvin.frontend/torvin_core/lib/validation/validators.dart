@@ -54,6 +54,14 @@ abstract final class Validators {
     return valid ? null : strongPasswordMessage;
   }
 
+  /// Broj ispunjenih pravila jake lozinke (0–4): dužina, veliko i malo slovo, broj, specijalni znak.
+  static int passwordStrength(String value) => [
+        value.length >= passwordMinLength,
+        value.contains(_upper) && value.contains(_lower),
+        value.contains(_digit),
+        value.contains(_special),
+      ].where((met) => met).length;
+
   static final RegExp _upper = RegExp(r'\p{Lu}', unicode: true);
   static final RegExp _lower = RegExp(r'\p{Ll}', unicode: true);
   static final RegExp _digit = RegExp(r'\p{Nd}', unicode: true);

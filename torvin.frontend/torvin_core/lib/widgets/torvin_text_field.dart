@@ -33,6 +33,10 @@ class TorvinTextField extends FormField<String> {
     Widget? prefix,
     Widget? suffix,
     bool optional = false,
+    // Tanji dodatak labeli s vlastitim tekstom ("(nije obavezan)")
+    String? labelNote,
+    // Razmak oko `prefix`, kad nije obična ikona (čip s pozivnim brojem)
+    EdgeInsets prefixPadding = const EdgeInsets.only(left: AppConstants.spacingMD, right: AppConstants.spacingXS),
     // Link desno od labele ("Zaboravljena lozinka?")
     Widget? labelAction,
     // Ivica greške bez poruke ispod polja, kad poruka stoji na drugom mjestu (okvir greške prijave)
@@ -52,6 +56,11 @@ class TorvinTextField extends FormField<String> {
                 text: label,
                 children: [
                   if (optional) const TextSpan(text: ' (opciono)', style: TextStyle(fontWeight: FontWeight.w400)),
+                  if (labelNote != null)
+                    TextSpan(
+                      text: ' $labelNote',
+                      style: TextStyle(fontWeight: FontWeight.w400, color: theme.colorScheme.onSurfaceVariant),
+                    ),
                 ],
               ),
               style: FieldNote.labelStyle(theme),
@@ -97,13 +106,7 @@ class TorvinTextField extends FormField<String> {
                     // sam dodaje 4 između ikone i teksta (`prefixToInputGap`), pa je ovdje desno samo 4
                     prefixIcon: prefix == null
                         ? null
-                        : Padding(
-                            padding: const EdgeInsets.only(
-                              left: AppConstants.spacingMD,
-                              right: AppConstants.spacingXS,
-                            ),
-                            child: prefix,
-                          ),
+                        : Padding(padding: prefixPadding, child: prefix),
                     prefixIconConstraints: prefix == null ? null : const BoxConstraints(),
                     // Tema drži polje na tačno 48, a višeredno (obrazloženje, 1q) raste od 72, s 12 iznad i ispod
                     // teksta

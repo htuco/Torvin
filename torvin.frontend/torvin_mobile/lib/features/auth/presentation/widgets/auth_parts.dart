@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -37,7 +39,7 @@ class AuthLinkRow extends StatelessWidget {
 
 /// Tekstualni link 14/600 u tamnijoj crvenoj, bez visine dugmeta.
 class AuthTextLink extends StatelessWidget {
-  const AuthTextLink({super.key, required this.label, this.icon, required this.onPressed, this.compact = false});
+  const AuthTextLink({super.key, required this.label, this.icon, required this.onPressed, this.compact = false, this.flush = false});
 
   final String label;
   final IconData? icon;
@@ -45,6 +47,9 @@ class AuthTextLink extends StatelessWidget {
 
   /// Link uz labelu polja: 13/16, bez razmaka sa strane.
   final bool compact;
+
+  /// Bez razmaka sa strane, kad link sam stoji na početku reda.
+  final bool flush;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +63,7 @@ class AuthTextLink extends StatelessWidget {
         onTap: onPressed,
         borderRadius: BorderRadius.circular(AppConstants.radiusControl),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: compact ? 0 : AppConstants.spacingXS),
+          padding: EdgeInsets.symmetric(horizontal: compact || flush ? 0 : AppConstants.spacingXS),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -154,6 +159,125 @@ class AuthEyeButton extends StatelessWidget {
     tooltip: obscured ? 'Prikaži lozinku' : 'Sakrij lozinku',
     icon: Icon(obscured ? LucideIcons.eye : LucideIcons.eyeOff, size: AppConstants.listIconSize),
     onPressed: onPressed,
+  );
+}
+
+/// Ponovno slanje koda: link, a poslije slanja odbrojavanje do sljedećeg.
+class ResendCodeRow extends StatefulWidget {
+  const ResendCodeRow({super.key, this.question, this.startsWaiting = false, required this.onResend});
+
+  /// Tekst ispred linka.
+  final String? question;
+
+  /// Kod je upravo poslan (registracija), pa se odbrojava odmah.
+  final bool startsWaiting;
+
+  /// Vraća `true` kad je zahtjev uspio. Greške prikazuje ekran.
+  final Future<bool> Function() onResend;
+
+  @override
+  State<ResendCodeRow> createState() => _ResendCodeRowState();
+}
+
+class _ResendCodeRowState extends State<ResendCodeRow> {
+  /// Pauza između dva koda, ista kao na serveru.
+  static const int _resendSeconds = 60;
+
+  Timer? _countdown;
+  int _secondsLeft = 0;
+  bool _resending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startsWaiting) {
+      _startCountdown();
+    }
+  }
+
+  @override
+  void dispose() {
+    _countdown?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _resend() async {
+    setState(() => _resending = true);
+    final sent = await widget.onResend();
+    if (mounted) {
+      setState(() => _resending = false);
+      if (sent) {
+        setState(_startCountdown);
+      }
+    }
+  }
+
+  void _startCountdown() {
+    _countdown?.cancel();
+    _secondsLeft = _resendSeconds;
+    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() => _secondsLeft--);
+      if (_secondsLeft <= 0) {
+        timer.cancel();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondary = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final question = widget.question;
+
+    if (_secondsLeft > 0) {
+      return Text.rich(
+        TextSpan(
+          text: 'Novi kod možete zatražiti za ',
+          children: [
+            TextSpan(
+              text: '${_secondsLeft ~/ 60}:${(_secondsLeft % 60).toString().padLeft(2, '0')}',
+              style: TextStyle(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface),
+            ),
+          ],
+        ),
+        style: secondary,
+      );
+    }
+
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (question != null) Text(question, style: secondary),
+        AuthTextLink(label: 'Pošalji novi kod', flush: question == null, onPressed: _resending ? null : _resend),
+      ],
+    );
+  }
+}
+
+/// Zelena potvrda ispod polja ("Lozinke se poklapaju").
+class AuthSuccessNote extends StatelessWidget {
+  const AuthSuccessNote(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppConstants.spacingSM),
+    child: Row(
+      children: [
+        const Icon(LucideIcons600.check, size: 12, color: AuthStyle.successText),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            message,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w500,
+              color: AuthStyle.successText,
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }
 

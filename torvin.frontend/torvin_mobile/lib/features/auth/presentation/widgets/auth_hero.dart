@@ -7,36 +7,32 @@ import 'package:torvin_core/torvin_core.dart';
 
 import 'auth_theme.dart';
 
-/// Tamni gornji dio auth ekrana: prijava (logo, telefon i kartica) ili ikona s dugmetom nazad. Pozadina i kartica se
-/// lagano pomjeraju, osim kad uređaj traži manje pokreta.
+/// Tamni gornji dio auth ekrana: prijava (logo, telefon i kartica), ikona ili korak registracije (rečenica i
+/// kartica), zadnja dva s dugmetom nazad. Pozadina i kartica se lagano pomjeraju, osim kad uređaj traži manje pokreta.
 class AuthHero extends StatefulWidget {
-  const AuthHero.login({super.key}) : icon = null, onBack = null;
+  const AuthHero.login({super.key}) : icon = null, sentence = null, onBack = null;
 
-  const AuthHero.icon({
-    super.key,
-    required IconData this.icon,
-    required VoidCallback this.onBack,
-  });
+  const AuthHero.icon({super.key, required IconData this.icon, required VoidCallback this.onBack}) : sentence = null;
+
+  const AuthHero.step({super.key, required String this.sentence, required VoidCallback this.onBack}) : icon = null;
 
   final IconData? icon;
+  final String? sentence;
   final VoidCallback? onBack;
 
-  double get height =>
-      icon == null ? AuthStyle.loginHeroHeight : AuthStyle.iconHeroHeight;
+  double get height => icon != null
+      ? AuthStyle.iconHeroHeight
+      : sentence != null
+      ? AuthStyle.stepHeroHeight
+      : AuthStyle.loginHeroHeight;
 
   @override
   State<AuthHero> createState() => _AuthHeroState();
 }
 
 class _AuthHeroState extends State<AuthHero> with TickerProviderStateMixin {
-  late final AnimationController _float = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 4500),
-  );
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 8),
-  );
+  late final AnimationController _float = AnimationController(vsync: this, duration: const Duration(milliseconds: 4500));
+  late final AnimationController _drift = AnimationController(vsync: this, duration: const Duration(seconds: 8));
 
   @override
   void didChangeDependencies() {
@@ -64,6 +60,7 @@ class _AuthHeroState extends State<AuthHero> with TickerProviderStateMixin {
     // Hero ide pod statusnu traku, pa se sadržaj spušta za njenu visinu
     final top = MediaQuery.paddingOf(context).top;
     final icon = widget.icon;
+    final sentence = widget.sentence;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -71,12 +68,14 @@ class _AuthHeroState extends State<AuthHero> with TickerProviderStateMixin {
         child: SizedBox(
           height: widget.height + top,
           child: CustomPaint(
-            painter: _HeroBackground(
-              CurvedAnimation(parent: _drift, curve: Curves.easeInOut),
-            ),
+            painter: _HeroBackground(CurvedAnimation(parent: _drift, curve: Curves.easeInOut)),
             child: Padding(
               padding: EdgeInsets.only(top: top),
-              child: icon == null ? _login() : _iconContent(icon),
+              child: icon != null
+                  ? _iconContent(icon)
+                  : sentence != null
+                  ? _stepContent(sentence)
+                  : _login(),
             ),
           ),
         ),
@@ -87,41 +86,40 @@ class _AuthHeroState extends State<AuthHero> with TickerProviderStateMixin {
   Widget _login() => Stack(
     clipBehavior: Clip.none,
     children: [
-      const Positioned(left: 24, top: 24, child: _AuthLogo()),
+      const Positioned(left: 24, top: 24, child: _AuthLogo(markSize: 30, gap: 10, textHeight: 26)),
       const Positioned(
         left: 24,
         top: 64,
-        child: Text(
-          'pare brže od poruke.',
-          style: TextStyle(
-            fontSize: 13,
-            height: 18 / 13,
-            color: AuthStyle.heroSlogan,
-          ),
-        ),
+        child: Text('pare brže od poruke.', style: TextStyle(fontSize: 13, height: 18 / 13, color: AuthStyle.heroSlogan)),
       ),
       // Slike imaju prostor za sjenu oko sebe, pa su pozicije pomjerene za taj rub
+      Positioned(right: -86, top: 10, child: _art('assets/images/hero_phone.png', width: 312)),
+      Positioned(left: -38, top: 88, child: _card(degrees: -10)),
+    ],
+  );
+
+  Widget _stepContent(String sentence) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      // Na ekranu užem od dizajna kartica ide udesno, da ne prekrije rečenicu
       Positioned(
-        right: -86,
-        top: 10,
-        child: _art('assets/images/hero_phone.png', width: 312),
+        right: -94 - math.max(0, AuthStyle.designWidth - MediaQuery.sizeOf(context).width),
+        top: -6,
+        child: _card(degrees: 8),
       ),
+      _backButton(),
       Positioned(
-        left: -38,
-        top: 88,
-        child: AnimatedBuilder(
-          animation: _float,
-          builder: (_, child) => Transform.translate(
-            offset: Offset(
-              0,
-              6 * (1 - Curves.easeInOut.transform(_float.value)),
-            ),
-            child: child,
-          ),
-          child: Transform.rotate(
-            angle: -10 * math.pi / 180,
-            origin: const Offset(0, -24),
-            child: _art('assets/images/hero_card.png', width: 326),
+        left: 24,
+        bottom: 34,
+        width: 180,
+        child: Text(
+          sentence,
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontSize: 21,
+            height: 26 / 21,
+            fontWeight: FontWeight.w600,
+            color: AuthStyle.heroText,
           ),
         ),
       ),
@@ -130,29 +128,11 @@ class _AuthHeroState extends State<AuthHero> with TickerProviderStateMixin {
 
   Widget _iconContent(IconData icon) => Stack(
     children: [
-      Positioned(
-        left: 16,
-        top: 16,
-        child: Semantics(
-          button: true,
-          label: 'Nazad',
-          child: GestureDetector(
-            onTap: widget.onBack,
-            child: _glass(
-              size: 44,
-              radius: AppConstants.radiusControl,
-              icon: LucideIcons.chevronLeft,
-              iconSize: 22,
-              fill: const Color(0x1FFFFFFF),
-              border: const Color(0x33FFFFFF),
-            ),
-          ),
-        ),
-      ),
-      Positioned(
+      _backButton(),
+      const Positioned(
         right: 20,
-        top: 27,
-        child: Opacity(opacity: 0.9, child: _logo(height: 16)),
+        top: 26,
+        child: Opacity(opacity: 0.9, child: _AuthLogo(markSize: 18, gap: 6, textHeight: 16)),
       ),
       Positioned(
         left: 0,
@@ -184,6 +164,40 @@ class _AuthHeroState extends State<AuthHero> with TickerProviderStateMixin {
     ],
   );
 
+  Widget _backButton() => Positioned(
+    left: 16,
+    top: 16,
+    child: Semantics(
+      button: true,
+      label: 'Nazad',
+      child: GestureDetector(
+        onTap: widget.onBack,
+        child: _glass(
+          size: 44,
+          radius: AppConstants.radiusControl,
+          icon: LucideIcons.chevronLeft,
+          iconSize: 22,
+          fill: const Color(0x1FFFFFFF),
+          border: const Color(0x33FFFFFF),
+        ),
+      ),
+    ),
+  );
+
+  /// Kartica koja lagano pluta. Zakreće se oko svog centra, koji nije centar slike (sjena je ispod duža).
+  Widget _card({required double degrees}) => AnimatedBuilder(
+    animation: _float,
+    builder: (_, child) => Transform.translate(
+      offset: Offset(0, 6 * (1 - Curves.easeInOut.transform(_float.value))),
+      child: child,
+    ),
+    child: Transform.rotate(
+      angle: degrees * math.pi / 180,
+      origin: const Offset(0, -24),
+      child: _art('assets/images/hero_card.png', width: 326),
+    ),
+  );
+
   Widget _glass({
     required double size,
     required double radius,
@@ -204,12 +218,6 @@ class _AuthHeroState extends State<AuthHero> with TickerProviderStateMixin {
       ),
       child: Icon(icon, size: iconSize, color: AuthStyle.heroText),
     ),
-  );
-
-  Widget _logo({required double height}) => SvgPicture.asset(
-    'assets/images/torvin_logo_white.svg',
-    height: height,
-    semanticsLabel: 'Torvin',
   );
 
   Widget _art(String asset, {required double width}) =>
@@ -250,27 +258,24 @@ class _OuterShadow extends CustomPainter {
   bool shouldRepaint(_OuterShadow oldDelegate) => oldDelegate.radius != radius;
 }
 
-/// Znak 30 i natpis, s razmakom 10. Horizontalni logotip ima uži razmak.
+/// Znak i natpis složeni s razmakom iz dizajna, koji je širi nego u horizontalnom logotipu.
 class _AuthLogo extends StatelessWidget {
-  const _AuthLogo();
+  const _AuthLogo({required this.markSize, required this.gap, required this.textHeight});
+
+  final double markSize;
+  final double gap;
+  final double textHeight;
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Torvin',
     image: true,
     child: Row(
-      spacing: 10,
+      mainAxisSize: MainAxisSize.min,
+      spacing: gap,
       children: [
-        SvgPicture.asset(
-          'assets/images/torvin_mark_white.svg',
-          height: 30,
-          excludeFromSemantics: true,
-        ),
-        SvgPicture.asset(
-          'assets/images/torvin_wordmark_white.svg',
-          height: 26,
-          excludeFromSemantics: true,
-        ),
+        SvgPicture.asset('assets/images/torvin_mark_white.svg', height: markSize, excludeFromSemantics: true),
+        SvgPicture.asset('assets/images/torvin_wordmark_white.svg', height: textHeight, excludeFromSemantics: true),
       ],
     ),
   );
