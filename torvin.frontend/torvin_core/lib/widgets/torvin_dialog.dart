@@ -7,15 +7,20 @@ import 'info_note.dart';
 import 'submit_button.dart';
 
 /// Otvara dijalog nad ekranom koji se zatamni filterom svjetline (DS v2), a ne providnim slojem preko njega.
-/// Klik van dijaloga ga zatvara bez vrijednosti.
-Future<T?> showTorvinDialog<T>(BuildContext context, {required WidgetBuilder builder}) => _showOverDimmedScreen<T>(
+/// Klik van dijaloga ga zatvara bez vrijednosti. Širi `maxWidth` je za formu u dvije kolone na desktopu.
+Future<T?> showTorvinDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  double maxWidth = AppConstants.dialogMaxWidth,
+}) =>
+    _showOverDimmedScreen<T>(
       context,
       // Tastatura (napomena u dijalogu) podiže dijalog, a dugi sadržaj se skrola
       (context) => Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppConstants.spacingLG) + MediaQuery.viewInsetsOf(context),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppConstants.dialogMaxWidth),
+            constraints: BoxConstraints(maxWidth: maxWidth),
             child: Builder(builder: builder),
           ),
         ),

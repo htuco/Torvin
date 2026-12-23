@@ -26,6 +26,10 @@ abstract final class Validators {
   static String? Function(String?) maxLength(int max, String message) =>
       (value) => value != null && value.length > max ? message : null;
 
+  /// Za polje koje se šalje bez razmaka na krajevima: ni dužina ih ne broji.
+  static String? Function(String?) trimmedMaxLength(int max, String message) =>
+      (value) => maxLength(max, message)(value?.trim());
+
   static String? email(String? value) => _matchesOrEmpty(_email, value) ? null : emailMessage;
 
   /// Telefon nije obavezan, pa prazno polje prolazi.
