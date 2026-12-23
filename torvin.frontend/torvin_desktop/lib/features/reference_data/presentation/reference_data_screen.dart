@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -98,9 +96,8 @@ class _ReferenceDataScreenState extends ConsumerState<ReferenceDataScreen> {
 
     // Obrisan zadnji red stranice ostavi praznu stranicu, pa se lista vrati na zadnju koja postoji
     ref.listen(referenceListProvider, (_, next) {
-      final page = next.value;
-      if (page != null && !next.isLoading && page.items.isEmpty && page.page > 1) {
-        filters.goToPage(math.max(1, (page.totalCount / page.pageSize).ceil()));
+      if (lastPageWhenEmpty(next) case final page?) {
+        filters.goToPage(page);
       }
     });
 

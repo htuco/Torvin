@@ -19,10 +19,11 @@ enum DecisionOutcome {
 /// Dijalog upiše u `outcome` je li server odbio odluku, jer X i "Odustani" zatvaraju dijalog bez vrijednosti.
 Future<DecisionOutcome> showDecisionDialog(
   BuildContext context,
-  Widget Function(DecisionTracker outcome) dialog,
-) async {
+  Widget Function(DecisionTracker outcome) dialog, {
+  double maxWidth = AppConstants.dialogMaxWidth,
+}) async {
   final outcome = DecisionTracker();
-  final decided = await showTorvinDialog<bool>(context, builder: (_) => dialog(outcome));
+  final decided = await showTorvinDialog<bool>(context, maxWidth: maxWidth, builder: (_) => dialog(outcome));
   if (decided ?? false) {
     return DecisionOutcome.decided;
   }

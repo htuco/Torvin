@@ -8,6 +8,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/cards/presentation/cards_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/money_requests/presentation/money_requests_screen.dart';
+import '../../features/news/presentation/news_screen.dart';
 import '../../features/reference_data/presentation/reference_data_screen.dart';
 import '../../features/reversals/presentation/reversals_screen.dart';
 import '../../features/standing_orders/presentation/standing_orders_screen.dart';
@@ -42,6 +43,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: AppRoutes.standingOrders, builder: (_, _) => const StandingOrdersScreen()),
           GoRoute(path: AppRoutes.anomalies, builder: (_, _) => const AnomaliesScreen()),
           GoRoute(path: AppRoutes.referenceData, builder: (_, _) => const ReferenceDataScreen()),
+          GoRoute(path: AppRoutes.news, builder: (_, _) => const NewsScreen()),
           GoRoute(path: AppRoutes.audit, builder: (_, _) => const AuditScreen()),
         ],
       ),

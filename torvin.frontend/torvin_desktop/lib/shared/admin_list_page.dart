@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -10,6 +12,14 @@ typedef EmptyText = ({IconData icon, String title, String message});
 
 /// Dodavanje zapisa: dugme desno u zaglavlju, a u praznoj listi i ispod poruke.
 typedef AddAction = ({String label, VoidCallback onPressed});
+
+/// Zadnja stranica koja postoji, kad je tražena ostala prazna (obrisan joj je zadnji red); inače `null`.
+int? lastPageWhenEmpty<T>(AsyncValue<PagedResult<T>> list) {
+  final page = list.value;
+  return page == null || list.isLoading || page.items.isNotEmpty || page.page == 1
+      ? null
+      : math.max(1, (page.totalCount / page.pageSize).ceil());
+}
 
 /// Ekran liste admina: naslov i broj, tabela s filterima lijevo i detalji odabranog reda desno, isto kao Korisnici (2d)
 /// i njihova prazna stanja i greška (2e). Šifarnici nemaju detalje, a imaju dodavanje i tabove. `T` je red tabele.

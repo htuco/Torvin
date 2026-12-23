@@ -63,10 +63,6 @@ class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiForm
     super.dispose();
   }
 
-  // Vrijednosti se šalju bez razmaka na krajevima, pa se i dužina broji bez njih
-  static String? Function(String?) _maxLength(int max, String message) =>
-      (value) => Validators.maxLength(max, message)(value?.trim());
-
   void _save() => decide(
     () => widget.onSave((
       code: _code.text,
@@ -101,7 +97,7 @@ class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiForm
         textCapitalization: TextCapitalization.sentences,
         validator: Validators.combine([
           Validators.required('Naziv je obavezan.'),
-          _maxLength(
+          Validators.trimmedMaxLength(
             _ReferenceFormDialog.nameMaxLength,
             'Naziv može imati najviše ${_ReferenceFormDialog.nameMaxLength} znakova.',
           ),
@@ -116,7 +112,7 @@ class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiForm
           hint: 'npr. Fr',
           validator: Validators.combine([
             Validators.required('Simbol je obavezan.'),
-            _maxLength(
+            Validators.trimmedMaxLength(
               _ReferenceFormDialog.symbolMaxLength,
               'Simbol može imati najviše ${_ReferenceFormDialog.symbolMaxLength} znakova.',
             ),
@@ -134,7 +130,7 @@ class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiForm
           minLines: 2,
           maxLines: 4,
           textCapitalization: TextCapitalization.sentences,
-          validator: _maxLength(
+          validator: Validators.trimmedMaxLength(
             _ReferenceFormDialog.descriptionMaxLength,
             'Opis može imati najviše ${_ReferenceFormDialog.descriptionMaxLength} znakova.',
           ),
