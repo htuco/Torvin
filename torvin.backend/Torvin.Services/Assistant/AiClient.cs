@@ -23,6 +23,8 @@ public interface IAiClient
 public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogger<AiClient> logger) : IAiClient
 {
     private const int Attempts = 2;
+    // Mali lokalni modeli uz podrazumijevanu temperaturu izmišljaju podatke. Glavnom servisu se ne zadaje
+    private const double FallbackTemperature = 0.2;
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
 
     public async Task<string?> CompleteAsync(IReadOnlyList<AiMessage> messages,
@@ -36,7 +38,8 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
         }
         else
         {
-            answer = await SendAsync("glavni", "chat/completions", settings.Model, settings.ApiKey, messages, cancellationToken);
+            answer = await SendAsync("glavni", "chat/completions", settings.Model, settings.ApiKey, temperature: null, messages,
+                cancellationToken);
         }
 
         if (answer is not null || settings.FallbackBaseUrl is null)
@@ -46,10 +49,11 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
 
         // Puna adresa, i namjerno bez ključa: ključ glavnog servisa ne ide nikome drugom
         return await SendAsync("rezervni", settings.FallbackBaseUrl.TrimEnd('/') + "/chat/completions", settings.FallbackModel!,
-            apiKey: null, messages, cancellationToken);
+            apiKey: null, FallbackTemperature, messages, cancellationToken);
     }
 
-    private async Task<string?> SendAsync(string service, string url, string model, string? apiKey, IReadOnlyList<AiMessage> messages,
+    private async Task<string?> SendAsync(string service, string url, string model, string? apiKey,
+        double? temperature, IReadOnlyList<AiMessage> messages,
         CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
@@ -58,7 +62,7 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
             {
                 using var request = new HttpRequestMessage(HttpMethod.Post, url)
                 {
-                    Content = JsonContent.Create(new CompletionRequest(model, messages)),
+                    Content = JsonContent.Create(new CompletionRequest(model, messages, temperature)),
                 };
                 if (apiKey is not null)
                 {
@@ -109,7 +113,9 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
 
     private sealed record CompletionRequest(
         [property: JsonPropertyName("model")] string Model,
-        [property: JsonPropertyName("messages")] IReadOnlyList<AiMessage> Messages);
+        [property: JsonPropertyName("messages")] IReadOnlyList<AiMessage> Messages,
+        [property: JsonPropertyName("temperature"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        double? Temperature);
 
     private sealed record CompletionResponse(IReadOnlyList<Choice>? Choices);
 

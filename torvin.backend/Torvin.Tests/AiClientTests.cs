@@ -52,6 +52,7 @@ public class AiClientTests
 
         Assert.Equal("Bearer tajni-kljuc", handler.Authorization);
         Assert.Contains("\"model\":\"test-model\"", handler.Body);
+        Assert.DoesNotContain("temperature", handler.Body);
         Assert.Contains("\"role\":\"user\"", handler.Body);
     }
 
@@ -93,6 +94,7 @@ public class AiClientTests
 
         Assert.Equal(("http://lokalni/v1/chat/completions", null), handler.Requests[1]);
         Assert.Contains("\"model\":\"lokalni-model\"", handler.Body);
+        Assert.Contains("\"temperature\":0.2", handler.Body);
     }
 
     [Fact]
