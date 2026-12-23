@@ -85,9 +85,9 @@ Mobilna ima prijavu, registraciju s potvrdom emaila (kod stiže u Mailpit, `http
 lozinku i reset. Novi kod za potvrdu stiže pri pokušaju prijave nepotvrđenim računom. Prijava radi samo za korisnike,
 a administrator dobija poruku da koristi desktop aplikaciju.
 
-Aplikacija ima donju traku s tri taba: Početna, Kartice i Transakcije. Svaki tab pamti ekran na kojem je korisnik
-stao, a ponovni dodir na aktivan tab vraća na njegov prvi ekran. Android "Nazad" na prvom ekranu Kartica ili
-Transakcija vodi na Početnu. Tab Obavijesti dolazi s notifikacijama.
+Aplikacija ima donju traku s četiri taba: Početna, Kartice, Transakcije i Obavijesti. Svaki tab pamti ekran na kojem
+je korisnik stao, a ponovni dodir na aktivan tab vraća na njegov prvi ekran. Android "Nazad" na prvom ekranu
+ostalih tabova vodi na Početnu.
 
 Početna jednim pozivom (`GET /dashboard`) pokazuje pozdrav, ukupan balans po valuti (oko sakriva iznose), brze akcije
 (Pošalji, Dodaj karticu, QR za primanje na aktivnoj kartici, glavnoj kad je aktivna), otvorene kartice, zadnjih 5
@@ -623,7 +623,7 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
 
 | Ruta | Ko | Šta |
 |---|---|---|
-| `GET /admin/news`, `/{id}` | admin | sve obavijesti, najnovije prve; filter `isPublished` (`true` objavljene, `false` zakazane), `fts` po naslovu |
+| `GET /admin/news`, `/{id}` | admin | sve obavijesti, zadnja dodana prva; filter `isPublished` (`true` objavljene, `false` zakazane), `fts` po naslovu |
 | `POST /admin/news`, `PUT /admin/news/{id}` | admin | multipart forma: `title`, `content`, `publishedAt` (prazno = odmah) i `image` (pri izmjeni neobavezna) |
 | `DELETE /admin/news/{id}` | admin | mekano brisanje (204) |
 | `GET /news`, `/{id}` | prijavljen | samo objavljene, najnovije prve; `fts` po naslovu |

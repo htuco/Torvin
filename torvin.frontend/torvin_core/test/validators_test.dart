@@ -112,6 +112,9 @@ void main() {
     final validator = Validators.maxLength(3, 'Najviše 3 znaka.');
     expect(validator('abc'), isNull);
     expect(validator('abcd'), 'Najviše 3 znaka.');
+    expect(validator('abc '), 'Najviše 3 znaka.');
+    expect(Validators.trimmedMaxLength(3, 'Najviše 3 znaka.')(' abc '), isNull);
+    expect(Validators.trimmedMaxLength(3, 'Najviše 3 znaka.')('abcd'), 'Najviše 3 znaka.');
   });
 
   group('broj kartice', () {

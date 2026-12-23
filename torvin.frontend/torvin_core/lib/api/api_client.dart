@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import 'api_exception.dart';
 import 'downloaded_file.dart';
+import 'upload_file.dart';
 
 /// Jedini put do API-ja: base URL iz `AppConfig`, token u headeru i greške u obliku `ApiException`.
 class ApiClient {
@@ -18,8 +19,8 @@ class ApiClient {
 
   static const Duration timeout = Duration(seconds: 15);
 
-  /// Preuzimanje fajla traje duže od običnog poziva: server PDF pravi tek kad ga admin zatraži.
-  static const Duration downloadTimeout = Duration(seconds: 60);
+  /// Fajl traje duže od običnog poziva: server PDF pravi tek kad ga admin zatraži, a slika ima do nekoliko MB.
+  static const Duration fileTimeout = Duration(seconds: 60);
   static const String genericMessage = 'Došlo je do greške. Pokušajte ponovo.';
   static const String unreachableMessage = 'Server nije dostupan. Provjerite vezu i pokušajte ponovo.';
 
@@ -44,6 +45,35 @@ class ApiClient {
             _httpClient.put(Uri.parse('${AppConfig.apiBaseUrl}$path'), headers: headers, body: jsonEncode(body)),
       );
 
+  /// Novi zapis s fajlom (multipart forma), uvijek s tokenom.
+  Future<Map<String, dynamic>?> postForm(String path, {required Map<String, String> fields, UploadFile? file}) =>
+      _sendForm('POST', path, fields, file);
+
+  /// Izmjena s fajlom. Bez fajla server zadržava stari.
+  Future<Map<String, dynamic>?> putForm(String path, {required Map<String, String> fields, UploadFile? file}) =>
+      _sendForm('PUT', path, fields, file);
+
+  Future<Map<String, dynamic>?> _sendForm(String method, String path, Map<String, String> fields, UploadFile? file) =>
+      _send(
+        authorized: true,
+        headers: {'Accept': 'application/json'},
+        limit: fileTimeout,
+        request: (headers) async {
+          final request = http.MultipartRequest(method, Uri.parse('${AppConfig.apiBaseUrl}$path'))
+            ..headers.addAll(headers)
+            ..fields.addAll(fields);
+          if (file != null) {
+            request.files.add(http.MultipartFile.fromBytes(
+              file.field,
+              file.bytes,
+              filename: file.fileName,
+              contentType: http.MediaType.parse(file.contentType),
+            ));
+          }
+          return http.Response.fromStream(await _httpClient.send(request));
+        },
+      );
+
   /// Brisanje, uvijek s tokenom. Uspjeh je obično 204 bez tijela, pa vraća `null`.
   Future<Map<String, dynamic>?> delete(String path) => _send(
         authorized: true,
@@ -64,7 +94,7 @@ class ApiClient {
       authorized: true,
       headers: {'Accept': '*/*'},
       request: (headers) => _httpClient.get(_uri(path, query), headers: headers),
-      limit: downloadTimeout,
+      limit: fileTimeout,
     );
     return DownloadedFile(
       bytes: response.bodyBytes,
@@ -85,8 +115,9 @@ class ApiClient {
     required bool authorized,
     required Map<String, String> headers,
     required Future<http.Response> Function(Map<String, String> headers) request,
+    Duration limit = timeout,
   }) async {
-    final response = await _respond(authorized: authorized, headers: headers, request: request, limit: timeout);
+    final response = await _respond(authorized: authorized, headers: headers, request: request, limit: limit);
     return response.body.isEmpty ? null : jsonDecode(response.body) as Map<String, dynamic>;
   }
 

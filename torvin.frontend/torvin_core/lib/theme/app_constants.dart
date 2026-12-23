@@ -380,6 +380,14 @@ class AppConstants {
   static const double rangeSegmentPadding = 14;
   static const double rangeSegmentRadius = 9;
 
+  /// Obavijesti admina: slika u tabeli 56×40, u panelu visine 200, a forma je dijalog od 720 s kolonom slike 240×160.
+  static const double newsThumbWidth = 56;
+  static const double newsThumbHeight = 40;
+  static const double newsPanelImageHeight = 200;
+  static const double newsDialogMaxWidth = 720;
+  static const double newsFormImageWidth = 240;
+  static const double newsFormImageHeight = 160;
+
   /// KPI kartica (2a): padding 16/20, 6 između redova, ikona 16 u kućici 32, vrijednost 26/34.
   static const EdgeInsets kpiCardPadding = EdgeInsets.symmetric(vertical: 16, horizontal: 20);
   static const double kpiCardGap = 6;

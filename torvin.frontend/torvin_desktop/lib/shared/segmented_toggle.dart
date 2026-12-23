@@ -15,7 +15,9 @@ class SegmentedToggle<T> extends StatelessWidget {
   final List<T> values;
   final String Function(T value) label;
   final T selected;
-  final ValueChanged<T> onSelected;
+
+  /// `null` zaključa izbor (npr. dok se forma šalje).
+  final ValueChanged<T>? onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +41,7 @@ class SegmentedToggle<T> extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppConstants.rangeSegmentRadius),
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppConstants.rangeSegmentRadius),
-                onTap: value == selected ? null : () => onSelected(value),
+                onTap: value == selected || onSelected == null ? null : () => onSelected!(value),
                 child: Container(
                   height: AppConstants.rangeSegmentHeight,
                   padding: const EdgeInsets.symmetric(horizontal: AppConstants.rangeSegmentPadding),
