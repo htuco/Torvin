@@ -63,5 +63,6 @@ export 'widgets/theme_mode_button.dart';
 export 'widgets/torvin_card.dart';
 export 'widgets/torvin_dialog.dart';
 export 'widgets/torvin_dropdown_field.dart';
+export 'widgets/torvin_logo.dart';
 export 'widgets/torvin_snack_bar.dart';
 export 'widgets/torvin_text_field.dart';

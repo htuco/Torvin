@@ -1,0 +1,7 @@
+# Poslije izmjene slike: dart pub global activate flutter_launcher_icons, pa
+# dart pub global run flutter_launcher_icons (paket nije zavisnost, sudara se s flutter_svg)
+flutter_launcher_icons:
+  windows:
+    generate: true
+    image_path: assets/icon/app_icon.png
+    icon_size: 256
