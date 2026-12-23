@@ -143,6 +143,15 @@ void main() {
     expect(find.text('Korisnici'), findsWidgets);
   });
 
+  testWidgets('"Podesi ref. podatke" iz praznog stanja (2b) otvara Referentne podatke', (tester) async {
+    final api = _api((_) => json(200, _dashboard(transactionCount: 0)));
+    await pumpAdminAt(tester, api, '/dashboard', session: adminSession(), size: const Size(1440, 900));
+
+    await tester.tap(find.text('Podesi ref. podatke'));
+    await tester.pumpAndSettle();
+    expect(find.text('Referentni podaci'), findsOneWidget);
+  });
+
   testWidgets('greška pokazuje poruku servera i ponovni pokušaj', (tester) async {
     var fail = true;
     final api = _api((_) => fail ? json(503, {'message': 'Servis nije dostupan.'}) : json(200, _dashboard()));

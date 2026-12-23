@@ -52,6 +52,19 @@ void main() {
     expect(tester.widget<Text>(find.text('AT')).style!.color, scheme.onSurface);
   });
 
+  testWidgets('na visini 720 se do zadnje stavke menija dolazi skrolom, a logo ostaje', (tester) async {
+    await pumpAdminAt(tester, FakeApi({}), '/dashboard', session: adminSession(), size: const Size(1280, 720));
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text('Audit trag'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Audit trag'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Audit trag'), findsNWidgets(3)); // stavka, breadcrumb i naslov
+    expect(tester.getTopLeft(find.text('Torvin Admin').first).dy, greaterThan(0));
+  });
+
   testWidgets('Poništenja imaju badge broja zahtjeva na čekanju', (tester) async {
     final api = FakeApi({'GET /admin/reversal-requests': (_) => pendingCount(4)});
     await pumpAdminAt(tester, api, '/dashboard', session: adminSession());

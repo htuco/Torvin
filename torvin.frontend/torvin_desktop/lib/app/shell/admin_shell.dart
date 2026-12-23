@@ -38,7 +38,10 @@ class AdminShell extends ConsumerWidget {
     ),
     _NavGroup(
       label: 'Sistem',
-      items: [_NavItem(label: 'Audit trag', icon: LucideIcons.scrollText, route: AppRoutes.audit)],
+      items: [
+        _NavItem(label: 'Ref. podaci', icon: LucideIcons.database, route: AppRoutes.referenceData),
+        _NavItem(label: 'Audit trag', icon: LucideIcons.scrollText, route: AppRoutes.audit),
+      ],
     ),
   ];
 
@@ -141,10 +144,21 @@ class _Sidebar extends StatelessWidget {
               ],
             ),
           ),
-          for (final (index, group) in visible.indexed) ...[
-            SizedBox(height: index == 0 ? AppConstants.spacingLG : AppConstants.sidebarGroupGap),
-            _SidebarGroup(group: group, location: location, pendingReversals: pendingReversals),
-          ],
+          const SizedBox(height: AppConstants.spacingLG),
+          // Na niskom prozoru (720) sve stavke ne stanu, pa se skrolaju ispod loga
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, group) in visible.indexed) ...[
+                    if (index > 0) const SizedBox(height: AppConstants.sidebarGroupGap),
+                    _SidebarGroup(group: group, location: location, pendingReversals: pendingReversals),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
