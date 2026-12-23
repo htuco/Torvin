@@ -124,7 +124,7 @@ class _Sidebar extends StatelessWidget {
                     color: theme.colorScheme.primary,
                     borderRadius: BorderRadius.circular(AppConstants.radiusIcon),
                   ),
-                  child: Text('T', style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onPrimary)),
+                  child: const TorvinMark(height: 18),
                 ),
                 const SizedBox(width: AppConstants.sidebarLogoGap),
                 Flexible(

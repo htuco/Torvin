@@ -274,7 +274,7 @@ class _AuthLogo extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: gap,
       children: [
-        SvgPicture.asset('assets/images/torvin_mark_white.svg', height: markSize, excludeFromSemantics: true),
+        TorvinMark(height: markSize),
         SvgPicture.asset('assets/images/torvin_wordmark_white.svg', height: textHeight, excludeFromSemantics: true),
       ],
     ),

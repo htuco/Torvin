@@ -503,3 +503,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Testovi su prolazili, a na slici ekrana su polja bila niza nego u dizajnu, i na prijavi od prosli put. Material crta okvir po sadrzaju, a ne po zadatoj visini.
 - Rjesenje/odluke: Visina polja se sada dobija vertikalnim razmakom u temi za prijavu. Na zadnjem koraku dugme ceka svih sest cifara, pa nema greske dok korisnik jos kuca.
 - Sljedece: Ikona aplikacije i logo.
+
+### [2026-12-23] Ikona aplikacije i logo
+- Kontekst: Aplikacije su imale podrazumijevanu Flutter ikonu, a u adminu je umjesto znaka stajalo slovo "T".
+- Danas uradjeno: Nova ikona za Android, iOS i Windows, logo na ekranu pri pokretanju i na prijavi u adminu, znak u sidebaru.
+- Problemi/blokade: Alat za ikone se ne moze dodati kao zavisnost jer se sudara s paketom za SVG, a u iOS projekat upise vrijednost u pogresnu postavku.
+- Rjesenje/odluke: Alat se pokrece globalno, u repou su samo slike, konfiguracija i generisane ikone. Izmjenu iOS projekta nisam prenio. Logo je u zajednickom paketu jer ga koriste obje aplikacije.
+- Sljedece: Rucna provjera novih ekrana na uredjaju.

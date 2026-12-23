@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   flutter_secure_storage: ^11.2.0
+  flutter_svg: ^2.6.0
   http: ^1.6.0
   intl: ^0.20.3
   lucide_icons_flutter: ^4.0.3
@@ -23,6 +24,9 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  assets:
+    - assets/logo/
+
   fonts:
     - family: Inter
       fonts:
