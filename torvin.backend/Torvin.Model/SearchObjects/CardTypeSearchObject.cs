@@ -1,3 +1,3 @@
 namespace Torvin.Model.SearchObjects;
 
-public sealed class CardTypeSearchObject : BaseSearchObject;
+public sealed class CardTypeSearchObject : ReferenceSearchObject;

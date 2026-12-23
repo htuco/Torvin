@@ -191,6 +191,8 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
 
 Svaka lista u API-ju je paginirana: `page` (od 1), `pageSize` (1–100, podrazumijevano 20) i `fts` za
 pretragu po nazivu i kodu. Odgovor je `{ items, totalCount, page, pageSize }`, a `pageSize` iznad 100 vraća 400.
+Šifarnici koje uređuje administrator primaju i `newestFirst=true` (najnoviji zapis prvi, za ekran uređivanja); bez njega
+je redoslijed stalan, za padajuće liste.
 
 | Ruta | Šta | Dodatni filter |
 |---|---|---|
@@ -215,7 +217,7 @@ pretragu po nazivu i kodu. Odgovor je `{ items, totalCount, page, pageSize }`, a
   imala nikakvo dejstvo, a brisanje postojeće bi zaključalo sve njene korisnike. Lista služi za izbor role pri
   upravljanju korisnicima.
 - Prva stranica bez pretrage i filtera (ono što puni dropdown) je keširana 10 minuta, a svaka izmjena preko
-  API-ja odmah poništi keš tog šifarnika. Pretraga uvijek ide u bazu.
+  API-ja odmah poništi keš tog šifarnika. Pretraga i `newestFirst=true` uvijek idu u bazu.
 
 ## Kartice
 
