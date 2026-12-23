@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../shared/data_table_card.dart';
 import '../../../shared/filter_bar.dart';
 import '../../../shared/master_detail_layout.dart';
+import '../../../shared/reference_filters.dart';
 import '../data/admin_cards_repository.dart';
 import '../data/card_providers.dart';
 import 'card_details_panel.dart';
@@ -131,7 +132,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                       ],
                     ),
                     if (referenceError != null)
-                      _ReferenceError(
+                      ReferenceFilterError(
                         error: referenceError,
                         onRetry: () {
                           ref.invalidate(cardStatusesProvider);
@@ -210,33 +211,6 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                     ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Statusi ili tipovi filtera koji nisu učitani: poruka servera i ponovni pokušaj.
-class _ReferenceError extends StatelessWidget {
-  const _ReferenceError({required this.error, required this.onRetry});
-
-  final Object error;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppConstants.spacingMD, 0, AppConstants.spacingMD, AppConstants.spacingRow),
-      child: Row(
-        children: [
-          Expanded(
-            // FieldNote ima razmak samo iznad, pa isti razmak ispod drži poruku u visini natpisa dugmeta.
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AppConstants.spacingSM),
-              child: FieldNote(error: 'Statusi ili tipovi nisu učitani. ${ApiException.messageOf(error)}'),
-            ),
-          ),
-          TextButton(onPressed: onRetry, child: const Text('Pokušaj ponovo')),
         ],
       ),
     );

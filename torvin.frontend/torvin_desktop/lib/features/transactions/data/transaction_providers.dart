@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/admin_transaction_response.dart';
+import '../../../shared/report_summary_response.dart';
 import '../../anomalies/data/admin_anomalies_repository.dart';
 import '../../anomalies/data/anomaly_response.dart';
 import 'admin_transactions_repository.dart';
 import 'transaction_filter.dart';
-import 'transaction_report_summary_response.dart';
 
 final adminTransactionsRepositoryProvider = Provider<AdminTransactionsRepository>(
   (ref) => AdminTransactionsRepository(ref.watch(apiClientProvider)),
@@ -43,7 +43,7 @@ final transactionListProvider = FutureProvider.autoDispose<PagedResult<AdminTran
 }, retry: noRetry);
 
 /// Broj i zbir za primijenjeni filter, isti koji idu u PDF.
-final transactionSummaryProvider = FutureProvider.autoDispose<TransactionReportSummaryResponse>((ref) {
+final transactionSummaryProvider = FutureProvider.autoDispose<ReportSummaryResponse>((ref) {
   final filter = ref.watch(transactionViewProvider.select((view) => view.filter));
   return ref.read(adminTransactionsRepositoryProvider).getSummary(filter);
 }, retry: noRetry);

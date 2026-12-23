@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/details_panel.dart';
 import '../../../shared/filter_bar.dart';
+import '../../../shared/reference_filters.dart';
 import '../data/transaction_filter.dart';
 import '../data/transaction_providers.dart';
 
@@ -138,7 +139,7 @@ class _TransactionFilterCardState extends ConsumerState<TransactionFilterCard> {
     );
     final status = _Labeled(
       label: 'Status',
-      child: _ReferenceDropdown(
+      child: ReferenceDropdown(
         width: AppConstants.filterCardStatusWidth,
         value: _statusId,
         allLabel: 'Svi',
@@ -148,7 +149,7 @@ class _TransactionFilterCardState extends ConsumerState<TransactionFilterCard> {
     );
     final type = _Labeled(
       label: 'Tip',
-      child: _ReferenceDropdown(
+      child: ReferenceDropdown(
         width: AppConstants.filterCardTypeWidth,
         value: _typeId,
         allLabel: 'Svi tipovi',
@@ -299,40 +300,6 @@ class _Labeled extends StatelessWidget {
         const SizedBox(height: AppConstants.filterLabelGap),
         child,
       ],
-    );
-  }
-}
-
-/// Izbor iz šifarnika: naziv je vidljiv, a vrijednost je ID. Dok se šifarnik učitava, ostaje samo "Svi".
-class _ReferenceDropdown extends StatelessWidget {
-  const _ReferenceDropdown({
-    required this.width,
-    required this.value,
-    required this.allLabel,
-    required this.items,
-    required this.onChanged,
-  });
-
-  final double width;
-  final int? value;
-  final String allLabel;
-  final List<(int, String)> items;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilterDropdown<int?>(
-      width: width,
-      value: items.any((item) => item.$1 == value) ? value : null,
-      items: [
-        DropdownMenuItem(child: Text(allLabel, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        for (final (id, name) in items)
-          DropdownMenuItem(
-            value: id,
-            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-      ],
-      onChanged: onChanged,
     );
   }
 }
