@@ -64,6 +64,9 @@ class AppConstants {
   /// Kućica koda iz emaila (OTP).
   static const double otpBoxWidth = 48;
   static const double otpBoxHeight = 56;
+  static const double otpBoxWidthLarge = 50;
+  static const double otpBoxHeightLarge = 60;
+  static const double otpCursorHeight = 26;
 
   /// Ikona uz grešku ispod polja.
   static const double fieldNoteIconSize = 14;

@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
-import 'widgets/auth_page.dart';
+import 'widgets/auth_hero.dart';
+import 'widgets/auth_parts.dart';
+import 'widgets/auth_scaffold.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -40,14 +42,16 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
 
   @override
   Widget build(BuildContext context) {
-    return AuthPage(
+    return AuthScaffold(
+      hero: AuthHero.icon(icon: LucideIcons300.lockKeyhole, onBack: () => context.go(AppRoutes.login)),
       title: 'Zaboravljena lozinka',
-      subtitle: 'Unesite email računa i poslaćemo vam kod za novu lozinku.',
+      subtitle: 'Unesite email s kojim ste se registrovali. Poslaćemo vam kod za novu lozinku.',
       child: Form(
         key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const SizedBox(height: AppConstants.spacingLG),
             TorvinTextField(
               controller: _email,
               label: 'Email',
@@ -64,10 +68,23 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                 Validators.email,
               ]),
             ),
+            const SizedBox(height: 20),
+            const AuthNumberedSteps([
+              'Unesite kod iz emaila (važi 30 minuta)',
+              'Postavite novu lozinku',
+              'Prijavite se, kartice ostaju netaknute',
+            ]),
             const SizedBox(height: AppConstants.spacingSM),
             FormErrorText(apiError?.message),
+            const Spacer(),
             const SizedBox(height: AppConstants.spacingLG),
             SubmitButton(label: 'Pošalji kod', busy: busy, onPressed: _submit),
+            const SizedBox(height: AppConstants.spacingRow),
+            AuthLinkRow(
+              question: 'Sjetili ste se?',
+              label: 'Nazad na prijavu',
+              onPressed: () => context.go(AppRoutes.login),
+            ),
           ],
         ),
       ),

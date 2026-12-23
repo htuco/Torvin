@@ -489,3 +489,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Ruta bez tokena ne smije odavati koji emailovi postoje.
 - Rjesenje/odluke: Uvijek 204, kao kod zaboravljene lozinke. Pauza od 60 s i slanje kroz Worker su isti kod koji koristi i prijava.
 - Sljedece: Novi izgled prijave, lozinke i potvrde na mobilnoj.
+
+### [2026-12-23] Mobilna: novi izgled prijave
+- Kontekst: Prijava i potvrda emaila su izgledale kao obicne forme. Novi dizajn ima tamni gornji dio s karticom i bijeli dio s formom.
+- Danas uradjeno: Novi izgled prijave, zaboravljene lozinke, potvrde emaila i nove lozinke. Na potvrdi emaila radi "Posalji novi kod" s odbrojavanjem.
+- Problemi/blokade: Animacija koja se stalno ponavlja je blokirala testove, a link pored labele lozinke se prelijevao na uskom ekranu s vecim tekstom.
+- Rjesenje/odluke: Testovi rade s ukljucenim "manje pokreta", kao i uredjaj koji to trazi. Link prelazi u novi red. Zajednicki widgeti su dobili opcione parametre, pa desktop izgleda isto.
+- Sljedece: Registracija u 4 koraka.

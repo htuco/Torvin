@@ -1,4 +1,5 @@
 export 'package:lucide_icons_flutter/lucide_icons.dart';
+export 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 export 'api/api_client.dart';
 export 'api/api_exception.dart';

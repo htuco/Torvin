@@ -48,6 +48,9 @@ class AuthRepository {
   Future<void> verifyEmail({required String email, required String code}) =>
       _api.post('/auth/verify-email', body: {'email': email, 'code': code}, authorized: false);
 
+  Future<void> resendVerification({required String email}) =>
+      _api.post('/auth/resend-verification', body: {'email': email}, authorized: false);
+
   Future<void> forgotPassword({required String email}) =>
       _api.post('/auth/forgot-password', body: {'email': email}, authorized: false);
 

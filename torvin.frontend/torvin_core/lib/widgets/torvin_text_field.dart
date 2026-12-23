@@ -33,6 +33,10 @@ class TorvinTextField extends FormField<String> {
     Widget? prefix,
     Widget? suffix,
     bool optional = false,
+    // Link desno od labele ("Zaboravljena lozinka?")
+    Widget? labelAction,
+    // Ivica greške bez poruke ispod polja, kad poruka stoji na drugom mjestu (okvir greške prijave)
+    bool highlightError = false,
     super.enabled,
   }) : super(
           initialValue: controller.text,
@@ -41,22 +45,31 @@ class TorvinTextField extends FormField<String> {
           builder: (field) {
             final theme = Theme.of(field.context);
             final inputTheme = theme.inputDecorationTheme;
-            final hasError = field.errorText != null;
+            final hasError = field.errorText != null || highlightError;
+            // "(opciono)" je tanji od labele (1k)
+            final labelText = Text.rich(
+              TextSpan(
+                text: label,
+                children: [
+                  if (optional) const TextSpan(text: ' (opciono)', style: TextStyle(fontWeight: FontWeight.w400)),
+                ],
+              ),
+              style: FieldNote.labelStyle(theme),
+            );
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // "(opciono)" je tanji od labele (1k)
-                Text.rich(
-                  TextSpan(
-                    text: label,
-                    children: [
-                      if (optional)
-                        const TextSpan(text: ' (opciono)', style: TextStyle(fontWeight: FontWeight.w400)),
-                    ],
+                if (labelAction == null)
+                  labelText
+                else
+                  // Uz veći tekst link prelazi u novi red umjesto da se prelije
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppConstants.spacingSM,
+                    children: [labelText, labelAction],
                   ),
-                  style: FieldNote.labelStyle(theme),
-                ),
                 const SizedBox(height: AppConstants.spacingSM),
                 TextField(
                   controller: controller,

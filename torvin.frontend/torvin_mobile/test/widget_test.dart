@@ -54,6 +54,8 @@ void main() {
       ),
     );
 
+    await tester.ensureVisible(find.text('Nemate račun? Registrujte se'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nemate račun? Registrujte se'));
     await tester.pumpAndSettle();
 

@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
-import 'widgets/auth_page.dart';
+import 'widgets/auth_hero.dart';
+import 'widgets/auth_parts.dart';
+import 'widgets/auth_scaffold.dart';
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
   const ResetPasswordScreen({super.key, required this.step});
@@ -21,6 +23,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
   final _code = TextEditingController();
   final _newPassword = TextEditingController();
   final _confirmPassword = TextEditingController();
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
 
   @override
   void dispose() {
@@ -44,15 +48,26 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
 
   @override
   Widget build(BuildContext context) {
-    return AuthPage(
+    final notice = widget.step.notice;
+
+    return AuthScaffold(
+      hero: AuthHero.icon(icon: LucideIcons300.lockKeyhole, onBack: () => context.go(AppRoutes.login)),
       title: 'Nova lozinka',
       subtitle: 'Unesite kod iz emaila i novu lozinku.',
-      notice: widget.step.notice,
-      child: Form(
+      // Builder: tekstovi forme uzimaju auth temu, a ne temu aplikacije
+      child: Builder(
+        builder: (context) {
+          final theme = Theme.of(context);
+          return Form(
         key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const SizedBox(height: AppConstants.spacingLG),
+            if (notice != null) ...[
+              Text(notice, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+              const SizedBox(height: AppConstants.spacingMD),
+            ],
             TorvinTextField(
               controller: _email,
               label: 'Email',
@@ -71,6 +86,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
             OtpField(
               controller: _code,
               label: 'Kod iz emaila',
+              large: true,
               textInputAction: TextInputAction.next,
               onChanged: clearServerError,
               forceErrorText: serverError('code'),
@@ -81,7 +97,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
               controller: _newPassword,
               label: 'Nova lozinka',
               helper: '8–100 znakova, veliko i malo slovo, broj i specijalni znak',
-              obscureText: true,
+              obscureText: _obscureNew,
+              suffix: AuthEyeButton(obscured: _obscureNew, onPressed: () => setState(() => _obscureNew = !_obscureNew)),
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.newPassword],
               onChanged: clearServerError,
@@ -95,7 +112,11 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
             TorvinTextField(
               controller: _confirmPassword,
               label: 'Potvrda lozinke',
-              obscureText: true,
+              obscureText: _obscureConfirm,
+              suffix: AuthEyeButton(
+                obscured: _obscureConfirm,
+                onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+              ),
               textInputAction: TextInputAction.done,
               onChanged: clearServerError,
               onFieldSubmitted: (_) => _submit(),
@@ -107,10 +128,15 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
             ),
             const SizedBox(height: AppConstants.spacingSM),
             FormErrorText(apiError?.message),
+            const Spacer(),
             const SizedBox(height: AppConstants.spacingLG),
             SubmitButton(label: 'Promijeni lozinku', busy: busy, onPressed: _submit),
+            const SizedBox(height: AppConstants.spacingRow),
+            AuthLinkRow(label: 'Nazad na prijavu', onPressed: () => context.go(AppRoutes.login)),
           ],
         ),
+      );
+        },
       ),
     );
   }
