@@ -31,13 +31,13 @@ public static partial class AssistantPrompt
     public static bool AsksAboutTransactions(string question) => Transactions().IsMatch(question);
 
     // Korijeni riječi, da uhvate i padeže
-    [GeneratedRegex(@"\b(invest|ulaga|uložit|ulozit|dionic|kripto|bitcoin|berz|kamat|kredit)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(invest|ulaga|ulo[žz]i|dionic|kripto|bitcoin|berz|kamat|kredit(?!\w*\s+kartic))", RegexOptions.IgnoreCase)]
     private static partial Regex Advice();
 
     [GeneratedRegex(@"\b(kartic|blokir|deblokir)", RegexOptions.IgnoreCase)]
     private static partial Regex Cards();
 
-    [GeneratedRegex(@"\b(transakc|uplat|poslao|poslala|poslan|slanj|primi|novac|novc|status|čekanj|cekanj|ponište|poniste)",
+    [GeneratedRegex(@"\b(transakc|uplat|poslao|poslala|poslan|slanj|primi|novac|novc|čekanj|cekanj|ponište|poniste)",
         RegexOptions.IgnoreCase)]
     private static partial Regex Transactions();
 }

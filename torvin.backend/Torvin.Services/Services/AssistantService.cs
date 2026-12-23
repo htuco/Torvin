@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
@@ -13,6 +12,7 @@ using Torvin.Services.Configuration;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Security;
+using Torvin.Services.StandingOrders;
 
 namespace Torvin.Services.Services;
 
@@ -30,13 +30,14 @@ public sealed class AssistantService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
     IAiClient ai,
-    IOptions<AiOptions> options,
-    ILogger<AssistantService> logger) : IAssistantService
+    AssistantGate gate,
+    IOptions<AiOptions> options) : IAssistantService
 {
     public const string Unavailable = "Asistent trenutno nije dostupan. Pokušajte kasnije.";
     public const string LimitReached = "Dostigli ste dnevni broj pitanja. Pokušajte sutra.";
     public const string Conflict = "Prethodno pitanje se još obrađuje. Pokušajte ponovo.";
 
+    public const int CardsInContext = 10;
     public const int TransactionsInContext = 10;
     public const int HistoryInContext = 6;
 
@@ -45,6 +46,8 @@ public sealed class AssistantService(
     {
         var userId = currentUser.UserId;
         var question = request.Question.Trim();
+        // Jedno pitanje po korisniku u obradi, inače paralelni zahtjevi preskoče dnevni broj
+        using var turn = gate.TryEnter(userId) ?? throw new BusinessException(Conflict);
         var today = DateTime.UtcNow.Date;
         var askedToday = await context.ChatMessages.CountAsync(m => m.Conversation.UserId == userId
             && m.Role == ChatMessageRole.User && m.CreatedAt >= today, cancellationToken);
@@ -72,7 +75,8 @@ public sealed class AssistantService(
             }
 
             messages.Add(new("user", question));
-            answer = await ai.CompleteAsync(messages, cancellationToken)
+            // Bez tokena zahtjeva: poslano pitanje se broji i kad korisnik ne sačeka odgovor. Trajanje ograničava AiClient
+            answer = await ai.CompleteAsync(messages, CancellationToken.None)
                 ?? throw new BusinessException(Unavailable);
             sources = used;
         }
@@ -99,16 +103,7 @@ public sealed class AssistantService(
         });
         context.ChatMessages.Add(reply);
 
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception)
-        {
-            // Dva prva pitanja istovremeno: unique indeks dozvoljava jedan aktivan razgovor
-            logger.LogWarning(exception, "Razgovor korisnika {UserId} nije snimljen", userId);
-            throw new BusinessException(Conflict);
-        }
+        await context.SaveChangesAsync(CancellationToken.None);
 
         return new AssistantAnswerResponse(reply.Content, sources, reply.CreatedAt);
     }
@@ -173,7 +168,7 @@ public sealed class AssistantService(
             var cards = await context.Cards.AsNoTracking()
                 .Where(c => c.UserId == userId)
                 .OrderByDescending(c => c.CreatedAt)
-                .Take(TransactionsInContext)
+                .Take(CardsInContext)
                 .Select(c => new { c.Last4Digits, Type = c.CardType.Name, Status = c.CardStatus.Name, c.Currency.Code })
                 .ToListAsync(cancellationToken);
             sources.AddRange(cards.Select(c => new AssistantSource("Kartica",
@@ -183,7 +178,7 @@ public sealed class AssistantService(
         if (AssistantPrompt.AsksAboutTransactions(question))
         {
             var transactions = await context.Transactions.AsNoTracking()
-                .Where(t => t.SenderUserId == userId || t.ReceiverUserId == userId)
+                .VisibleTo(userId)
                 .OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id)
                 .Take(TransactionsInContext)
                 .Select(t => new
@@ -199,7 +194,7 @@ public sealed class AssistantService(
                 .ToListAsync(cancellationToken);
             var culture = CultureInfo.GetCultureInfo("bs-Latn-BA");
             sources.AddRange(transactions.Select(t => new AssistantSource("Transakcija",
-                $"{t.CreatedAt.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}, {(t.Sent ? "poslano" : "primljeno")} "
+                $"{NextRunCalculator.LocalDate(t.CreatedAt).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}, {(t.Sent ? "poslano" : "primljeno")} "
                 + $"{t.Amount.ToString("N2", culture)} {t.Code.Trim()}, {t.Type}, status {t.Status}, referenca {t.ReferenceNumber}")));
         }
 

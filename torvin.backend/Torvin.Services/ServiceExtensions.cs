@@ -50,6 +50,7 @@ public static class ServiceExtensions
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<INewsService, NewsService>();
         services.AddScoped<IAssistantService, AssistantService>();
+        services.AddSingleton<AssistantGate>();
         return services;
     }
 

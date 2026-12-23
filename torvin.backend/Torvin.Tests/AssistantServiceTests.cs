@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
@@ -29,19 +28,24 @@ public class AssistantServiceTests
     {
         public List<IReadOnlyList<AiMessage>> Calls { get; } = [];
         public string? Answer { get; set; } = "Odgovor.";
+        public TaskCompletionSource? Hold { get; set; }
 
-        public Task<string?> CompleteAsync(IReadOnlyList<AiMessage> messages, CancellationToken cancellationToken = default)
+        public async Task<string?> CompleteAsync(IReadOnlyList<AiMessage> messages,
+            CancellationToken cancellationToken = default)
         {
             Calls.Add(messages);
-            return Task.FromResult(Answer);
+            await (Hold?.Task ?? Task.CompletedTask);
+            return Answer;
         }
     }
 
     private sealed record Setup(TorvinDbContext Context, User Me, User Other, FakeAiClient Ai)
     {
+        private readonly AssistantGate _gate = new();
+
         public AssistantService Service(User? user = null, int limit = 20) =>
-            new(Context, new TestCurrentUser((user ?? Me).Id), Ai,
-                Options.Create(new AiOptions { DailyMessageLimit = limit }), NullLogger<AssistantService>.Instance);
+            new(Context, new TestCurrentUser((user ?? Me).Id), Ai, _gate,
+                Options.Create(new AiOptions { DailyMessageLimit = limit }));
     }
 
     private static async Task<Setup> NewAsync()
@@ -72,6 +76,52 @@ public class AssistantServiceTests
         var source = Assert.Single(answer.Sources);
         Assert.Equal("Kartica", source.Type);
         Assert.Contains("•••• 1111", source.Description);
+    }
+
+    [Fact]
+    public async Task TransactionContext_HasMineOnly_WithoutFailedIncoming()
+    {
+        var setup = await NewAsync();
+        var mine = await setup.Context.Cards.SingleAsync(c => c.UserId == setup.Me.Id);
+        var theirs = await setup.Context.Cards.SingleAsync(c => c.UserId == setup.Other.Id);
+        var third = await TestUsers.AddAsync(setup.Context, "treci.asistent", AppRoles.User);
+        var thirdCard = await TestCards.AddAsync(setup.Context, third, 100m, last4: "3333");
+        await TestTransactions.AddAsync(setup.Context, theirs, mine, 11.11m);
+        await TestTransactions.AddAsync(setup.Context, theirs, mine, 22.22m, statusCode: TransactionStatusCodes.Failed);
+        await TestTransactions.AddAsync(setup.Context, mine, theirs, 33.33m, statusCode: TransactionStatusCodes.Failed);
+        await TestTransactions.AddAsync(setup.Context, theirs, thirdCard, 44.44m);
+
+        var answer = await setup.Service().AskAsync(Ask("Koje su mi zadnje transakcije?"));
+
+        var system = setup.Ai.Calls.Single()[0].Content;
+        Assert.Contains("11,11", system);
+        Assert.Contains("33,33", system);
+        Assert.DoesNotContain("22,22", system);
+        Assert.DoesNotContain("44,44", system);
+        Assert.DoesNotContain(setup.Other.LastName, system);
+        Assert.Equal(2, answer.Sources.Count);
+    }
+
+    [Theory]
+    [InlineData("U šta da uložim pare?", true)]
+    [InlineData("Da li da uzmem kredit?", true)]
+    [InlineData("Kako da blokiram kreditnu karticu?", false)]
+    public void AdviceFilter_RefusesOnlyAdvice(string question, bool refused) =>
+        Assert.Equal(refused, AssistantPrompt.AsksForAdvice(question));
+
+    [Fact]
+    public async Task SecondQuestion_WhileFirstIsRunning_IsRejected()
+    {
+        var setup = await NewAsync();
+        setup.Ai.Hold = new TaskCompletionSource();
+        var first = setup.Service().AskAsync(Ask("Prvo"));
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(() => setup.Service().AskAsync(Ask("Drugo")));
+        setup.Ai.Hold.SetResult();
+        await first;
+
+        Assert.Equal(AssistantService.Conflict, exception.Message);
+        Assert.Equal(2, await setup.Context.ChatMessages.CountAsync());
     }
 
     [Fact]
