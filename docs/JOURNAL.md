@@ -496,3 +496,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Animacija koja se stalno ponavlja je blokirala testove, a link pored labele lozinke se prelijevao na uskom ekranu s vecim tekstom.
 - Rjesenje/odluke: Testovi rade s ukljucenim "manje pokreta", kao i uredjaj koji to trazi. Link prelazi u novi red. Zajednicki widgeti su dobili opcione parametre, pa desktop izgleda isto.
 - Sljedece: Registracija u 4 koraka.
+
+### [2026-12-23] Mobilna: registracija u cetiri koraka
+- Kontekst: Registracija je bila jedna duga forma sa sedam polja. Novi dizajn je dijeli na podatke, racun, lozinku i potvrdu emaila.
+- Danas uradjeno: Cetiri koraka s trakom napretka, mjeracem jacine lozinke i telefonom s pozivnim brojem. Uneseno ostaje kad se vratis korak nazad, a zauzeto korisnicko ime vraca na korak na kojem se upisuje.
+- Problemi/blokade: Testovi su prolazili, a na slici ekrana su polja bila niza nego u dizajnu, i na prijavi od prosli put. Material crta okvir po sadrzaju, a ne po zadatoj visini.
+- Rjesenje/odluke: Visina polja se sada dobija vertikalnim razmakom u temi za prijavu. Na zadnjem koraku dugme ceka svih sest cifara, pa nema greske dok korisnik jos kuca.
+- Sljedece: Ikona aplikacije i logo.
