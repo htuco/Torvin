@@ -113,6 +113,16 @@ class _Server {
         for (final id in [1, _id])
           {
             'transactionId': id,
+            'referenceNumber': 'TRV-2026-000$id',
+            'senderUserId': 5,
+            'senderFirstName': 'Amra',
+            'senderLastName': 'Hodžić',
+            'receiverFirstName': 'Emir',
+            'receiverLastName': 'Sarić',
+            'amount': 120,
+            'currencyCode': 'BAM',
+            'transactionCreatedAt': '2026-05-04T10:00:00Z',
+            'isAnomaly': true,
             'score': id == _id ? 0.81 : 0.2,
             'amountScore': 0.4,
             'frequencyScore': 0.11,

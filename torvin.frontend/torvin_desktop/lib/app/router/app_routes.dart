@@ -7,6 +7,10 @@ abstract final class AppRoutes {
   static const String cards = '/cards';
   static const String transactions = '/transactions';
   static const String reversals = '/reversals';
+  static const String moneyRequests = '/money-requests';
+  static const String standingOrders = '/standing-orders';
+  static const String anomalies = '/anomalies';
+  static const String audit = '/audit';
 
   /// Rute dostupne bez prijave. Desktop nema registraciju: administratore dodaje sistem.
   static const Set<String> publicRoutes = {login};

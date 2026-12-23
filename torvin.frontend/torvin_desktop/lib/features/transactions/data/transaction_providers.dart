@@ -66,14 +66,19 @@ final transactionStatusesProvider = FutureProvider.autoDispose<List<TransactionS
 );
 
 /// Transakcija čiji su detalji otvoreni desno; `null` kad panel nije otvoren.
+///
+/// Nije `autoDispose`, jer ga drugi ekrani (npr. Anomalije) postave prije nego što se ovaj otvori. Traje jednu prijavu.
 class SelectedTransaction extends Notifier<int?> {
   @override
-  int? build() => null;
+  int? build() {
+    ref.watch(authControllerProvider.select((auth) => auth.value?.token));
+    return null;
+  }
 
   void select(int? id) => state = id;
 }
 
-final selectedTransactionProvider = NotifierProvider.autoDispose<SelectedTransaction, int?>(SelectedTransaction.new);
+final selectedTransactionProvider = NotifierProvider<SelectedTransaction, int?>(SelectedTransaction.new);
 
 final transactionDetailProvider = FutureProvider.autoDispose.family<AdminTransactionResponse, int>(
   (ref, id) => ref.read(adminTransactionsRepositoryProvider).getById(id),

@@ -99,6 +99,10 @@ public class AnomaliesApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
 
         var byUser = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>(
             $"/admin/anomalies?userId={transaction.SenderUserId}");
+        // Puno ime ("Ime Prezime"), kako ga admin upiše u pretragu
+        var sender = await context.Users.AsNoTracking().SingleAsync(u => u.Id == transaction.SenderUserId);
+        var byFullName = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>(
+            $"/admin/anomalies?fts={sender.FirstName}%20{sender.LastName}");
         var otherUser = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>("/admin/anomalies?userId=999999");
         var inPeriod = await admin.GetFromJsonAsync<PagedResult<AnomalyResponse>>(
             $"/admin/anomalies?dateFrom={day}T00:00:00Z&dateTo={next}T00:00:00Z&pageSize=100");
@@ -106,6 +110,7 @@ public class AnomaliesApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
             $"/admin/anomalies?dateTo={day}T00:00:00Z&pageSize=100");
 
         Assert.Equal([flagged], byUser!.Items.Select(a => a.TransactionId));
+        Assert.Equal([flagged], byFullName!.Items.Select(a => a.TransactionId));
         Assert.Empty(otherUser!.Items);
         Assert.Contains(inPeriod!.Items, a => a.TransactionId == flagged);
         Assert.DoesNotContain(beforePeriod!.Items, a => a.TransactionId == flagged);

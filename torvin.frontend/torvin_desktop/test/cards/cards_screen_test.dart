@@ -116,6 +116,8 @@ class _Server {
       'items': [
         {
           'id': 7001,
+          'action': 'CardBlocked',
+          'entityType': 'Card',
           'actorUserFirstName': 'Admin',
           'actorUserLastName': 'Torvin',
           'oldValues': '{"Status":"Active"}',
@@ -125,6 +127,8 @@ class _Server {
         },
         {
           'id': 7002,
+          'action': 'CardStatusChanged',
+          'entityType': 'Card',
           'actorUserFirstName': null,
           'actorUserLastName': null,
           'oldValues': null,

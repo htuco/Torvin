@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import 'standing_order_response.dart';
 import 'standing_orders_repository.dart';
 
 final standingOrdersRepositoryProvider = Provider<StandingOrdersRepository>(

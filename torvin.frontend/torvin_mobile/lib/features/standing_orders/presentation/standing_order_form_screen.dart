@@ -13,8 +13,6 @@ import '../../transactions/presentation/card_picker_field.dart';
 import '../../transactions/presentation/recipient_picker.dart';
 import '../data/next_run.dart';
 import '../data/standing_order_providers.dart';
-import '../data/standing_order_response.dart';
-import 'standing_order_appearance.dart';
 
 /// Novi trajni nalog ili izmjena postojećeg ([orderId]). Nalog plaća s moje aktivne kartice, pa se bez nje novi nalog
 /// ne otvara (upute §6). Izmjena ne mijenja primaoca (drugi primalac je novi nalog), a datum početka samo dok nalog

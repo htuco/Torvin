@@ -11,7 +11,6 @@ import '../../transactions/data/transaction_providers.dart';
 import '../data/money_request_providers.dart';
 import '../data/money_request_response.dart';
 import '../data/money_requests_repository.dart';
-import 'money_request_status.dart';
 import 'pay_request_dialog.dart';
 import 'reject_request_dialog.dart';
 

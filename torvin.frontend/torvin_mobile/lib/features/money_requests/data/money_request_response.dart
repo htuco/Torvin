@@ -1,24 +1,5 @@
 import 'package:torvin_core/torvin_core.dart';
 
-/// Status zahtjeva za novac, isto kao `MoneyRequestStatus` na backendu. Prelaze čuva server
-/// (`MoneyRequestStateMachine`): plaćen, odbijen i otkazan zahtjev su konačni.
-enum MoneyRequestStatus {
-  pending('Pending'),
-  accepted('Accepted'),
-  rejected('Rejected'),
-  paid('Paid'),
-  cancelled('Cancelled');
-
-  const MoneyRequestStatus(this.apiName);
-
-  final String apiName;
-
-  static MoneyRequestStatus fromApi(String value) => values.firstWhere(
-    (status) => status.apiName == value,
-    orElse: () => throw FormatException('Nepoznat status zahtjeva za novac: $value'),
-  );
-}
-
 /// Zahtjev za novac iz mog pogleda (`MoneyRequestResponse` na backendu): `sent` sam poslao ja, `received` traži
 /// novac od mene. Druga strana je onaj drugi učesnik.
 class MoneyRequestResponse {

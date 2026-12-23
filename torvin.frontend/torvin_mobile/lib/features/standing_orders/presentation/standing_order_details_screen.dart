@@ -9,9 +9,7 @@ import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/person_header_card.dart';
 import '../data/standing_order_providers.dart';
-import '../data/standing_order_response.dart';
 import '../data/standing_orders_repository.dart';
-import 'standing_order_appearance.dart';
 
 /// Detalji mog trajnog naloga, akcije koje status dozvoljava i historija pokušaja. Prelaze čuva server
 /// (`StandingOrderStateMachine`), a ekran ne prikazuje akciju koju nalog u tom statusu nema.

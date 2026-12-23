@@ -277,6 +277,23 @@ public class MoneyRequestServiceTests
         Assert.Equal(recent.Id, Assert.Single(byName.Items).Id);
     }
 
+    // Admin traži i podnosioca i platioca po punom imenu ("Ime Prezime")
+    [Fact]
+    public async Task GetAll_FindsBothSidesByFullName()
+    {
+        var fixture = await NewFixtureAsync();
+        var sent = await fixture.AddAsync(fixture.Other, fixture.Payer, MoneyRequestStatus.Pending);
+        var received = await fixture.AddAsync(fixture.Requester, fixture.Other, MoneyRequestStatus.Paid);
+        await fixture.AddAsync(fixture.Requester, fixture.Payer, MoneyRequestStatus.Pending);
+
+        var found = await fixture.Service.GetAllAsync(new AdminMoneyRequestSearchObject
+        {
+            Fts = $"{fixture.Other.FirstName} {fixture.Other.LastName}",
+        });
+
+        Assert.Equal([sent.Id, received.Id], found.Items.Select(r => r.Id).Order());
+    }
+
     [Fact]
     public async Task GetMine_DateToBeforeDateFrom_IsRejected()
     {

@@ -6,7 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../money_requests/data/money_request_providers.dart';
 import '../../standing_orders/data/standing_order_providers.dart';
-import '../../standing_orders/presentation/standing_order_appearance.dart';
+import '../../standing_orders/presentation/active_orders_label.dart';
 
 /// Pločica mreže "Usluge": modul koji nema svoj tab. Podnaslov je tekst ili stanje broja (zahtjevi na čekanju).
 typedef _Service = ({String label, Widget subtitle, IconData icon, String route});

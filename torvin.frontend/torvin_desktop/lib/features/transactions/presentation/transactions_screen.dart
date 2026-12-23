@@ -101,7 +101,10 @@ class TransactionsScreen extends ConsumerWidget {
                   AsyncError(:final error) when failed => ErrorState.adminScreen(
                     title: 'Stranica ${view.page} nije učitana',
                     message: ApiException.messageOf(error),
-                    onRetry: () => ref.invalidate(transactionListProvider),
+                    onRetry: () {
+                      ref.invalidate(transactionListProvider);
+                      ref.invalidate(transactionCountProvider);
+                    },
                     secondaryLabel: view.page > 1 ? 'Nazad na stranicu 1' : null,
                     onSecondary: () => views.goToPage(1),
                   ),

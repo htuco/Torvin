@@ -1,6 +1,5 @@
-import 'package:torvin_core/torvin_core.dart';
-
-import '../data/standing_order_response.dart';
+import '../widgets/status_chip.dart';
+import 'standing_order_response.dart';
 
 /// Naziv i ton statusa naloga, isti u listi i u detaljima. API šalje samo kod statusa (enum).
 extension StandingOrderStatusAppearance on StandingOrderStatus {
@@ -35,18 +34,4 @@ extension StandingOrderExecutionAppearance on StandingOrderExecutionResponse {
   String get label => succeeded ? 'Uspješno' : 'Neuspješno';
 
   StatusTone get tone => succeeded ? StatusTone.success : StatusTone.error;
-}
-
-/// "1 aktivan", "3 aktivna", "5 aktivnih" (pločica u Uslugama). Oblik zavisi od zadnje cifre, a 11–14 su uvijek
-/// "aktivnih".
-String activeOrdersLabel(int count) {
-  final lastTwo = count % 100;
-  final last = count % 10;
-  final word = switch (last) {
-    _ when lastTwo >= 11 && lastTwo <= 14 => 'aktivnih',
-    1 => 'aktivan',
-    2 || 3 || 4 => 'aktivna',
-    _ => 'aktivnih',
-  };
-  return '$count $word';
 }

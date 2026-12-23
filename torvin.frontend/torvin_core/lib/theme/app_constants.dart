@@ -362,6 +362,11 @@ class AppConstants {
   static const double filterCardPeriodWidth = 260;
   static const double filterCardBreakpoint = 1000;
 
+  /// Audit trag ima četiri filtera: akcija i vrsta zapisa po 192, da stane najduži naziv. Ispod 840 (otvoren panel)
+  /// filteri su u dva reda po dva.
+  static const double filterAuditWidth = 192;
+  static const double filterAuditBreakpoint = 840;
+
   /// Red "Aktivni filteri" (2h, 2i): čip 32 s paddingom 12 lijevo i 10 desno, 8 između čipova.
   static const double activeFilterChipHeight = 32;
   static const EdgeInsets activeFilterChipPadding = EdgeInsets.only(left: 12, right: 10);

@@ -31,7 +31,14 @@ class AdminShell extends ConsumerWidget {
       items: [
         _NavItem(label: 'Transakcije', icon: LucideIcons.arrowLeftRight, route: AppRoutes.transactions),
         _NavItem(label: 'Poništenja', icon: LucideIcons.rotateCcw, route: AppRoutes.reversals, countsPending: true),
+        _NavItem(label: 'Zahtjevi za novac', icon: LucideIcons.handCoins, route: AppRoutes.moneyRequests),
+        _NavItem(label: 'Trajni nalozi', icon: LucideIcons.repeat, route: AppRoutes.standingOrders),
+        _NavItem(label: 'Anomalije', icon: LucideIcons.triangleAlert, route: AppRoutes.anomalies),
       ],
+    ),
+    _NavGroup(
+      label: 'Sistem',
+      items: [_NavItem(label: 'Audit trag', icon: LucideIcons.scrollText, route: AppRoutes.audit)],
     ),
   ];
 

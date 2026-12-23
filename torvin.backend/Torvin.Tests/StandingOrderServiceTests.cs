@@ -508,11 +508,17 @@ public class StandingOrderServiceTests
         var all = await fixture.Service.GetAllAsync(new AdminStandingOrderSearchObject());
         var byUser = await fixture.Service.GetAllAsync(new AdminStandingOrderSearchObject { UserId = fixture.Other.Id });
         var byName = await fixture.Service.GetAllAsync(new AdminStandingOrderSearchObject { Fts = "treci" });
+        // Puno ime ("Ime Prezime"), kako ga admin upiše u pretragu
+        var byFullName = await fixture.Service.GetAllAsync(new AdminStandingOrderSearchObject
+        {
+            Fts = $"{fixture.Other.FirstName} {fixture.Other.LastName}",
+        });
         var executions = await fixture.Service.GetExecutionsAsync(foreign.Id, new BaseSearchObject());
 
         Assert.Equal(2, all.TotalCount);
         Assert.Equal(foreign.Id, Assert.Single(byUser.Items).Id);
         Assert.Equal(foreign.Id, Assert.Single(byName.Items).Id);
+        Assert.Equal(foreign.Id, Assert.Single(byFullName.Items).Id);
         Assert.Empty(executions.Items);
         await Assert.ThrowsAsync<NotFoundException>(() => fixture.Service.GetByIdAsync(999));
     }

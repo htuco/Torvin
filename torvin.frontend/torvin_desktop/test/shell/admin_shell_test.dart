@@ -5,14 +5,13 @@ import 'package:torvin_core/torvin_core.dart';
 import '../support/fake_api.dart';
 
 void main() {
-  testWidgets('sidebar ima samo grupe s modulima koji rade, a aktivna stavka je puna primarna', (tester) async {
+  testWidgets('sidebar ima sve grupe modula, a aktivna stavka je puna primarna', (tester) async {
     await pumpAdminAt(tester, FakeApi({}), '/dashboard', session: adminSession());
 
     expect(find.text('PREGLED'), findsOneWidget);
     expect(find.text('KORISNICI I KARTICE'), findsOneWidget);
     expect(find.text('PROMET'), findsOneWidget);
-    // Moduli iz ostalih grupa još ne rade, pa se grupe ne crtaju (nema onemogućenih stavki bez funkcije)
-    expect(find.text('SISTEM'), findsNothing);
+    expect(find.text('SISTEM'), findsOneWidget);
 
     final active = tester.widget<Material>(
       find.ancestor(of: find.text('Dashboard').first, matching: find.byType(Material)).first,
