@@ -81,7 +81,13 @@ class ScreenStateLayout extends StatelessWidget {
     final action = this.action;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, bottomInset),
+      // Ono što stoji preko dna (dock na mobilnoj) ne smije prekriti akciju, a na desktopu je nula
+      padding: EdgeInsets.fromLTRB(
+        AppConstants.spacingLG,
+        0,
+        AppConstants.spacingLG,
+        bottomInset + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

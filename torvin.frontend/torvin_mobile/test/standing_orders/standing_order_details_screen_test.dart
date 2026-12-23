@@ -151,6 +151,8 @@ void main() {
     expect(find.text('Uspješno'), findsOneWidget);
     expect(find.textContaining('pokušaj 2'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Uspješno'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Uspješno'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Detalji transakcije'), findsOneWidget);

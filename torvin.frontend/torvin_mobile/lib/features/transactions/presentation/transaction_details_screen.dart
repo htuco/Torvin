@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/initials_avatar.dart';
 import '../../recipients/data/recipient_providers.dart';
@@ -59,7 +60,7 @@ class _Details extends StatelessWidget {
     final own = transaction.isOwnCardTransfer;
 
     return ListView(
-      padding: TransactionDetailsScreen._padding,
+      padding: TransactionDetailsScreen._padding.withBottomInset(context),
       children: [
         _Header(transaction: transaction),
         const SizedBox(height: AppConstants.spacingMD),

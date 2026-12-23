@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/initials_avatar.dart';
 import '../../money_requests/data/money_request_providers.dart';
@@ -45,6 +46,7 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: RefreshIndicator(
           // Bez Materialove sjene, jer je DS nema
           elevation: 0,
@@ -60,7 +62,10 @@ class DashboardScreen extends ConsumerWidget {
             // Povlačenje radi i kad je sadržaj kraći od ekrana (prazno stanje, greška)
             physics: const AlwaysScrollableScrollPhysics(),
             // Gore 8 kao u 1b. Bočni razmak imaju sekcije, a ne lista, da karusel ide do ivice ekrana
-            padding: const EdgeInsets.only(top: AppConstants.spacingSM, bottom: AppConstants.spacingLG),
+            padding: const EdgeInsets.only(
+              top: AppConstants.spacingSM,
+              bottom: AppConstants.spacingLG,
+            ).withBottomInset(context),
             children: [
               _inset(_Header(isNewUser: dashboard.value?.isNewUser ?? false)),
               const SizedBox(height: AppConstants.spacingLG),
@@ -68,9 +73,14 @@ class DashboardScreen extends ConsumerWidget {
                 // Blok balansa i redovi, kao DS "Učitavanje"
                 loading: () => [_inset(const SkeletonList(blocks: 1))],
                 error: (error, _) => [
-                  ErrorState.screen(
-                    message: ApiException.messageOf(error),
-                    onRetry: () => ref.invalidate(dashboardProvider),
+                  // Lista već ima razmak za dock, pa ga stanje ne dodaje drugi put
+                  MediaQuery.removePadding(
+                    context: context,
+                    removeBottom: true,
+                    child: ErrorState.screen(
+                      message: ApiException.messageOf(error),
+                      onRetry: () => ref.invalidate(dashboardProvider),
+                    ),
                   ),
                 ],
                 data: (data) => _sections(context, data),
@@ -82,8 +92,10 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  static Widget _inset(Widget child) =>
-      Padding(padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG), child: child);
+  static Widget _inset(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+    child: child,
+  );
 
   List<Widget> _sections(BuildContext context, DashboardResponse data) {
     const gap = SizedBox(height: AppConstants.spacingLG);
@@ -98,13 +110,15 @@ class DashboardScreen extends ConsumerWidget {
         CardCarousel(cards: data.cards),
       ] else
         // Bez otvorene kartice nema slanja ni primanja, pa je jedina ponuđena akcija dodavanje (1d)
-        _inset(AddCardPrompt(
-          title: data.isNewUser ? 'Još nemate karticu' : 'Nemate otvorenu karticu',
-          message: data.isNewUser
-              ? 'Dodajte karticu i potvrdite je kodom iz emaila.'
-              : 'Izgubljene, ukradene i zatvorene kartice su u tabu Kartice.',
-          onAdd: () => context.push(AppRoutes.newCard),
-        )),
+        _inset(
+          AddCardPrompt(
+            title: data.isNewUser ? 'Još nemate karticu' : 'Nemate otvorenu karticu',
+            message: data.isNewUser
+                ? 'Dodajte karticu i potvrdite je kodom iz emaila.'
+                : 'Izgubljene, ukradene i zatvorene kartice su u tabu Kartice.',
+            onAdd: () => context.push(AppRoutes.newCard),
+          ),
+        ),
       // Kartice napretka su između karusela i zadnjih transakcija, kao u 1b
       if (!data.isNewUser) ...[
         gap,

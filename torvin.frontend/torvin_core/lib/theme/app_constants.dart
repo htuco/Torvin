@@ -138,15 +138,37 @@ class AppConstants {
   static const double favoriteAvatarSize = 48;
   static const double favoriteNameGap = 6;
 
-  /// Donja traka mobilne (TabBar2): indikator 56×32 oko ikone 22.
-  static const double tabIndicatorWidth = 56;
-  static const double tabIndicatorHeight = 32;
+  /// Donja navigacija (dock): traka 68 koja pluta 12 od bočnih ivica i 8 iznad sistemskog donjeg ruba, padding 6,
+  /// radius 26. Tabovi su visine 56 i radiusa 20, s razmakom 4, ikonom 20 i tekstom 11/14 koji je 4 ispod nje.
+  static const double dockHeight = 68;
+  static const double dockMargin = 12;
+  static const double dockBottomGap = 8;
+  static const double dockPadding = 6;
+  static const double dockRadius = 26;
+  static const double dockTabRadius = 20;
+  static const double dockTabGap = 4;
+  static const double dockIconSize = 20;
+  static const double dockLabelSize = 11;
+  static const double dockLabelLineHeight = 14;
+  static const Duration dockSlideDuration = Duration(milliseconds: 250);
 
-  /// Broj nepročitanih na tabu (TabBar2): krug 18 s ivicom 2 u boji trake, gore uz indikator i 8 od njegove desne
-  /// ivice, tekst 11/18 600. Iznad 99 piše "99+".
+  /// Gradijent iza docka počinje 54 iznad prostora koji dock zauzima, a punu boju pozadine dostiže na 55 % visine.
+  static const double dockFadeHeight = 54;
+  static const double dockFadeStop = 0.55;
+
+  /// Sjena docka: pomak i zamućenje za svijetlu i tamnu temu (boja je u `TorvinColors`).
+  static const double dockShadowOffsetLight = 14;
+  static const double dockShadowBlurLight = 30;
+  static const double dockShadowOffsetDark = 18;
+  static const double dockShadowBlurDark = 36;
+
+  /// Broj nepročitanih na tabu Obavijesti: 18 s prstenom 2 u boji trake izvan njega, gornji desni ugao 6 iznad i 9
+  /// desno od ikone, tekst 11/18 700. Iznad 99 piše "99+".
   static const double tabBadgeSize = 18;
   static const double tabBadgeBorder = 2;
-  static const double tabBadgeRight = 8;
+  static const double tabBadgePadding = 5;
+  static const double tabBadgeTop = -6;
+  static const double tabBadgeRight = -9;
   static const int tabBadgeMax = 99;
 
   /// Početna (1b): avatar u zaglavlju 44, pločica brze akcije 56, kartica u karuselu 300 (najveća širina koju paket

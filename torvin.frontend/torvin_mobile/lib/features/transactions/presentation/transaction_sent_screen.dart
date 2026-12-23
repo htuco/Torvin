@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 
 /// Potvrda poslije slanja: koliko je poslano, kome i referentni broj. Forma je zamijenjena ovim ekranom, pa Back
@@ -11,14 +12,6 @@ class TransactionSentScreen extends StatelessWidget {
   const TransactionSentScreen({super.key, required this.transaction});
 
   final TransactionResponse transaction;
-
-  // Tab pamti svoj stog, pa bi go na Početnu ostavio ovu potvrdu u tabu iz kojeg je otvorena. Zato se tab prvo
-  // vrati na svoj prvi ekran, pa se prelazi na Početnu
-  void _toDashboard(BuildContext context) {
-    final shell = StatefulNavigationShell.of(context);
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    shell.goBranch(0);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +23,7 @@ class TransactionSentScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Novac je poslan')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppConstants.spacingLG),
+        padding: const EdgeInsets.all(AppConstants.spacingLG).withBottomInset(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -65,7 +58,7 @@ class TransactionSentScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppConstants.spacingLG),
-            FilledButton(onPressed: () => _toDashboard(context), child: const Text('Na početnu')),
+            FilledButton(onPressed: () => context.go(AppRoutes.dashboard), child: const Text('Na početnu')),
             const SizedBox(height: AppConstants.spacingRow),
             OutlinedButton(
               onPressed: () => context.pushReplacement(AppRoutes.newTransaction),

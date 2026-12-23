@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../app/widgets/bottom_inset.dart';
 import '../data/card_providers.dart';
 
 /// Aktivacija kartice kodom iz emaila. Otvara se poslije dodavanja ili iz detalja kartice koja čeka kod.
@@ -60,7 +61,7 @@ class _ActivateCardScreenState extends ConsumerState<ActivateCardScreen> with Ap
     return Scaffold(
       appBar: AppBar(title: const Text('Aktivacija kartice')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppConstants.spacingLG),
+        padding: const EdgeInsets.all(AppConstants.spacingLG).withBottomInset(context),
         child: Form(
           key: formKey,
           child: Column(

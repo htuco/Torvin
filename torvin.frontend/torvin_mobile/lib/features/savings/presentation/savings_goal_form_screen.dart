@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/amount_field.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../cards/data/card_providers.dart';
 import '../data/savings_goal_response.dart';
 import '../data/savings_providers.dart';
@@ -262,7 +263,7 @@ class _SavingsGoalFormState extends ConsumerState<_SavingsGoalForm> with ApiForm
         SliverFillRemaining(
           hasScrollBody: false,
           child: Padding(
-            padding: padding.copyWith(top: AppConstants.spacingMD),
+            padding: padding.copyWith(top: AppConstants.spacingMD).withBottomInset(context),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -510,3 +510,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Alat za ikone se ne moze dodati kao zavisnost jer se sudara s paketom za SVG, a u iOS projekat upise vrijednost u pogresnu postavku.
 - Rjesenje/odluke: Alat se pokrece globalno, u repou su samo slike, konfiguracija i generisane ikone. Izmjenu iOS projekta nisam prenio. Logo je u zajednickom paketu jer ga koriste obje aplikacije.
 - Sljedece: Rucna provjera novih ekrana na uredjaju.
+
+### [2026-12-23] Nova donja navigacija na mobilnoj
+- Kontekst: donja traka je bila zalijepljena za dno, a po novom dizajnu treba plutati iznad sadržaja.
+- Danas uradjeno: `TorvinDock` s podlogom aktivnog taba koja klizi, bedžom do 99+, semantikom za čitač ekrana i poštovanjem Reduce Motion. Slanje novca i dodavanje kartice sada idu preko cijelog ekrana.
+- Problemi/blokade: kad sadržaj ide iza docka, svaka lista s vlastitim paddingom ostavi zadnji red ispod njega.
+- Rjesenje/odluke: jedna ekstenzija `withBottomInset` na skrolovima, a prazna stanja i greške to rade sami u `ScreenStateLayout`.
+- Sljedece: ručna provjera na Androidu.

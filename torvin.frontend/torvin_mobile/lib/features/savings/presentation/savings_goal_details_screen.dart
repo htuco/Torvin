@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
@@ -60,7 +61,10 @@ class _SavingsGoalDetailsScreenState extends ConsumerState<SavingsGoalDetailsScr
     refreshSavings(ref);
     if (moved) {
       refreshCards(ref, cardId: cardId);
-      showTorvinSnackBar(context, deposit ? 'Uplata na „${goal.name}” je uspjela.' : 'Novac je povučen s „${goal.name}”.');
+      showTorvinSnackBar(
+        context,
+        deposit ? 'Uplata na „${goal.name}” je uspjela.' : 'Novac je povučen s „${goal.name}”.',
+      );
     }
   }
 
@@ -125,7 +129,7 @@ class _SavingsGoalDetailsScreenState extends ConsumerState<SavingsGoalDetailsScr
     return LoadMoreListener(
       onLoadMore: () => ref.read(savingsMovementsProvider(goal.id).notifier).loadMore(),
       child: ListView(
-        padding: SavingsGoalDetailsScreen._padding,
+        padding: SavingsGoalDetailsScreen._padding.withBottomInset(context),
         children: [
           _Header(goal: goal),
           const SizedBox(height: AppConstants.spacingMD),
@@ -310,7 +314,9 @@ class _Movements extends ConsumerWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DetailsPanel.list(children: [for (final movement in page.items) _MovementTile(movement: movement, currency: currency)]),
+                DetailsPanel.list(
+                  children: [for (final movement in page.items) _MovementTile(movement: movement, currency: currency)],
+                ),
                 PagedListFooter(
                   page: page,
                   title: 'Starija kretanja se nisu učitala',

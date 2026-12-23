@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../data/card_providers.dart';
 
 /// Nova kartica: tip i valuta iz baze, opcioni naziv, broj i istek. Poslije snimanja ide unos koda iz emaila.
@@ -104,7 +105,7 @@ class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_A
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppConstants.spacingLG),
+      padding: const EdgeInsets.all(AppConstants.spacingLG).withBottomInset(context),
       child: Form(
         key: formKey,
         child: Column(

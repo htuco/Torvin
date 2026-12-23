@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/filter_chips.dart';
 import '../../../app/widgets/load_more_listener.dart';
@@ -79,6 +80,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -205,7 +207,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     return LoadMoreListener(
       onLoadMore: () => ref.read(transactionHistoryProvider(_filter).notifier).loadMore(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, AppConstants.spacingMD),
+        padding: const EdgeInsets.fromLTRB(
+          AppConstants.spacingLG,
+          0,
+          AppConstants.spacingLG,
+          AppConstants.spacingMD,
+        ).withBottomInset(context),
         children: [
           for (final (index, MapEntry(key: day, value: transactions)) in days.entries.indexed) ...[
             if (index > 0) const SizedBox(height: AppConstants.spacingMD),
@@ -281,6 +288,7 @@ class _MoreFilters extends StatelessWidget {
             onClear: () => onChanged(filter.withPeriod(null)),
           ),
           MenuAnchor(
+            reservedPadding: const EdgeInsets.all(AppConstants.spacingSM).withBottomInset(context),
             menuChildren: [
               MenuItemButton(onPressed: () => onChanged(filter.withCard(null)), child: const Text('Sve kartice')),
               for (final card in cards)
