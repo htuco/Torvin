@@ -16,6 +16,8 @@ String? notificationRoute(NotificationResponse notification) {
     NotificationType.standingOrderExecuted => AppRoutes.standingOrderDetails(id),
     NotificationType.savingsGoalReached => AppRoutes.savingsGoalDetails(id),
     NotificationType.cardBlocked || NotificationType.cardStatusChanged => AppRoutes.cardDetails(id),
+    // Sistemska notifikacija je objava administracije, a `relatedEntityId` je obavijest
+    NotificationType.system => AppRoutes.newsDetails(id),
     _ => null,
   };
 }

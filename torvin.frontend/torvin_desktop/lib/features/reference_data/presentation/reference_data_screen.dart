@@ -6,7 +6,6 @@ import '../../../shared/admin_list_page.dart';
 import '../../../shared/data_table_card.dart';
 import '../../../shared/decision_dialog.dart';
 import '../../../shared/filter_bar.dart';
-import '../../../shared/segmented_toggle.dart';
 import '../data/reference_data_providers.dart';
 import '../data/reference_item.dart';
 import '../data/reference_kind.dart';

@@ -17,6 +17,7 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/money_requests/presentation/money_request_details_screen.dart';
 import '../../features/money_requests/presentation/money_requests_screen.dart';
 import '../../features/money_requests/presentation/new_money_request_screen.dart';
+import '../../features/news/presentation/news_details_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/recipients/data/recipient_models.dart';
 import '../../features/recipients/presentation/favorites_screen.dart';
@@ -179,7 +180,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: AppRoutes.notifications, builder: (_, _) => const NotificationsScreen()),
+            GoRoute(
+              path: AppRoutes.notifications,
+              builder: (_, _) => const NotificationsScreen(),
+              routes: [
+                GoRoute(
+                  path: 'news/:id',
+                  builder: (context, state) => _withId(context, state, (id) => NewsDetailsScreen(newsId: id)),
+                ),
+              ],
+            ),
           ]),
         ],
       ),
