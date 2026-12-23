@@ -41,6 +41,7 @@ class AdminShell extends ConsumerWidget {
       items: [
         _NavItem(label: 'Ref. podaci', icon: LucideIcons.database, route: AppRoutes.referenceData),
         _NavItem(label: 'Obavijesti', icon: LucideIcons.newspaper, route: AppRoutes.news),
+        _NavItem(label: 'Izvještaji', icon: LucideIcons.fileText, route: AppRoutes.reports),
         _NavItem(label: 'Audit trag', icon: LucideIcons.scrollText, route: AppRoutes.audit),
       ],
     ),

@@ -132,6 +132,7 @@ bude opozvan, aplikacija se vrati na prijavu.
 Release build se pravi u GitHub Actions, jer Windows build traži Windows mašinu. Workflow `build-release` se pokreće
 ručno (Actions → build-release → Run workflow) i daje dva artefakta: `windows-release` (folder `Release/` s
 `torvin_desktop.exe`, API na `http://localhost:5080`) i `android-apk` (`app-release.apk`, API na `http://10.0.2.2:5080`).
+Prvi Windows build preuzima biblioteku pdfium (ispis izvještaja), pa traži internet.
 Svaki pull request prolazi workflow `ci`: build backenda bez upozorenja, svi testovi backenda (i oni nad SQL Serverom,
 jer runner ima Docker), te `flutter analyze` i `flutter test` za sva tri Flutter projekta.
 
@@ -650,6 +651,8 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
 | `GET /admin/reports/cards/preview` | pregled stanja kartica: grupe po statusu, tipu i valuti s brojem kartica i balansom; filteri isti kao `GET /admin/cards` |
 | `GET /admin/reports/cards/pdf` | PDF istog skupa (`stanje-kartica_2026-12-21.pdf`) |
 
+- **Desktop:** Sistem → Izvještaji nudi oba izvještaja s parametrima i pregledom zbirova, pa "Preuzmi PDF" ili "Ispiši"
+  (sistemski dijalog štampača). "PDF izvještaj" na Transakcijama pravi izvještaj za trenutno filtriranu listu.
 - Izvještaj ima isti skup kao lista s istim filterima, pa desktop pravi "PDF za prikazani skup" istim parametrima.
   Pregled računa zbirove u bazi, a PDF iz redova koje prikazuje, istim grupisanjem, pa su za iste podatke brojke iste,
   a tabela i zbirovi u PDF-u se nikad ne razilaze (i kad transakcija nastane dok se izvještaj pravi).

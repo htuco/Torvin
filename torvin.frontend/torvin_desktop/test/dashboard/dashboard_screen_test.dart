@@ -129,6 +129,15 @@ void main() {
     expect(find.text('Promet · 7 dana'), findsOneWidget);
   });
 
+  testWidgets('"PDF izvještaj" otvara Izvještaje', (tester) async {
+    final api = _api((_) => json(200, _dashboard()));
+    await pumpAdminAt(tester, api, '/dashboard', session: adminSession(), size: const Size(1440, 900));
+
+    await tester.tap(find.text('PDF izvještaj'));
+    await tester.pumpAndSettle();
+    expect(find.text('Preuzmi PDF'), findsOneWidget);
+  });
+
   testWidgets('sistem bez prometa pokazuje prazno stanje (2b) bez prekidača', (tester) async {
     final api = _api((_) => json(200, _dashboard(transactionCount: 0)));
     await pumpAdminAt(tester, api, '/dashboard', session: adminSession(), size: const Size(1440, 900));
@@ -158,6 +167,7 @@ void main() {
     await pumpAdminAt(tester, api, '/dashboard', session: adminSession(), size: const Size(1440, 900));
 
     expect(find.text('Dashboard nije učitan'), findsOneWidget);
+    expect(find.text('PDF izvještaj'), findsNothing);
     expect(find.text('Servis nije dostupan.'), findsOneWidget);
 
     fail = false;
