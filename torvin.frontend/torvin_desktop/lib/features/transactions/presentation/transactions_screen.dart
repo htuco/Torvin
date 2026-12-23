@@ -5,9 +5,9 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../shared/admin_transaction_response.dart';
 import '../../../shared/data_table_card.dart';
 import '../../../shared/master_detail_layout.dart';
+import '../../../shared/report_summary_response.dart';
 import '../../anomalies/data/anomaly_response.dart';
 import '../data/transaction_providers.dart';
-import '../data/transaction_report_summary_response.dart';
 import 'active_filters_card.dart';
 import 'transaction_details_panel.dart';
 import 'transaction_filter_card.dart';
@@ -310,7 +310,7 @@ class _ReportButton extends ConsumerWidget {
   /// Lista je učitana i nije prazna (2h i 2i crtaju neaktivno dugme).
   final bool available;
 
-  static String? _unavailableReason(AsyncValue<TransactionReportSummaryResponse> summary) {
+  static String? _unavailableReason(AsyncValue<ReportSummaryResponse> summary) {
     final value = summary.value;
     if (summary.isLoading) {
       return 'Zbir za izvještaj se učitava.';
@@ -318,16 +318,10 @@ class _ReportButton extends ConsumerWidget {
     if (summary.hasError || value == null) {
       return 'Zbir nije učitan, pa izvještaj nije dostupan. Za novi pokušaj pritisnite "Primijeni".';
     }
-    if (value.count == 0) {
-      return 'Nema transakcija za izvještaj.';
-    }
-    return value.count > value.maxRows
-        ? 'Izvještaj ima ${CountFormatter.format(value.count)} stavki, a najviše je '
-              '${CountFormatter.format(value.maxRows)}. Suzite filtere.'
-        : null;
+    return value.unavailableReason(empty: 'Nema transakcija za izvještaj.');
   }
 
-  Future<void> _open(BuildContext context, WidgetRef ref, TransactionReportSummaryResponse summary) async {
+  Future<void> _open(BuildContext context, WidgetRef ref, ReportSummaryResponse summary) async {
     final name = await showTransactionReportDialog(
       context,
       filter: ref.read(transactionViewProvider).filter,

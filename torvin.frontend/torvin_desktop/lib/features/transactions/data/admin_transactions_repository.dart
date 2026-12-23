@@ -1,8 +1,8 @@
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/admin_transaction_response.dart';
+import '../../../shared/report_summary_response.dart';
 import 'transaction_filter.dart';
-import 'transaction_report_summary_response.dart';
 
 /// Sve transakcije za administratora (`admin/transactions`) i PDF izvještaj za isti filter (`admin/reports`). Samo
 /// čitanje: novac pomjeraju korisnici, a admin samo odobravanjem poništenja.
@@ -39,10 +39,8 @@ class AdminTransactionsRepository {
   Future<AdminTransactionResponse> getById(int id) async =>
       AdminTransactionResponse.fromJson((await _api.get('/admin/transactions/$id'))!);
 
-  Future<TransactionReportSummaryResponse> getSummary(TransactionFilter filter) async =>
-      TransactionReportSummaryResponse.fromJson(
-        (await _api.get('/admin/reports/transactions/preview', query: filter.query))!,
-      );
+  Future<ReportSummaryResponse> getSummary(TransactionFilter filter) async =>
+      ReportSummaryResponse.transactions((await _api.get('/admin/reports/transactions/preview', query: filter.query))!);
 
   Future<DownloadedFile> downloadPdf(TransactionFilter filter) =>
       _api.download('/admin/reports/transactions/pdf', query: filter.query);

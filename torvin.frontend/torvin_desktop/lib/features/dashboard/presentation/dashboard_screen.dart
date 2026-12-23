@@ -57,6 +57,18 @@ class DashboardScreen extends ConsumerWidget {
             selected: range,
             onSelected: ref.read(dashboardRangeProvider.notifier).select,
           ),
+        // Greška i učitavanje nemaju izvještaj u zaglavlju (2c)
+        if (value != null && !empty && !dashboard.hasError) ...[
+          const SizedBox(width: AppConstants.spacingRow),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: AppConstants.adminActionPadding),
+            ),
+            onPressed: () => context.go(AppRoutes.reports),
+            icon: const Icon(LucideIcons.fileDown, size: AppConstants.iconSize),
+            label: const Text('PDF izvještaj'),
+          ),
+        ],
       ],
     );
 

@@ -12,6 +12,7 @@ abstract final class AppRoutes {
   static const String anomalies = '/anomalies';
   static const String referenceData = '/reference-data';
   static const String news = '/news';
+  static const String reports = '/reports';
   static const String audit = '/audit';
 
   /// Rute dostupne bez prijave. Desktop nema registraciju: administratore dodaje sistem.

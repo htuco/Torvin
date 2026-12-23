@@ -1,5 +1,7 @@
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../shared/report_summary_response.dart';
+
 /// Izbor u filteru statusa: jedan status iz šifarnika, ili prijavljene kartice (izgubljene i ukradene zajedno).
 typedef CardStatusChoice = ({int? statusId, bool reported});
 
@@ -33,6 +35,19 @@ class AdminCardsRepository {
     );
     return PagedResult.fromJson(json!, CardResponse.fromJson);
   }
+
+  /// Zbirovi izvještaja stanja kartica, za iste filtere koje ima lista. `null` su svi statusi i svi tipovi.
+  Future<ReportSummaryResponse> getReportSummary({int? statusId, int? typeId}) async => ReportSummaryResponse.cards(
+    (await _api.get('/admin/reports/cards/preview', query: _reportQuery(statusId, typeId)))!,
+  );
+
+  Future<DownloadedFile> downloadReportPdf({int? statusId, int? typeId}) =>
+      _api.download('/admin/reports/cards/pdf', query: _reportQuery(statusId, typeId));
+
+  static Map<String, Object?> _reportQuery(int? statusId, int? typeId) => {
+    'cardStatusId': statusId,
+    'cardTypeId': typeId,
+  };
 
   /// Broj svih kartica za zaglavlje: ukupan broj iz stranice s jednim redom, bez posebnog endpointa.
   Future<int> count() async {

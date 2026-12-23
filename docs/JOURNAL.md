@@ -468,3 +468,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: API klijent nije znao slati fajl. Slika traži token, pa obično učitavanje slike s adrese ne radi. Server odbija sliku čiji prijavljeni tip nije stvarni, a ekstenzija može lagati. Lista po datumu objave bi novu objavu stavila ispod ranije zakazanih.
 - Rjesenje/odluke: Klijent je dobio slanje forme s fajlom, s istim tokenom i istim greškama kao ostali pozivi. Tip slike se čita iz prvih bajtova, kao na serveru. Slika se preuzima kroz isti klijent, a u tabeli se dekodira na malu veličinu. Termin se šalje kao UTC, a objavljenoj obavijesti se datum ne šalje. Administratoru je prva zadnja dodana, a korisnicima ostaje redoslijed po datumu objave. Polje datuma je premješteno iz mobilne u zajednički paket.
 - Sljedece: Ekran izvještaja s pregledom, preuzimanjem i ispisom.
+
+### [2026-12-23] Desktop: izvještaji i ispis
+- Kontekst: Upute traže najmanje dva PDF izvještaja koji se mogu preuzeti i ispisati, a prijava pregled zbirova prije generisanja. Backend postoji od 31, a desktop je imao samo "PDF izvještaj" na Transakcijama.
+- Danas uradjeno: Ekran Izvještaji s izborom Transakcije ili Stanje kartica, parametrima i pregledom zbirova, pa "Preuzmi PDF" i "Ispiši" kroz sistemski dijalog štampača. Dashboard ima dugme "PDF izvještaj". Time desktop ima sve ekrane iz prijave.
+- Problemi/blokade: Ispis na Windowsu ne prilagođava stranicu papiru, pa bi položeni izvještaj transakcija bio odsječen na uspravnom papiru. Balans kartice nema historiju, pa izvještaj kartica ne može imati period. Zbirovi i snimanje fajla su postojali samo unutar dijaloga na Transakcijama.
+- Rjesenje/odluke: Ispis dobija orijentaciju istu kao PDF sa servera. Izvještaj kartica nema period i piše da je stanje današnje. Pregled i PDF dobijaju isti filter, a dugmad su onemogućena uz razlog dok pregled nije spreman, kad nema podataka i kad ih je previše. Zbirovi, snimanje i filteri iz šifarnika su sada zajednički dijelovi. Paket za ispis je zadnja provjerena verzija, a ne nova glavna izašla prije par dana.
+- Sljedece: Obavijesti administracije na mobilnoj (36).

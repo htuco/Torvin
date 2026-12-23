@@ -388,6 +388,9 @@ class AppConstants {
   static const double newsFormImageWidth = 240;
   static const double newsFormImageHeight = 160;
 
+  /// Zbirovi izvještaja: uži od kartice, da iznos ostane blizu naziva grupe.
+  static const double reportPreviewMaxWidth = 640;
+
   /// KPI kartica (2a): padding 16/20, 6 između redova, ikona 16 u kućici 32, vrijednost 26/34.
   static const EdgeInsets kpiCardPadding = EdgeInsets.symmetric(vertical: 16, horizontal: 20);
   static const double kpiCardGap = 6;
