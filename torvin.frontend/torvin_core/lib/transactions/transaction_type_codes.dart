@@ -12,4 +12,7 @@ abstract final class TransactionTypeCodes {
 
   /// Izvršenje trajnog naloga (Worker), prenos drugom korisniku.
   static const String standingOrder = 'StandingOrder';
+
+  /// Povrat novca po odobrenom poništenju.
+  static const String correction = 'Correction';
 }

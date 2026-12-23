@@ -196,6 +196,18 @@ abstract final class Validators {
   static String? Function(String?) matches(String Function() other) =>
       (value) => value == other() ? null : passwordsMismatchMessage;
 
+  // Isto kao `RegularExpression` u requestima šifarnika na backendu
+  static final RegExp _referenceCode = RegExp(r'^[A-Za-z]{2,30}$');
+  static final RegExp _currencyCode = RegExp(r'^[A-Z]{3}$');
+
+  static const String currencyCodeMessage = 'Kod valute su tri velika slova po ISO 4217 (npr. EUR).';
+
+  static String? currencyCode(String? value) => _matchesOrEmpty(_currencyCode, value) ? null : currencyCodeMessage;
+
+  /// Kod statusa ili tipa. `example` je primjer iz poruke, jer ga svaki šifarnik ima svoj.
+  static String? Function(String?) referenceCode(String example) => (value) =>
+      _matchesOrEmpty(_referenceCode, value) ? null : 'Kod ima 2–30 slova bez razmaka (npr. $example).';
+
   /// Vraća prvu grešku, redom kojim su validatori navedeni.
   static String? Function(String?) combine(List<String? Function(String?)> validators) => (value) {
         for (final validator in validators) {
