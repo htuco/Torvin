@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:torvin_core/torvin_core.dart';
+
+import '../theme/app_constants.dart';
+import '../theme/torvin_colors.dart';
 
 /// Izbor jedne od nekoliko vrijednosti (prekidač perioda, 2a): okvir s ivicom, izabran segment taman s 600, ostali
 /// sekundarni s 500. Klik na izabran segment ne radi ništa.

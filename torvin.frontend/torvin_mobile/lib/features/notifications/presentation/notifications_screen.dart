@@ -8,6 +8,7 @@ import '../../../app/widgets/filter_chips.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/tab_header.dart';
+import '../../news/presentation/news_list.dart';
 import '../data/notification_providers.dart';
 import '../data/notification_response.dart';
 import 'notification_target.dart';
@@ -15,7 +16,7 @@ import 'notification_tile.dart';
 
 /// Tab Obavijesti: moje notifikacije, najnovija prva, s filterom Sve / Nepročitane i "Označi sve" u zaglavlju. Dodir
 /// označi notifikaciju pročitanom i otvori njen ekran. Broj na tabu osvježava polling (30 s), a kad poller javi
-/// novu, i otvorena lista se učita iznova.
+/// novu, i otvorena lista se učita iznova. Segment News prikazuje obavijesti administracije.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -25,6 +26,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   bool _unreadOnly = false;
+  bool _news = false;
   bool _busy = false;
 
   /// Otvaranje traje dok server ne označi obavijest, pa drugi dodir u tom vremenu ne otvara ekran još jednom.
@@ -119,32 +121,60 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           children: [
             TabHeader(
               title: 'Obavijesti',
-              // Bez nepročitanih nema šta označiti, pa je dugme sivo
-              action: TextButton(
-                onPressed: unreadCount == 0 || _busy ? null : _markAllRead,
-                child: const Text('Označi sve'),
-              ),
-            ),
-            FilterChips<bool>(
-              padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
-              options: const [('Sve', false), ('Nepročitane', true)],
-              selected: _unreadOnly,
-              onSelected: (unreadOnly) => setState(() => _unreadOnly = unreadOnly),
-            ),
-            const SizedBox(height: AppConstants.spacingMD),
-            Expanded(
-              child: notifications.when(
-                loading: () => const SkeletonList(padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG)),
-                error: (error, _) => _state(
-                  ErrorState.screen(
-                    title: 'Obavijesti se nisu učitale',
-                    message: ApiException.messageOf(error),
-                    onRetry: () => ref.invalidate(notificationListProvider(_unreadOnly)),
-                  ),
+              // Bez nepročitanih nema šta označiti, pa je dugme sivo. Na segmentu News je skriveno, ali drži mjesto,
+              // da segment ne skoči
+              action: Visibility(
+                visible: !_news,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: TextButton(
+                  onPressed: unreadCount == 0 || _busy ? null : _markAllRead,
+                  child: const Text('Označi sve'),
                 ),
-                data: (page) => page.items.isEmpty ? _state(_empty()) : _list(page),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppConstants.spacingLG,
+                0,
+                AppConstants.spacingLG,
+                AppConstants.spacingMD,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SegmentedToggle<bool>(
+                  values: const [false, true],
+                  label: (news) => news ? 'News' : 'Notifikacije',
+                  selected: _news,
+                  onSelected: (news) => setState(() => _news = news),
+                ),
+              ),
+            ),
+            if (_news)
+              const Expanded(child: NewsList())
+            else ...[
+              FilterChips<bool>(
+                padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+                options: const [('Sve', false), ('Nepročitane', true)],
+                selected: _unreadOnly,
+                onSelected: (unreadOnly) => setState(() => _unreadOnly = unreadOnly),
+              ),
+              const SizedBox(height: AppConstants.spacingMD),
+              Expanded(
+                child: notifications.when(
+                  loading: () => const SkeletonList(padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG)),
+                  error: (error, _) => _state(
+                    ErrorState.screen(
+                      title: 'Obavijesti se nisu učitale',
+                      message: ApiException.messageOf(error),
+                      onRetry: () => ref.invalidate(notificationListProvider(_unreadOnly)),
+                    ),
+                  ),
+                  data: (page) => page.items.isEmpty ? _state(_empty()) : _list(page),
+                ),
+              ),
+            ],
           ],
         ),
       ),

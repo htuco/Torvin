@@ -5,7 +5,6 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../shared/details_panel.dart';
-import '../../../shared/segmented_toggle.dart';
 import '../../cards/data/card_providers.dart';
 import '../../users/data/user_providers.dart';
 import '../../users/data/user_response.dart';

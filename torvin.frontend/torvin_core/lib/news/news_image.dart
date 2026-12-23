@@ -11,7 +11,12 @@ import '../theme/app_constants.dart';
 
 /// Slika obavijesti po `imageUrl`. Ide kroz `ApiClient`, jer ruta traži token, koji `Image.network` ne šalje.
 final newsImageProvider = FutureProvider.autoDispose.family<Uint8List, String>(
-  (ref, imageUrl) async => (await ref.read(apiClientProvider).download(imageUrl)).bytes,
+  (ref, imageUrl) async {
+    final bytes = (await ref.read(apiClientProvider).download(imageUrl)).bytes;
+    // Uspješno preuzeta slika ostaje, a `v` u adresi mijenja se s izmjenom. Greška se ne pamti
+    ref.keepAlive();
+    return bytes;
+  },
   retry: noRetry,
 );
 

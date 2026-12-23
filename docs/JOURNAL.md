@@ -475,3 +475,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Ispis na Windowsu ne prilagođava stranicu papiru, pa bi položeni izvještaj transakcija bio odsječen na uspravnom papiru. Balans kartice nema historiju, pa izvještaj kartica ne može imati period. Zbirovi i snimanje fajla su postojali samo unutar dijaloga na Transakcijama.
 - Rjesenje/odluke: Ispis dobija orijentaciju istu kao PDF sa servera. Izvještaj kartica nema period i piše da je stanje današnje. Pregled i PDF dobijaju isti filter, a dugmad su onemogućena uz razlog dok pregled nije spreman, kad nema podataka i kad ih je previše. Zbirovi, snimanje i filteri iz šifarnika su sada zajednički dijelovi. Paket za ispis je zadnja provjerena verzija, a ne nova glavna izašla prije par dana.
 - Sljedece: Obavijesti administracije na mobilnoj (36).
+
+### [2026-12-23] Mobilna: novosti
+- Kontekst: Administrator objavljuje obavijesti sa slikom, a korisnik ih na mobilnoj nije mogao vidjeti.
+- Danas uradjeno: Na ekranu Obavijesti segment Notifikacije | News, lista s naslovnom slikom, datumom i pretragom po naslovu, ekran detalja i veza s notifikacije o objavi.
+- Problemi/blokade: Slika se preuzimala iznova svaki put kad bi se red ponovo prikazao. Ruta slike trazi token, pa `Image.network` nije dolazio u obzir.
+- Rjesenje/odluke: Uspjesno preuzeta slika ostaje u memoriji, a greska se ne pamti. Prekidac segmenata je premjesten iz desktop aplikacije u zajednicki paket.
+- Sljedece: Provjere i rucni tok, pa novi izgled auth ekrana (36a).

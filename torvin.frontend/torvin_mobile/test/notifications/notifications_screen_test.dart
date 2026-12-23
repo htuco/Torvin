@@ -247,7 +247,7 @@ void main() {
     expect(notificationRoute(of('CardBlocked')), '/cards/5');
     expect(notificationRoute(of('CardStatusChanged')), '/cards/5');
     expect(notificationRoute(of('TransactionReversed')), isNull);
-    expect(notificationRoute(of('System')), isNull);
+    expect(notificationRoute(of('System')), '/notifications/news/5');
     expect(notificationRoute(of('TransactionReceived', id: null)), isNull);
   });
 
