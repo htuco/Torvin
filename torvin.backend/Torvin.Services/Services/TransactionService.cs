@@ -707,8 +707,7 @@ public sealed class TransactionService(
 
     // Moje transakcije: sve koje sam poslao i uspjele koje sam primio. Neuspjeli prenos primaocu ništa nije promijenio
     private IQueryable<Transaction> Mine(int userId) =>
-        context.Transactions.AsNoTracking().Where(t => t.SenderUserId == userId
-            || (t.ReceiverUserId == userId && t.TransactionStatus.Code != TransactionStatusCodes.Failed));
+        context.Transactions.AsNoTracking().VisibleTo(userId);
 
     private static IQueryable<Transaction> Filter(IQueryable<Transaction> query, TransactionSearchObject search, int userId)
     {

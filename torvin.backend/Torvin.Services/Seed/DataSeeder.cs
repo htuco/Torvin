@@ -78,6 +78,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         var budgets = CreateBudgets(users, cards);
         var news = CreateNews(users);
         CreateFavoriteRecipients(users);
+        CreateChatConversation(users);
         SetBalances();
         await context.SaveChangesAsync(cancellationToken);
 
@@ -671,6 +672,26 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
 
         // Vraća samo objavljene, jer seed notifikacije postoje samo za njih
         return news;
+    }
+
+    private void CreateChatConversation(Dictionary<string, User> users)
+    {
+        var askedAt = DaysAgo(2);
+        context.ChatConversations.Add(new ChatConversation
+        {
+            User = users["mobile"],
+            CreatedAt = askedAt,
+            Messages =
+            [
+                new ChatMessage { Role = ChatMessageRole.User, Content = "Kako da blokiram karticu?", CreatedAt = askedAt },
+                new ChatMessage
+                {
+                    Role = ChatMessageRole.Assistant,
+                    Content = "Otvorite karticu na ekranu Kartice i izaberite Blokiraj. Odblokirati je možete na istom mjestu.",
+                    CreatedAt = askedAt.AddSeconds(3),
+                },
+            ],
+        });
     }
 
     private void CreateFavoriteRecipients(Dictionary<string, User> users)

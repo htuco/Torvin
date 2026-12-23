@@ -2,7 +2,7 @@
 
 Torvin je platforma za upravljanje digitalnim novčanikom: virtualne kartice, interni transferi
 između korisnika, zahtjevi za novac, trajni nalozi, štednja, budžet po kategorijama i AI asistent
-za korisničku podršku (asistent je u izradi). Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
+za korisničku podršku (API asistenta radi, ekran u mobilnoj je u izradi). Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
 
 Seminarski rad iz predmeta Razvoj softvera II, FIT.
 Autor: Hamza Tuco, IB230181.
@@ -188,6 +188,31 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
 - Poslije 5 pogrešnih lozinki zaredom račun je zaključan 15 minuta. Pogrešno ime i pogrešna lozinka imaju istu
   poruku, da odgovor ne otkriva koji računi postoje.
 - Greške 401 i 403 imaju isto tijelo kao ostale greške API-ja (`{ "message": ... }`).
+
+## AI asistent
+
+Asistent radi preko bilo kojeg servisa s OpenAI kompatibilnim `chat/completions` API-jem. Adresa, model, ključ,
+vrijeme čekanja i dnevni broj pitanja po korisniku su u `.env` (`AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`,
+`AI_TIMEOUT_SECONDS`, `AI_DAILY_MESSAGE_LIMIT`). Bez `AI_API_KEY` sistem se normalno pokreće, a asistent odgovara da
+trenutno nije dostupan.
+
+| Ruta | Šta radi |
+|---|---|
+| `POST /assistant/messages` | pitanje (najviše 500 znakova); vraća `answer` i `sources` (tip i opis, bez ID-eva) |
+| `GET /assistant/messages` | tekući razgovor, najnovije prvo, uz `page`, `pageSize` i `fts` |
+| `DELETE /assistant/conversation` | zatvara razgovor, sljedeće pitanje otvara novi |
+
+Asistent samo objašnjava: ništa ne blokira, ne šalje i ne mijenja. Pitanja o ulaganju, kreditima i kamatama server
+odbije sam, bez poziva modela. Podaci korisnika se šalju modelu samo kad ih pitanje traži:
+
+| Kad | Šta se šalje |
+|---|---|
+| uvijek | uputa asistentu, pitanje i zadnjih 6 poruka tekućeg razgovora |
+| pitanje o karticama | za kartice prijavljenog korisnika: zadnje 4 cifre, tip, status, valuta |
+| pitanje o transakcijama | zadnjih 10 transakcija: datum, smjer, iznos s valutom, tip, status, referenca |
+
+Ne šalju se: ime, email, telefon, pun broj kartice, balans, imena primalaca i pošiljalaca, napomene, lozinke, tokeni
+ni podaci drugih korisnika. Ono što korisnik sam upiše u pitanje šalje se takvo kakvo jeste.
 
 ## Referentni podaci
 

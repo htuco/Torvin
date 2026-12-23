@@ -366,6 +366,35 @@ namespace Torvin.Services.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Torvin.Services.Database.Entities.ChatConversation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("[ClosedAt] IS NULL");
+
+                    b.ToTable("ChatConversations");
+                });
+
             modelBuilder.Entity("Torvin.Services.Database.Entities.ChatMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -379,6 +408,9 @@ namespace Torvin.Services.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -388,12 +420,12 @@ namespace Torvin.Services.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("int");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                    b.Property<string>("Sources")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("ConversationId");
 
                     b.ToTable("ChatMessages", t =>
                         {
@@ -1633,7 +1665,7 @@ namespace Torvin.Services.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Torvin.Services.Database.Entities.ChatMessage", b =>
+            modelBuilder.Entity("Torvin.Services.Database.Entities.ChatConversation", b =>
                 {
                     b.HasOne("Torvin.Services.Database.Entities.User", "User")
                         .WithMany()
@@ -1642,6 +1674,17 @@ namespace Torvin.Services.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Torvin.Services.Database.Entities.ChatMessage", b =>
+                {
+                    b.HasOne("Torvin.Services.Database.Entities.ChatConversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
                 });
 
             modelBuilder.Entity("Torvin.Services.Database.Entities.EmailToken", b =>
@@ -1966,6 +2009,11 @@ namespace Torvin.Services.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Torvin.Services.Database.Entities.ChatConversation", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("Torvin.Services.Database.Entities.SavingsGoal", b =>

@@ -38,6 +38,12 @@ public static class EnvVars
     public const string AnomalyWeightRecipient = "ANOMALY_WEIGHT_RECIPIENT";
     public const string AnomalyThreshold = "ANOMALY_THRESHOLD";
 
+    public const string AiBaseUrl = "AI_BASE_URL";
+    public const string AiApiKey = "AI_API_KEY";
+    public const string AiModel = "AI_MODEL";
+    public const string AiTimeoutSeconds = "AI_TIMEOUT_SECONDS";
+    public const string AiDailyMessageLimit = "AI_DAILY_MESSAGE_LIMIT";
+
     public const string CorsOrigins = "CORS_ORIGINS";
     public const string ApiPort = "API_PORT";
 
