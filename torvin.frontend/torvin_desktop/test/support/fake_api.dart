@@ -59,6 +59,10 @@ class FakeApi {
 http.Response json(int statusCode, Object body) =>
     http.Response(jsonEncode(body), statusCode, headers: {'content-type': 'application/json; charset=utf-8'});
 
+/// Stranica liste kakvu vraća server. Poziv s `pageSize=1` čita samo broj za zaglavlje.
+http.Response page(List<Object> items, {int? totalCount, int page = 1, int pageSize = 10}) =>
+    json(200, {'items': items, 'totalCount': totalCount ?? items.length, 'page': page, 'pageSize': pageSize});
+
 /// Administrator iz seeda, prijavljen sat vremena.
 AuthSession adminSession() => AuthSession(
       token: 'token-admin',

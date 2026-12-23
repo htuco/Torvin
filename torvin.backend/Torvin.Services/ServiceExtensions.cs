@@ -1,4 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Torvin.Services.Assistant;
+using Torvin.Services.Configuration;
+using Torvin.Services.Reports;
 using Torvin.Services.Security;
 using Torvin.Services.Services;
 
@@ -15,6 +19,7 @@ public static class ServiceExtensions
         services.AddSingleton<IReceiveCodeSigner, ReceiveCodeSigner>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<ITokenRevocationService, TokenRevocationService>();
+        services.AddScoped<IActiveUserCheck, ActiveUserCheck>();
         services.AddScoped<IEmailCodeService, EmailCodeService>();
         services.AddScoped<IAuthService, AuthService>();
 
@@ -39,7 +44,25 @@ public static class ServiceExtensions
         services.AddScoped<IFavoriteRecipientService, FavoriteRecipientService>();
         services.AddScoped<IReceiveCodeService, ReceiveCodeService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IReportService, ReportService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<INewsService, NewsService>();
+        services.AddScoped<IAssistantService, AssistantService>();
+        services.AddSingleton<AssistantGate>();
+        return services;
+    }
+
+    // Timeout se čita iz opcija, pa ga HttpClient dobija tek kad se klijent napravi
+    public static IServiceCollection AddAiClient(this IServiceCollection services)
+    {
+        services.AddHttpClient<IAiClient, AiClient>((provider, client) =>
+        {
+            var options = provider.GetRequiredService<IOptions<AiOptions>>().Value;
+            client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        });
         return services;
     }
 }

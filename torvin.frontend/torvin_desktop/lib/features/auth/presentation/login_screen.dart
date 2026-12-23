@@ -29,6 +29,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const Align(alignment: Alignment.centerLeft, child: TorvinLogo(height: 32)),
+                    const SizedBox(height: AppConstants.spacingLG),
                     Text('Torvin Admin', style: theme.textTheme.headlineSmall),
                     const SizedBox(height: AppConstants.spacingXS),
                     Text('Prijava za administratore', style: theme.textTheme.bodyMedium),

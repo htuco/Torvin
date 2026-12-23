@@ -526,3 +526,63 @@ Authorization: Bearer {{desktop.response.body.token}}
 ###
 GET {{baseUrl}}/admin/anomalies
 Authorization: Bearer {{mobile.response.body.token}}
+
+### 87. Admin dashboard za 7 dana: KPI, promet u BAM i prethodnih 7 dana, volumen po danu, "Čeka na obradu" (200)
+GET {{baseUrl}}/admin/dashboard?range=Last7Days
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 88. Blokirani korisnici (200; seed ima Dina)
+GET {{baseUrl}}/admin/users?status=Blocked
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 89. Prijava Haruna (200, token za korak 91)
+# @name harun
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "login": "harun.zukic", "password": "test", "app": "Mobile" }
+
+### 90. Admin blokira Haruna (200: status Blocked, aktivna kartica blokirana, email u Mailpitu). Ponovo: 400 "Korisnik je već blokiran."
+POST {{baseUrl}}/admin/users/9/block
+Authorization: Bearer {{desktop.response.body.token}}
+Content-Type: application/json
+
+{ "reason": "Sumnja na zloupotrebu računa." }
+
+### 91. Harunov stari token odmah poslije blokade (401)
+GET {{baseUrl}}/dashboard
+Authorization: Bearer {{harun.response.body.token}}
+
+### 92. Aktivacija (200: status Active, kartica ostaje blokirana dok je admin ne vrati)
+POST {{baseUrl}}/admin/users/9/activate
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 93. Sve transakcije jednog korisnika, s obje strane i skorom anomalije (200)
+GET {{baseUrl}}/admin/transactions?userId=9
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 94. Nadzor zahtjeva za novac na čekanju (200)
+GET {{baseUrl}}/admin/money-requests?status=Pending
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 95. Pregled izvještaja transakcija za april (200: broj, zbirovi po tipu, statusu i valuti, maxRows)
+GET {{baseUrl}}/admin/reports/transactions/preview?dateFrom=2026-04-01T00:00:00%2B02:00&dateTo=2026-05-01T00:00:00%2B02:00
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 96. PDF istog skupa (200, application/pdf, transakcije_2026-04-01_2026-04-30.pdf)
+GET {{baseUrl}}/admin/reports/transactions/pdf?dateFrom=2026-04-01T00:00:00%2B02:00&dateTo=2026-05-01T00:00:00%2B02:00
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 97. Pregled i PDF stanja kartica (200)
+GET {{baseUrl}}/admin/reports/cards/preview
+Authorization: Bearer {{desktop.response.body.token}}
+
+###
+GET {{baseUrl}}/admin/reports/cards/pdf
+Authorization: Bearer {{desktop.response.body.token}}
+
+### 8. Novi kod za potvrdu emaila (uvijek 204, kod stiže samo za nepotvrđen aktivan račun)
+POST {{baseUrl}}/auth/resend-verification
+Content-Type: application/json
+
+{ "email": "{{email}}" }

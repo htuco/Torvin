@@ -1,0 +1,113 @@
+import 'package:torvin_core/torvin_core.dart';
+
+import 'audit_log_response.dart';
+
+/// Jedna promijenjena vrijednost iz audit zapisa, spremna za prikaz.
+typedef AuditChange = ({String field, String oldValue, String newValue});
+
+/// Nazivi akcija, vrsta zapisa i polja audit traga. Server šalje kodove (`AuditActions`) i JSON vrijednosti.
+abstract final class AuditLabels {
+  static const String none = '—';
+
+  static const Map<String, String> actions = {
+    'CardBlocked': 'Kartica blokirana',
+    'CardStatusChanged': 'Status kartice',
+    'TransactionCompleted': 'Transakcija izvršena',
+    'MoneyRequestStatusChanged': 'Status zahtjeva',
+    'ReversalRequested': 'Poništenje zatraženo',
+    'ReversalCancelled': 'Poništenje otkazano',
+    'ReversalApproved': 'Poništenje odobreno',
+    'ReversalRejected': 'Poništenje odbijeno',
+    'StandingOrderStatusChanged': 'Status naloga',
+    'StandingOrderUpdated': 'Nalog izmijenjen',
+    'SavingsDeposit': 'Uplata na štednju',
+    'SavingsWithdrawal': 'Povlačenje štednje',
+    'UserDeactivated': 'Korisnik blokiran',
+    'UserActivated': 'Korisnik aktiviran',
+  };
+
+  static const String card = 'Card';
+
+  static const Map<String, String> entityTypes = {
+    card: 'Kartica',
+    'User': 'Korisnik',
+    'Transaction': 'Transakcija',
+    'MoneyRequest': 'Zahtjev za novac',
+    'ReversalRequest': 'Poništenje',
+    'StandingOrder': 'Trajni nalog',
+    'SavingsGoal': 'Cilj štednje',
+  };
+
+  static const Map<String, String> _fields = {
+    'Status': 'Status',
+    'IsActive': 'Status računa',
+    'FromCardBalance': 'Balans pošiljaoca',
+    'ToCardBalance': 'Balans primaoca',
+    'CardBalance': 'Balans kartice',
+    'SavingsAmount': 'Ušteđeno',
+    'Amount': 'Iznos',
+    'Frequency': 'Učestalost',
+    'StartDate': 'Početak',
+    'EndDate': 'Kraj',
+    'Note': 'Napomena',
+    'RejectionReason': 'Razlog odbijanja',
+    'DecisionReason': 'Obrazloženje',
+  };
+
+  /// Kod koji ova verzija ne poznaje prikaže se kakav jeste, da zapis ne nestane iz traga.
+  static String action(String code) => actions[code] ?? code;
+
+  static String entityType(String code) => entityTypes[code] ?? code;
+
+  /// Samo polja čija se vrijednost promijenila. ID se ne prikazuje, a promjena kartice naloga se samo navede.
+  /// `cardStatuses` su nazivi statusa kartice iz šifarnika, po kodu.
+  static List<AuditChange> changes(AuditLogResponse log, {Map<String, String> cardStatuses = const {}}) {
+    final AuditLogResponse(:oldValues, :newValues, :entityType) = log;
+    String text(String field, Object? value) => _text(entityType, field, value, cardStatuses);
+
+    return [
+      for (final field in {...oldValues.keys, ...newValues.keys})
+        if (oldValues[field] != newValues[field])
+          if (field == 'SourceCardId')
+            (field: 'Kartica', oldValue: none, newValue: 'Promijenjena')
+          else if (!field.endsWith('Id'))
+            (
+              field: _fields[field] ?? field,
+              oldValue: text(field, oldValues[field]),
+              newValue: text(field, newValues[field]),
+            ),
+    ];
+  }
+
+  static String _text(String entityType, String field, Object? value, Map<String, String> cardStatuses) {
+    if (value == null) {
+      return none;
+    }
+    return switch (field) {
+          'Status' => _status(entityType, '$value', cardStatuses),
+          'IsActive' => value == true ? 'Aktivan' : 'Blokiran',
+          'Frequency' => StandingOrderFrequency.values.where((item) => item.apiName == value).firstOrNull?.label,
+          'StartDate' || 'EndDate' => switch (DateTime.tryParse('$value')) {
+            final date? => DateFormatter.date(date),
+            null => null,
+          },
+          // Balans transakcije je u zapisu tekst ("1245.00"), a štednje broj. Valuta nije zapisana.
+          'FromCardBalance' || 'ToCardBalance' || 'CardBalance' || 'SavingsAmount' || 'Amount' => switch (num.tryParse(
+            '$value',
+          )) {
+            final amount? => MoneyFormatter.amountText(amount),
+            null => null,
+          },
+          _ => null,
+        } ??
+        '$value';
+  }
+
+  static String? _status(String entityType, String code, Map<String, String> cardStatuses) => switch (entityType) {
+    card => cardStatuses[code],
+    'MoneyRequest' => MoneyRequestStatus.values.where((status) => status.apiName == code).firstOrNull?.label,
+    'ReversalRequest' => ReversalRequestStatus.values.where((status) => status.apiName == code).firstOrNull?.label,
+    'StandingOrder' => StandingOrderStatus.values.where((status) => status.apiName == code).firstOrNull?.label,
+    _ => null,
+  };
+}

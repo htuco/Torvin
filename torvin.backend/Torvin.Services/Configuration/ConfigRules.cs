@@ -19,4 +19,8 @@ internal static class ConfigRules
     // Zakazivač trajnih naloga: termin je u 08:00, pa je nalog izvršen najkasnije sat poslije
     public const int MinSchedulerIntervalSeconds = 10;
     public const int MaxSchedulerIntervalSeconds = 3600;
+
+    // Slika obavijesti: gornja granica je ispod Kestrelovog limita zahtjeva (30 MB), pa veća slika dobije našu poruku, a ne 413
+    public const int MinNewsImageBytes = 102_400;
+    public const int MaxNewsImageBytes = 10_485_760;
 }

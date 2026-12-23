@@ -55,7 +55,7 @@ public sealed class AnomalyService(TorvinDbContext context) : IAnomalyService
         {
             var fts = search.Fts.Trim();
             query = query.Where(a => a.Transaction.ReferenceNumber.Contains(fts)
-                || a.Transaction.SenderUser.FirstName.Contains(fts) || a.Transaction.SenderUser.LastName.Contains(fts));
+                || (a.Transaction.SenderUser.FirstName + " " + a.Transaction.SenderUser.LastName).Contains(fts));
         }
 
         return query.OrderByDescending(a => a.Score).ThenByDescending(a => a.Id)

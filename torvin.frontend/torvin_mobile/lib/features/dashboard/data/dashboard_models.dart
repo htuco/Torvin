@@ -3,19 +3,6 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../budget/data/budget_response.dart';
 import '../../savings/data/savings_goal_response.dart';
 
-/// Zbir balansa svih mojih kartica u jednoj valuti (`CurrencyBalanceResponse` na backendu). Zbir računa server.
-class CurrencyBalanceResponse {
-  const CurrencyBalanceResponse({required this.currencyCode, required this.total});
-
-  factory CurrencyBalanceResponse.fromJson(Map<String, dynamic> json) => CurrencyBalanceResponse(
-        currencyCode: json['currencyCode'] as String,
-        total: (json['total'] as num).toDouble(),
-      );
-
-  final String currencyCode;
-  final double total;
-}
-
 /// Početna jednim pozivom (`DashboardResponse` na backendu). Prvi balans je u valuti podrazumijevane kartice, a
 /// kartice su otvorene, s podrazumijevanom prvom. `topSavingsGoal` je aktivan cilj najbliži iznosu, za karticu
 /// "Štednja" (1b), a `null` kad aktivnog cilja nema. `monthBudget` je zbir budžeta tekućeg mjeseca u valuti prvog

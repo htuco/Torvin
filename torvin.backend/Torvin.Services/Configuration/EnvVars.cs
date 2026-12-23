@@ -29,11 +29,20 @@ public static class EnvVars
 
     public const string StandingOrderIntervalSeconds = "STANDING_ORDER_INTERVAL_SECONDS";
 
+    public const string NewsImageMaxBytes = "NEWS_IMAGE_MAX_BYTES";
+    public const string NewsIntervalSeconds = "NEWS_INTERVAL_SECONDS";
+
     public const string AnomalyWeightAmount = "ANOMALY_WEIGHT_AMOUNT";
     public const string AnomalyWeightFrequency = "ANOMALY_WEIGHT_FREQUENCY";
     public const string AnomalyWeightTime = "ANOMALY_WEIGHT_TIME";
     public const string AnomalyWeightRecipient = "ANOMALY_WEIGHT_RECIPIENT";
     public const string AnomalyThreshold = "ANOMALY_THRESHOLD";
+
+    public const string AiBaseUrl = "AI_BASE_URL";
+    public const string AiApiKey = "AI_API_KEY";
+    public const string AiModel = "AI_MODEL";
+    public const string AiTimeoutSeconds = "AI_TIMEOUT_SECONDS";
+    public const string AiDailyMessageLimit = "AI_DAILY_MESSAGE_LIMIT";
 
     public const string CorsOrigins = "CORS_ORIGINS";
     public const string ApiPort = "API_PORT";

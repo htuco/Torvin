@@ -9,7 +9,7 @@ namespace Torvin.Services.Notifications;
 public static class NotificationTemplates
 {
     // Format iznosa ne zavisi od kulture sistema, pa je isti u Dockeru i u testovima: 1.245,00 BAM
-    private static readonly NumberFormatInfo AmountFormat = new()
+    internal static readonly NumberFormatInfo AmountFormat = new()
     {
         NumberDecimalSeparator = ",",
         NumberGroupSeparator = ".",
@@ -120,6 +120,9 @@ public static class NotificationTemplates
             $"Neuobičajena transakcija: {amount} " +
             (newRecipientName is null ? "" : $"novom primaocu ({newRecipientName}) ") +
             $"u {localTime}. Ako niste vi, blokirajte karticu.", transactionId);
+
+    public static NotificationDraft NewsPublished(int userId, int newsId, string newsTitle) =>
+        new(userId, NotificationType.System, "Nova obavijest", newsTitle, newsId);
 
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,

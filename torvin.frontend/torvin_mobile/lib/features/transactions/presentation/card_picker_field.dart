@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../app/widgets/bottom_inset.dart';
+
 /// Izbor kartice s koje se šalje (1k): labela iznad, red 60 s minijaturom kartice u njenoj boji, nazivom, dostupnim
 /// balansom i strelicom. Dodir otvara meni s karticama, kao čip kartice u historiji. Kartica je uvijek izabrana, pa
 /// je jedina greška ona sa servera (`forceErrorText`), ispod reda, a ivica je tada 2 u boji greške.
@@ -26,6 +28,8 @@ class CardPickerField extends FormField<int> {
                 Text(label, style: FieldNote.labelStyle(theme)),
                 const SizedBox(height: AppConstants.spacingSM),
                 MenuAnchor(
+                  // Meni ne zalazi pod dock (nalog u tabu); 8 je podrazumijevani razmak menija
+                  reservedPadding: const EdgeInsets.all(AppConstants.spacingSM).withBottomInset(field.context),
                   menuChildren: [
                     for (final card in cards)
                       MenuItemButton(

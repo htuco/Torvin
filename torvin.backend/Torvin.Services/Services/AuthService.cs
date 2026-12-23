@@ -23,6 +23,8 @@ public interface IAuthService
 
     Task VerifyEmailAsync(VerifyEmailRequest request, CancellationToken cancellationToken = default);
 
+    Task ResendVerificationAsync(ResendVerificationRequest request, CancellationToken cancellationToken = default);
+
     Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default);
 
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
@@ -108,36 +110,36 @@ public sealed class AuthService(
             throw new BusinessException(InvalidCredentials);
         }
 
-        if (user.FailedLoginCount != 0 || user.LockoutEndAt is not null)
+        // Ispravna lozinka briše pogrešne pokušaje. Uspješna prijava to snima zajedno s vremenom prijave, a odbijena
+        // (blokiran, nepotvrđen, pogrešna aplikacija) samo brisanje
+        var hadFailures = user.FailedLoginCount != 0 || user.LockoutEndAt is not null;
+        try
         {
-            await UpdateLoginStateAsync(user, u =>
+            // Ove provjere idu tek poslije lozinke, da se stanje računa ne otkriva bez ispravne lozinke
+            if (!user.IsActive)
             {
-                u.FailedLoginCount = 0;
-                u.LockoutEndAt = null;
-            }, cancellationToken);
-        }
-
-        // Ove provjere idu tek poslije lozinke, da se stanje računa ne otkriva bez ispravne lozinke
-        if (!user.IsActive)
-        {
-            throw new ForbiddenException(AccountBlocked);
-        }
-
-        // Novi kod ide kroz prijavu, pa nema posebnog anonimnog endpointa za ponovno slanje
-        if (!user.EmailConfirmed)
-        {
-            if (await codes.CanSendAsync(user.Id, EmailTokenPurpose.Registration, cancellationToken))
-            {
-                var code = await codes.CreateAsync(user, EmailTokenPurpose.Registration, cancellationToken);
-                await context.SaveChangesAsync(cancellationToken);
-                await PublishRegistrationCodeAsync(user, code, cancellationToken);
-                logger.LogInformation("Nepotvrđen korisnik {UserId} je dobio novi kod pri prijavi.", user.Id);
+                throw new ForbiddenException(AccountBlocked);
             }
 
-            throw new ForbiddenException(EmailNotConfirmed);
+            if (!user.EmailConfirmed)
+            {
+                await SendNewRegistrationCodeAsync(user, cancellationToken);
+                throw new ForbiddenException(EmailNotConfirmed);
+            }
+
+            EnsureAppMatchesRole(request.App!.Value, user.Role.Name);
+        }
+        catch (ForbiddenException) when (hadFailures)
+        {
+            await UpdateLoginStateAsync(user, ResetFailures, cancellationToken);
+            throw;
         }
 
-        EnsureAppMatchesRole(request.App!.Value, user.Role.Name);
+        await UpdateLoginStateAsync(user, u =>
+        {
+            ResetFailures(u);
+            u.LastLoginAt = now;
+        }, cancellationToken);
 
         var token = tokens.Issue(user.Id, user.Role.Name);
         logger.LogInformation("Korisnik {UserId} se prijavio u aplikaciju {App}.", user.Id, request.App);
@@ -188,8 +190,8 @@ public sealed class AuthService(
         return new MessageResponse(Registered);
     }
 
-    // Korisnik i kod su već snimljeni, pa greška reda ne smije javiti da registracija nije uspjela. Novi kod korisnik
-    // dobija kroz prijavu, a greška ostaje u logu
+    // Korisnik i kod su već snimljeni, pa greška reda ne smije javiti da zahtjev nije uspio. Novi kod korisnik može
+    // tražiti poslije pauze, a greška ostaje u logu
     private async Task PublishRegistrationCodeAsync(User user, string code, CancellationToken cancellationToken)
     {
         try
@@ -214,6 +216,35 @@ public sealed class AuthService(
         }
 
         logger.LogInformation("Korisnik {UserId} je potvrdio email.", token.UserId);
+    }
+
+    public async Task ResendVerificationAsync(ResendVerificationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        // Kao kod zaboravljene lozinke: odgovor je isti za svaki email, pa se ovdje ništa ne baca
+        var email = Normalize(request.Email);
+        var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+        if (user is null || !user.IsActive || user.EmailConfirmed)
+        {
+            return;
+        }
+
+        await SendNewRegistrationCodeAsync(user, cancellationToken);
+    }
+
+    // Prije isteka pauze se ne šalje ništa, pa važi kod iz posljednjeg maila
+    private async Task SendNewRegistrationCodeAsync(User user, CancellationToken cancellationToken)
+    {
+        if (!await codes.CanSendAsync(user.Id, EmailTokenPurpose.Registration, cancellationToken))
+        {
+            logger.LogInformation("Korisnik {UserId} je tražio novi kod za potvrdu prije isteka pauze.", user.Id);
+            return;
+        }
+
+        var code = await codes.CreateAsync(user, EmailTokenPurpose.Registration, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        await PublishRegistrationCodeAsync(user, code, cancellationToken);
+        logger.LogInformation("Nepotvrđen korisnik {UserId} je dobio novi kod za potvrdu.", user.Id);
     }
 
     public async Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default)
@@ -355,6 +386,12 @@ public sealed class AuthService(
     }
 
     // Desktop je samo za administratore, a mobilna samo za korisnike (prijava teme §4)
+    private static void ResetFailures(User user)
+    {
+        user.FailedLoginCount = 0;
+        user.LockoutEndAt = null;
+    }
+
     private static void EnsureAppMatchesRole(ClientApp app, string role)
     {
         if (app == ClientApp.Desktop && role != AppRoles.Admin)

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/person_header_card.dart';
 import '../../cards/data/card_providers.dart';
@@ -11,7 +12,6 @@ import '../../transactions/data/transaction_providers.dart';
 import '../data/money_request_providers.dart';
 import '../data/money_request_response.dart';
 import '../data/money_requests_repository.dart';
-import 'money_request_status.dart';
 import 'pay_request_dialog.dart';
 import 'reject_request_dialog.dart';
 
@@ -152,7 +152,7 @@ class _MoneyRequestDetailsScreenState extends ConsumerState<MoneyRequestDetailsS
     final respondedAt = request.respondedAt;
 
     return ListView(
-      padding: MoneyRequestDetailsScreen._padding,
+      padding: MoneyRequestDetailsScreen._padding.withBottomInset(context),
       children: [
         PersonHeaderCard(
           firstName: request.counterpartyFirstName,

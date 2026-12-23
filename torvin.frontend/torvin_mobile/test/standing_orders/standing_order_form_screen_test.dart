@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/widgets/amount_field.dart';
-import 'package:torvin_mobile/app/widgets/date_field.dart';
 
 import '../support/fake_api.dart';
 import 'standing_order_details_screen_test.dart' show executionJson, standingOrderJson;

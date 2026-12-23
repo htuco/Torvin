@@ -405,3 +405,122 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Budžeti mogu biti u više valuta, a kursa nema, pa se ne mogu sabrati u jednu karticu. Kategoriju neuspjele ili poništene transakcije server prima, ali je budžet ne broji. Dizajn crta tačku stanja na kartici veću nego u redu liste.
 - Rjesenje/odluke: Kartica sabira budžete tekućeg mjeseca u valuti podrazumijevane kartice, a zbir i stanje računa server istim pravilom kao za jedan budžet. Polje kategorije se nudi samo na izvršenom trošku. Oznaka stanja dobila je opcionalnu veličinu tačke, pa kartica prati dizajn, a liste ostaju iste.
 - Sljedece: Release sprinta 3, pa sprint 4 (admin, izvještaji, novi izgled prijave i registracije).
+
+### [2026-12-21] Admin API: dashboard, korisnici i nadzor
+- Kontekst: Prvi task sprinta 4. Desktop administracija treba dashboard, korisnike s blokiranjem i nadzor zahtjeva za novac, a od ranije je imala samo kartice, poništenja, naloge, audit i anomalije. Pregledom budućih desktop ekrana se pokazalo i da admin nema listu svih transakcija ni detalj kartice, jer su `/transactions` i `/money-requests` samo za korisnika.
+- Danas uradjeno: Dashboard jednim pozivom za danas, 7 ili 30 dana (KPI, promet i prethodni period, volumen po danu, posljednje transakcije, "Čeka na obradu"). Lista korisnika s pretragom i statusom, detalj s balansom po valuti, karticama i zadnjim transakcijama, blokiranje uz razlog i aktivacija. Admin lista i detalj transakcija s obje strane i skorom anomalije, nadzor zahtjeva za novac i detalj kartice. Nova kolona posljednje prijave. 15 novih testova, većina nad pravim SQL Serverom.
+- Problemi/blokade: Blokiran korisnik je imao potpisan token koji važi do isteka, a opoziv tokena je do sada radio samo za jedan token pri odjavi. Kartice su u više valuta bez kursa, pa se promet ne može sabrati u jedan broj. "Danas" je lokalni dan, a vremena su u bazi u UTC-u, pa grupisanje po datumu u bazi pogriješi oko ponoći i prelaza na ljetno vrijeme. Baza u memoriji iz API testova nema uslovni upis koji blokiranje koristi.
+- Rjesenje/odluke: Uz svaki zahtjev server provjerava da li je račun aktivan, odgovor drži u kešu minut, a blokiranje ga briše, pa stari token dobija 401 već na sljedećem zahtjevu, bez nove kolone za verziju tokena. Blokiranje je jedna transakcija: uslovni upis računa (dvije istovremene blokade ne prolaze obje), blokada aktivnih kartica istim putem kao ručna admin blokada (nalozi se pauziraju), audit i email. Aktivacija ne vraća kartice, jer se ne zna koje je admin blokirao ranije. Promet je u BAM, a ostale valute idu kao napomena. Baza grupiše promet po satu, a server sate slaže u lokalne dane. Blokiranje je testirano na SQL Serveru, a API test provjerava 401 sa starim tokenom. Desktop neće imati "Novi korisnik" ni "Uredi", jer upravljanje korisnicima nije u prijavi.
+- Sljedece: PDF izvještaji (31), pa desktop ekrani dashboarda i korisnika (33).
+
+### [2026-12-21] PDF izvještaji
+- Kontekst: Upute traže na desktopu modul za izvještavanje s najmanje dva PDF izvještaja za preuzimanje i ispis, a prijava obećava pregled sadržaja i zbirova prije generisanja. Ekran izvještaja dolazi u 35, a ovdje je backend.
+- Danas uradjeno: Izvještaj transakcija i izvještaj stanja kartica, svaki s pregledom zbirova (JSON) i PDF-om. PDF ima zaglavlje s nazivom, parametrima, vremenom i imenom admina, tabelu čije se zaglavlje ponavlja na svakoj stranici, zbirove i "Stranica x od y". Testovi rendera s dijakriticima, zbirova nad SQL Serverom i ruta kroz API.
+- Problemi/blokade: Linux kontejner nema fontove, pa bi slova č, ć, đ, š, ž ispala pogrešno. QuestPDF pravi PDF sinhrono, a ASP.NET ne dozvoljava sinhroni upis u odgovor. Kartice su u više valuta bez kursa. "PDF za prikazani skup" na ekranu transakcija mora dati tačno ono što lista prikazuje.
+- Rjesenje/odluke: Font Inter je ugrađen u dll, a sistemski fontovi su isključeni, uz grešku ako nekog slova nema, pa test rendera odmah pokaže problem. PDF se pravi u memoriju i vraća kao fajl, a limit od 10.000 stavki ga drži malim. Izvještaji koriste isti filter kao admin liste (izdvojen da ga dijele). PDF računa zbirove iz redova koje prikazuje, istim grupisanjem kao pregled, pa se tabela i zbirovi ne razilaze ni kad transakcija nastane usred generisanja. Zbirovi su po valuti. Greška za slovo kojeg nema u fontu je uključena samo u testu: u aplikaciji bi emoji u imenu korisnika oborio cijeli izvještaj.
+- Sljedece: Desktop ekrani dashboarda i korisnika (33), pa kartice i transakcije s "PDF za prikazani skup" (34).
+
+### [2026-12-21] Obavijesti sa slikom i notifikacija o objavi
+- Kontekst: Prijava obećava obavijesti administracije (naslov, tekst, slika, datum i vrijeme objave) koje se vide na mobilnoj, a upute traže da upload slike provjerava MIME tip i magic bytes. Tabela i seed sa slikama postoje od početka, ali nije bilo nijednog endpointa ni uploada u cijelom projektu.
+- Danas uradjeno: Admin CRUD obavijesti s multipart formom (pretraga po naslovu, filter objavljeno/zakazano), korisnička lista i detalji samo objavljenih i posebna ruta za sliku. Provjera slike po zaglavlju i po prvim bajtovima (JPEG, PNG, WebP) i najveća veličina iz `.env`. Zakazivač u Workeru i consumer koji svim aktivnim korisnicima jednim snimanjem upiše notifikaciju "Nova obavijest". Seed dobio jednu zakazanu obavijest. 25 novih testova, dva nad pravim SQL Serverom.
+- Problemi/blokade: Zakazana obavijest treba notifikaciju tek kad joj dođe vrijeme, a RabbitMQ nema odloženu isporuku bez dodatka. Zakazivač istu obavijest šalje u svakom krugu dok čeka, pa Id poruke ne sprečava duplu notifikaciju. Stare obavijesti u postojećim bazama bi pri prvom startu dobile notifikaciju. Slika ne smije ići u JSON, a mobilna je kešira.
+- Rjesenje/odluke: Nova kolona `NotifiedAt`: zakazivač traži obavijesti kojima je došlo vrijeme, a notifikacija nije poslana, i objava odmah ide istim putem. Consumer uslovnim `UPDATE`-om postavi `NotifiedAt` samo jednom, u istoj transakciji s notifikacijama, pa ni dvije poruke ni dva Workera ne prave duplikat. Migracija označava već objavljene obavijesti kao poslane. Tip slike u bazi je onaj iz bajtova, ne onaj koji je poslao klijent. Lista vraća `imageUrl` s verzijom iz vremena izmjene, pa nova slika ne ostaje skrivena iza keša. Objavljenoj obavijesti se datum više ne mijenja, da se ne bi sakrila nakon što su je korisnici vidjeli.
+- Sljedece: Desktop ekran obavijesti s uploadom (35) i tab "News" na mobilnoj (36), gdje notifikacija o objavi vodi na detalje.
+
+### [2026-12-22] Desktop: dashboard i korisnici
+- Kontekst: Backend za dashboard i korisnike postoji od 30, ali je desktop poslije prijave pokazivao samo pozdrav. Prijava obećava dashboard s KPI-jem, grafikonom prometa i posljednjim transakcijama, i korisnike kao master-details s blokiranjem i aktivacijom.
+- Danas uradjeno: Dashboard s pet KPI kartica, prekidačem Danas / 7 dana / 30 dana, grafikonom volumena po danu (tooltip s datumom, iznosom i brojem transakcija), "Čeka na obradu" s prelazom na poništenja i neverifikovane korisnike i četiri posljednje transakcije, uz prazno stanje bez prometa i grešku s ponovnim pokušajem. Ekran Korisnici: tabela s pretragom, statusom i paginacijom na serveru, brojevi registrovanih i aktivnih u zaglavlju, a desno profil s balansom po valuti, karticama i zadnjim transakcijama u dva taba. Blokiranje traži razlog i potvrdu, a aktivacija potvrdu. 23 nova testa.
+- Problemi/blokade: Panel detalja i tok dijaloga s greškom servera su do sada živjeli privatno u ekranu Poništenja, a korisnicima treba isto. Model balansa po valuti je postojao samo u mobilnoj. Na najužem prozoru (1280) s otvorenim panelom chip "Neverifikovan" nije stao u kolonu statusa. Dashboard treba otvoriti Korisnike s već izabranim filterom, a filter ekrana koji se još ne vidi Riverpod odmah briše.
+- Rjesenje/odluke: Panel i dijalog su izvučeni u zajednički dio desktopa bez promjene ponašanja (testovi Poništenja prolaze nepromijenjeni), a model balansa je premješten u `torvin_core`. Kolone su raspoređene tako da najduži status stane, što pokriva test na 1280 i u tamnoj temi. Filter korisnika traje dok traje prijava, pa ga dashboard postavi prije prelaza, a odjava ga briše. Veze na kartice, transakcije i izvještaje dolaze s tim ekranima, jer dugme bez ekrana nije dozvoljeno.
+- Sljedece: Desktop kartice, transakcije, nadzor, audit i anomalije (34).
+
+### [2026-12-22] Desktop: transakcije i PDF za prikazani skup
+- Kontekst: Prijava obećava pregled svih transakcija s filterima i PDF izvještaj za prikazani skup, a detekcija anomalija do sada nije bila vidljiva ni na jednom ekranu. Backend za sve to postoji od 27, 30 i 31.
+- Danas uradjeno: Ekran Transakcije: filteri perioda, statusa, tipa, korisnika i iznosa, broj i zbir za filter, paginacija na serveru i detalji s obje strane. Označena transakcija ima znak u redu, a u detaljima skor i doprinos svakog signala. "PDF izvještaj" prvo pokaže zbirove, pa pita gdje snimiti fajl. Dashboard ima vezu "Sve transakcije".
+- Problemi/blokade: Pretraga je poredila ime i prezime odvojeno, pa "Ime Prezime" nije nalazilo ništa. API klijent je znao čitati samo JSON, a PDF je bajtovi i pravi se duže od običnog odgovora. Tri opisa u audit tragu su sadržala ID, koji se ne smije prikazati. Na prozoru od 1280 svi filteri ne stanu u jedan red.
+- Rjesenje/odluke: Pretraga poredi spojeno ime i prezime. Preuzimanje fajla je nova metoda istog klijenta, s dužim čekanjem, a token, 401 i poruke grešaka su zajednički. Lista, zbir i PDF dobijaju upit iz istog objekta filtera, pa izvještaj sadrži tačno ono što je na ekranu. Filteri se šalju na "Primijeni", jer iznos prvo prođe provjeru, a nova stranica ne računa zbir ponovo. Opisi u audit tragu više nemaju ID, a uplata na cilj umjesto njega ima naziv cilja.
+- Sljedece: Kartice s promjenom statusa, pa nadzor, audit i anomalije.
+
+### [2026-12-22] Desktop: kartice i promjena statusa
+- Kontekst: Prijava traži pregled svih kartica s ručnom promjenom statusa uz razlog, a dashboard je brojao prijavljene kartice bez mjesta na kojem se vide.
+- Danas uradjeno: Ekran Kartice s pretragom, statusom i tipom, a desno detalji s balansom, transakcijama i historijom statusa. Status se mijenja kroz dijalog s obaveznim razlogom. Klik na "Prijavljene kartice" otvara izgubljene i ukradene zajedno. Isti filter ima i PDF stanja kartica. Pretraga kartica i audit traga nalazi puno ime.
+- Problemi/blokade: Dashboard broji izgubljene i ukradene zajedno, a lista je filtrirala samo jedan status, pa se brojevi ne bi slagali. Historija statusa nema svoju tabelu, nego je u audit tragu, gdje su kodovi umjesto naziva. Panel čiji se detalji ne učitaju nije se mogao zatvoriti.
+- Rjesenje/odluke: Novi filter na serveru spaja oba statusa, da paginacija i broj ostanu tačni. Dijalog nudi samo prelaze koje administrator smije napraviti, a server i dalje odlučuje. Kartica s balansom se ne može zatvoriti, pa je ta stavka onemogućena uz objašnjenje. Nazivi statusa u historiji dolaze iz šifarnika. Tabovi, red transakcije i greška panela su sada zajednički dijelovi, jer ih koriste i korisnici i kartice.
+- Sljedece: Nadzor zahtjeva i naloga, audit trag i anomalije.
+
+### [2026-12-22] Desktop: zahtjevi, nalozi, audit trag i anomalije
+- Kontekst: Administrator nije mogao vidjeti zahtjeve za novac, trajne naloge, audit trag ni anomalije, iako backend za sve to već ima podatke. Vidljive anomalije su i uslov uz koji je tema odobrena.
+- Danas uradjeno: Četiri nova ekrana, svaki s filterima, stranicama sa servera i detaljima desno. Trajni nalog ima historiju pokušaja s razlogom neuspjeha. Audit trag pokazuje ko je šta promijenio, sa starom i novom vrijednošću. Anomalije su poredane po skoru, a iz detalja se otvara transakcija ili korisnik. Pretraga nalazi puno ime i na ovim listama.
+- Problemi/blokade: Audit čuva kodove i JSON, a u njemu ima i ID-eva, koji ne smiju na ekran. Modeli naloga i status zahtjeva su postojali samo u mobilnoj aplikaciji. Izbor transakcije se gubio pri prelasku na drugi ekran.
+- Rjesenje/odluke: Kodovi se prevode na jednom mjestu, prikazuju se samo promijenjena polja, a ID se preskače. Nepoznat kod se ipak prikaže, da zapis ne nestane iz traga. Modeli su premješteni u zajednički paket umjesto da se kopiraju. Četiri ekrana koriste isti okvir liste, jer se razlikuju samo po kolonama i filterima. Izabrana transakcija i korisnik traju do odjave.
+- Sljedece: Desktop izvještaji i referentni podaci.
+
+### [2026-12-23] Desktop: referentni podaci
+- Kontekst: Upute traže da administrator uređuje sve referentne podatke, a do sada su se šifarnici mijenjali samo kroz API.
+- Danas uradjeno: Ekran Referentni podaci sa šest tabova (tipovi i statusi kartica, valute, tipovi i statusi transakcija, kategorije), pretragom, stranicama sa servera, dodavanjem, izmjenom i brisanjem uz potvrdu. Meni ima novu stavku i skrola se na niskom prozoru, a prazan dashboard vodi na "Podesi ref. podatke".
+- Problemi/blokade: Liste šifarnika su sortirane od najstarijeg, pa bi nov zapis bio na zadnjoj stranici. Isti redoslijed trebaju padajuće liste u obje aplikacije. Prva stranica se kešira, a ključ keša ne zna za redoslijed. Šifarnici nemaju ista polja: neki imaju kod, neki opis, a valuta simbol.
+- Rjesenje/odluke: Novi parametar `newestFirst` šalje samo ovaj ekran i on zaobilazi keš, pa padajuće liste ostaju iste. Jedna tabela i jedna forma rade za svih šest, a šta koji šifarnik ima piše na jednom mjestu. Kod se poslije dodavanja ne mijenja, jer se na njega veže logika. Zapis koji se koristi server ne briše, a razlog ostaje u dijalogu.
+- Sljedece: Obavijesti sa slikom na desktopu, pa izvještaji.
+
+### [2026-12-23] Desktop: obavijesti sa slikom
+- Kontekst: Backend obavijesti postoji od 21.12, ali ih je administrator mogao dodati samo kroz API. Prijava traži naslov, tekst, sliku i datum i vrijeme objave.
+- Danas uradjeno: Ekran Obavijesti s tabelom i malom slikom, pretragom, filterom objavljenih i zakazanih, detaljima desno, dodavanjem, izmjenom i brisanjem uz potvrdu. Objava je odmah ili zakazana preko kalendara i sata. Kalendar je sada na bosanskom.
+- Problemi/blokade: API klijent nije znao slati fajl. Slika traži token, pa obično učitavanje slike s adrese ne radi. Server odbija sliku čiji prijavljeni tip nije stvarni, a ekstenzija može lagati. Lista po datumu objave bi novu objavu stavila ispod ranije zakazanih.
+- Rjesenje/odluke: Klijent je dobio slanje forme s fajlom, s istim tokenom i istim greškama kao ostali pozivi. Tip slike se čita iz prvih bajtova, kao na serveru. Slika se preuzima kroz isti klijent, a u tabeli se dekodira na malu veličinu. Termin se šalje kao UTC, a objavljenoj obavijesti se datum ne šalje. Administratoru je prva zadnja dodana, a korisnicima ostaje redoslijed po datumu objave. Polje datuma je premješteno iz mobilne u zajednički paket.
+- Sljedece: Ekran izvještaja s pregledom, preuzimanjem i ispisom.
+
+### [2026-12-23] Desktop: izvještaji i ispis
+- Kontekst: Upute traže najmanje dva PDF izvještaja koji se mogu preuzeti i ispisati, a prijava pregled zbirova prije generisanja. Backend postoji od 31, a desktop je imao samo "PDF izvještaj" na Transakcijama.
+- Danas uradjeno: Ekran Izvještaji s izborom Transakcije ili Stanje kartica, parametrima i pregledom zbirova, pa "Preuzmi PDF" i "Ispiši" kroz sistemski dijalog štampača. Dashboard ima dugme "PDF izvještaj". Time desktop ima sve ekrane iz prijave.
+- Problemi/blokade: Ispis na Windowsu ne prilagođava stranicu papiru, pa bi položeni izvještaj transakcija bio odsječen na uspravnom papiru. Balans kartice nema historiju, pa izvještaj kartica ne može imati period. Zbirovi i snimanje fajla su postojali samo unutar dijaloga na Transakcijama.
+- Rjesenje/odluke: Ispis dobija orijentaciju istu kao PDF sa servera. Izvještaj kartica nema period i piše da je stanje današnje. Pregled i PDF dobijaju isti filter, a dugmad su onemogućena uz razlog dok pregled nije spreman, kad nema podataka i kad ih je previše. Zbirovi, snimanje i filteri iz šifarnika su sada zajednički dijelovi. Paket za ispis je zadnja provjerena verzija, a ne nova glavna izašla prije par dana.
+- Sljedece: Obavijesti administracije na mobilnoj (36).
+
+### [2026-12-23] Mobilna: novosti
+- Kontekst: Administrator objavljuje obavijesti sa slikom, a korisnik ih na mobilnoj nije mogao vidjeti.
+- Danas uradjeno: Na ekranu Obavijesti segment Notifikacije | News, lista s naslovnom slikom, datumom i pretragom po naslovu, ekran detalja i veza s notifikacije o objavi.
+- Problemi/blokade: Slika se preuzimala iznova svaki put kad bi se red ponovo prikazao. Ruta slike trazi token, pa `Image.network` nije dolazio u obzir.
+- Rjesenje/odluke: Uspjesno preuzeta slika ostaje u memoriji, a greska se ne pamti. Prekidac segmenata je premjesten iz desktop aplikacije u zajednicki paket.
+- Sljedece: Provjere i rucni tok, pa novi izgled auth ekrana (36a).
+
+### [2026-12-23] API: novi kod za potvrdu emaila
+- Kontekst: Novi izgled prijave ima "Posalji novi kod", a kod se do sada mogao dobiti samo pokusajem prijave.
+- Danas uradjeno: Anonimna ruta `POST /auth/resend-verification`, s testovima, i red u README-u zasto je anonimna.
+- Problemi/blokade: Ruta bez tokena ne smije odavati koji emailovi postoje.
+- Rjesenje/odluke: Uvijek 204, kao kod zaboravljene lozinke. Pauza od 60 s i slanje kroz Worker su isti kod koji koristi i prijava.
+- Sljedece: Novi izgled prijave, lozinke i potvrde na mobilnoj.
+
+### [2026-12-23] Mobilna: novi izgled prijave
+- Kontekst: Prijava i potvrda emaila su izgledale kao obicne forme. Novi dizajn ima tamni gornji dio s karticom i bijeli dio s formom.
+- Danas uradjeno: Novi izgled prijave, zaboravljene lozinke, potvrde emaila i nove lozinke. Na potvrdi emaila radi "Posalji novi kod" s odbrojavanjem.
+- Problemi/blokade: Animacija koja se stalno ponavlja je blokirala testove, a link pored labele lozinke se prelijevao na uskom ekranu s vecim tekstom.
+- Rjesenje/odluke: Testovi rade s ukljucenim "manje pokreta", kao i uredjaj koji to trazi. Link prelazi u novi red. Zajednicki widgeti su dobili opcione parametre, pa desktop izgleda isto.
+- Sljedece: Registracija u 4 koraka.
+
+### [2026-12-23] Mobilna: registracija u cetiri koraka
+- Kontekst: Registracija je bila jedna duga forma sa sedam polja. Novi dizajn je dijeli na podatke, racun, lozinku i potvrdu emaila.
+- Danas uradjeno: Cetiri koraka s trakom napretka, mjeracem jacine lozinke i telefonom s pozivnim brojem. Uneseno ostaje kad se vratis korak nazad, a zauzeto korisnicko ime vraca na korak na kojem se upisuje.
+- Problemi/blokade: Testovi su prolazili, a na slici ekrana su polja bila niza nego u dizajnu, i na prijavi od prosli put. Material crta okvir po sadrzaju, a ne po zadatoj visini.
+- Rjesenje/odluke: Visina polja se sada dobija vertikalnim razmakom u temi za prijavu. Na zadnjem koraku dugme ceka svih sest cifara, pa nema greske dok korisnik jos kuca.
+- Sljedece: Ikona aplikacije i logo.
+
+### [2026-12-23] Ikona aplikacije i logo
+- Kontekst: Aplikacije su imale podrazumijevanu Flutter ikonu, a u adminu je umjesto znaka stajalo slovo "T".
+- Danas uradjeno: Nova ikona za Android, iOS i Windows, logo na ekranu pri pokretanju i na prijavi u adminu, znak u sidebaru.
+- Problemi/blokade: Alat za ikone se ne moze dodati kao zavisnost jer se sudara s paketom za SVG, a u iOS projekat upise vrijednost u pogresnu postavku.
+- Rjesenje/odluke: Alat se pokrece globalno, u repou su samo slike, konfiguracija i generisane ikone. Izmjenu iOS projekta nisam prenio. Logo je u zajednickom paketu jer ga koriste obje aplikacije.
+- Sljedece: Rucna provjera novih ekrana na uredjaju.
+
+### [2026-12-23] Nova donja navigacija na mobilnoj
+- Kontekst: donja traka je bila zalijepljena za dno, a po novom dizajnu treba plutati iznad sadržaja.
+- Danas uradjeno: `TorvinDock` s podlogom aktivnog taba koja klizi, bedžom do 99+, semantikom za čitač ekrana i poštovanjem Reduce Motion. Slanje novca i dodavanje kartice sada idu preko cijelog ekrana.
+- Problemi/blokade: kad sadržaj ide iza docka, svaka lista s vlastitim paddingom ostavi zadnji red ispod njega.
+- Rjesenje/odluke: jedna ekstenzija `withBottomInset` na skrolovima, a prazna stanja i greške to rade sami u `ScreenStateLayout`.
+- Sljedece: ručna provjera na Androidu.
+
+### [2026-12-23] API za AI asistenta
+- Kontekst: asistent treba odgovarati iz podataka prijavljenog korisnika, a da modelu ne ode nista tudje ni osjetljivo.
+- Danas uradjeno: pitanje, historija i zatvaranje razgovora, klijent za model s vremenskim ogranicenjem i jednim ponovnim pokusajem, dnevni broj pitanja i spisak polja koja se salju u README-u.
+- Problemi/blokade: nemam jos pravi kljuc, pa odgovor modela nisam vidio uzivo.
+- Rjesenje/odluke: model stoji iza interfejsa i testira se laznim odgovorom. Pitanja o ulaganju odbija server, ne model. Kontekst se skuplja samo po temi pitanja, bez imena i balansa.
+- Sljedece: ekran asistenta na mobilnoj.

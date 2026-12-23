@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/features/standing_orders/data/next_run.dart';
-import 'package:torvin_mobile/features/standing_orders/data/standing_order_response.dart';
 
 // Isti slučajevi kao `NextRunCalculatorTests` na backendu, da pregled u formi računa isto što i server
 void main() {

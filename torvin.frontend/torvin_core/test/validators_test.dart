@@ -70,6 +70,26 @@ void main() {
     expect(Validators.code('12345a'), Validators.codeMessage);
   });
 
+  group('kod šifarnika', () {
+    test('valuta su tri velika slova, a prazno je posao required', () {
+      expect(Validators.currencyCode('CHF'), isNull);
+      expect(Validators.currencyCode(''), isNull);
+      for (final value in ['chf', 'CH', 'CHFF', 'CH1']) {
+        expect(Validators.currencyCode(value), 'Kod valute su tri velika slova po ISO 4217 (npr. EUR).');
+      }
+    });
+
+    test('status i tip imaju 2–30 slova, a poruka primjer svog šifarnika', () {
+      final validator = Validators.referenceCode('OnHold');
+      expect(validator('ab'), isNull);
+      expect(validator('a' * 30), isNull);
+      expect(validator(''), isNull);
+      for (final value in ['a', 'a' * 31, 'On Hold', 'Hold1', 'Čeka']) {
+        expect(validator(value), 'Kod ima 2–30 slova bez razmaka (npr. OnHold).');
+      }
+    });
+  });
+
   test('potvrda lozinke poredi trenutnu vrijednost drugog polja', () {
     var password = 'Lozinka1!';
     final validator = Validators.matches(() => password);
@@ -92,6 +112,9 @@ void main() {
     final validator = Validators.maxLength(3, 'Najviše 3 znaka.');
     expect(validator('abc'), isNull);
     expect(validator('abcd'), 'Najviše 3 znaka.');
+    expect(validator('abc '), 'Najviše 3 znaka.');
+    expect(Validators.trimmedMaxLength(3, 'Najviše 3 znaka.')(' abc '), isNull);
+    expect(Validators.trimmedMaxLength(3, 'Najviše 3 znaka.')('abcd'), 'Najviše 3 znaka.');
   });
 
   group('broj kartice', () {

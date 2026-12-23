@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -17,6 +17,7 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/money_requests/presentation/money_request_details_screen.dart';
 import '../../features/money_requests/presentation/money_requests_screen.dart';
 import '../../features/money_requests/presentation/new_money_request_screen.dart';
+import '../../features/news/presentation/news_details_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/recipients/data/recipient_models.dart';
 import '../../features/recipients/presentation/favorites_screen.dart';
@@ -35,10 +36,14 @@ import '../../features/transactions/presentation/transaction_details_screen.dart
 import '../../features/transactions/presentation/transaction_sent_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../shell/main_shell.dart';
+import '../shell/tab_menu_observer.dart';
 import 'app_routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final rootKey = GlobalKey<NavigatorState>();
+  final openMenu = ValueNotifier<Route<dynamic>?>(null);
   final router = GoRouter(
+    navigatorKey: rootKey,
     initialLocation: AppRoutes.root,
     redirect: (_, state) => authRedirect(
       auth: ref.read(authControllerProvider),
@@ -61,11 +66,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.resetPassword,
         builder: (_, state) => ResetPasswordScreen(step: state.extra as EmailStep? ?? const EmailStep()),
       ),
+      // Slanje novca (kao i dodavanje kartice, niže) ide preko cijelog ekrana, bez docka. Stoji prije okvira, da "new"
+      // ne pročita ruta ":id" iz taba
+      GoRoute(
+        path: AppRoutes.newTransaction,
+        builder: (_, state) => NewTransactionScreen(recipient: state.extra as Recipient?),
+      ),
+      // Potvrda dobija poslanu transakciju od forme. Bez nje (npr. otvorena adresa) nema šta prikazati
+      GoRoute(
+        path: AppRoutes.transactionSent,
+        builder: (context, state) => switch (state.extra) {
+          final TransactionResponse transaction => TransactionSentScreen(transaction: transaction),
+          _ => NotFoundPage(onBack: () => context.go(AppRoutes.root)),
+        },
+      ),
       // Prijavljen korisnik: četiri taba donje trake. Ekran otvoren kroz push ostaje u tabu iz kojeg je otvoren
       StatefulShellRoute.indexedStack(
-        builder: (_, _, navigationShell) => MainShell(navigationShell: navigationShell),
+        builder: (_, _, navigationShell) => MainShell(navigationShell: navigationShell, openMenu: openMenu),
         branches: [
-          StatefulShellBranch(routes: [
+          StatefulShellBranch(observers: [TabMenuObserver(openMenu)], routes: [
             GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
             GoRoute(path: AppRoutes.favorites, builder: (_, _) => const FavoritesScreen()),
             GoRoute(
@@ -134,19 +153,20 @@ final routerProvider = Provider<GoRouter>((ref) {
               ],
             ),
           ]),
-          StatefulShellBranch(routes: [
+          StatefulShellBranch(observers: [TabMenuObserver(openMenu)], routes: [
             GoRoute(
               path: AppRoutes.cards,
               builder: (_, _) => const CardsScreen(),
               routes: [
-                // "new" je prije ":id", da se ne pročita kao ID kartice
-                GoRoute(path: 'new', builder: (_, _) => const AddCardScreen()),
+                // "new" je prije ":id", da se ne pročita kao ID kartice. Dodavanje i aktivacija idu preko cijelog ekrana
+                GoRoute(path: 'new', parentNavigatorKey: rootKey, builder: (_, _) => const AddCardScreen()),
                 GoRoute(
                   path: ':id',
                   builder: (context, state) => _withId(context, state, (id) => CardDetailsScreen(cardId: id)),
                   routes: [
                     GoRoute(
                       path: 'activate',
+                      parentNavigatorKey: rootKey,
                       builder: (context, state) => _withId(context, state, (id) => ActivateCardScreen(cardId: id)),
                     ),
                     GoRoute(
@@ -158,32 +178,28 @@ final routerProvider = Provider<GoRouter>((ref) {
               ],
             ),
           ]),
-          StatefulShellBranch(routes: [
+          StatefulShellBranch(observers: [TabMenuObserver(openMenu)], routes: [
             GoRoute(path: AppRoutes.transactions, builder: (_, _) => const TransactionsScreen()),
-            GoRoute(
-              path: AppRoutes.newTransaction,
-              builder: (_, state) => NewTransactionScreen(recipient: state.extra as Recipient?),
-            ),
-            // Potvrda dobija poslanu transakciju od forme. Bez nje (npr. otvorena adresa) nema šta prikazati
-            GoRoute(
-              path: AppRoutes.transactionSent,
-              builder: (context, state) => switch (state.extra) {
-                final TransactionResponse transaction => TransactionSentScreen(transaction: transaction),
-                _ => NotFoundPage(onBack: () => context.go(AppRoutes.root)),
-              },
-            ),
-            // Poslije "new" i "sent", da se ne pročitaju kao ID transakcije
             GoRoute(
               path: '${AppRoutes.transactions}/:id',
               builder: (context, state) => _withId(context, state, (id) => TransactionDetailsScreen(transactionId: id)),
             ),
           ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: AppRoutes.notifications, builder: (_, _) => const NotificationsScreen()),
+          StatefulShellBranch(observers: [TabMenuObserver(openMenu)], routes: [
+            GoRoute(
+              path: AppRoutes.notifications,
+              builder: (_, _) => const NotificationsScreen(),
+              routes: [
+                GoRoute(
+                  path: 'news/:id',
+                  builder: (context, state) => _withId(context, state, (id) => NewsDetailsScreen(newsId: id)),
+                ),
+              ],
+            ),
           ]),
         ],
       ),
-      // Van taba, pa kamera ide preko cijelog ekrana, bez donje trake
+      // Van taba, pa kamera ide preko cijelog ekrana, bez docka
       GoRoute(path: AppRoutes.scanCode, builder: (_, _) => const ScanCodeScreen()),
     ],
     errorBuilder: (context, _) => NotFoundPage(onBack: () => context.go(AppRoutes.root)),
@@ -192,6 +208,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Prijava, odjava i istekla sesija mijenjaju auth stanje, pa router ponovo provjeri redirect
   ref.listen(authControllerProvider, (_, _) => router.refresh());
   ref.onDispose(router.dispose);
+  ref.onDispose(openMenu.dispose);
   return router;
 });
 

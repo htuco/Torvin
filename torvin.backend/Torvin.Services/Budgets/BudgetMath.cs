@@ -48,6 +48,6 @@ public static class BudgetMath
         : BudgetState.Ok;
 
     // Ponoć nije u rupi prelaza na ljetno vrijeme (02:00–03:00), pa je pretvaranje jednoznačno
-    private static DateTime StartOfDayUtc(DateOnly date) =>
+    internal static DateTime StartOfDayUtc(DateOnly date) =>
         TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), NextRunCalculator.Zone);
 }

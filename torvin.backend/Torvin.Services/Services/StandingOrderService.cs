@@ -405,9 +405,9 @@ public sealed class StandingOrderService(
         {
             var fts = search.Fts.Trim();
             query = query.Where(o => (o.Note != null && o.Note.Contains(fts))
-                || o.RecipientUser.FirstName.Contains(fts) || o.RecipientUser.LastName.Contains(fts)
+                || (o.RecipientUser.FirstName + " " + o.RecipientUser.LastName).Contains(fts)
                 || o.RecipientUser.Username.Contains(fts)
-                || (admin && (o.User.FirstName.Contains(fts) || o.User.LastName.Contains(fts)
+                || (admin && ((o.User.FirstName + " " + o.User.LastName).Contains(fts)
                     || o.User.Username.Contains(fts))));
         }
 

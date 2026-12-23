@@ -4,14 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/person_header_card.dart';
 import '../data/standing_order_providers.dart';
-import '../data/standing_order_response.dart';
 import '../data/standing_orders_repository.dart';
-import 'standing_order_appearance.dart';
 
 /// Detalji mog trajnog naloga, akcije koje status dozvoljava i historija pokušaja. Prelaze čuva server
 /// (`StandingOrderStateMachine`), a ekran ne prikazuje akciju koju nalog u tom statusu nema.
@@ -65,7 +64,8 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
       icon: LucideIcons.circleX,
       destructive: true,
       title: 'Otkazati nalog za ${_amount(order)}?',
-      message: 'Nalog se više neće izvršavati i ne može se ponovo pokrenuti. Primalac: ${order.recipientName}. '
+      message:
+          'Nalog se više neće izvršavati i ne može se ponovo pokrenuti. Primalac: ${order.recipientName}. '
           'Historija pokušaja ostaje.',
       confirmLabel: 'Otkaži nalog',
     );
@@ -102,7 +102,7 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
     return LoadMoreListener(
       onLoadMore: () => ref.read(standingOrderExecutionsProvider(order.id).notifier).loadMore(),
       child: ListView(
-        padding: StandingOrderDetailsScreen._padding,
+        padding: StandingOrderDetailsScreen._padding.withBottomInset(context),
         children: [
           PersonHeaderCard(
             firstName: order.recipientFirstName,
@@ -167,7 +167,9 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
         )
       else
         FilledButton.icon(
-          onPressed: enabled(() => _run(() => _repository.resume(order.id), 'Nalog za ${_amount(order)} je nastavljen.')),
+          onPressed: enabled(
+            () => _run(() => _repository.resume(order.id), 'Nalog za ${_amount(order)} je nastavljen.'),
+          ),
           icon: const Icon(LucideIcons.play, size: AppConstants.iconSize),
           label: const Text('Nastavi'),
         ),

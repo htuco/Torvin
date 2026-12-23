@@ -1,4 +1,4 @@
-import 'standing_order_response.dart';
+import 'package:torvin_core/torvin_core.dart';
 
 /// Termini trajnog naloga po istom pravilu kao `NextRunCalculator.OccurrenceOnOrAfter` na backendu, da forma pokaže
 /// "Sljedeće izvršenje" dok korisnik bira datum. Datumi su kalendarski dani bez vremena. Server poslije snimanja

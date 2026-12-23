@@ -2,14 +2,24 @@ import 'package:flutter/material.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../theme/app_constants.dart';
 import 'empty_state.dart';
+import 'torvin_logo.dart';
 
 /// Prikazuje se dok se sesija čita iz skladišta, prije nego što router zna kuda ide.
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppConstants.spacingXL,
+            children: [TorvinLogo(height: 40), CircularProgressIndicator()],
+          ),
+        ),
+      );
 }
 
 /// Ruta koja ne postoji. `onBack` vodi na početnu, jer core ne zna rute aplikacije.

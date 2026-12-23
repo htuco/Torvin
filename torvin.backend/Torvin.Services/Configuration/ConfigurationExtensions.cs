@@ -55,6 +55,18 @@ public static class ConfigurationExtensions
             o.IntervalSeconds = ReadInt(c, EnvVars.StandingOrderIntervalSeconds);
         });
 
+    public static IServiceCollection AddNewsSchedulerOptions(this IServiceCollection services) =>
+        services.AddEnvOptions<NewsSchedulerOptions>((o, c) =>
+        {
+            o.IntervalSeconds = ReadInt(c, EnvVars.NewsIntervalSeconds);
+        });
+
+    public static IServiceCollection AddNewsImageOptions(this IServiceCollection services) =>
+        services.AddEnvOptions<NewsImageOptions>((o, c) =>
+        {
+            o.MaxBytes = ReadInt(c, EnvVars.NewsImageMaxBytes);
+        });
+
     // Nepostavljena ili neispravna težina je -1, pa je hvata [Range] s porukom koja imenuje varijablu
     public static IServiceCollection AddAnomalyOptions(this IServiceCollection services) =>
         services.AddEnvOptions<AnomalyOptions>((o, c) =>
@@ -64,6 +76,16 @@ public static class ConfigurationExtensions
             o.WeightTime = ReadDecimal(c, EnvVars.AnomalyWeightTime);
             o.WeightRecipient = ReadDecimal(c, EnvVars.AnomalyWeightRecipient);
             o.Threshold = ReadDecimal(c, EnvVars.AnomalyThreshold);
+        });
+
+    public static IServiceCollection AddAiOptions(this IServiceCollection services) =>
+        services.AddEnvOptions<AiOptions>((o, c) =>
+        {
+            o.BaseUrl = c[EnvVars.AiBaseUrl] ?? "";
+            o.ApiKey = c[EnvVars.AiApiKey] ?? "";
+            o.Model = c[EnvVars.AiModel] ?? "";
+            o.TimeoutSeconds = ReadInt(c, EnvVars.AiTimeoutSeconds);
+            o.DailyMessageLimit = ReadInt(c, EnvVars.AiDailyMessageLimit);
         });
 
     public static IServiceCollection AddApiOptions(this IServiceCollection services) =>

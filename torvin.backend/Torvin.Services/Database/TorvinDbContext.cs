@@ -32,6 +32,7 @@ public class TorvinDbContext(DbContextOptions<TorvinDbContext> options) : DbCont
     public DbSet<News> News => Set<News>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<FavoriteRecipient> FavoriteRecipients => Set<FavoriteRecipient>();
+    public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<RevokedToken> RevokedTokens => Set<RevokedToken>();
 

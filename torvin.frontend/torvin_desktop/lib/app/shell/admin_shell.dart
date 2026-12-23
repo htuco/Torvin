@@ -20,9 +20,29 @@ class AdminShell extends ConsumerWidget {
       items: [_NavItem(label: 'Dashboard', icon: LucideIcons.layoutDashboard, route: AppRoutes.dashboard)],
     ),
     _NavGroup(
+      label: 'Korisnici i kartice',
+      items: [
+        _NavItem(label: 'Korisnici', icon: LucideIcons.users, route: AppRoutes.users),
+        _NavItem(label: 'Kartice', icon: LucideIcons.creditCard, route: AppRoutes.cards),
+      ],
+    ),
+    _NavGroup(
       label: 'Promet',
       items: [
+        _NavItem(label: 'Transakcije', icon: LucideIcons.arrowLeftRight, route: AppRoutes.transactions),
         _NavItem(label: 'Poništenja', icon: LucideIcons.rotateCcw, route: AppRoutes.reversals, countsPending: true),
+        _NavItem(label: 'Zahtjevi za novac', icon: LucideIcons.handCoins, route: AppRoutes.moneyRequests),
+        _NavItem(label: 'Trajni nalozi', icon: LucideIcons.repeat, route: AppRoutes.standingOrders),
+        _NavItem(label: 'Anomalije', icon: LucideIcons.triangleAlert, route: AppRoutes.anomalies),
+      ],
+    ),
+    _NavGroup(
+      label: 'Sistem',
+      items: [
+        _NavItem(label: 'Ref. podaci', icon: LucideIcons.database, route: AppRoutes.referenceData),
+        _NavItem(label: 'Obavijesti', icon: LucideIcons.newspaper, route: AppRoutes.news),
+        _NavItem(label: 'Izvještaji', icon: LucideIcons.fileText, route: AppRoutes.reports),
+        _NavItem(label: 'Audit trag', icon: LucideIcons.scrollText, route: AppRoutes.audit),
       ],
     ),
   ];
@@ -104,7 +124,7 @@ class _Sidebar extends StatelessWidget {
                     color: theme.colorScheme.primary,
                     borderRadius: BorderRadius.circular(AppConstants.radiusIcon),
                   ),
-                  child: Text('T', style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onPrimary)),
+                  child: const TorvinMark(height: 18),
                 ),
                 const SizedBox(width: AppConstants.sidebarLogoGap),
                 Flexible(
@@ -126,10 +146,21 @@ class _Sidebar extends StatelessWidget {
               ],
             ),
           ),
-          for (final (index, group) in visible.indexed) ...[
-            SizedBox(height: index == 0 ? AppConstants.spacingLG : AppConstants.sidebarGroupGap),
-            _SidebarGroup(group: group, location: location, pendingReversals: pendingReversals),
-          ],
+          const SizedBox(height: AppConstants.spacingLG),
+          // Na niskom prozoru (720) sve stavke ne stanu, pa se skrolaju ispod loga
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, group) in visible.indexed) ...[
+                    if (index > 0) const SizedBox(height: AppConstants.sidebarGroupGap),
+                    _SidebarGroup(group: group, location: location, pendingReversals: pendingReversals),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

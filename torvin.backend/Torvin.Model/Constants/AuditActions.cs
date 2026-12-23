@@ -28,5 +28,7 @@ public static class AuditActions
     public const string SavingsDeposit = "SavingsDeposit";
     public const string SavingsWithdrawal = "SavingsWithdrawal";
 
+    // Admin blokira i aktivira korisnika: stara i nova vrijednost IsActive, razlog blokade u opisu
     public const string UserDeactivated = "UserDeactivated";
+    public const string UserActivated = "UserActivated";
 }

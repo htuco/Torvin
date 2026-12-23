@@ -78,6 +78,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         var budgets = CreateBudgets(users, cards);
         var news = CreateNews(users);
         CreateFavoriteRecipients(users);
+        CreateChatConversation(users);
         SetBalances();
         await context.SaveChangesAsync(cancellationToken);
 
@@ -650,13 +651,47 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
                 Image = LoadImage(image),
                 ImageContentType = "image/jpeg",
                 PublishedAt = publishedAt,
+                NotifiedAt = publishedAt,
                 CreatedAt = publishedAt,
             };
             context.News.Add(item);
             news.Add(item);
         }
 
+        // Zakazana objava (filter "zakazano" na desktopu): korisnici je ne vide, a notifikaciju šalje Worker kad dođe vrijeme
+        context.News.Add(new News
+        {
+            AuthorUser = users["desktop"],
+            Title = "Radno vrijeme podrške za praznike",
+            Content = "Tokom praznika podrška odgovara na upite od 09:00 do 15:00. Transferi, kartice i trajni nalozi rade kao i inače, bez prekida.",
+            Image = LoadImage("news-4.jpg"),
+            ImageContentType = "image/jpeg",
+            PublishedAt = DaysAgo(-3),
+            CreatedAt = _now,
+        });
+
+        // Vraća samo objavljene, jer seed notifikacije postoje samo za njih
         return news;
+    }
+
+    private void CreateChatConversation(Dictionary<string, User> users)
+    {
+        var askedAt = DaysAgo(2);
+        context.ChatConversations.Add(new ChatConversation
+        {
+            User = users["mobile"],
+            CreatedAt = askedAt,
+            Messages =
+            [
+                new ChatMessage { Role = ChatMessageRole.User, Content = "Kako da blokiram karticu?", CreatedAt = askedAt },
+                new ChatMessage
+                {
+                    Role = ChatMessageRole.Assistant,
+                    Content = "Otvorite karticu na ekranu Kartice i izaberite Blokiraj. Odblokirati je možete na istom mjestu.",
+                    CreatedAt = askedAt.AddSeconds(3),
+                },
+            ],
+        });
     }
 
     private void CreateFavoriteRecipients(Dictionary<string, User> users)
@@ -678,8 +713,11 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         List<MoneyRequest> moneyRequests)
     {
         var admin = users["desktop"];
-        AddCardBlockedAudit(users["mobile"], cards["mobileBlocked"], "Korisnik je blokirao karticu.", _mobileCardBlockedAt);
-        AddCardBlockedAudit(admin, cards["dino"], "Administrator je blokirao karticu uz blokadu računa.", _dinoBlockedAt);
+        AddCardStatusAudit(users["mobile"], cards["mobileBlocked"], "Korisnik je blokirao karticu.", _mobileCardBlockedAt);
+        AddCardStatusAudit(admin, cards["dino"], "Administrator je blokirao karticu uz blokadu računa.", _dinoBlockedAt);
+        AddCardStatusAudit(users["amina"], cards["aminaLost"], "Korisnik je prijavio karticu kao izgubljenu.", DaysAgo(20));
+        AddCardStatusAudit(users["kenan"], cards["kenanStolen"], "Korisnik je prijavio karticu kao ukradenu.", DaysAgo(12));
+        AddCardStatusAudit(admin, cards["ajlaClosed"], "Zatvorena na zahtjev vlasnika.", DaysAgo(30));
 
         context.AuditLogs.Add(new AuditLog
         {
@@ -791,16 +829,18 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         });
     }
 
-    private void AddCardBlockedAudit(User actor, Card card, string description, DateTime at)
+    // Prelaz iz aktivne u sadašnji status kartice, kao da je prošao kroz API
+    private void AddCardStatusAudit(User actor, Card card, string description, DateTime at)
     {
+        var status = card.CardStatus.Code;
         context.AuditLogs.Add(new AuditLog
         {
             ActorUser = actor,
-            Action = AuditActions.CardBlocked,
+            Action = status == CardStatusCodes.Blocked ? AuditActions.CardBlocked : AuditActions.CardStatusChanged,
             EntityType = nameof(Card),
             EntityId = card.Id,
             OldValues = $$"""{"Status":"{{CardStatusCodes.Active}}"}""",
-            NewValues = $$"""{"Status":"{{CardStatusCodes.Blocked}}"}""",
+            NewValues = $$"""{"Status":"{{status}}"}""",
             Description = description,
             CreatedAt = at,
         });
@@ -897,7 +937,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
 
         foreach (var item in news.TakeLast(2))
         {
-            Notify(mobile, NotificationType.System, "Nova obavijest", item.Title, item.PublishedAt, isRead: false, item.Id);
+            Notify(mobile, NotificationTemplates.NewsPublished(mobile.Id, item.Id, item.Title), item.PublishedAt, isRead: false);
         }
     }
 

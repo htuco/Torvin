@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/filter_chips.dart';
 import '../../../app/widgets/load_more_listener.dart';
@@ -109,7 +110,12 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
     return LoadMoreListener(
       onLoadMore: () => ref.read(savingsGoalListProvider(_achieved).notifier).loadMore(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, AppConstants.spacingMD),
+        padding: const EdgeInsets.fromLTRB(
+          AppConstants.spacingLG,
+          0,
+          AppConstants.spacingLG,
+          AppConstants.spacingMD,
+        ).withBottomInset(context),
         children: [
           DetailsPanel.list(
             children: [

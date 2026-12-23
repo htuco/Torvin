@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/filter_chips.dart';
 import '../../../app/widgets/load_more_listener.dart';
@@ -216,7 +217,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
     return LoadMoreListener(
       onLoadMore: () => ref.read(cardTransactionsProvider(_history).notifier).loadMore(),
       child: ListView(
-        padding: _padding,
+        padding: _padding.withBottomInset(context),
         children: [
           VirtualCardView(card: card),
           if (moveState != null) ...[

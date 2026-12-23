@@ -1,0 +1,11 @@
+# Poslije izmjene slike: dart pub global activate flutter_launcher_icons, pa
+# dart pub global run flutter_launcher_icons (paket nije zavisnost, sudara se s flutter_svg)
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: assets/icon/app_icon.png
+  adaptive_icon_background: "#E7000B"
+  adaptive_icon_foreground: assets/icon/app_icon_foreground.png
+  # Znak je u slici već u sigurnoj zoni
+  adaptive_icon_foreground_inset: 0

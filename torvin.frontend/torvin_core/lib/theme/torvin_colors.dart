@@ -37,6 +37,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     required this.badgeText,
     required this.listDivider,
     required this.errorBorder,
+    required this.chartBar,
+    required this.dockBorder,
+    required this.dockShadow,
+    required this.dockActive,
+    required this.dockHighlight,
+    required this.dockActiveIcon,
+    required this.dockBadgeText,
   });
 
   final Color successDot;
@@ -85,6 +92,18 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
   /// Ivica kartice greške ispod liste (1s), na podlozi `errorTint`.
   final Color errorBorder;
 
+  /// Stupac grafikona volumena na admin dashboardu (2a), svjetliji od primarne kojom je označen današnji dan.
+  final Color chartBar;
+
+  /// Donja navigacija (dock): ivica trake, sjena, podloga i ikona aktivnog taba, gornji odsjaj podloge (u svijetloj
+  /// temi iste boje kao podloga, pa se ne vidi) i broj na bedžu.
+  final Color dockBorder;
+  final Color dockShadow;
+  final Color dockActive;
+  final Color dockHighlight;
+  final Color dockActiveIcon;
+  final Color dockBadgeText;
+
   static const TorvinColors light = TorvinColors(
     successDot: Color(0xFF2E9E5B),
     successText: Color(0xFF23824A),
@@ -117,6 +136,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     badgeText: Color(0xFF0A0A0A),
     listDivider: Color(0xFFE2E8F0),
     errorBorder: Color(0xFFFFC9C9),
+    chartBar: Color(0xFFFF6467),
+    dockBorder: Color(0xFFE2E8F0),
+    dockShadow: Color(0x1F0F172A),
+    dockActive: Color(0xFFFEF2F2),
+    dockHighlight: Color(0xFFFEF2F2),
+    dockActiveIcon: Color(0xFFE7000B),
+    dockBadgeText: Color(0xFFFDFDFD),
   );
 
   static const TorvinColors dark = TorvinColors(
@@ -150,6 +176,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     badgeText: Color(0xFF0A0A0A),
     listDivider: Color(0xFF27272A),
     errorBorder: Color(0xFF5C1A1D),
+    chartBar: Color(0xFFFF6662),
+    dockBorder: Color(0xFF2A2A2E),
+    dockShadow: Color(0xA6000000),
+    dockActive: Color(0xFF2A2A2E),
+    dockHighlight: Color(0xFF37373A),
+    dockActiveIcon: Color(0xFFFF6467),
+    dockBadgeText: Color(0xFF0A0A0A),
   );
 
   @override
@@ -184,6 +217,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     Color? badgeText,
     Color? listDivider,
     Color? errorBorder,
+    Color? chartBar,
+    Color? dockBorder,
+    Color? dockShadow,
+    Color? dockActive,
+    Color? dockHighlight,
+    Color? dockActiveIcon,
+    Color? dockBadgeText,
   }) {
     return TorvinColors(
       successDot: successDot ?? this.successDot,
@@ -216,6 +256,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       badgeText: badgeText ?? this.badgeText,
       listDivider: listDivider ?? this.listDivider,
       errorBorder: errorBorder ?? this.errorBorder,
+      chartBar: chartBar ?? this.chartBar,
+      dockBorder: dockBorder ?? this.dockBorder,
+      dockShadow: dockShadow ?? this.dockShadow,
+      dockActive: dockActive ?? this.dockActive,
+      dockHighlight: dockHighlight ?? this.dockHighlight,
+      dockActiveIcon: dockActiveIcon ?? this.dockActiveIcon,
+      dockBadgeText: dockBadgeText ?? this.dockBadgeText,
     );
   }
 
@@ -259,6 +306,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       badgeText: mix(badgeText, other.badgeText),
       listDivider: mix(listDivider, other.listDivider),
       errorBorder: mix(errorBorder, other.errorBorder),
+      chartBar: mix(chartBar, other.chartBar),
+      dockBorder: mix(dockBorder, other.dockBorder),
+      dockShadow: mix(dockShadow, other.dockShadow),
+      dockActive: mix(dockActive, other.dockActive),
+      dockHighlight: mix(dockHighlight, other.dockHighlight),
+      dockActiveIcon: mix(dockActiveIcon, other.dockActiveIcon),
+      dockBadgeText: mix(dockBadgeText, other.dockBadgeText),
     );
   }
 }

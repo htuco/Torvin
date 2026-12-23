@@ -17,6 +17,9 @@ public class User : BaseEntity
     public int FailedLoginCount { get; set; }
     public DateTime? LockoutEndAt { get; set; }
 
+    // Posljednja uspješna prijava, za admin detalj korisnika
+    public DateTime? LastLoginAt { get; set; }
+
     public byte[]? ProfileImage { get; set; }
     public string? ProfileImageContentType { get; set; }
 

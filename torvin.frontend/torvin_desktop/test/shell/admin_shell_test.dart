@@ -5,14 +5,13 @@ import 'package:torvin_core/torvin_core.dart';
 import '../support/fake_api.dart';
 
 void main() {
-  testWidgets('sidebar ima samo grupe s modulima koji rade, a aktivna stavka je puna primarna', (tester) async {
+  testWidgets('sidebar ima sve grupe modula, a aktivna stavka je puna primarna', (tester) async {
     await pumpAdminAt(tester, FakeApi({}), '/dashboard', session: adminSession());
 
     expect(find.text('PREGLED'), findsOneWidget);
+    expect(find.text('KORISNICI I KARTICE'), findsOneWidget);
     expect(find.text('PROMET'), findsOneWidget);
-    // Moduli iz ostalih grupa još ne rade, pa se grupe ne crtaju (nema onemogućenih stavki bez funkcije)
-    expect(find.text('KORISNICI I KARTICE'), findsNothing);
-    expect(find.text('SISTEM'), findsNothing);
+    expect(find.text('SISTEM'), findsOneWidget);
 
     final active = tester.widget<Material>(
       find.ancestor(of: find.text('Dashboard').first, matching: find.byType(Material)).first,
@@ -27,8 +26,8 @@ void main() {
 
     // Naziv uz logo u sidebaru i početak breadcrumba
     expect(find.text('Torvin Admin'), findsNWidgets(2));
-    // Stavka u sidebaru i breadcrumb
-    expect(find.text('Dashboard'), findsNWidgets(2));
+    // Stavka u sidebaru, breadcrumb i naslov ekrana
+    expect(find.text('Dashboard'), findsNWidgets(3));
     expect(find.text('Admin Torvin'), findsOneWidget);
     expect(find.text('AT'), findsOneWidget);
 
@@ -51,6 +50,19 @@ void main() {
     final avatar = tester.widget<Container>(find.ancestor(of: find.text('AT'), matching: find.byType(Container)).first);
     expect((avatar.decoration! as BoxDecoration).color, scheme.outline);
     expect(tester.widget<Text>(find.text('AT')).style!.color, scheme.onSurface);
+  });
+
+  testWidgets('na visini 720 se do zadnje stavke menija dolazi skrolom, a logo ostaje', (tester) async {
+    await pumpAdminAt(tester, FakeApi({}), '/dashboard', session: adminSession(), size: const Size(1280, 720));
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text('Audit trag'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Audit trag'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Audit trag'), findsNWidgets(3)); // stavka, breadcrumb i naslov
+    expect(tester.getTopLeft(find.text('Torvin Admin').first).dy, greaterThan(0));
   });
 
   testWidgets('Poništenja imaju badge broja zahtjeva na čekanju', (tester) async {

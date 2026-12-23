@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -58,6 +59,53 @@ void main() {
     expect(error.fieldError('email'), 'Email je već registrovan.');
     expect(error.fieldError('phoneNumber'), 'Telefon ima 6–15 cifara.');
     expect(error.fieldError('username'), isNull);
+  });
+
+  group('multipart forma', () {
+    final file = UploadFile(
+      field: 'image',
+      bytes: Uint8List.fromList([1, 2, 3]),
+      fileName: 'slika.png',
+      contentType: 'image/png',
+    );
+
+    test('šalje token, polja i fajl s tipom', () async {
+      final api = clientReturning(jsonResponse(201, {'id': 1}));
+
+      expect(await api.postForm('/admin/news', fields: {'title': 'Održavanje'}, file: file), {'id': 1});
+
+      expect(lastRequest.method, 'POST');
+      expect(lastRequest.headers['Authorization'], 'Bearer token-123');
+      expect(lastRequest.headers['content-type'], startsWith('multipart/form-data; boundary='));
+      final body = utf8.decode(lastRequest.bodyBytes, allowMalformed: true);
+      expect(body, contains('name="title"'));
+      expect(body, contains('Održavanje'));
+      expect(body, contains('name="image"; filename="slika.png"'));
+      expect(body.toLowerCase(), contains('content-type: image/png'));
+    });
+
+    test('izmjena bez fajla šalje samo polja', () async {
+      final api = clientReturning(jsonResponse(200, {'id': 1}));
+      await api.putForm('/admin/news/1', fields: {'title': 'Naslov'});
+
+      expect(lastRequest.method, 'PUT');
+      expect(lastRequest.body, isNot(contains('filename')));
+    });
+
+    test('greška polja se čita, a 401 odjavljuje', () async {
+      final invalid = clientReturning(jsonResponse(400, {
+        'message': 'Podaci nisu ispravni.',
+        'errors': {
+          'image': ['Slika mora biti JPEG, PNG ili WebP.'],
+        },
+      }));
+      final error = await _capture(invalid.postForm('/admin/news', fields: const {}, file: file));
+      expect(error.fieldError('image'), 'Slika mora biti JPEG, PNG ili WebP.');
+
+      final expired = clientReturning(jsonResponse(401, {'message': 'Prijava je istekla.'}));
+      await _capture(expired.postForm('/admin/news', fields: const {}));
+      expect(unauthorizedCalls, 1);
+    });
   });
 
   test('403 prenosi poruku backenda', () async {
@@ -133,6 +181,38 @@ void main() {
     expect(unauthorizedCalls, 0);
     expect(error.statusCode, 404);
     expect(error.message, 'Kartica nije pronađena.');
+  });
+
+  test('preuzimanje vraća bajtove i naziv iz zaglavlja, uz token i filtere', () async {
+    final api = clientReturning(http.Response.bytes(
+      [37, 80, 68, 70],
+      200,
+      headers: {
+        'content-type': 'application/pdf',
+        'content-disposition': "attachment; filename=transakcije_2026-05-05.pdf; filename*=UTF-8''transakcije_2026-05-05.pdf",
+      },
+    ));
+
+    final file = await api.download('/admin/reports/transactions/pdf', query: {'fts': 'Ana', 'cardId': null});
+
+    expect(file.bytes, [37, 80, 68, 70]);
+    expect(file.fileName, 'transakcije_2026-05-05.pdf');
+    expect(lastRequest.headers['Authorization'], 'Bearer token-123');
+    expect(lastRequest.url.queryParameters, {'fts': 'Ana'});
+  });
+
+  test('naziv preuzetog fajla je bez putanje, a bez zaglavlja ga nema', () {
+    expect(DownloadedFile.nameFrom(r'attachment; filename="..\..\a/b.pdf"'), 'b.pdf');
+    expect(DownloadedFile.nameFrom(null), isNull);
+    expect(DownloadedFile.nameFrom('attachment'), isNull);
+  });
+
+  test('greška preuzimanja prenosi poruku servera, a 401 odjavljuje', () async {
+    final tooMany = clientReturning(jsonResponse(400, {'message': 'Izvještaj ima 12.000 stavki.'}));
+    expect((await _capture(tooMany.download('/admin/reports/transactions/pdf'))).message, 'Izvještaj ima 12.000 stavki.');
+
+    await _capture(clientReturning(jsonResponse(401, {'message': 'Istekla.'})).download('/admin/reports/transactions/pdf'));
+    expect(unauthorizedCalls, 1);
   });
 
   test('PUT šalje tijelo i token, a DELETE s 204 vraća null', () async {

@@ -7,10 +7,16 @@ environment:
   sdk: ^3.13.4
 
 dependencies:
+  file_selector: ^1.1.0
+  fl_chart: ^1.3.2
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.1
+  pdf: ^3.14.0
+  printing: ^5.16.0
   torvin_core:
     path: ../torvin_core
 

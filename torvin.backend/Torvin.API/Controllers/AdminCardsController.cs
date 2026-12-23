@@ -18,6 +18,10 @@ public sealed class AdminCardsController(ICardService cardService) : ControllerB
     public Task<PagedResult<CardResponse>> Get([FromQuery] AdminCardSearchObject search, CancellationToken cancellationToken) =>
         cardService.GetAllAsync(search, cancellationToken);
 
+    [HttpGet("{id:int}")]
+    public Task<CardResponse> GetById(int id, CancellationToken cancellationToken) =>
+        cardService.GetByIdAsync(id, cancellationToken);
+
     [HttpPut("{id:int}/status")]
     public Task<CardResponse> ChangeStatus(int id, CardStatusChangeRequest request, CancellationToken cancellationToken) =>
         cardService.ChangeStatusAsync(id, request, cancellationToken);

@@ -25,6 +25,7 @@ abstract final class AppRoutes {
   static const String budget = '/budget';
   static const String notifications = '/notifications';
 
+  static String newsDetails(int id) => '/notifications/news/$id';
   static String cardDetails(int id) => '/cards/$id';
   static String activateCard(int id) => '/cards/$id/activate';
   static String receiveCode(int id) => '/cards/$id/receive';

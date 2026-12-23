@@ -18,9 +18,13 @@ class OtpField extends StatefulWidget {
     this.onChanged,
     this.onFieldSubmitted,
     this.textInputAction,
+    this.large = false,
   });
 
   static const int length = 6;
+
+  /// Kućice 50×60 preko cijele širine, s obojenom trenutnom kućicom i kursorom (ekrani prijave).
+  final bool large;
 
   final String label;
   final TextEditingController controller;
@@ -70,18 +74,25 @@ class _OtpFieldState extends State<OtpField> {
             Text(widget.label, style: FieldNote.labelStyle(theme)),
             const SizedBox(height: AppConstants.spacingSM),
             SizedBox(
-              width: OtpField.length * AppConstants.otpBoxWidth + (OtpField.length - 1) * AppConstants.spacingSM,
-              height: AppConstants.otpBoxHeight,
+              width: widget.large
+                  ? double.infinity
+                  : OtpField.length * AppConstants.otpBoxWidth + (OtpField.length - 1) * AppConstants.spacingSM,
+              height: widget.large ? AppConstants.otpBoxHeightLarge : AppConstants.otpBoxHeight,
               child: Stack(
                 children: [
                   Row(
+                    mainAxisAlignment: widget.large ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
                     children: [
                       for (var i = 0; i < OtpField.length; i++) ...[
-                        if (i > 0) const SizedBox(width: AppConstants.spacingSM),
-                        _OtpBox(
-                          digit: i < code.length ? code[i] : null,
-                          active: _focus.hasFocus && i == code.length.clamp(0, OtpField.length - 1),
-                          error: field.hasError,
+                        if (i > 0) SizedBox(width: widget.large ? AppConstants.spacingXS : AppConstants.spacingSM),
+                        // Na uskom ekranu se kućice suze, umjesto da se red prelije
+                        Flexible(
+                          child: _OtpBox(
+                            digit: i < code.length ? code[i] : null,
+                            active: _focus.hasFocus && i == code.length.clamp(0, OtpField.length - 1),
+                            error: field.hasError,
+                            large: widget.large,
+                          ),
                         ),
                       ],
                     ],
@@ -128,11 +139,12 @@ class _OtpFieldState extends State<OtpField> {
 }
 
 class _OtpBox extends StatelessWidget {
-  const _OtpBox({required this.digit, required this.active, required this.error});
+  const _OtpBox({required this.digit, required this.active, required this.error, required this.large});
 
   final String? digit;
   final bool active;
   final bool error;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -147,15 +159,20 @@ class _OtpBox extends StatelessWidget {
             : (scheme.outline, AppConstants.borderWidthThin);
 
     return Container(
-      width: AppConstants.otpBoxWidth,
-      height: AppConstants.otpBoxHeight,
+      width: large ? AppConstants.otpBoxWidthLarge : AppConstants.otpBoxWidth,
+      height: large ? AppConstants.otpBoxHeightLarge : AppConstants.otpBoxHeight,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
+        color: large && active && !error ? scheme.primaryContainer : scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppConstants.radiusControl),
         border: Border.all(color: color, width: width),
       ),
-      child: digit == null ? null : Text(digit, style: theme.textTheme.headlineSmall),
+      child: digit != null
+          ? Text(digit, style: large ? theme.textTheme.headlineSmall?.copyWith(fontSize: 24) : theme.textTheme.headlineSmall)
+          : large && active
+          // Kursor ne trepće: beskonačna animacija bi trošila bateriju dok ekran stoji
+          ? Container(width: AppConstants.borderWidthMedium, height: AppConstants.otpCursorHeight, color: scheme.primary)
+          : null,
     );
   }
 }

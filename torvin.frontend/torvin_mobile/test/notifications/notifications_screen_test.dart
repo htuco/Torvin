@@ -77,18 +77,22 @@ void main() {
     expect(badge('99+'), findsOneWidget);
   });
 
-  testWidgets('broj je krug 22 (18 i ivica 2) u boji greške, uz gornji desni ugao indikatora', (tester) async {
+  testWidgets('broj je krug 18 s prstenom 2 u boji trake, uz gornji desni ugao ikone', (tester) async {
     await pumpAt(tester, api(unread: 3), '/dashboard');
 
     final circle = find.ancestor(of: badge('3'), matching: find.byType(Container)).first;
-    expect(tester.getSize(circle), const Size(22, 22));
-    final decoration = tester.widget<Container>(circle).decoration! as BoxDecoration;
+    // Testni font je kvadratni (znak 11), pa je s paddingom 5 širina 21; s Interom je broj uži od 8 i ostaje 18
+    expect(tester.getSize(circle), const Size(21, 18));
+    final container = tester.widget<Container>(circle);
     final scheme = AppTheme.lightTheme.colorScheme;
-    expect(decoration.color, scheme.error);
-    expect(decoration.border, Border.all(color: scheme.surfaceContainerLowest, width: 2));
-    final indicator = tester.getRect(find.ancestor(of: circle, matching: find.byType(Container)).first);
-    expect(tester.getRect(circle).top, indicator.top);
-    expect(indicator.right - tester.getRect(circle).right, 8);
+    expect((container.decoration! as BoxDecoration).color, scheme.primary);
+    expect(
+      (container.foregroundDecoration! as BoxDecoration).border,
+      Border.all(color: scheme.surfaceContainerLowest, width: 2, strokeAlign: BorderSide.strokeAlignOutside),
+    );
+    final icon = tester.getRect(find.byIcon(LucideIcons.bell));
+    expect(tester.getRect(circle).top - icon.top, -6);
+    expect(tester.getRect(circle).right - icon.right, 9);
   });
 
   testWidgets('nepročitana obavijest ima podebljan naslov i tačku, a pročitana ne', (tester) async {
@@ -247,7 +251,7 @@ void main() {
     expect(notificationRoute(of('CardBlocked')), '/cards/5');
     expect(notificationRoute(of('CardStatusChanged')), '/cards/5');
     expect(notificationRoute(of('TransactionReversed')), isNull);
-    expect(notificationRoute(of('System')), isNull);
+    expect(notificationRoute(of('System')), '/notifications/news/5');
     expect(notificationRoute(of('TransactionReceived', id: null)), isNull);
   });
 

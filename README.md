@@ -2,7 +2,7 @@
 
 Torvin je platforma za upravljanje digitalnim novčanikom: virtualne kartice, interni transferi
 između korisnika, zahtjevi za novac, trajni nalozi, štednja, budžet po kategorijama i AI asistent
-za korisničku podršku. Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
+za korisničku podršku (API asistenta radi, ekran u mobilnoj je u izradi). Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
 
 Seminarski rad iz predmeta Razvoj softvera II, FIT.
 Autor: Hamza Tuco, IB230181.
@@ -85,13 +85,13 @@ Mobilna ima prijavu, registraciju s potvrdom emaila (kod stiže u Mailpit, `http
 lozinku i reset. Novi kod za potvrdu stiže pri pokušaju prijave nepotvrđenim računom. Prijava radi samo za korisnike,
 a administrator dobija poruku da koristi desktop aplikaciju.
 
-Aplikacija ima donju traku s tri taba: Početna, Kartice i Transakcije. Svaki tab pamti ekran na kojem je korisnik
-stao, a ponovni dodir na aktivan tab vraća na njegov prvi ekran. Android "Nazad" na prvom ekranu Kartica ili
-Transakcija vodi na Početnu. Tab Obavijesti dolazi s notifikacijama.
+Aplikacija ima donju traku s četiri taba: Početna, Kartice, Transakcije i Obavijesti. Svaki tab pamti ekran na kojem
+je korisnik stao, a ponovni dodir na aktivan tab vraća na njegov prvi ekran. Android "Nazad" na prvom ekranu
+ostalih tabova vodi na Početnu.
 
 Početna jednim pozivom (`GET /dashboard`) pokazuje pozdrav, ukupan balans po valuti (oko sakriva iznose), brze akcije
 (Pošalji, Dodaj karticu, QR za primanje na aktivnoj kartici, glavnoj kad je aktivna), otvorene kartice, zadnjih 5
-transakcija i "Usluge" (zasad Omiljeni primaoci). Povlačenje nadolje je osvježava, a osvježi se i sama poslije slanja
+transakcija i "Usluge" (zahtjevi za novac, trajni nalozi i omiljeni primaoci). Povlačenje nadolje je osvježava, a osvježi se i sama poslije slanja
 novca i svake promjene kartice. Bez ijedne kartice nudi samo dodavanje kartice. Akcija koja nije moguća (slanje i QR
 bez aktivne kartice, dodavanje na pet otvorenih) je siva, a ispod piše zašto.
 
@@ -120,10 +120,10 @@ transakcija iz 00:30 po našem vremenu je u tom danu, i u filteru i pod zaglavlj
 ```bash
 cd torvin.frontend/torvin_desktop
 flutter pub get
-flutter run -d macos --dart-define=API_BASE_URL=http://localhost:5080
+flutter run -d windows --dart-define=API_BASE_URL=http://localhost:5080
 ```
 
-Za predaju se pravi Windows build, a na Macu se razvija na macOS-u. Desktop prijava radi samo za
+Za predaju se pravi Windows build, a na Macu se može razvijati i s `-d macos`. Desktop prijava radi samo za
 administratore. Token se čuva u sigurnom skladištu sistema (Windows Credential Manager, macOS Keychain), a kad istekne ili
 bude opozvan, aplikacija se vrati na prijavu.
 
@@ -132,6 +132,7 @@ bude opozvan, aplikacija se vrati na prijavu.
 Release build se pravi u GitHub Actions, jer Windows build traži Windows mašinu. Workflow `build-release` se pokreće
 ručno (Actions → build-release → Run workflow) i daje dva artefakta: `windows-release` (folder `Release/` s
 `torvin_desktop.exe`, API na `http://localhost:5080`) i `android-apk` (`app-release.apk`, API na `http://10.0.2.2:5080`).
+Prvi Windows build preuzima biblioteku pdfium (ispis izvještaja), pa traži internet.
 Svaki pull request prolazi workflow `ci`: build backenda bez upozorenja, svi testovi backenda (i oni nad SQL Serverom,
 jer runner ima Docker), te `flutter analyze` i `flutter test` za sva tri Flutter projekta.
 
@@ -164,10 +165,14 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
   | `POST /auth/login` | korisnik još nema token |
   | `POST /auth/register` | korisnik još nema račun |
   | `POST /auth/verify-email` | dio registracije: bez potvrđenog emaila prijava nije moguća |
+  | `POST /auth/resend-verification` | novi kod za potvrdu, dok se korisnik još ne može prijaviti |
   | `POST /auth/forgot-password` | korisnik bez lozinke ne može dobiti token |
   | `POST /auth/reset-password` | isto, a promjenu odobrava kod iz maila |
 
 - `POST /auth/logout` opoziva token na serveru, pa isti token odmah dobija 401.
+- Kad admin blokira korisnika, njegov postojeći token dobija 401 već na sljedećem zahtjevu, a nova prijava 403
+  ("Račun je blokiran"). Uz svaki zahtjev server provjerava da li je račun aktivan; odgovor drži u kešu minut, a
+  blokiranje i aktivacija ga brišu. Keš je u procesu API-ja, a API radi kao jedna instanca.
 - Registracija ne prima rolu: svaki novi račun je `User`, s nepotvrđenim emailom. Na email stiže šestocifreni
   kod koji važi 15 minuta. Prijava prije potvrde vraća 403 i šalje novi kod (najviše jednom u minuti).
 - Zaboravljena lozinka uvijek vraća isti odgovor, i za email koji ne postoji. Kod za reset važi 30 minuta, a
@@ -184,10 +189,37 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
   poruku, da odgovor ne otkriva koji računi postoje.
 - Greške 401 i 403 imaju isto tijelo kao ostale greške API-ja (`{ "message": ... }`).
 
+## AI asistent
+
+Asistent radi preko bilo kojeg servisa s OpenAI kompatibilnim `chat/completions` API-jem. Adresa, model, ključ,
+vrijeme čekanja i dnevni broj pitanja po korisniku su u `.env` (`AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`,
+`AI_TIMEOUT_SECONDS`, `AI_DAILY_MESSAGE_LIMIT`). Bez `AI_API_KEY` sistem se normalno pokreće, a asistent odgovara da
+trenutno nije dostupan.
+
+| Ruta | Šta radi |
+|---|---|
+| `POST /assistant/messages` | pitanje (najviše 500 znakova); vraća `answer` i `sources` (tip i opis, bez ID-eva) |
+| `GET /assistant/messages` | tekući razgovor, najnovije prvo, uz `page`, `pageSize` i `fts` |
+| `DELETE /assistant/conversation` | zatvara razgovor, sljedeće pitanje otvara novi |
+
+Asistent samo objašnjava: ništa ne blokira, ne šalje i ne mijenja. Pitanja o ulaganju, kreditima i kamatama server
+odbije sam, bez poziva modela. Podaci korisnika se šalju modelu samo kad ih pitanje traži:
+
+| Kad | Šta se šalje |
+|---|---|
+| uvijek | uputa asistentu, pitanje i zadnjih 6 poruka tekućeg razgovora |
+| pitanje o karticama | za kartice prijavljenog korisnika: zadnje 4 cifre, tip, status, valuta |
+| pitanje o transakcijama | zadnjih 10 transakcija: datum, smjer, iznos s valutom, tip, status, referenca |
+
+Ne šalju se: ime, email, telefon, pun broj kartice, balans, imena primalaca i pošiljalaca, napomene, lozinke, tokeni
+ni podaci drugih korisnika. Ono što korisnik sam upiše u pitanje šalje se takvo kakvo jeste.
+
 ## Referentni podaci
 
 Svaka lista u API-ju je paginirana: `page` (od 1), `pageSize` (1–100, podrazumijevano 20) i `fts` za
 pretragu po nazivu i kodu. Odgovor je `{ items, totalCount, page, pageSize }`, a `pageSize` iznad 100 vraća 400.
+Šifarnici koje uređuje administrator primaju i `newestFirst=true` (najnoviji zapis prvi, za ekran uređivanja); bez njega
+je redoslijed stalan, za padajuće liste.
 
 | Ruta | Šta | Dodatni filter |
 |---|---|---|
@@ -212,7 +244,7 @@ pretragu po nazivu i kodu. Odgovor je `{ items, totalCount, page, pageSize }`, a
   imala nikakvo dejstvo, a brisanje postojeće bi zaključalo sve njene korisnike. Lista služi za izbor role pri
   upravljanju korisnicima.
 - Prva stranica bez pretrage i filtera (ono što puni dropdown) je keširana 10 minuta, a svaka izmjena preko
-  API-ja odmah poništi keš tog šifarnika. Pretraga uvijek ide u bazu.
+  API-ja odmah poništi keš tog šifarnika. Pretraga i `newestFirst=true` uvijek idu u bazu.
 
 ## Kartice
 
@@ -231,6 +263,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 | `POST /cards/{id}/cancel` | korisnik | otkazivanje kartice na čekanju (`Pending` → `Closed`) |
 | `POST /cards/{id}/move-balance` | korisnik | cijeli balans izgubljene ili ukradene kartice na moju aktivnu karticu iste valute (`toCardId`) |
 | `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, korisnika (`userId`) i pretraga po vlasniku |
+| `GET /admin/cards/{id}` | admin | detalji bilo koje kartice; historija statusa je u audit tragu (`entityType=Card`), a transakcije u `GET /admin/transactions?cardId=` |
 | `PUT /admin/cards/{id}/status` | admin | ručna promjena statusa uz obavezan razlog |
 
 - **Broj kartice se ne čuva.** Server provjerava 16 cifara, kontrolnu cifru (Luhn) i mrežu iz prvih cifara
@@ -550,6 +583,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | `TransactionCompleted` (`transaction-completed.budget`) i `TransactionCategorized` (`transaction-categorized`) | vlasnik budžeta, pri prvom prelazu u blizu i preko limita | "Potrošili ste 82 % budžeta za kategoriju Hrana (05/2026): 410,00 BAM od 500,00 BAM." |
 | `TransactionCompleted` (`transaction-completed.anomalies`) | pošiljalac, kad je transakcija anomalija | "Neuobičajena transakcija: 2.500,00 BAM novom primaocu (Harun Zukić) u 03:09. Ako niste vi, blokirajte karticu." |
 | `SavingsGoalReached` (`savings-goal-reached`) | vlasnik, kad cilj prvi put dostigne iznos | "Cilj "Auto" je dostignut: 8.000,00 BAM." |
+| `NewsPublished` (`news-published`) | svaki aktivan korisnik s potvrđenim emailom, kad obavijesti dođe vrijeme objave | "Nova obavijest: Planirano održavanje" |
 | `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
 | | primalac originala, kad admin odobri | "Administrator je poništio transakciju TRV20261113107692. Sa kartice •••• 8241 skinuto je 148,36 BAM." |
 | | podnosilac, kad admin odbije (s obrazloženjem) | "Zahtjev za poništenje transakcije TRV20261121377890 je odbijen. Razlog: …" |
@@ -564,7 +598,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
   se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`, `news-published`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag
@@ -586,6 +620,74 @@ vrijednosti). Knjiženje korektivne transakcije ima admina kao aktera.
   zahtjeva (npr. grešku), pa se zapis traga i log mogu povezati.
 - Period radi kao u historiji transakcija: početak prvog dana uključivo, početak dana poslije zadnjeg isključivo, s
   vremenskom zonom.
+
+## Administracija
+
+Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
+
+| Ruta | Šta |
+|---|---|
+| `GET /admin/dashboard?range=Today\|Last7Days\|Last30Days` | KPI (korisnici, aktivne i blokirane kartice, transakcije danas i ukupno), promet perioda i prethodnog perioda iste dužine, volumen po danu za grafikon, posljednje transakcije i "Čeka na obradu" (poništenja, neverifikovani korisnici, prijavljene kartice); podrazumijevano `Last30Days` |
+| `GET /admin/users` | korisnici (bez admina); filter `status` (`Active`, `Blocked`, `Unverified`), `fts` po imenu, prezimenu, korisničkom imenu i emailu |
+| `GET /admin/users/{id}` | detalj: profil s posljednjom prijavom, balans po valuti, kartice i zadnjih 5 transakcija |
+| `POST /admin/users/{id}/block` | blokiranje uz `reason` (5–200 znakova); odgovor je osvježen detalj |
+| `POST /admin/users/{id}/activate` | ponovna aktivacija; odgovor je osvježen detalj |
+| `GET /admin/transactions`, `/{id}` | sve transakcije s obje strane; filteri `dateFrom`–`dateTo`, `transactionTypeId`, `transactionStatusId`, `userId` i `cardId` (bilo koja strana), `amountFrom`–`amountTo`, `fts`; `anomalyScore` kad je transakcija anomalija |
+| `GET /admin/money-requests`, `/{id}` | nadzor zahtjeva za novac; filteri `status`, period, `userId` (podnosilac ili platilac), `fts` |
+
+- **Promet je samo u BAM.** Kursa nema, pa se valute ne sabiraju. Promet ostalih valuta stoji kao napomena
+  (`otherCurrencyTurnover`). Promet su uspješne transakcije; poništena (`Reversed`) i neuspjela se ne broje.
+- Dani dashboarda su lokalni (Europe/Sarajevo). Baza grupiše promet po satu u UTC-u, a server ga slaže u lokalne dane,
+  pa je dan tačan i kad se mijenja ljetno vrijeme. Promjenu u procentima računa desktop iz sadašnje i prethodne vrijednosti.
+- **Blokiranje** u jednoj transakciji: račun postaje neaktivan (uslovni upis, pa dvije istovremene blokade ne prolaze
+  obje), aktivne kartice postaju blokirane od strane admina, nalozi s njih se pauziraju, i sve ide u audit trag
+  (`UserDeactivated`, `CardBlocked`). Korisnik dobija email s razlogom. Admin račun (ni vlastiti) se ne blokira.
+- **Aktivacija** vraća pristup i šalje email, ali ne vraća kartice: ne zna se koje je admin blokirao ranije, pa ih
+  vraća ručno (`PUT /admin/cards/{id}/status`). Korisnik ih ne može sam deblokirati.
+- Status korisnika nije kolona: `Blocked` je račun koji nije aktivan, `Unverified` aktivan bez potvrđenog emaila.
+
+### Obavijesti (News)
+
+| Ruta | Ko | Šta |
+|---|---|---|
+| `GET /admin/news`, `/{id}` | admin | sve obavijesti, zadnja dodana prva; filter `isPublished` (`true` objavljene, `false` zakazane), `fts` po naslovu |
+| `POST /admin/news`, `PUT /admin/news/{id}` | admin | multipart forma: `title`, `content`, `publishedAt` (prazno = odmah) i `image` (pri izmjeni neobavezna) |
+| `DELETE /admin/news/{id}` | admin | mekano brisanje (204) |
+| `GET /news`, `/{id}` | prijavljen | samo objavljene, najnovije prve; `fts` po naslovu |
+| `GET /news/{id}/image` | prijavljen | slika sa svojim `Content-Type`; admin dobija i sliku zakazane obavijesti |
+
+- **Slika** se provjerava po zaglavlju i po prvim bajtovima fajla (magic bytes): dozvoljeni su JPEG, PNG i WebP, a
+  tekst preimenovan u `.png` ili PNG poslan kao `image/jpeg` dobija 400. Najveća veličina je `NEWS_IMAGE_MAX_BYTES`.
+  Slika je u bazi i nikad nije u JSON-u: lista i detalji vraćaju `imageUrl` (`/news/{id}/image?v=…`), a `v` se
+  mijenja sa svakom izmjenom, pa klijent ne prikazuje staru sliku iz keša.
+- **Zakazivanje:** zadat datum objave mora biti u budućnosti (najviše godinu dana). Objavljenoj obavijesti se datum
+  više ne mijenja, a naslov, tekst i slika mogu.
+- **Notifikacija ide kroz Worker.** Zakazivač svakih `NEWS_INTERVAL_SECONDS` sekundi nađe obavijesti kojima je došlo
+  vrijeme, a notifikacija nije poslana, i objavi `NewsPublished` na red `news-published`. Consumer u jednoj transakciji
+  uslovnim `UPDATE`-om označi obavijest kao poslanu (`NotifiedAt`) i jednim snimanjem upiše notifikaciju svakom
+  aktivnom korisniku. Objava odmah i zakazana idu istim putem, pa notifikacija stiže u sljedećem krugu zakazivača.
+  Ista obavijest nikad ne pravi dvije notifikacije, ni kad zakazivač pošalje više poruka za nju.
+
+### PDF izvještaji
+
+| Ruta | Šta |
+|---|---|
+| `GET /admin/reports/transactions/preview` | pregled prije generisanja: broj transakcija, zbirovi po tipu, statusu i valuti i ukupno po valuti; filteri isti kao `GET /admin/transactions` |
+| `GET /admin/reports/transactions/pdf` | PDF istog skupa, ime fajla iz perioda (`transakcije_2026-04-01_2026-04-30.pdf`) |
+| `GET /admin/reports/cards/preview` | pregled stanja kartica: grupe po statusu, tipu i valuti s brojem kartica i balansom; filteri isti kao `GET /admin/cards` |
+| `GET /admin/reports/cards/pdf` | PDF istog skupa (`stanje-kartica_2026-12-21.pdf`) |
+
+- **Desktop:** Sistem → Izvještaji nudi oba izvještaja s parametrima i pregledom zbirova, pa "Preuzmi PDF" ili "Ispiši"
+  (sistemski dijalog štampača). "PDF izvještaj" na Transakcijama pravi izvještaj za trenutno filtriranu listu.
+- Izvještaj ima isti skup kao lista s istim filterima, pa desktop pravi "PDF za prikazani skup" istim parametrima.
+  Pregled računa zbirove u bazi, a PDF iz redova koje prikazuje, istim grupisanjem, pa su za iste podatke brojke iste,
+  a tabela i zbirovi u PDF-u se nikad ne razilaze (i kad transakcija nastane dok se izvještaj pravi).
+- Znak kojeg font nema (npr. emoji u imenu) u PDF-u postaje prazan kvadrat, a izvještaj se ipak napravi.
+- Najviše 10.000 stavki po izvještaju; veći izvještaj vraća 400 s porukom da se suze filteri, a pregled vraća
+  `maxRows`, pa desktop to zna unaprijed. Zbirovi su po valuti, jer kursa nema.
+- PDF pravi QuestPDF (Community licenca, besplatna za ovaj projekat) u istom zahtjevu. Font Inter je ugrađen u
+  `Torvin.Services` (licenca SIL OFL u `Reports/Fonts/OFL-Inter.txt`), a sistemski fontovi se ne koriste, pa PDF ima
+  ispravne dijakritike i isti izgled u Dockeru i na Windowsu.
 
 ## Model baze
 

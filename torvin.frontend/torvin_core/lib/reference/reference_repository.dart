@@ -17,6 +17,12 @@ class ReferenceRepository {
 
   Future<List<CurrencyResponse>> currencies() => _all('/currencies', CurrencyResponse.fromJson);
 
+  Future<List<TransactionTypeResponse>> transactionTypes() =>
+      _all('/transaction-types', TransactionTypeResponse.fromJson);
+
+  Future<List<TransactionStatusResponse>> transactionStatuses() =>
+      _all('/transaction-statuses', TransactionStatusResponse.fromJson);
+
   Future<List<TransactionCategoryResponse>> transactionCategories() =>
       _all('/transaction-categories', TransactionCategoryResponse.fromJson);
 

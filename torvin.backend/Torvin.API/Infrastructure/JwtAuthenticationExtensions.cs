@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -39,7 +40,7 @@ public static class JwtAuthenticationExtensions
                 };
                 options.Events = new JwtBearerEvents
                 {
-                    OnTokenValidated = RejectRevokedTokenAsync,
+                    OnTokenValidated = RejectRevokedOrBlockedAsync,
                     OnChallenge = WriteUnauthorizedAsync,
                     OnForbidden = WriteForbiddenAsync,
                 };
@@ -49,14 +50,23 @@ public static class JwtAuthenticationExtensions
         return services;
     }
 
-    // Potpis i rok su ispravni, ali token je možda odjavljen
-    private static async Task RejectRevokedTokenAsync(TokenValidatedContext context)
+    // Potpis i rok su ispravni, ali token je možda odjavljen, ili je admin u međuvremenu blokirao korisnika
+    private static async Task RejectRevokedOrBlockedAsync(TokenValidatedContext context)
     {
+        var services = context.HttpContext.RequestServices;
+        var cancellationToken = context.HttpContext.RequestAborted;
         var tokenId = context.Principal?.FindFirst(TorvinClaims.TokenId)?.Value;
-        var revocation = context.HttpContext.RequestServices.GetRequiredService<ITokenRevocationService>();
-        if (tokenId is null || await revocation.IsRevokedAsync(tokenId, context.HttpContext.RequestAborted))
+        if (tokenId is null || await services.GetRequiredService<ITokenRevocationService>().IsRevokedAsync(tokenId, cancellationToken))
         {
             context.Fail("Token je opozvan.");
+            return;
+        }
+
+        var userId = context.Principal?.FindFirst(TorvinClaims.UserId)?.Value;
+        if (!int.TryParse(userId, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
+            || !await services.GetRequiredService<IActiveUserCheck>().IsActiveAsync(id, cancellationToken))
+        {
+            context.Fail("Korisnik je blokiran.");
         }
     }
 

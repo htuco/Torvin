@@ -44,11 +44,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         [EnvVars.RabbitMqUser] = "test",
         [EnvVars.RabbitMqPassword] = "test",
         [EnvVars.CorsOrigins] = AllowedOrigin,
+        [EnvVars.AiBaseUrl] = "http://ai-test/v1",
+        [EnvVars.AiModel] = "test-model",
+        [EnvVars.AiTimeoutSeconds] = "5",
+        [EnvVars.AiDailyMessageLimit] = "20",
         [EnvVars.AnomalyWeightAmount] = "0.40",
         [EnvVars.AnomalyWeightFrequency] = "0.20",
         [EnvVars.AnomalyWeightTime] = "0.15",
         [EnvVars.AnomalyWeightRecipient] = "0.25",
         [EnvVars.AnomalyThreshold] = "0.55",
+        [EnvVars.NewsImageMaxBytes] = TestImages.MaxBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
     };
 
     public ApiFactory()

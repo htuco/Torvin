@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../shared/decision_dialog.dart';
+import '../../../shared/details_panel.dart';
 import '../data/reversal_detail_response.dart';
 import '../data/reversal_providers.dart';
 import 'reversal_decision_dialogs.dart';
@@ -19,49 +21,18 @@ class ReversalDetailsPanel extends ConsumerWidget {
     final detail = ref.watch(reversalDetailProvider(id));
 
     return switch (detail) {
-      AsyncData(:final value) => _PanelCard(
+      AsyncData(:final value) => PanelCard(
         child: SingleChildScrollView(
           child: _Details(detail: value, onClose: onClose),
         ),
       ),
-      AsyncError(:final error) => _PanelCard(
-        child: ErrorState(
-          title: 'Detalji nisu učitani',
-          message: ApiException.messageOf(error),
-          onRetry: () => ref.invalidate(reversalDetailProvider(id)),
-        ),
+      AsyncError(:final error) => PanelError(
+        error: error,
+        onRetry: () => ref.invalidate(reversalDetailProvider(id)),
+        onClose: onClose,
       ),
       _ => const Align(alignment: Alignment.topCenter, child: SkeletonPanel()),
     };
-  }
-}
-
-/// Kartica panela kao u 2d: zaobljenje 20, ivica i sjena. Sadržaj je unutar ivice i odsječen po zaobljenju (kao
-/// `overflow:hidden`), pa skrolovan tekst ne prelazi preko ivice kartice.
-class _PanelCard extends StatelessWidget {
-  const _PanelCard({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-        border: Border.all(color: scheme.outline),
-        boxShadow: const [AppConstants.cardShadow],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppConstants.borderWidthThin),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppConstants.radiusCard - AppConstants.borderWidthThin),
-          child: child,
-        ),
-      ),
-    );
   }
 }
 
@@ -136,21 +107,25 @@ class _Details extends ConsumerWidget {
                       children: [
                         Text('Zahtjev za poništenje', style: theme.textTheme.titleLarge),
                         const SizedBox(height: AppConstants.spacingXS),
-                        StatusChip(label: request.status.label, tone: request.status.tone),
+                        StatusChip(label: request.status.label, tone: request.status.tone, compact: true),
                       ],
                     ),
                   ),
-                  _CloseButton(onPressed: onClose),
+                  PanelCloseButton(onPressed: onClose),
                 ],
               ),
               const SizedBox(height: AppConstants.spacingMD),
-              _InfoGrid(
+              InfoGrid(
                 items: [
-                  _Info('Podnosilac', '${request.requestedByFirstName} ${request.requestedByLastName}'),
-                  _Info('Podnesen', DateFormatter.dateTimeComma(request.createdAt)),
-                  _Info('Iznos', MoneyFormatter.format(request.amount, currency: request.currencyCode), strong: true),
-                  _Info('Referenca', request.transactionReferenceNumber),
-                  _Info('Razlog korisnika', request.reason, wide: true),
+                  InfoItem('Podnosilac', '${request.requestedByFirstName} ${request.requestedByLastName}'),
+                  InfoItem('Podnesen', DateFormatter.dateTimeComma(request.createdAt)),
+                  InfoItem(
+                    'Iznos',
+                    MoneyFormatter.format(request.amount, currency: request.currencyCode),
+                    strong: true,
+                  ),
+                  InfoItem('Referenca', request.transactionReferenceNumber),
+                  InfoItem('Razlog korisnika', request.reason, wide: true),
                 ],
               ),
               const SizedBox(height: AppConstants.spacingMD),
@@ -193,16 +168,16 @@ class _Details extends ConsumerWidget {
             ],
           ),
         ),
-        _Section(
+        PanelSection(
           title: 'Originalna transakcija',
           items: [
-            _Info('Pošiljalac', transaction.sender),
-            _Info('Primalac', transaction.receiver),
-            _Info('Vrsta', transaction.transactionTypeName),
-            _Info('Status', transaction.transactionStatusName),
-            _Info('Datum', DateFormatter.dateTimeComma(transaction.createdAt)),
-            _Info('Iznos', MoneyFormatter.format(transaction.amount, currency: transaction.currencyCode)),
-            if (transaction.note case final note?) _Info('Napomena', note, wide: true),
+            InfoItem('Pošiljalac', transaction.sender),
+            InfoItem('Primalac', transaction.receiver),
+            InfoItem('Vrsta', transaction.transactionTypeName),
+            InfoItem('Status', transaction.transactionStatusName),
+            InfoItem('Datum', DateFormatter.dateTimeComma(transaction.createdAt)),
+            InfoItem('Iznos', MoneyFormatter.format(transaction.amount, currency: transaction.currencyCode)),
+            if (transaction.note case final note?) InfoItem('Napomena', note, wide: true),
           ],
         ),
         if (!pending) _DecisionSection(detail: detail),
@@ -236,162 +211,20 @@ class _DecisionSection extends StatelessWidget {
     final request = detail.request;
     final decidedAt = request.decidedAt;
 
-    return _Section(
+    return PanelSection(
       // Uvijek slijedi sekciju originalne transakcije
       first: false,
       title: request.status == ReversalRequestStatus.cancelled ? 'Otkazivanje' : 'Odluka',
       items: [
-        _Info(
+        InfoItem(
           request.status == ReversalRequestStatus.cancelled ? 'Otkazao' : 'Odlučio',
           detail.decidedBy ?? 'Podnosilac',
         ),
-        if (decidedAt != null) _Info('Datum', DateFormatter.dateTimeComma(decidedAt)),
+        if (decidedAt != null) InfoItem('Datum', DateFormatter.dateTimeComma(decidedAt)),
         if (detail.correctiveTransactionReferenceNumber case final reference?)
-          _Info('Korektivna transakcija', reference, wide: true),
-        if (request.decisionReason case final reason?) _Info('Obrazloženje', reason, wide: true),
+          InfoItem('Korektivna transakcija', reference, wide: true),
+        if (request.decisionReason case final reason?) InfoItem('Obrazloženje', reason, wide: true),
       ],
-    );
-  }
-}
-
-/// Sekcija ispod zaglavlja panela: naslov 13/16 600 kao "Posljednje transakcije" u 2d, 8 do mreže podataka.
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.items, this.first = true});
-
-  final String title;
-  final List<_Info> items;
-
-  /// Prva sekcija je 16 od zaglavlja. Sljedeća nema gornji padding: prethodna završava s 12 + 4, pa je između
-  /// njih 16, kao u 2d.
-  final bool first;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppConstants.detailsPanelPadding,
-        first ? AppConstants.spacingMD : 0,
-        AppConstants.detailsPanelPadding,
-        AppConstants.spacingXS,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-              height: AppConstants.detailsSectionTitleLineHeight / theme.textTheme.bodySmall!.fontSize!,
-            ),
-          ),
-          const SizedBox(height: AppConstants.spacingSM),
-          _InfoGrid(items: items),
-          const SizedBox(height: AppConstants.spacingRow),
-        ],
-      ),
-    );
-  }
-}
-
-class _Info {
-  const _Info(this.label, this.value, {this.wide = false, this.strong = false});
-
-  final String label;
-  final String value;
-
-  /// Preko obje kolone (razlog, napomena).
-  final bool wide;
-
-  /// Iznos: 14/600 kao "Ukupan balans" u 2d.
-  final bool strong;
-}
-
-/// Mreža dvije kolone iz 2d: labela 13/18 sekundarna iznad vrijednosti 13/18 500, razmak 12 između redova i 16
-/// između kolona. Široka stavka zauzima cijeli red.
-class _InfoGrid extends StatelessWidget {
-  const _InfoGrid({required this.items});
-
-  final List<_Info> items;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <List<_Info>>[];
-    for (final item in items) {
-      if (item.wide || rows.isEmpty || rows.last.length == 2 || rows.last.first.wide) {
-        rows.add([item]);
-      } else {
-        rows.last.add(item);
-      }
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (index, row) in rows.indexed) ...[
-          if (index > 0) const SizedBox(height: AppConstants.spacingRow),
-          if (row.first.wide)
-            _InfoCell(info: row.first)
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _InfoCell(info: row.first)),
-                const SizedBox(width: AppConstants.detailsGridColumnGap),
-                Expanded(child: row.length == 2 ? _InfoCell(info: row.last) : const SizedBox.shrink()),
-              ],
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-class _InfoCell extends StatelessWidget {
-  const _InfoCell({required this.info});
-
-  final _Info info;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final text = theme.textTheme.bodySmall;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(info.label, style: text?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        Text(info.value, style: info.strong ? theme.textTheme.titleSmall : text?.copyWith(fontWeight: FontWeight.w500)),
-      ],
-    );
-  }
-}
-
-/// X zatvara panel: kućica 36 s ivicom i zaobljenjem 12, ikona 18 (2d).
-class _CloseButton extends StatelessWidget {
-  const _CloseButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return IconButton(
-      tooltip: 'Zatvori detalje',
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        fixedSize: const Size.square(AppConstants.detailsPanelCloseSize),
-        minimumSize: const Size.square(AppConstants.detailsPanelCloseSize),
-        padding: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusIcon),
-          side: BorderSide(color: scheme.outline),
-        ),
-      ),
-      icon: Icon(LucideIcons.x, size: AppConstants.iconSize, color: scheme.onSurface),
     );
   }
 }

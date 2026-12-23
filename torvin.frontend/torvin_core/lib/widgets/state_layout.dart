@@ -44,6 +44,7 @@ class ScreenStateLayout extends StatelessWidget {
     this.actionGap = AppConstants.spacingMD,
     this.iconGap = AppConstants.spacingMD,
     this.messageGap = AppConstants.spacingRow,
+    this.messageWidth = AppConstants.screenStateMessageWidth,
   });
 
   final Widget icon;
@@ -61,6 +62,9 @@ class ScreenStateLayout extends StatelessWidget {
   /// Razmak od naslova do poruke: 12, a u 1i 16.
   final double messageGap;
 
+  /// Najveća širina poruke: 280, a na desktopu admina 420 (2b, 2e).
+  final double messageWidth;
+
   /// Naslov stanja preko cijelog ekrana: 20/28, 600.
   static TextStyle? titleStyle(ThemeData theme) => theme.textTheme.titleLarge?.copyWith(
         fontSize: AppConstants.screenStateTitleSize,
@@ -77,7 +81,13 @@ class ScreenStateLayout extends StatelessWidget {
     final action = this.action;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppConstants.spacingLG, 0, AppConstants.spacingLG, bottomInset),
+      // Ono što stoji preko dna (dock na mobilnoj) ne smije prekriti akciju, a na desktopu je nula
+      padding: EdgeInsets.fromLTRB(
+        AppConstants.spacingLG,
+        0,
+        AppConstants.spacingLG,
+        bottomInset + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -87,7 +97,7 @@ class ScreenStateLayout extends StatelessWidget {
             Text(title, style: titleStyle(theme), textAlign: TextAlign.center),
             SizedBox(height: messageGap),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppConstants.screenStateMessageWidth),
+              constraints: BoxConstraints(maxWidth: messageWidth),
               child: Text(message, style: messageStyle(theme), textAlign: TextAlign.center),
             ),
             if (action != null) ...[SizedBox(height: actionGap), action],
