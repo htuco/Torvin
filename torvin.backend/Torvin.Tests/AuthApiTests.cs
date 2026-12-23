@@ -273,4 +273,14 @@ public class AuthApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyn
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
+
+    [Fact]
+    public async Task ResendVerification_ForUnknownEmail_Returns204()
+    {
+        using var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/auth/resend-verification", new { email = "nepostojeci@torvin.local" });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
 }

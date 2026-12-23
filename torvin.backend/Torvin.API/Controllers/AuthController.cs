@@ -39,6 +39,16 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         return NoContent();
     }
 
+    // Novi kod za potvrdu je anoniman, jer se korisnik bez potvrđenog emaila ne može prijaviti
+    [HttpPost("resend-verification")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResendVerification(ResendVerificationRequest request,
+        CancellationToken cancellationToken)
+    {
+        await authService.ResendVerificationAsync(request, cancellationToken);
+        return NoContent();
+    }
+
     // Zaboravljena lozinka i reset su anonimni, jer korisnik bez lozinke ne može dobiti token
     [HttpPost("forgot-password")]
     [AllowAnonymous]

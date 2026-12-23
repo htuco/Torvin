@@ -23,6 +23,8 @@ public interface IAuthService
 
     Task VerifyEmailAsync(VerifyEmailRequest request, CancellationToken cancellationToken = default);
 
+    Task ResendVerificationAsync(ResendVerificationRequest request, CancellationToken cancellationToken = default);
+
     Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default);
 
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
@@ -119,17 +121,9 @@ public sealed class AuthService(
                 throw new ForbiddenException(AccountBlocked);
             }
 
-            // Novi kod ide kroz prijavu, pa nema posebnog anonimnog endpointa za ponovno slanje
             if (!user.EmailConfirmed)
             {
-                if (await codes.CanSendAsync(user.Id, EmailTokenPurpose.Registration, cancellationToken))
-                {
-                    var code = await codes.CreateAsync(user, EmailTokenPurpose.Registration, cancellationToken);
-                    await context.SaveChangesAsync(cancellationToken);
-                    await PublishRegistrationCodeAsync(user, code, cancellationToken);
-                    logger.LogInformation("Nepotvrđen korisnik {UserId} je dobio novi kod pri prijavi.", user.Id);
-                }
-
+                await SendNewRegistrationCodeAsync(user, cancellationToken);
                 throw new ForbiddenException(EmailNotConfirmed);
             }
 
@@ -196,8 +190,8 @@ public sealed class AuthService(
         return new MessageResponse(Registered);
     }
 
-    // Korisnik i kod su već snimljeni, pa greška reda ne smije javiti da registracija nije uspjela. Novi kod korisnik
-    // dobija kroz prijavu, a greška ostaje u logu
+    // Korisnik i kod su već snimljeni, pa greška reda ne smije javiti da zahtjev nije uspio. Novi kod korisnik može
+    // tražiti poslije pauze, a greška ostaje u logu
     private async Task PublishRegistrationCodeAsync(User user, string code, CancellationToken cancellationToken)
     {
         try
@@ -222,6 +216,35 @@ public sealed class AuthService(
         }
 
         logger.LogInformation("Korisnik {UserId} je potvrdio email.", token.UserId);
+    }
+
+    public async Task ResendVerificationAsync(ResendVerificationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        // Kao kod zaboravljene lozinke: odgovor je isti za svaki email, pa se ovdje ništa ne baca
+        var email = Normalize(request.Email);
+        var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+        if (user is null || !user.IsActive || user.EmailConfirmed)
+        {
+            return;
+        }
+
+        await SendNewRegistrationCodeAsync(user, cancellationToken);
+    }
+
+    // Prije isteka pauze se ne šalje ništa, pa važi kod iz posljednjeg maila
+    private async Task SendNewRegistrationCodeAsync(User user, CancellationToken cancellationToken)
+    {
+        if (!await codes.CanSendAsync(user.Id, EmailTokenPurpose.Registration, cancellationToken))
+        {
+            logger.LogInformation("Korisnik {UserId} je tražio novi kod za potvrdu prije isteka pauze.", user.Id);
+            return;
+        }
+
+        var code = await codes.CreateAsync(user, EmailTokenPurpose.Registration, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        await PublishRegistrationCodeAsync(user, code, cancellationToken);
+        logger.LogInformation("Nepotvrđen korisnik {UserId} je dobio novi kod za potvrdu.", user.Id);
     }
 
     public async Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default)

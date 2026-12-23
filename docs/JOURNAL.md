@@ -482,3 +482,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Slika se preuzimala iznova svaki put kad bi se red ponovo prikazao. Ruta slike trazi token, pa `Image.network` nije dolazio u obzir.
 - Rjesenje/odluke: Uspjesno preuzeta slika ostaje u memoriji, a greska se ne pamti. Prekidac segmenata je premjesten iz desktop aplikacije u zajednicki paket.
 - Sljedece: Provjere i rucni tok, pa novi izgled auth ekrana (36a).
+
+### [2026-12-23] API: novi kod za potvrdu emaila
+- Kontekst: Novi izgled prijave ima "Posalji novi kod", a kod se do sada mogao dobiti samo pokusajem prijave.
+- Danas uradjeno: Anonimna ruta `POST /auth/resend-verification`, s testovima, i red u README-u zasto je anonimna.
+- Problemi/blokade: Ruta bez tokena ne smije odavati koji emailovi postoje.
+- Rjesenje/odluke: Uvijek 204, kao kod zaboravljene lozinke. Pauza od 60 s i slanje kroz Worker su isti kod koji koristi i prijava.
+- Sljedece: Novi izgled prijave, lozinke i potvrde na mobilnoj.
