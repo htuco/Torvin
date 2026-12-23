@@ -78,6 +78,16 @@ public static class ConfigurationExtensions
             o.Threshold = ReadDecimal(c, EnvVars.AnomalyThreshold);
         });
 
+    public static IServiceCollection AddAiOptions(this IServiceCollection services) =>
+        services.AddEnvOptions<AiOptions>((o, c) =>
+        {
+            o.BaseUrl = c[EnvVars.AiBaseUrl] ?? "";
+            o.ApiKey = c[EnvVars.AiApiKey] ?? "";
+            o.Model = c[EnvVars.AiModel] ?? "";
+            o.TimeoutSeconds = ReadInt(c, EnvVars.AiTimeoutSeconds);
+            o.DailyMessageLimit = ReadInt(c, EnvVars.AiDailyMessageLimit);
+        });
+
     public static IServiceCollection AddApiOptions(this IServiceCollection services) =>
         services.AddEnvOptions<ApiOptions>((o, c) =>
         {

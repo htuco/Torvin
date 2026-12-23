@@ -517,3 +517,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: kad sadržaj ide iza docka, svaka lista s vlastitim paddingom ostavi zadnji red ispod njega.
 - Rjesenje/odluke: jedna ekstenzija `withBottomInset` na skrolovima, a prazna stanja i greške to rade sami u `ScreenStateLayout`.
 - Sljedece: ručna provjera na Androidu.
+
+### [2026-12-23] API za AI asistenta
+- Kontekst: asistent treba odgovarati iz podataka prijavljenog korisnika, a da modelu ne ode nista tudje ni osjetljivo.
+- Danas uradjeno: pitanje, historija i zatvaranje razgovora, klijent za model s vremenskim ogranicenjem i jednim ponovnim pokusajem, dnevni broj pitanja i spisak polja koja se salju u README-u.
+- Problemi/blokade: nemam jos pravi kljuc, pa odgovor modela nisam vidio uzivo.
+- Rjesenje/odluke: model stoji iza interfejsa i testira se laznim odgovorom. Pitanja o ulaganju odbija server, ne model. Kontekst se skuplja samo po temi pitanja, bez imena i balansa.
+- Sljedece: ekran asistenta na mobilnoj.

@@ -10,8 +10,9 @@ public class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMessage>
     {
         builder.ToTable(t => t.HasCheckConstraint("CK_ChatMessages_Role", EnumCheckConstraint.Sql<ChatMessageRole>(nameof(ChatMessage.Role))));
 
-        builder.Property(m => m.Content).IsRequired().HasMaxLength(4000);
+        builder.Property(m => m.Content).IsRequired().HasMaxLength(ChatMessage.MaxContentLength);
 
-        builder.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(m => m.Conversation).WithMany(c => c.Messages).HasForeignKey(m => m.ConversationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
