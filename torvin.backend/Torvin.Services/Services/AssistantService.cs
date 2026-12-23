@@ -8,6 +8,7 @@ using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Assistant;
+using Torvin.Services.Budgets;
 using Torvin.Services.Configuration;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
@@ -49,8 +50,7 @@ public sealed class AssistantService(
         // Jedno pitanje po korisniku u obradi, inače paralelni zahtjevi preskoče dnevni broj
         using var turn = gate.TryEnter(userId) ?? throw new BusinessException(Conflict);
         // Dan počinje u lokalnu ponoć, ne u UTC
-        var today = TimeZoneInfo.ConvertTimeToUtc(
-            NextRunCalculator.LocalDate(DateTime.UtcNow).ToDateTime(TimeOnly.MinValue), NextRunCalculator.Zone);
+        var today = BudgetMath.StartOfDayUtc(NextRunCalculator.LocalDate(DateTime.UtcNow));
         var askedToday = await context.ChatMessages.CountAsync(m => m.Conversation.UserId == userId
             && m.Role == ChatMessageRole.User && m.CreatedAt >= today, cancellationToken);
         if (askedToday >= options.Value.DailyMessageLimit)

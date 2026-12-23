@@ -113,6 +113,7 @@ public class AssistantServiceTests
     [InlineData("Da li da uzmem kredit?", true)]
     [InlineData("Kako da blokiram kreditnu karticu?", false)]
     [InlineData("Kako da uložim prigovor na transakciju?", false)]
+    [InlineData("Kako da uložim u cilj štednje?", false)]
     public void AdviceFilter_RefusesOnlyAdvice(string question, bool refused) =>
         Assert.Equal(refused, AssistantPrompt.AsksForAdvice(question));
 
