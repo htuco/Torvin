@@ -454,3 +454,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Audit čuva kodove i JSON, a u njemu ima i ID-eva, koji ne smiju na ekran. Modeli naloga i status zahtjeva su postojali samo u mobilnoj aplikaciji. Izbor transakcije se gubio pri prelasku na drugi ekran.
 - Rjesenje/odluke: Kodovi se prevode na jednom mjestu, prikazuju se samo promijenjena polja, a ID se preskače. Nepoznat kod se ipak prikaže, da zapis ne nestane iz traga. Modeli su premješteni u zajednički paket umjesto da se kopiraju. Četiri ekrana koriste isti okvir liste, jer se razlikuju samo po kolonama i filterima. Izabrana transakcija i korisnik traju do odjave.
 - Sljedece: Desktop izvještaji i referentni podaci.
+
+### [2026-12-23] Desktop: referentni podaci
+- Kontekst: Upute traže da administrator uređuje sve referentne podatke, a do sada su se šifarnici mijenjali samo kroz API.
+- Danas uradjeno: Ekran Referentni podaci sa šest tabova (tipovi i statusi kartica, valute, tipovi i statusi transakcija, kategorije), pretragom, stranicama sa servera, dodavanjem, izmjenom i brisanjem uz potvrdu. Meni ima novu stavku i skrola se na niskom prozoru, a prazan dashboard vodi na "Podesi ref. podatke".
+- Problemi/blokade: Liste šifarnika su sortirane od najstarijeg, pa bi nov zapis bio na zadnjoj stranici. Isti redoslijed trebaju padajuće liste u obje aplikacije. Prva stranica se kešira, a ključ keša ne zna za redoslijed. Šifarnici nemaju ista polja: neki imaju kod, neki opis, a valuta simbol.
+- Rjesenje/odluke: Novi parametar `newestFirst` šalje samo ovaj ekran i on zaobilazi keš, pa padajuće liste ostaju iste. Jedna tabela i jedna forma rade za svih šest, a šta koji šifarnik ima piše na jednom mjestu. Kod se poslije dodavanja ne mijenja, jer se na njega veže logika. Zapis koji se koristi server ne briše, a razlog ostaje u dijalogu.
+- Sljedece: Obavijesti sa slikom na desktopu, pa izvještaji.
