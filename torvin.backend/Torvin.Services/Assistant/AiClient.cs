@@ -36,7 +36,7 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
         }
         else
         {
-            answer = await SendAsync("chat/completions", settings.Model, settings.ApiKey, messages, cancellationToken);
+            answer = await SendAsync("glavni", "chat/completions", settings.Model, settings.ApiKey, messages, cancellationToken);
         }
 
         if (answer is not null || settings.FallbackBaseUrl is null)
@@ -45,11 +45,11 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
         }
 
         // Puna adresa, i namjerno bez ključa: ključ glavnog servisa ne ide nikome drugom
-        return await SendAsync(settings.FallbackBaseUrl.TrimEnd('/') + "/chat/completions", settings.FallbackModel!,
+        return await SendAsync("rezervni", settings.FallbackBaseUrl.TrimEnd('/') + "/chat/completions", settings.FallbackModel!,
             apiKey: null, messages, cancellationToken);
     }
 
-    private async Task<string?> SendAsync(string url, string model, string? apiKey, IReadOnlyList<AiMessage> messages,
+    private async Task<string?> SendAsync(string service, string url, string model, string? apiKey, IReadOnlyList<AiMessage> messages,
         CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
@@ -75,7 +75,7 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
                 }
 
                 // Tijelo greške se ne loguje, jer može sadržavati dio upita
-                logger.LogWarning("AI servis je vratio {StatusCode}", (int)response.StatusCode);
+                logger.LogWarning("AI servis ({Service}) je vratio {StatusCode}", service, (int)response.StatusCode);
                 var transient = response.StatusCode == HttpStatusCode.TooManyRequests
                     || (int)response.StatusCode >= 500;
                 if (!transient || attempt == Attempts)
@@ -85,7 +85,7 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
             }
             catch (HttpRequestException exception)
             {
-                logger.LogWarning(exception, "AI servis nije dostupan");
+                logger.LogWarning(exception, "AI servis ({Service}) nije dostupan", service);
                 if (attempt == Attempts)
                 {
                     return null;
@@ -93,13 +93,13 @@ public sealed class AiClient(HttpClient http, IOptions<AiOptions> options, ILogg
             }
             catch (JsonException exception)
             {
-                logger.LogWarning(exception, "AI servis je vratio neispravan odgovor");
+                logger.LogWarning(exception, "AI servis ({Service}) je vratio neispravan odgovor", service);
                 return null;
             }
             // Timeout HttpClienta, a ne prekid zahtjeva od strane korisnika. Ne ponavlja se, da korisnik ne čeka duplo
             catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
             {
-                logger.LogWarning(exception, "AI servis nije odgovorio na vrijeme");
+                logger.LogWarning(exception, "AI servis ({Service}) nije odgovorio na vrijeme", service);
                 return null;
             }
 

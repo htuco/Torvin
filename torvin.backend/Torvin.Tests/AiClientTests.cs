@@ -96,6 +96,24 @@ public class AiClientTests
     }
 
     [Fact]
+    public async Task ExhaustedQuota_IsRetried_ThenFallbackAnswers()
+    {
+        var handler = new StubHandler(call => call < 3 ? new(HttpStatusCode.TooManyRequests) : Ok("Lokalno"));
+
+        Assert.Equal("Lokalno", await CompleteAsync(Client(handler, fallbackUrl: "http://lokalni/v1")));
+        Assert.Equal(3, handler.Calls);
+    }
+
+    [Fact]
+    public async Task BothFail_ReturnsNull()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+
+        Assert.Null(await CompleteAsync(Client(handler, fallbackUrl: "http://lokalni/v1")));
+        Assert.Equal(2, handler.Calls);
+    }
+
+    [Fact]
     public async Task PrimaryTimeout_UsesFallback()
     {
         var handler = new StubHandler(call => call == 1 ? throw new TaskCanceledException() : Ok("Lokalno"));
