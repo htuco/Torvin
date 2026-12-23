@@ -580,3 +580,9 @@ Authorization: Bearer {{desktop.response.body.token}}
 ###
 GET {{baseUrl}}/admin/reports/cards/pdf
 Authorization: Bearer {{desktop.response.body.token}}
+
+### 8. Novi kod za potvrdu emaila (uvijek 204, kod stiže samo za nepotvrđen aktivan račun)
+POST {{baseUrl}}/auth/resend-verification
+Content-Type: application/json
+
+{ "email": "{{email}}" }

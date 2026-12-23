@@ -165,6 +165,7 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
   | `POST /auth/login` | korisnik još nema token |
   | `POST /auth/register` | korisnik još nema račun |
   | `POST /auth/verify-email` | dio registracije: bez potvrđenog emaila prijava nije moguća |
+  | `POST /auth/resend-verification` | novi kod za potvrdu, dok se korisnik još ne može prijaviti |
   | `POST /auth/forgot-password` | korisnik bez lozinke ne može dobiti token |
   | `POST /auth/reset-password` | isto, a promjenu odobrava kod iz maila |
 
