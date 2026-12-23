@@ -2,7 +2,7 @@
 
 Torvin je platforma za upravljanje digitalnim novčanikom: virtualne kartice, interni transferi
 između korisnika, zahtjevi za novac, trajni nalozi, štednja, budžet po kategorijama i AI asistent
-za korisničku podršku. Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
+za korisničku podršku (asistent je u izradi). Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
 
 Seminarski rad iz predmeta Razvoj softvera II, FIT.
 Autor: Hamza Tuco, IB230181.
@@ -91,7 +91,7 @@ ostalih tabova vodi na Početnu.
 
 Početna jednim pozivom (`GET /dashboard`) pokazuje pozdrav, ukupan balans po valuti (oko sakriva iznose), brze akcije
 (Pošalji, Dodaj karticu, QR za primanje na aktivnoj kartici, glavnoj kad je aktivna), otvorene kartice, zadnjih 5
-transakcija i "Usluge" (zasad Omiljeni primaoci). Povlačenje nadolje je osvježava, a osvježi se i sama poslije slanja
+transakcija i "Usluge" (zahtjevi za novac, trajni nalozi i omiljeni primaoci). Povlačenje nadolje je osvježava, a osvježi se i sama poslije slanja
 novca i svake promjene kartice. Bez ijedne kartice nudi samo dodavanje kartice. Akcija koja nije moguća (slanje i QR
 bez aktivne kartice, dodavanje na pet otvorenih) je siva, a ispod piše zašto.
 
@@ -120,10 +120,10 @@ transakcija iz 00:30 po našem vremenu je u tom danu, i u filteru i pod zaglavlj
 ```bash
 cd torvin.frontend/torvin_desktop
 flutter pub get
-flutter run -d macos --dart-define=API_BASE_URL=http://localhost:5080
+flutter run -d windows --dart-define=API_BASE_URL=http://localhost:5080
 ```
 
-Za predaju se pravi Windows build, a na Macu se razvija na macOS-u. Desktop prijava radi samo za
+Za predaju se pravi Windows build, a na Macu se može razvijati i s `-d macos`. Desktop prijava radi samo za
 administratore. Token se čuva u sigurnom skladištu sistema (Windows Credential Manager, macOS Keychain), a kad istekne ili
 bude opozvan, aplikacija se vrati na prijavu.
 
