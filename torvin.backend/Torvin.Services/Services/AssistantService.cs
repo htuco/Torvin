@@ -48,7 +48,9 @@ public sealed class AssistantService(
         var question = request.Question.Trim();
         // Jedno pitanje po korisniku u obradi, inače paralelni zahtjevi preskoče dnevni broj
         using var turn = gate.TryEnter(userId) ?? throw new BusinessException(Conflict);
-        var today = DateTime.UtcNow.Date;
+        // Dan počinje u lokalnu ponoć, ne u UTC
+        var today = TimeZoneInfo.ConvertTimeToUtc(
+            NextRunCalculator.LocalDate(DateTime.UtcNow).ToDateTime(TimeOnly.MinValue), NextRunCalculator.Zone);
         var askedToday = await context.ChatMessages.CountAsync(m => m.Conversation.UserId == userId
             && m.Role == ChatMessageRole.User && m.CreatedAt >= today, cancellationToken);
         if (askedToday >= options.Value.DailyMessageLimit)
@@ -134,6 +136,8 @@ public sealed class AssistantService(
     public async Task CloseConversationAsync(CancellationToken cancellationToken = default)
     {
         var userId = currentUser.UserId;
+        // Zatvaranje dok pitanje čeka model bi odgovor upisalo u zatvoren razgovor
+        using var turn = gate.TryEnter(userId) ?? throw new BusinessException(Conflict);
         var conversation = await context.ChatConversations
             .FirstOrDefaultAsync(c => c.UserId == userId && c.ClosedAt == null, cancellationToken);
         if (conversation is null)

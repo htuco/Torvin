@@ -103,9 +103,16 @@ public class AssistantServiceTests
     }
 
     [Theory]
+    [InlineData("Zašto mi prenos nije prošao?")]
+    [InlineData("Gdje je moje plaćanje?")]
+    public void TransactionTopic_CoversTransferWords(string question) =>
+        Assert.True(AssistantPrompt.AsksAboutTransactions(question));
+
+    [Theory]
     [InlineData("U šta da uložim pare?", true)]
     [InlineData("Da li da uzmem kredit?", true)]
     [InlineData("Kako da blokiram kreditnu karticu?", false)]
+    [InlineData("Kako da uložim prigovor na transakciju?", false)]
     public void AdviceFilter_RefusesOnlyAdvice(string question, bool refused) =>
         Assert.Equal(refused, AssistantPrompt.AsksForAdvice(question));
 
@@ -117,6 +124,7 @@ public class AssistantServiceTests
         var first = setup.Service().AskAsync(Ask("Prvo"));
 
         var exception = await Assert.ThrowsAsync<BusinessException>(() => setup.Service().AskAsync(Ask("Drugo")));
+        await Assert.ThrowsAsync<BusinessException>(() => setup.Service().CloseConversationAsync());
         setup.Ai.Hold.SetResult();
         await first;
 
