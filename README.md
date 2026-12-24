@@ -693,6 +693,18 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
   `Torvin.Services` (licenca SIL OFL u `Reports/Fonts/OFL-Inter.txt`), a sistemski fontovi se ne koriste, pa PDF ima
   ispravne dijakritike i isti izgled u Dockeru i na Windowsu.
 
+### PDF izvod
+
+| Ruta | Šta |
+|---|---|
+| `GET /statements/preview?cardId&from&to` | broj stavki, priliv, odliv, saldo, početno i krajnje stanje jedne vlastite kartice |
+| `GET /statements/pdf?cardId&from&to` | PDF istog skupa (`izvod_4821_2026-12-01_2026-12-24.pdf`) |
+
+- Samo uloga `User`, a tuđa kartica vraća 404. `from` i `to` su dani po Europe/Sarajevo i oba su uključena.
+- Stavke su transakcije kartice (bez neuspjelih) i uplate i povlačenja štednje. Historija balansa se ne čuva, pa se
+  stanja računaju unazad od trenutnog balansa.
+- Mobilna: Početna → "PDF izvod" ili ikona u zaglavlju Transakcija; PDF se može sačuvati, podijeliti ili ispisati.
+
 ## Model baze
 
 Baza se zove `230181` i ima 19 glavnih i 7 referentnih tabela. ERD je u `docs/Torvin - ERD.pdf`, a izvor
