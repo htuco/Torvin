@@ -166,6 +166,37 @@ void main() {
     expect(photoUpload(Uint8List.fromList(utf8.encode('nije slika'))), isNull);
   });
 
+  testWidgets('odbijena slika ostavlja poruku servera ispod dugmeta', (tester) async {
+    final fake = FakeApi({
+      'PUT /me/photo': (_) => json(400, {
+        'message': 'Podaci nisu ispravni.',
+        'errors': {
+          'image': ['Slika je prevelika.'],
+        },
+      }),
+    });
+    await open(tester, fake, picker: FakePhotoPicker(png));
+
+    await tapText(tester, 'Promijeni sliku');
+    await tapText(tester, 'Izaberi iz galerije');
+
+    expect(find.descendant(of: find.byType(FormErrorText), matching: find.text('Slika je prevelika.')), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('kad se profil ne učita, odjava je u zaglavlju', (tester) async {
+    final fake = FakeApi({
+      'GET /me': (_) => json(503, {'message': 'Servis nije dostupan.'}),
+      'POST /auth/logout': (_) => json(200, {}),
+    });
+    await open(tester, fake);
+
+    await tester.tap(find.byTooltip('Odjava'));
+    await tester.pumpAndSettle();
+
+    expect(fake.sent('POST', '/auth/logout'), hasLength(1));
+  });
+
   testWidgets('uklanjanje slike traži potvrdu', (tester) async {
     final fake = FakeApi({
       'GET /me': (_) => json(200, profileJson(photoUrl: '/me/photo?v=1')),

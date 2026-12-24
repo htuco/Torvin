@@ -18,7 +18,23 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: AppBar(
+        title: const Text('Profil'),
+        actions: [
+          // Odjava mora biti dostupna i kad se profil ne učita
+          if (profile.hasError && !profile.hasValue)
+            IconButton(
+              style: IconButton.styleFrom(
+                fixedSize: const Size.square(AppConstants.subpageActionSize),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                overlayColor: Colors.transparent,
+              ),
+              tooltip: 'Odjava',
+              onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+              icon: const Icon(LucideIcons.logOut),
+            ),
+        ],
+      ),
       body: profile.when(
         loading: () => const SkeletonList(padding: EdgeInsets.all(AppConstants.spacingLG)),
         error: (error, _) => ErrorState.screen(
@@ -111,18 +127,22 @@ class _PhotoState extends ConsumerState<_Photo> {
   static const double _size = 96;
 
   bool _busy = false;
+  String? _error;
 
   Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await action();
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.fieldError('image') ?? error.message);
+        setState(() => _error = error.fieldError('image') ?? error.message);
       }
     } on PlatformException {
       if (mounted) {
-        showTorvinSnackBar(context, 'Slika nije dostupna. Provjerite da aplikacija smije koristiti kameru i slike.');
+        setState(() => _error = 'Slika nije dostupna. Provjerite da aplikacija smije koristiti kameru i slike.');
       }
     } finally {
       if (mounted) {
@@ -142,7 +162,7 @@ class _PhotoState extends ConsumerState<_Photo> {
     final upload = photoUpload(bytes);
     if (upload == null) {
       if (mounted) {
-        showTorvinSnackBar(context, 'Slika mora biti JPEG, PNG ili WebP.');
+        setState(() => _error = 'Slika mora biti JPEG, PNG ili WebP.');
       }
       return;
     }
@@ -199,6 +219,7 @@ class _PhotoState extends ConsumerState<_Photo> {
             label: const Text('Promijeni sliku'),
           ),
         ),
+        FormErrorText(_error),
       ],
     );
   }
