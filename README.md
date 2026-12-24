@@ -12,15 +12,44 @@ Autor: Hamza Tuco, IB230181.
 - **Backend** se sastoji od REST API-ja i zasebnog Worker servisa povezanih preko RabbitMQ-a,
   nad SQL Server bazom.
 
+## Arhitektura
+
+```mermaid
+flowchart LR
+    M["Mobilna (Flutter)<br/>korisnik"] -->|HTTP + JWT| API["Torvin.API"]
+    D["Desktop (Flutter)<br/>administrator"] -->|HTTP + JWT| API
+    API --> DB[("SQL Server<br/>baza 230181")]
+    API -->|poruke| MQ[["RabbitMQ"]]
+    MQ --> W["Torvin.Worker"]
+    W --> DB
+    W -->|SMTP| MAIL["Mailpit / SMTP"]
+    API -->|pitanja asistentu| AI["AI servis"]
+```
+
+API obrađuje zahtjeve, a sve pozadinsko (email, notifikacije, detekcija anomalija, trajni nalozi, upozorenja) radi
+Worker iz poruka koje API objavi poslije snimanja.
+
+## Preduslovi
+
+| Za šta | Treba |
+|---|---|
+| Backend | Docker Desktop (.NET SDK 10 samo za rad bez Dockera) |
+| Mobilna | Flutter 3.47.5 i Android emulator |
+| Desktop | Flutter 3.47.5 na Windowsu (Visual Studio s "Desktop development with C++") |
+
+Predaja ima gotove buildove u GitHub Releaseu, pa Flutter treba samo za pokretanje iz koda.
+
 ## Pokretanje
 
 ### Backend (Docker)
 
 Treba Docker Desktop (na Macu s Apple Siliconom uključena Rosetta, jer SQL Server image postoji
-samo za amd64). Iz roota repoa:
+samo za amd64).
+
+Konfiguracija se čita samo iz `.env` u rootu repoa. U predatom radu je u `.env-tajne.zip` (šifra je na DLWMS-u): raspakuj
+ga u root, da nastane `.env`. Za razvoj je dovoljno `cp .env.example .env`. Zatim:
 
 ```bash
-cp .env.example .env
 docker compose up -d --build
 docker compose ps
 ```
@@ -505,7 +534,7 @@ Worker upozorava kad se limit približi ili pređe. Tok je u `torvin.backend/Tor
 Worker za svaki prenos i plaćen zahtjev za novac računa skor anomalije iz korisnikovog uobičajenog obrasca (red
 `transaction-completed.anomalies`). Iznad praga pošiljalac dobija notifikaciju, a admin vidi sve ocijenjene transakcije.
 Kartica se ne blokira automatski. Algoritam (formula, signali, težine, prag i primjer iz seeda) je u
-`docs/recommender-dokumentacija.md`.
+`recommender-dokumentacija.md` u rootu repoa.
 
 | Ruta | Ko | Šta |
 |---|---|---|
@@ -719,7 +748,7 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
 
 ## Model baze
 
-Baza se zove `230181` i ima 19 glavnih i 7 referentnih tabela. ERD je u `docs/Torvin - ERD.pdf`, a izvor
+Baza se zove `230181` i ima 20 glavnih i 7 referentnih tabela. ERD je u `docs/Torvin - ERD.pdf`, a izvor
 dijagrama je `docs/erd.mmd`.
 
 - **Referentni podaci su tabele** koje administrator uređuje: tipovi i statusi kartica, valute, tipovi i
@@ -750,3 +779,4 @@ dijagrama je `docs/erd.mmd`.
 | `torvin.frontend/torvin_core` | Zajednički paket: API klijent, prijava i sesija, modeli, validatori, tema i widgeti |
 | `torvin.backend` | Backend rješenje `Torvin.slnx`: API, Worker, servisi i baza, modeli (DTO) i testovi |
 | `docs` | Dnevnik razvoja (`JOURNAL.md`) i ERD |
+| `recommender-dokumentacija.md` | Detekcija anomalija i AI asistent |
