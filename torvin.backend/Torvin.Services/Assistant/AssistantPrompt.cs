@@ -45,8 +45,8 @@ public static partial class AssistantPrompt
     [GeneratedRegex(@"\b(kartic|blokir|deblokir)", RegexOptions.IgnoreCase)]
     private static partial Regex Cards();
 
-    // "kontakt" samo kao imenica: "kontaktirati podršku" nije pitanje o primaocima
-    [GeneratedRegex(@"\b(omiljen|primaoc|primalac|kontakt(e|i|a|ima)?\b)", RegexOptions.IgnoreCase)]
+    // Samo množina: "kontakt podrške" i "da li je primalac dobio novac" nisu pitanja o listi primalaca
+    [GeneratedRegex(@"\b(omiljen|primaoc(i|e|ima)\b|primalaca\b|kontakt(e|i|ima)\b)", RegexOptions.IgnoreCase)]
     private static partial Regex Recipients();
 
     [GeneratedRegex(@"\b(transakc|uplat|poslao|poslala|poslan|slanj|primi|primlj|novac|novc|prenos|prijenos|transfer|plaćanj|placanj|čekanj|cekanj|ponište|poniste)",

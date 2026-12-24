@@ -127,10 +127,29 @@ public class AssistantServiceTests
         Assert.Equal(AssistantSourceTypes.Recipient, source.Type);
         Assert.Equal(mine.Id, source.Id);
         var system = setup.Ai.Calls.Single()[0].Content;
-        Assert.Contains("(broj: 1)", system);
+        Assert.Contains("primalaca korisnika: 1.", system);
         Assert.DoesNotContain("Komšija", system);
         Assert.DoesNotContain(setup.Other.LastName, system);
         Assert.DoesNotContain(setup.Other.Username, system);
+    }
+
+    [Fact]
+    public async Task FavoriteRecipients_OverTheLimit_TellTheModelTheRealNumber()
+    {
+        var setup = await NewAsync();
+        for (var i = 0; i <= AssistantService.RecipientsInContext; i++)
+        {
+            var user = await TestUsers.AddAsync(setup.Context, $"primalac{i}.asistent", AppRoles.User);
+            setup.Context.FavoriteRecipients.Add(new FavoriteRecipient { UserId = setup.Me.Id, RecipientUserId = user.Id });
+        }
+
+        await setup.Context.SaveChangesAsync();
+
+        var answer = await setup.Service().AskAsync(Ask("Ko su mi omiljeni?"));
+
+        Assert.Equal(AssistantService.RecipientsInContext, answer.Sources.Count);
+        var system = setup.Ai.Calls.Single()[0].Content;
+        Assert.Contains($"primalaca korisnika: {AssistantService.RecipientsInContext + 1}.", system);
     }
 
     [Theory]
@@ -138,6 +157,8 @@ public class AssistantServiceTests
     [InlineData("Prikaži moje kontakte", true)]
     [InlineData("Kojim primaocima šaljem novac?", true)]
     [InlineData("Kako da kontaktiram podršku?", false)]
+    [InlineData("Koji je kontakt podrške?", false)]
+    [InlineData("Da li je primalac dobio novac?", false)]
     [InlineData("Kako da blokiram karticu?", false)]
     public void RecipientTopic(string question, bool expected) =>
         Assert.Equal(expected, AssistantPrompt.AsksAboutRecipients(question));

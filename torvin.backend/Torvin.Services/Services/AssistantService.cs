@@ -209,17 +209,18 @@ public sealed class AssistantService(
         if (AssistantPrompt.AsksAboutRecipients(question))
         {
             // Modelu ide samo broj. Ko su primaoci zna aplikacija, po ID-u zapisa s vlastite liste
-            var favorites = await context.FavoriteRecipients.AsNoTracking()
-                .Where(f => f.UserId == userId)
+            var mine = context.FavoriteRecipients.AsNoTracking().Where(f => f.UserId == userId);
+            var total = await mine.CountAsync(cancellationToken);
+            var favorites = await mine
                 .OrderBy(f => f.RecipientUser.LastName).ThenBy(f => f.RecipientUser.FirstName).ThenBy(f => f.Id)
                 .Take(RecipientsInContext)
                 .Select(f => f.Id)
                 .ToListAsync(cancellationToken);
             sources.AddRange(favorites.Select(id =>
                 new AssistantSource(AssistantSourceTypes.Recipient, "Omiljeni primalac", id)));
-            lines.Add(favorites.Count == 0
+            lines.Add(total == 0
                 ? "- Korisnik nema omiljenih primalaca. Dodaju se iz detalja transakcije."
-                : $"- Aplikacija ispod odgovora prikazuje omiljene primaoce korisnika (broj: {favorites.Count}).");
+                : $"- Broj omiljenih primalaca korisnika: {total}. Aplikacija ispod odgovora prikazuje njih {favorites.Count}.");
         }
 
         var data = lines.Count == 0

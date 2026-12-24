@@ -255,6 +255,43 @@ void main() {
     });
   }
 
+  testWidgets('duža lista primalaca se skrati na tri, a uklonjen primalac se ne crta', (tester) async {
+    final fake = api(
+      messages: [
+        messageJson('Assistant', 'Ovo su vaši omiljeni.', sources: [
+          for (var id = 1; id <= 6; id++) sourceJson('Omiljeni primalac', id: id, type: 'Primalac'),
+        ]),
+      ],
+    );
+    // Šesti izvor više nije među omiljenim
+    fake.routes['GET /favorite-recipients'] = (_) =>
+        json(200, page([for (var id = 1; id <= 5; id++) favoriteJson(id: id, nickname: 'Primalac broj $id')]));
+    await pumpAt(tester, fake, '/assistant');
+
+    expect(find.text('Primalac broj 3'), findsOneWidget);
+    expect(find.text('Primalac broj 4'), findsNothing);
+    expect(find.textContaining('Primalac: Omiljeni primalac'), findsNothing);
+
+    await tester.tap(find.text('još 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Primalac broj 5'), findsOneWidget);
+  });
+
+  testWidgets('kad su svi primaoci iz poruke uklonjeni, nema ni naslova "Na osnovu:"', (tester) async {
+    final fake = api(
+      messages: [
+        messageJson('Assistant', 'Ovo su vaši omiljeni.', sources: [
+          sourceJson('Omiljeni primalac', id: 3, type: 'Primalac'),
+        ]),
+      ],
+    );
+    fake.routes['GET /favorite-recipients'] = (_) => json(200, page([]));
+    await pumpAt(tester, fake, '/assistant');
+
+    expect(find.text('Ovo su vaši omiljeni.'), findsOneWidget);
+    expect(find.text('Na osnovu:'), findsNothing);
+  });
+
   testWidgets('omiljeni primaoci su redovi sa slikom, a dodir otvara slanje novca', (tester) async {
     final fake = api(
       messages: [

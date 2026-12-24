@@ -81,8 +81,8 @@ class AssistantMessage extends StatelessWidget {
   }
 }
 
-/// "Na osnovu:": kartice jedna do druge, transakcije i primaoci kao liste (duža lista transakcija se prikaže tek na zahtjev). Dodir otvara zapis.
-/// Izvor koji aplikacija nema (starija poruka, neuspio poziv) ostaje tekst koji je poslao server.
+/// "Na osnovu:": kartice jedna do druge, transakcije i primaoci kao liste (duža lista se prikaže tek na zahtjev). Dodir otvara zapis.
+/// Izvor koji aplikacija nema (starija poruka, neuspio poziv) ostaje tekst koji je poslao server, osim primaoca.
 class _Sources extends ConsumerStatefulWidget {
   const _Sources(this.sources);
 
@@ -124,7 +124,8 @@ class _SourcesState extends ConsumerState<_Sources> {
         recipients.add(recipient);
       } else if (transaction != null) {
         transactions.add(transaction);
-      } else {
+      } else if (source.type != AssistantSourceTypes.recipient) {
+        // Uklonjen omiljeni se preskače: opis mu je za svakog isti i ništa ne govori
         rest.add(source);
       }
     }
@@ -134,6 +135,13 @@ class _SourcesState extends ConsumerState<_Sources> {
     final error = cardsById?.error ?? transactionsById?.error ?? recipientsById?.error;
     final hidden = transactions.length - _Sources.shown;
     final restHidden = rest.length - _Sources.shown;
+    final recipientsHidden = recipients.length - _Sources.shown;
+    final more = [hidden, restHidden, recipientsHidden].fold(0, (sum, count) => sum + math.max(count, 0));
+
+    // Svi izvori mogu biti uklonjeni primaoci, pa ne ostaje ni naslov
+    if (!loading && error == null && cards.isEmpty && recipients.isEmpty && transactions.isEmpty && rest.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -147,7 +155,11 @@ class _SourcesState extends ConsumerState<_Sources> {
           if (cards.isNotEmpty) _cards(cards),
           if (recipients.isNotEmpty) ...[
             if (cards.isNotEmpty) const SizedBox(height: AppConstants.spacingRow),
-            DetailsPanel.list(children: [for (final recipient in recipients) _RecipientRow(recipient)]),
+            DetailsPanel.list(
+              children: [
+                for (final recipient in _all ? recipients : recipients.take(_Sources.shown)) _RecipientRow(recipient),
+              ],
+            ),
           ],
           if (transactions.isNotEmpty) ...[
             if (cards.isNotEmpty || recipients.isNotEmpty) const SizedBox(height: AppConstants.spacingRow),
@@ -168,12 +180,12 @@ class _SourcesState extends ConsumerState<_Sources> {
               child: Text('${source.type}: ${source.description}', style: muted),
             ),
           if (error != null) InfoNote('Prikaz se nije učitao. ${ApiException.messageOf(error)}'),
-          if (!_all && (hidden > 0 || restHidden > 0))
+          if (!_all && more > 0)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: () => setState(() => _all = true),
-                child: Text('još ${(hidden > 0 ? hidden : 0) + (restHidden > 0 ? restHidden : 0)}'),
+                child: Text('još $more'),
               ),
             ),
         ],
