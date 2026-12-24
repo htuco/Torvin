@@ -50,6 +50,7 @@ class UserResponse {
     required this.cardCount,
     required this.createdAt,
     required this.lastLoginAt,
+    required this.photoUrl,
   });
 
   factory UserResponse.fromJson(Map<String, dynamic> json) => UserResponse(
@@ -61,6 +62,7 @@ class UserResponse {
     status: UserStatus.fromApi(json['status'] as String),
     cardCount: json['cardCount'] as int,
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
+    photoUrl: json['photoUrl'] as String?,
     lastLoginAt: switch (json['lastLoginAt']) {
       final String value => DateTime.parse(value).toUtc(),
       _ => null,
@@ -78,6 +80,9 @@ class UserResponse {
 
   /// Posljednja uspješna prijava; `null` kad se korisnik nikad nije prijavio.
   final DateTime? lastLoginAt;
+
+  /// `null` kad korisnik nema profilnu sliku.
+  final String? photoUrl;
 
   String get fullName => '$firstName $lastName';
 }

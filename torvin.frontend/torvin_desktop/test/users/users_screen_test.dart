@@ -168,6 +168,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('korisnik s profilnom slikom ima sliku umjesto inicijala', (tester) async {
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    final api = FakeApi({
+      'GET $_path': (_) => _page([
+        {..._user(), 'photoUrl': '$_path/$_id/photo?v=1'},
+      ]),
+      'GET $_path/$_id/photo': (_) => http.Response.bytes(png, 200, headers: {'content-type': 'image/png'}),
+      'GET /admin/reversal-requests': (_) => pendingCount(0),
+    });
+    await pumpAdminAt(tester, api, '/users', session: adminSession());
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('AH'), findsNothing);
+  });
+
   testWidgets('panel čiji se detalji ne učitaju može se zatvoriti', (tester) async {
     final server = _Server();
     server.api.routes['GET $_path/$_id'] = (_) => json(503, {'message': 'Servis nije dostupan.'});
