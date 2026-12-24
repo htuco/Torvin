@@ -23,6 +23,13 @@ public sealed class AdminUsersController(IUserService userService) : ControllerB
     public Task<UserDetailResponse> GetById(int id, CancellationToken cancellationToken) =>
         userService.GetByIdAsync(id, cancellationToken);
 
+    [HttpGet("{id:int}/photo")]
+    public async Task<IActionResult> GetPhoto(int id, CancellationToken cancellationToken)
+    {
+        var photo = await userService.GetPhotoAsync(id, cancellationToken);
+        return File(photo.Data, photo.ContentType);
+    }
+
     [HttpPost("{id:int}/block")]
     public Task<UserDetailResponse> Block(int id, UserBlockRequest request, CancellationToken cancellationToken) =>
         userService.BlockAsync(id, request, cancellationToken);

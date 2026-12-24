@@ -20,6 +20,9 @@ public class User : BaseEntity
     // Posljednja uspješna prijava, za admin detalj korisnika
     public DateTime? LastLoginAt { get; set; }
 
+    // Token nosi broj s kojim je izdan. Promjena lozinke ga poveća, pa svi raniji tokeni prestaju važiti
+    public int TokenVersion { get; set; }
+
     public byte[]? ProfileImage { get; set; }
     public string? ProfileImageContentType { get; set; }
 

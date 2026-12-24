@@ -17,7 +17,7 @@ public class JwtTokenServiceTests
     [Fact]
     public async Task IssuedToken_HasSubjectRoleTokenIdAndExpiry()
     {
-        var issued = new JwtTokenService(Options.Create(AuthServiceTests.Jwt)).Issue(42, "User");
+        var issued = new JwtTokenService(Options.Create(AuthServiceTests.Jwt)).Issue(42, "User", 0);
 
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(issued.Token,
             Parameters(AuthServiceTests.Jwt.Key, AuthServiceTests.Jwt.Audience));
@@ -35,7 +35,7 @@ public class JwtTokenServiceTests
     [InlineData("0123456789abcdef0123456789abcdef", "torvin-test", "drugi-izdavac")]
     public async Task WrongKeyAudienceOrIssuer_FailsValidation(string key, string audience, string issuer)
     {
-        var issued = new JwtTokenService(Options.Create(AuthServiceTests.Jwt)).Issue(42, "User");
+        var issued = new JwtTokenService(Options.Create(AuthServiceTests.Jwt)).Issue(42, "User", 0);
 
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(issued.Token, Parameters(key, audience, issuer));
 
@@ -47,6 +47,6 @@ public class JwtTokenServiceTests
     {
         var service = new JwtTokenService(Options.Create(AuthServiceTests.Jwt));
 
-        Assert.NotEqual(service.Issue(1, "User").TokenId, service.Issue(1, "User").TokenId);
+        Assert.NotEqual(service.Issue(1, "User", 0).TokenId, service.Issue(1, "User", 0).TokenId);
     }
 }

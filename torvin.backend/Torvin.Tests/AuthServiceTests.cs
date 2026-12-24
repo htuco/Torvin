@@ -44,6 +44,7 @@ public class AuthServiceTests
         new NoCurrentUser(),
         new EmailCodeService(context),
         publisher ?? new FakeMessagePublisher(),
+        new ActiveUserCheck(context, new MemoryCache(new MemoryCacheOptions())),
         NullLogger<AuthService>.Instance);
 
     private static LoginRequest Login(string login, string password = TestUsers.Password, ClientApp app = ClientApp.Mobile) =>
