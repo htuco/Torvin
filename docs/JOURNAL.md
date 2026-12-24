@@ -573,3 +573,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: kartica balansa raste s brojem valuta, pa karusel ne moze imati fiksnu visinu.
 - Rjesenje/odluke: obican horizontalni skrol s listanjem po stranama, gdje sve strane dobijaju visinu kartice balansa.
 - Sljedece: primaoci sa slikom u asistentu.
+
+### [2026-12-24] Font i filter cipovi
+- Kontekst: vizuelni pregled ekrana je pokazao da neizabrani filteri nemaju vidljiv tekst, a dio tekstova nije u fontu aplikacije.
+- Danas uradjeno: font usao u tekstualnu skalu teme, cip dobio dva obicna stila, status u redu liste se prelama.
+- Problemi/blokade: testovi su prolazili jer nisu provjeravali boju teksta ni font komponenata.
+- Rjesenje/odluke: dodani testovi koji citaju stvarnu boju i font nacrtanog teksta.
+- Sljedece: ostale primjedbe na izgled.

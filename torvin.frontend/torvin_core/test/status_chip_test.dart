@@ -94,4 +94,16 @@ void main() {
       expect(TorvinColors.light.warningText, const Color(0xFF8F6400));
     });
   });
+
+  testWidgets('tekstualni status se u uskom prostoru prelomi umjesto da prelije', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: const Scaffold(
+        body: Center(child: SizedBox(width: 60, child: StatusLabel(label: 'Na čekanju', tone: StatusTone.neutral))),
+      ),
+    ));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Na čekanju'), findsOneWidget);
+  });
 }

@@ -25,6 +25,47 @@ void main() {
     }
   });
 
+  test('i teme komponenata koriste Inter, a ne font uređaja', () {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme, AppTheme.desktopLightTheme, AppTheme.desktopDarkTheme]) {
+      final styles = {
+        'zaglavlje': theme.appBarTheme.titleTextStyle,
+        'primarno dugme': theme.filledButtonTheme.style!.textStyle!.resolve({}),
+        'sporedno dugme': theme.outlinedButtonTheme.style!.textStyle!.resolve({}),
+        'tekst dugme': theme.textButtonTheme.style!.textStyle!.resolve({}),
+        'čip': theme.chipTheme.labelStyle,
+        'izabran čip': theme.chipTheme.secondaryLabelStyle,
+        'snackbar': theme.snackBarTheme.contentTextStyle,
+        'tooltip': theme.tooltipTheme.textStyle,
+        'hint': theme.inputDecorationTheme.hintStyle,
+      };
+      for (final MapEntry(:key, :value) in styles.entries) {
+        expect(value!.fontFamily, AppTheme.fontFamily, reason: key);
+      }
+    }
+  });
+
+  testWidgets('tekst filter čipa se vidi: tamni na neizabranom, a svijetli na izabranom', (tester) async {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      await tester.pumpWidget(MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: Row(children: [
+            ChoiceChip(label: const Text('Sve'), selected: true, onSelected: (_) {}),
+            ChoiceChip(label: const Text('Poslano'), selected: false, onSelected: (_) {}),
+          ]),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      TextStyle styleOf(String label) =>
+          tester.widget<RichText>(find.descendant(of: find.text(label), matching: find.byType(RichText))).text.style!;
+
+      expect(styleOf('Sve').color, theme.colorScheme.onInverseSurface);
+      expect(styleOf('Poslano').color, theme.colorScheme.onSurface);
+      expect(styleOf('Poslano').fontFamily, AppTheme.fontFamily);
+    }
+  });
+
   test('dugme visine 48 (mobilna) ima tekst 15/600, a dugme visine 40 (desktop) 14/600', () {
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
       final style = theme.filledButtonTheme.style!.textStyle!.resolve({})!;
