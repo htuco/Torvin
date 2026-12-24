@@ -1,8 +1,43 @@
 # Torvin: dokumentacija algoritama
 
-Ovaj dokument opisuje algoritme u Torvinu: detekciju anomalija u transakcijama (uslov odobrenja teme) i AI asistenta
-(dopunjava se uz task 41). Opis odgovara implementaciji: svaki signal koji je ovdje naveden ulazi u skor, a kod je u
-`torvin.backend/Torvin.Services/Anomalies/`.
+Ovaj dokument opisuje algoritme u Torvinu: detekciju anomalija u transakcijama (uslov odobrenja teme) i AI asistenta. Opis odgovara implementaciji: svaki signal koji je ovdje naveden ulazi u skor. Kod detekcije je u
+`torvin.backend/Torvin.Services/Anomalies/`, a asistenta u `torvin.backend/Torvin.Services/Assistant/`.
+
+## AI asistent (Vin)
+
+### Šta radi
+
+Vin odgovara na pitanja o karticama, transakcijama i korištenju aplikacije. Ništa ne izvršava: objasni korake, a korisnik ih
+sam uradi na odgovarajućem ekranu.
+
+### Tok pitanja
+
+1. Mobilna šalje `POST /assistant/messages`. Korisnik se uzima iz tokena.
+2. `AssistantService` odbija drugo pitanje dok se prethodno obrađuje i pitanje preko dnevnog broja (`AI_DAILY_MESSAGE_LIMIT`).
+3. Pitanje o ulaganju, kreditima ili kamatama dobija gotov odgovor o odbijanju, bez poziva modela.
+4. Po ključnim riječima iz pitanja učitavaju se podaci prijavljenog korisnika: zadnjih 10 kartica i zadnjih 10 transakcija.
+5. Modelu idu uputa, ti podaci, zadnjih 6 poruka razgovora i pitanje (`AiClient`, OpenAI-kompatibilan servis). Kad glavni
+   servis ne odgovori, pita se rezervni, ako je zadan.
+6. Pitanje, odgovor i izvori se snimaju zajedno, tek kad odgovor postoji.
+
+### Uputa modelu
+
+Zove se Vin, odgovara na bosanskom i kratko, ne daje finansijske, investicijske, poreske ni pravne savjete, ništa ne
+izvršava, koristi samo podatke iz upita i ne izmišlja. Uz to ima kratke upute kako se najčešće radnje rade u aplikaciji.
+Cijeli tekst je u `AssistantPrompt.System`.
+
+### Objašnjivost
+
+Uz odgovor server vraća `sources`: vrstu i opis svakog zapisa koji je dat modelu. Mobilna ih ispod odgovora prikazuje pod
+"Na osnovu:" kao kartice i transakcije, a dodir otvara zapis. ID zapisa služi samo za to i ne šalje se modelu.
+
+### Ograničenja i zaštite
+
+- Ime, email, telefon, pun broj kartice, balans, imena drugih korisnika, napomene, lozinke i tokeni se ne šalju. Ono što
+  korisnik sam upiše u pitanje šalje se takvo kakvo jeste.
+- Tema pitanja se prepoznaje po korijenima riječi, pa za neuobičajeno sročeno pitanje model ne dobije podatke i treba da
+  kaže da ih nema.
+- Model može pogriješiti, zato korisnik uz odgovor vidi zapise na osnovu kojih je nastao.
 
 ## Detekcija anomalija
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
 using Torvin.Model.Requests;
@@ -173,10 +174,10 @@ public sealed class AssistantService(
                 .Where(c => c.UserId == userId)
                 .OrderByDescending(c => c.CreatedAt)
                 .Take(CardsInContext)
-                .Select(c => new { c.Last4Digits, Type = c.CardType.Name, Status = c.CardStatus.Name, c.Currency.Code })
+                .Select(c => new { c.Id, c.Last4Digits, Type = c.CardType.Name, Status = c.CardStatus.Name, c.Currency.Code })
                 .ToListAsync(cancellationToken);
-            sources.AddRange(cards.Select(c => new AssistantSource("Kartica",
-                $"•••• {c.Last4Digits}, {c.Type}, {c.Code.Trim()}, status {c.Status}")));
+            sources.AddRange(cards.Select(c => new AssistantSource(AssistantSourceTypes.Card,
+                $"•••• {c.Last4Digits}, {c.Type}, {c.Code.Trim()}, status {c.Status}", c.Id)));
         }
 
         if (AssistantPrompt.AsksAboutTransactions(question))
@@ -187,6 +188,7 @@ public sealed class AssistantService(
                 .Take(TransactionsInContext)
                 .Select(t => new
                 {
+                    t.Id,
                     t.CreatedAt,
                     Sent = t.SenderUserId == userId,
                     t.Amount,
@@ -197,9 +199,9 @@ public sealed class AssistantService(
                 })
                 .ToListAsync(cancellationToken);
             var culture = CultureInfo.GetCultureInfo("bs-Latn-BA");
-            sources.AddRange(transactions.Select(t => new AssistantSource("Transakcija",
+            sources.AddRange(transactions.Select(t => new AssistantSource(AssistantSourceTypes.Transaction,
                 $"{NextRunCalculator.LocalDate(t.CreatedAt).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}, {(t.Sent ? "poslano" : "primljeno")} "
-                + $"{t.Amount.ToString("N2", culture)} {t.Code.Trim()}, {t.Type}, status {t.Status}, referenca {t.ReferenceNumber}")));
+                + $"{t.Amount.ToString("N2", culture)} {t.Code.Trim()}, {t.Type}, status {t.Status}, referenca {t.ReferenceNumber}", t.Id)));
         }
 
         var data = sources.Count == 0

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../features/assistant/presentation/assistant_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
@@ -87,6 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(observers: [TabMenuObserver(openMenu)], routes: [
             GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
             GoRoute(path: AppRoutes.favorites, builder: (_, _) => const FavoritesScreen()),
+            GoRoute(path: AppRoutes.assistant, builder: (_, _) => const AssistantScreen()),
             GoRoute(
               path: AppRoutes.moneyRequests,
               builder: (_, _) => const MoneyRequestsScreen(),

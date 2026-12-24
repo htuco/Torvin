@@ -76,6 +76,10 @@ public class AssistantServiceTests
         var source = Assert.Single(answer.Sources);
         Assert.Equal("Kartica", source.Type);
         Assert.Contains("•••• 1111", source.Description);
+        // Id vodi na vlastiti zapis, a modelu se ne šalje
+        Assert.Equal((await setup.Context.Cards.SingleAsync(c => c.UserId == setup.Me.Id)).Id, source.Id);
+        Assert.Contains($"- Kartica: {source.Description}", system);
+        Assert.EndsWith(source.Description, system);
     }
 
     [Fact]
@@ -100,6 +104,11 @@ public class AssistantServiceTests
         Assert.DoesNotContain("44,44", system);
         Assert.DoesNotContain(setup.Other.LastName, system);
         Assert.Equal(2, answer.Sources.Count);
+        var visible = await setup.Context.Transactions
+            .Where(t => t.Amount == 11.11m || t.Amount == 33.33m)
+            .Select(t => (int?)t.Id)
+            .ToListAsync();
+        Assert.Equal(visible.Order(), answer.Sources.Select(s => s.Id).Order());
     }
 
     [Theory]

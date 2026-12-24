@@ -61,6 +61,22 @@ void main() {
     expect(error.fieldError('username'), isNull);
   });
 
+  test('POST s dužim rokom čeka sporiji odgovor, a kraći rok javlja da server ne odgovara', () async {
+    final api = ApiClient(
+      httpClient: MockClient((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        return http.Response('', 204);
+      }),
+      readToken: () async => null,
+      onUnauthorized: () {},
+    );
+
+    expect(await api.post('/assistant/messages', limit: const Duration(seconds: 5)), isNull);
+    final error = await _capture(api.post('/assistant/messages', limit: const Duration(milliseconds: 10)));
+    expect(error.statusCode, 0);
+    expect(error.message, ApiClient.unreachableMessage);
+  });
+
   group('multipart forma', () {
     final file = UploadFile(
       field: 'image',
