@@ -21,13 +21,14 @@ flowchart LR
     API --> DB[("SQL Server<br/>baza 230181")]
     API -->|poruke| MQ[["RabbitMQ"]]
     MQ --> W["Torvin.Worker"]
+    W -->|zakazivači objavljuju| MQ
     W --> DB
     W -->|SMTP| MAIL["Mailpit / SMTP"]
     API -->|pitanja asistentu| AI["AI servis"]
 ```
 
 API obrađuje zahtjeve, a sve pozadinsko (email, notifikacije, detekcija anomalija, trajni nalozi, upozorenja) radi
-Worker iz poruka koje API objavi poslije snimanja.
+Worker, iz poruka koje objave API ili njegovi zakazivači (trajni nalozi i zakazane obavijesti).
 
 ## Preduslovi
 
