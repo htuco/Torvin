@@ -552,3 +552,11 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: historija balansa se ne cuva, a stednja mijenja balans a nije transakcija.
 - Rjesenje/odluke: stanje se racuna unazad od trenutnog balansa, iz transakcija i pokreta stednje. Ako se kartica promijeni tokom citanja, izvod se cita ponovo.
 - Sljedece: proba na uredjaju.
+
+### [2026-12-24] Profil korisnika
+- Kontekst: korisnik nije mogao mijenjati svoje podatke, lozinku ni sliku.
+- Danas uradjeno: rute `/me`, ekran profila na mobilnoj sa slikom s kamere ili iz galerije, i slika korisnika u admin listi.
+- Problemi/blokade: promjena lozinke mora izbaciti druge prijave, a server pamti samo opozvane tokene koje je sam vidio.
+- Rjesenje/odluke: racun ima verziju tokena koja raste s lozinkom, a tekuca sesija dobije novi token. Klijent ne odjavljuje zbog 401 za token koji je vec zamijenio.
+- Sljedece: slike i u listama primalaca.
+
