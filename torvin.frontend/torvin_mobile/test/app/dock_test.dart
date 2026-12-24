@@ -43,9 +43,11 @@ void main() {
       return null;
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    // Testovi inače gase animacije (`flutter_test_config.dart`)
-    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures();
     await pumpAt(tester, api(), '/dashboard');
+    // Testovi inače gase animacije (`flutter_test_config.dart`). Uključuju se tek sad, jer se Vin na Početnoj stalno
+    // miče; kad se tab promijeni, Početna se ne vidi i njegova animacija stoji
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures();
+    await tester.pump();
     final start = tester.getRect(indicator).left;
 
     await tester.tap(tab('Transakcije'));

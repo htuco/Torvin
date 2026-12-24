@@ -531,3 +531,17 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: lokalni model jos nisam instalirao, pa je rezerva provjerena samo testovima.
 - Rjesenje/odluke: isti format upita za oba servisa, a kljuc glavnog se rezervnom ne salje. Eksterni servis ostaje glavni put.
 - Sljedece: kljuc za glavni servis i lokalni model.
+
+### [2026-12-24] Mobilna: asistent Vin
+- Kontekst: asistent je imao samo API. Trebao je ekran, ulaz s Početne i lik s imenom Vin.
+- Danas uradjeno: razgovor s historijom, prijedlozi pitanja, "Na osnovu" s dugmetom na karticu ili transakciju, nova konverzacija uz potvrdu i animirani Vin koji pokazuje da li razmislja, odgovara ili je doslo do greske.
+- Problemi/blokade: model odgovara sporije od ostalih ruta, a klijent je cekao samo 15 sekundi.
+- Rjesenje/odluke: samo pitanje asistentu ceka 90 sekundi. Asistent nista ne izvrsava, nego vodi na ekran gdje korisnik sam potvrdi. Avatar se crta iz jedne slike, bez novih paketa.
+- Sljedece: provjera na uredjaju u obje teme.
+
+### [2026-12-24] Vin: prikaz odgovora i animacija
+- Kontekst: odgovor je bio dug tekst s nabrojanim transakcijama, a animacija je skakala pri promjeni stanja.
+- Danas uradjeno: kartice i transakcije ispod odgovora crtaju se kao u ostatku aplikacije, tri tacke dok se ceka, Vin kao ikona na Pocetnoj i meki prijelazi.
+- Problemi/blokade: crveni sjaj iza Vina na tamnoj temi je izgledao kao mrlja.
+- Rjesenje/odluke: aplikacija sama ucita zapise po ID-u iz odgovora (jedan poziv po vrsti), pa prikaz ne zavisi od onoga sto model napise. Sjaj je uklonjen.
+- Sljedece: pregled na uredjaju.

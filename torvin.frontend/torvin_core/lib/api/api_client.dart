@@ -21,6 +21,10 @@ class ApiClient {
 
   /// Fajl traje duže od običnog poziva: server PDF pravi tek kad ga admin zatraži, a slika ima do nekoliko MB.
   static const Duration fileTimeout = Duration(seconds: 60);
+
+  /// Pitanje asistentu: model odgovara sporije od ostalih ruta, a server uz rezervni model čeka i duže od 60 s.
+  static const Duration assistantTimeout = Duration(seconds: 90);
+
   static const String genericMessage = 'Došlo je do greške. Pokušajte ponovo.';
   static const String unreachableMessage = 'Server nije dostupan. Provjerite vezu i pokušajte ponovo.';
 
@@ -30,8 +34,10 @@ class ApiClient {
 
   /// Vraća JSON tijelo odgovora, ili `null` kad ga nema (204).
   /// `authorized: false` je samo za anonimne rute prijave, koje ne šalju token.
-  Future<Map<String, dynamic>?> post(String path, {Object? body, bool authorized = true}) => _send(
+  Future<Map<String, dynamic>?> post(String path, {Object? body, bool authorized = true, Duration limit = timeout}) =>
+      _send(
         authorized: authorized,
+        limit: limit,
         headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
         request: (headers) =>
             _httpClient.post(Uri.parse('${AppConfig.apiBaseUrl}$path'), headers: headers, body: jsonEncode(body)),

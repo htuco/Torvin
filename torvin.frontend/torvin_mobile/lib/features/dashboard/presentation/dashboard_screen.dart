@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../assistant/presentation/vin_avatar.dart';
+import '../../assistant/presentation/vin_pose.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/initials_avatar.dart';
@@ -160,9 +162,25 @@ class _Header extends ConsumerWidget {
                 '${greeting(DateTime.now(), isNewUser: isNewUser)},',
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
-              Text('$firstName $lastName', style: theme.textTheme.titleLarge),
+              Text(
+                '$firstName $lastName',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge,
+              ),
             ],
           ),
+        ),
+        // Ulaz u asistenta: umjesto dugmeta "Asistent" iz 1b je sam Vin, u mirovanju
+        IconButton(
+          tooltip: 'Vin',
+          style: IconButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: const Size.square(AppConstants.greetingAvatarSize),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: () => context.push(AppRoutes.assistant),
+          icon: const VinAvatar(state: VinState.idle, size: AppConstants.greetingAvatarSize, headOnly: true),
         ),
         // Prekidač teme i odjava su ovdje dok ne postoji ekran profila. Visoki su kao avatar (44), da zaglavlje ne
         // bude više nego u 1b

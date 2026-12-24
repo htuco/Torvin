@@ -2,7 +2,7 @@
 
 Torvin je platforma za upravljanje digitalnim novčanikom: virtualne kartice, interni transferi
 između korisnika, zahtjevi za novac, trajni nalozi, štednja, budžet po kategorijama i AI asistent
-za korisničku podršku (API asistenta radi, ekran u mobilnoj je u izradi). Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
+za korisničku podršku (asistent Vin u mobilnoj aplikaciji). Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
 
 Seminarski rad iz predmeta Razvoj softvera II, FIT.
 Autor: Hamza Tuco, IB230181.
@@ -202,7 +202,7 @@ upit kao glavni, a ključ glavnog servisa mu se ne šalje.
 
 | Ruta | Šta radi |
 |---|---|
-| `POST /assistant/messages` | pitanje (najviše 500 znakova); vraća `answer` i `sources` (tip i opis, bez ID-eva) |
+| `POST /assistant/messages` | pitanje (najviše 500 znakova); vraća `answer` i `sources` (tip, opis i ID zapisa; ID služi da aplikacija otvori zapis i ne šalje se modelu) |
 | `GET /assistant/messages` | tekući razgovor, najnovije prvo, uz `page`, `pageSize` i `fts` |
 | `DELETE /assistant/conversation` | zatvara razgovor, sljedeće pitanje otvara novi |
 

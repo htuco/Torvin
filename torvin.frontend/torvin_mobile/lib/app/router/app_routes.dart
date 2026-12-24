@@ -24,6 +24,7 @@ abstract final class AppRoutes {
   static const String newSavingsGoal = '/savings/new';
   static const String budget = '/budget';
   static const String notifications = '/notifications';
+  static const String assistant = '/assistant';
 
   static String newsDetails(int id) => '/notifications/news/$id';
   static String cardDetails(int id) => '/cards/$id';
