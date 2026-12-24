@@ -10,13 +10,14 @@ import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/profile_avatar.dart';
 import '../../money_requests/data/money_request_providers.dart';
+import '../../news/data/news_providers.dart';
 import '../../standing_orders/data/standing_order_providers.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../data/dashboard_models.dart';
 import '../data/dashboard_providers.dart';
-import 'balance_card.dart';
 import 'card_carousel.dart';
 import 'dashboard_empty_states.dart';
+import 'home_carousel.dart';
 import 'progress_cards.dart';
 import 'quick_actions.dart';
 import 'services_grid.dart';
@@ -37,7 +38,7 @@ String greeting(DateTime now, {required bool isNewUser}) {
   return 'Dobro veče';
 }
 
-/// Početna (1b): ukupan balans, brze akcije, otvorene kartice, zadnje transakcije i usluge, sve iz jednog poziva.
+/// Početna (1b): ukupan balans s novostima, brze akcije, otvorene kartice, zadnje transakcije i usluge (sve osim novosti iz jednog poziva).
 /// Štednja i budžet se prikazuju kad ti moduli budu radili.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -58,6 +59,7 @@ class DashboardScreen extends ConsumerWidget {
             // Brojevi u Uslugama (zahtjevi na čekanju, aktivni nalozi) nisu dio `/dashboard`, pa se osvježavaju posebno
             ref.invalidate(pendingReceivedCountProvider);
             ref.invalidate(activeStandingOrderCountProvider);
+            ref.invalidate(latestNewsProvider);
             return ref.refresh(dashboardProvider.future).then((_) {}, onError: (Object _) {});
           },
           child: ListView(
@@ -102,7 +104,7 @@ class DashboardScreen extends ConsumerWidget {
   List<Widget> _sections(BuildContext context, DashboardResponse data) {
     const gap = SizedBox(height: AppConstants.spacingLG);
     return [
-      _inset(BalanceCard(balances: data.balances)),
+      HomeCarousel(balances: data.balances),
       gap,
       if (data.cards.isNotEmpty) ...[
         _inset(QuickActions(cards: data.cards)),

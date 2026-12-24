@@ -567,3 +567,9 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Rjesenje/odluke: izvor dijagrama uporedjen s modelom skriptom, tabela po tabela.
 - Sljedece: seed, provjera cijelog rada i build.
 
+### [2026-12-24] Novosti na Pocetnoj
+- Kontekst: novosti su bile sakrivene iza segmenta na tabu Obavijesti.
+- Danas uradjeno: kartica ukupnog balansa je postala prva strana karusela, a iza nje su tri najnovije novosti.
+- Problemi/blokade: kartica balansa raste s brojem valuta, pa karusel ne moze imati fiksnu visinu.
+- Rjesenje/odluke: obican horizontalni skrol s listanjem po stranama, gdje sve strane dobijaju visinu kartice balansa.
+- Sljedece: primaoci sa slikom u asistentu.

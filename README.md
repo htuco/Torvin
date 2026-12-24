@@ -125,6 +125,9 @@ transakcija i "Usluge" (zahtjevi za novac, trajni nalozi i omiljeni primaoci). P
 novca i svake promjene kartice. Bez ijedne kartice nudi samo dodavanje kartice. Akcija koja nije moguća (slanje i QR
 bez aktivne kartice, dodavanje na pet otvorenih) je siva, a ispod piše zašto.
 
+Kartica ukupnog balansa je prva strana karusela, a iza nje su do tri najnovije novosti (`GET /news?pageSize=3`);
+dodir otvara detalje. Ako novosti nema ili se ne učitaju, ostaje samo balans.
+
 Kartice (tab Kartice): lista s filterom po statusu, detalji s historijom kartice (filter poslano/primljeno), dodavanje
 (tip, valuta, broj, mjesec i godina isteka, pa kod iz emaila), blokiranje uz potvrdu, deblokiranje, prijava gubitka
 ili krađe i QR kod za primanje. Akcija koja za status kartice nije moguća je onemogućena, a ispod piše zašto. Za probu
