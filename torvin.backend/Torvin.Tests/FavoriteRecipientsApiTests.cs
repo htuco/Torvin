@@ -57,6 +57,40 @@ public class FavoriteRecipientsApiTests(ApiFactory factory) : IClassFixture<ApiF
         return (await TestCards.AddAsync(context, me, 0m, last4: "5555")).Id;
     }
 
+    [Fact]
+    public async Task Photo_IsAvailableOnlyToTheOwnerOfTheFavorite()
+    {
+        byte[] image = [1, 2, 3, 4];
+        var (_, recipientId, _) = await AddUserWithCardAsync();
+        var (otherName, _, _) = await AddUserWithCardAsync();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<TorvinDbContext>();
+            var recipient = await context.Users.SingleAsync(u => u.Id == recipientId);
+            recipient.ProfileImage = image;
+            recipient.ProfileImageContentType = "image/png";
+            await context.SaveChangesAsync();
+        }
+
+        var owner = await UserAsync();
+        var created = await owner.PostAsJsonAsync("/favorite-recipients", new { recipientUserId = recipientId });
+        var favorite = (await created.Content.ReadFromJsonAsync<FavoriteRecipientResponse>(Json))!;
+
+        Assert.StartsWith($"/favorite-recipients/{favorite.Id}/photo?v=", favorite.PhotoUrl);
+        var photo = await owner.GetAsync(favorite.PhotoUrl);
+        Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
+        Assert.Equal("image/png", photo.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(image, await photo.Content.ReadAsByteArrayAsync());
+
+        var stranger = await ClientAsync(otherName, "Mobile");
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(favorite.PhotoUrl)).StatusCode);
+        var anonymous = await ClientAsync(null, "Mobile");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(favorite.PhotoUrl)).StatusCode);
+
+        (await owner.DeleteAsync($"/favorite-recipients/{favorite.Id}")).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(favorite.PhotoUrl)).StatusCode);
+    }
+
     private static async Task<string> FirstErrorAsync(HttpResponseMessage response, string field)
     {
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();

@@ -574,6 +574,13 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Rjesenje/odluke: obican horizontalni skrol s listanjem po stranama, gdje sve strane dobijaju visinu kartice balansa.
 - Sljedece: primaoci sa slikom u asistentu.
 
+### [2026-12-24] Omiljeni primaoci u asistentu
+- Kontekst: na pitanje o omiljenim kontaktima Vin nije imao sta prikazati, a primaoci su svuda bili samo inicijali.
+- Danas uradjeno: slika primaoca s vlastite liste preko API-ja, nova tema asistenta i redovi primalaca ispod odgovora.
+- Problemi/blokade: imena drugih korisnika ne smiju ici modelu.
+- Rjesenje/odluke: model dobije samo broj primalaca, a aplikacija ih ucita sama po ID-u zapisa.
+- Sljedece: dotjerivanje izgleda prije predaje.
+
 ### [2026-12-24] Font i filter cipovi
 - Kontekst: vizuelni pregled ekrana je pokazao da neizabrani filteri nemaju vidljiv tekst, a dio tekstova nije u fontu aplikacije.
 - Danas uradjeno: font usao u tekstualnu skalu teme, cip dobio dva obicna stila, status u redu liste se prelama.

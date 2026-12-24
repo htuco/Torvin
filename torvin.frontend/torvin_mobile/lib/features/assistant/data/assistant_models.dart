@@ -2,6 +2,7 @@
 abstract final class AssistantSourceTypes {
   static const String card = 'Kartica';
   static const String transaction = 'Transakcija';
+  static const String recipient = 'Primalac';
 }
 
 /// Podatak korisnika na osnovu kojeg je odgovor nastao. `id` je zapis koji dugme otvara i nikad se ne prikazuje.

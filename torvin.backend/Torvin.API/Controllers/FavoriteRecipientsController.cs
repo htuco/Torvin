@@ -19,6 +19,13 @@ public sealed class FavoriteRecipientsController(IFavoriteRecipientService favor
         CancellationToken cancellationToken) =>
         favoriteRecipientService.GetMineAsync(search, cancellationToken);
 
+    [HttpGet("{id:int}/photo")]
+    public async Task<IActionResult> GetPhoto(int id, CancellationToken cancellationToken)
+    {
+        var photo = await favoriteRecipientService.GetPhotoAsync(id, cancellationToken);
+        return File(photo.Data, photo.ContentType);
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create(FavoriteRecipientInsertRequest request, CancellationToken cancellationToken) =>
         StatusCode(StatusCodes.Status201Created, await favoriteRecipientService.CreateAsync(request, cancellationToken));
