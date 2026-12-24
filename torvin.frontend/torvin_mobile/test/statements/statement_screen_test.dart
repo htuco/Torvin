@@ -166,6 +166,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('neuspjelo povlačenje nadolje prikazuje grešku, bez neuhvaćenog izuzetka', (tester) async {
+    final fake = api();
+    await open(tester, fake);
+    fake.routes['GET /cards'] = (_) => json(500, {'message': 'Server nije dostupan.'});
+
+    await tester.fling(find.text('Generiši izvod transakcija'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Forma se nije učitala'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('bez kartice nema forme', (tester) async {
     final fake = api(cards: []);
     await open(tester, fake);

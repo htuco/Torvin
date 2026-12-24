@@ -134,7 +134,8 @@ class _StatementFormState extends ConsumerState<_StatementForm> {
       onRefresh: () async {
         ref.invalidate(statementPreviewProvider);
         ref.invalidate(statementCardsProvider);
-        await ref.read(statementCardsProvider.future);
+        // Grešku prikazuje ekran, pa je ovdje samo čekanje da se indikator skloni
+        await ref.read(statementCardsProvider.future).then((_) {}, onError: (Object _) {});
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
