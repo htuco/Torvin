@@ -53,7 +53,8 @@ class CardPickerField extends FormField<int> {
                       onTap: () => controller.isOpen ? controller.close() : controller.open(),
                       borderRadius: BorderRadius.circular(AppConstants.radiusControl),
                       child: Container(
-                        height: AppConstants.cardPickerHeight,
+                        // Najmanja visina, da uz veliki font naziv i balans ne budu odsječeni
+                        constraints: const BoxConstraints(minHeight: AppConstants.cardPickerHeight),
                         padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD),
                         child: Row(
                           children: [

@@ -84,26 +84,44 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Dugme PDF izvoda se prikazuje kad izvod bude radio
             TabHeader(
               title: 'Transakcije',
-              action: IconButton(
-                tooltip: 'Pošalji novac',
-                icon: const Icon(LucideIcons.plus),
-                onPressed: () => context.push(AppRoutes.newTransaction),
-                // Primarno dugme ikone: pod mišem i pritisnuto je tamnija puna boja, bez providnog sloja (DS)
-                style: ButtonStyle(
-                  fixedSize: const WidgetStatePropertyAll(Size.square(AppConstants.headerButtonSize)),
-                  iconSize: const WidgetStatePropertyAll(AppConstants.headerButtonIconSize),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-                  foregroundColor: WidgetStatePropertyAll(scheme.onPrimary),
-                  backgroundColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)
-                        ? AppTheme.primaryPressed(scheme)
-                        : scheme.primary,
+              action: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton.outlined(
+                    tooltip: 'PDF izvod',
+                    icon: const Icon(LucideIcons.fileText),
+                    onPressed: () => context.push(AppRoutes.statement),
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size.square(AppConstants.headerButtonSize),
+                      iconSize: AppConstants.headerButtonIconSize,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      backgroundColor: scheme.surfaceContainerLowest,
+                      foregroundColor: scheme.onSurface,
+                      side: BorderSide(color: scheme.outline),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: AppConstants.spacingSM),
+                  IconButton(
+                    tooltip: 'Pošalji novac',
+                    icon: const Icon(LucideIcons.plus),
+                    onPressed: () => context.push(AppRoutes.newTransaction),
+                    // Primarno dugme ikone: pod mišem i pritisnuto je tamnija puna boja, bez providnog sloja (DS)
+                    style: ButtonStyle(
+                      fixedSize: const WidgetStatePropertyAll(Size.square(AppConstants.headerButtonSize)),
+                      iconSize: const WidgetStatePropertyAll(AppConstants.headerButtonIconSize),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                      foregroundColor: WidgetStatePropertyAll(scheme.onPrimary),
+                      backgroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)
+                            ? AppTheme.primaryPressed(scheme)
+                            : scheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Padding(

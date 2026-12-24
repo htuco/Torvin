@@ -11,8 +11,8 @@ import '../../standing_orders/presentation/active_orders_label.dart';
 /// Pločica mreže "Usluge": modul koji nema svoj tab. Podnaslov je tekst ili stanje broja (zahtjevi na čekanju).
 typedef _Service = ({String label, Widget subtitle, IconData icon, String route});
 
-/// Mreža "Usluge" na dnu Početne (1b), u dvije kolone. Ima samo module koji rade, a PDF izvod dodaje svoju pločicu
-/// kad bude radio. "Zahtjevi za novac" i "Trajni nalozi" su prvi i pokazuju broj, redom kao 1b.
+/// Mreža "Usluge" na dnu Početne (1b), u dvije kolone. Ima samo module koji rade. "Zahtjevi za novac" i "Trajni nalozi"
+/// su prvi i pokazuju broj, redom kao 1b.
 class ServicesGrid extends ConsumerWidget {
   const ServicesGrid({super.key});
 
@@ -20,6 +20,7 @@ class ServicesGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingReceivedCountProvider);
     final activeOrders = ref.watch(activeStandingOrderCountProvider);
+    final today = DateTime.now();
     final services = <_Service>[
       (
         label: 'Zahtjevi za novac',
@@ -32,6 +33,12 @@ class ServicesGrid extends ConsumerWidget {
         subtitle: _Count(activeOrders, activeOrdersLabel),
         icon: LucideIcons.repeat,
         route: AppRoutes.standingOrders,
+      ),
+      (
+        label: 'PDF izvod',
+        subtitle: Text(DateFormatter.monthYear(today.year, today.month)),
+        icon: LucideIcons.fileText,
+        route: AppRoutes.statement,
       ),
       (
         label: 'Omiljeni primaoci',
