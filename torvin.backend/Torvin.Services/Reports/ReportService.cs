@@ -23,6 +23,11 @@ public interface IReportService
         CancellationToken cancellationToken = default);
 
     Task<ReportFile> GetCardPdfAsync(AdminCardSearchObject search, CancellationToken cancellationToken = default);
+
+    Task<StatementPreviewResponse> GetStatementPreviewAsync(StatementSearchObject search,
+        CancellationToken cancellationToken = default);
+
+    Task<ReportFile> GetStatementPdfAsync(StatementSearchObject search, CancellationToken cancellationToken = default);
 }
 
 public sealed record ReportFile(byte[] Content, string FileName);
@@ -30,7 +35,7 @@ public sealed record ReportFile(byte[] Content, string FileName);
 // Dva PDF izvještaja admina (upute §2, prijava §4.1): transakcije i stanje kartica. Filteri su isti kao u admin
 // listama (AdminFilter), pa je izvještaj tačno prikazani skup. Pregled računa zbirove u bazi, a PDF iz redova koje
 // prikazuje, istim grupisanjem, pa su za iste podatke zbirovi isti. PDF se pravi u zahtjevu: admin čeka fajl, a limit redova ga drži kratkim
-public sealed class ReportService(TorvinDbContext context, ICurrentUserService currentUser, ILogger<ReportService> logger)
+public sealed partial class ReportService(TorvinDbContext context, ICurrentUserService currentUser, ILogger<ReportService> logger)
     : IReportService
 {
     public const int MaxRows = 10_000;

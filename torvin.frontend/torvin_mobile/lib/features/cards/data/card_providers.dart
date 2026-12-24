@@ -3,6 +3,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../assistant/data/assistant_providers.dart';
 import '../../dashboard/data/dashboard_providers.dart';
+import '../../statements/data/statement_providers.dart';
 import '../../transactions/data/transactions_repository.dart';
 import 'cards_repository.dart';
 
@@ -115,6 +116,9 @@ void refreshCards(WidgetRef ref, {int? cardId}) {
   ref.invalidate(dashboardProvider);
   ref.invalidate(chatCardsProvider);
   ref.invalidate(chatTransactionsProvider);
+  // Otvoren izvod čita nove kartice i stanja
+  ref.invalidate(statementCardsProvider);
+  ref.invalidate(statementPreviewProvider);
   if (cardId != null) {
     ref.invalidate(cardProvider(cardId));
     // Historija se osvježi za svaki filter smjera

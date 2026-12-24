@@ -18,3 +18,11 @@ internal sealed record CardReportRow(string OwnerName, string Last4Digits, strin
     string CurrencyCode, decimal Balance);
 
 internal sealed record CardReport(ReportHeader Header, CardReportSummaryResponse Summary, IReadOnlyList<CardReportRow> Rows);
+
+// Red izvoda: transakcija kartice ili uplata i povlačenje štednje. Iznos ima predznak (priliv plus, odliv minus),
+// a stanje je balans kartice poslije reda
+internal sealed record StatementRow(DateTime CreatedAt, string? ReferenceNumber, string Description, string TypeName,
+    decimal Amount, decimal BalanceAfter);
+
+internal sealed record Statement(ReportHeader Header, StatementPreviewResponse Summary, IReadOnlyList<StatementRow> Rows,
+    string Last4Digits);

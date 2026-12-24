@@ -545,3 +545,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: crveni sjaj iza Vina na tamnoj temi je izgledao kao mrlja.
 - Rjesenje/odluke: aplikacija sama ucita zapise po ID-u iz odgovora (jedan poziv po vrsti), pa prikaz ne zavisi od onoga sto model napise. Sjaj je uklonjen.
 - Sljedece: pregled na uredjaju.
+
+### [2026-12-24] PDF izvod kartice
+- Kontekst: korisnik treba izvod jedne kartice za period, s pregledom prije preuzimanja.
+- Danas uradjeno: pregled i PDF s pocetnim i krajnjim stanjem, ekran na mobilnoj s brzim periodima, preuzimanje, dijeljenje i ispis, plocica na Pocetnoj i dugme u Transakcijama.
+- Problemi/blokade: historija balansa se ne cuva, a stednja mijenja balans a nije transakcija.
+- Rjesenje/odluke: stanje se racuna unazad od trenutnog balansa, iz transakcija i pokreta stednje. Ako se kartica promijeni tokom citanja, izvod se cita ponovo.
+- Sljedece: proba na uredjaju.
