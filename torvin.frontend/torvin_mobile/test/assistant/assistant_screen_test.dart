@@ -10,6 +10,7 @@ import 'package:torvin_mobile/features/assistant/presentation/vin_avatar.dart';
 import 'package:torvin_mobile/features/assistant/presentation/vin_pose.dart';
 import 'package:torvin_mobile/features/cards/data/card_providers.dart';
 import 'package:torvin_mobile/features/cards/presentation/virtual_card_view.dart';
+import 'package:torvin_mobile/features/transactions/presentation/new_transaction_screen.dart';
 import 'package:torvin_mobile/features/transactions/presentation/transaction_tile.dart';
 
 import '../support/fake_api.dart';
@@ -253,4 +254,28 @@ void main() {
       expect(find.text('Zdravo, ja sam Vin.'), findsOneWidget);
     });
   }
+
+  testWidgets('omiljeni primaoci su redovi sa slikom, a dodir otvara slanje novca', (tester) async {
+    final fake = api(
+      messages: [
+        messageJson('Assistant', 'Ovo su vaši omiljeni.', sources: [
+          sourceJson('Omiljeni primalac', id: 3, type: 'Primalac'),
+        ]),
+        messageJson('User', 'Ko su mi omiljeni?'),
+      ],
+    );
+    fake.routes['GET /favorite-recipients'] = (_) => json(200, page([
+      {...favoriteJson(), 'photoUrl': '/favorite-recipients/3/photo?v=1'},
+    ]));
+    fake.routes['GET /favorite-recipients/3/photo'] = (_) => http.Response.bytes([1, 2, 3], 200);
+    await pumpAt(tester, fake, '/assistant');
+
+    expect(find.text('Cimerka'), findsOneWidget);
+    expect(find.text('Selma Hadžić · @selma'), findsOneWidget);
+    expect(fake.sent('GET', '/favorite-recipients/3/photo'), hasLength(1));
+
+    await tester.tap(find.text('Cimerka'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NewTransactionScreen), findsOneWidget);
+  });
 }
