@@ -93,7 +93,7 @@ transakcija prelazi.
 
 `S = Σ wᵢ · sᵢ / Σ wᵢ`, pa je skor uvijek između 0 i 1. **Doprinos** signala je `wᵢ · sᵢ / Σ wᵢ`; zbir doprinosa je skor,
 pa se za svaku transakciju vidi zašto je označena. Skor i doprinosi se čuvaju na dvije decimale (svaki zaokružen posebno, pa
-zbir sačuvanih doprinosa može od skora odstupati za 0,01), a transakcija je anomalija kad je zaokružen skor `S ≥ prag`.
+zbir sačuvanih doprinosa može od skora odstupati do 0,02), a transakcija je anomalija kad je zaokružen skor `S ≥ prag`.
 
 Težine i prag su u `.env` (ne u kodu):
 
