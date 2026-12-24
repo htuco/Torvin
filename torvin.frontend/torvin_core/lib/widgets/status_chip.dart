@@ -104,7 +104,10 @@ class StatusLabel extends StatelessWidget {
           decoration: BoxDecoration(color: colors.dot, shape: BoxShape.circle),
         ),
         SizedBox(width: gap),
-        Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.labelText)),
+        // Uz veliki iznos na uskom telefonu red liste ostavi malo mjesta, pa se naziv statusa prelama
+        Flexible(
+          child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.labelText)),
+        ),
       ],
     );
   }

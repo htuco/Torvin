@@ -100,7 +100,10 @@ class AppTheme {
       scheme.brightness == Brightness.light ? const Color(0xFFC10007) : const Color(0xFFE7000B);
 
   static ThemeData theme(ColorScheme scheme, TorvinColors colors, double controlHeight) {
-    final textTheme = _textTheme.apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+    // Font ide u samu skalu: teme komponenata (zaglavlje, dugmad, čipovi, snackbar) uzimaju stil odavde i zamjenjuju
+    // podrazumijevani, pa bi bez njega taj tekst bio u fontu uređaja
+    final textTheme =
+        _textTheme.apply(fontFamily: fontFamily, bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
     final controlShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.radiusControl));
     final controlSize = WidgetStatePropertyAll(Size(controlHeight, controlHeight));
     const controlPadding = WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.spacingLG));
@@ -268,11 +271,10 @@ class AppTheme {
         color: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected) ? scheme.inverseSurface : scheme.surfaceContainerLowest,
         ),
-        labelStyle: WidgetStateTextStyle.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? textTheme.bodySmall!.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w600)
-              : textTheme.bodySmall!.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w500),
-        ),
+        // Dva obična stila, a ne `WidgetStateTextStyle`: čip ga spaja prije razrješenja, pa tekst ostane bez boje
+        // (bijel) i bez fonta. `ChoiceChip` izabranom sam daje `secondaryLabelStyle`
+        labelStyle: textTheme.bodySmall!.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w500),
+        secondaryLabelStyle: textTheme.bodySmall!.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w600),
         padding: const EdgeInsets.symmetric(horizontal: AppConstants.filterChipPadding),
         labelPadding: EdgeInsets.zero,
         pressElevation: 0,
