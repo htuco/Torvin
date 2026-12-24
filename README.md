@@ -12,15 +12,45 @@ Autor: Hamza Tuco, IB230181.
 - **Backend** se sastoji od REST API-ja i zasebnog Worker servisa povezanih preko RabbitMQ-a,
   nad SQL Server bazom.
 
+## Arhitektura
+
+```mermaid
+flowchart LR
+    M["Mobilna (Flutter)<br/>korisnik"] -->|HTTP + JWT| API["Torvin.API"]
+    D["Desktop (Flutter)<br/>administrator"] -->|HTTP + JWT| API
+    API --> DB[("SQL Server<br/>baza 230181")]
+    API -->|poruke| MQ[["RabbitMQ"]]
+    MQ --> W["Torvin.Worker"]
+    W -->|zakazivači objavljuju| MQ
+    W --> DB
+    W -->|SMTP| MAIL["Mailpit / SMTP"]
+    API -->|pitanja asistentu| AI["AI servis"]
+```
+
+API obrađuje zahtjeve, a sve pozadinsko (email, notifikacije, detekcija anomalija, trajni nalozi, upozorenja) radi
+Worker, iz poruka koje objave API ili njegovi zakazivači (trajni nalozi i zakazane obavijesti).
+
+## Preduslovi
+
+| Za šta | Treba |
+|---|---|
+| Backend | Docker Desktop (.NET SDK 10 samo za rad bez Dockera) |
+| Mobilna | Flutter 3.47.5 i Android emulator |
+| Desktop | Flutter 3.47.5 na Windowsu (Visual Studio s "Desktop development with C++") |
+
+Predaja ima gotove buildove u GitHub Releaseu, pa Flutter treba samo za pokretanje iz koda.
+
 ## Pokretanje
 
 ### Backend (Docker)
 
 Treba Docker Desktop (na Macu s Apple Siliconom uključena Rosetta, jer SQL Server image postoji
-samo za amd64). Iz roota repoa:
+samo za amd64).
+
+Konfiguracija se čita samo iz `.env` u rootu repoa. U predatom radu je u `.env-tajne.zip` (šifra je na DLWMS-u): raspakuj
+ga u root, da nastane `.env`. Za razvoj je dovoljno `cp .env.example .env`. Zatim:
 
 ```bash
-cp .env.example .env
 docker compose up -d --build
 docker compose ps
 ```
@@ -56,7 +86,7 @@ dotnet test Torvin.slnx                # traži upaljen Docker (SQL Server testo
 dotnet test Torvin.slnx --filter "Category!=SqlServer"   # brzo, bez Dockera
 ```
 
-Većina testova radi nad bazom u memoriji. Testovi prenosa novca (`Category=SqlServer`) sami podignu pravi SQL Server
+Većina testova radi nad bazom u memoriji. Testovi koji trebaju pravi SQL Server (prenosi novca, istovremenost, agregacije; `Category=SqlServer`) ga sami podignu
 u Dockeru (Testcontainers, isti image kao u `docker-compose.yml`), jer baza u memoriji nema transakcije ni provjeru
 istovremenih izmjena. Bez upaljenog Dockera ti testovi padaju.
 
@@ -74,10 +104,10 @@ okruženju, a detalji idu samo u log.
 ```bash
 cd torvin.frontend/torvin_mobile
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://localhost:5080
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5080
 ```
 
-Za Android emulator je adresa `http://10.0.2.2:5080`. Release APK smije zvati API preko `http`
+`10.0.2.2` je adresa računara iz Android emulatora, a za iOS simulator i desktop je `localhost`. Release APK smije zvati API preko `http`
 (`usesCleartextTraffic` u `AndroidManifest.xml`), jer lokalni API nema TLS. Bez `API_BASE_URL` aplikacija pri startu
 javlja grešku.
 
@@ -127,6 +157,15 @@ Za predaju se pravi Windows build, a na Macu se može razvijati i s `-d macos`. 
 administratore. Token se čuva u sigurnom skladištu sistema (Windows Credential Manager, macOS Keychain), a kad istekne ili
 bude opozvan, aplikacija se vrati na prijavu.
 
+### Pokretanje iz Releasea
+
+1. Podigni backend (gore). `API_PORT` mora ostati `5080`, jer je ta adresa ugrađena u buildove.
+2. Raspakuj `fit-build-YYYY-MM-DD.zip`.
+3. Android: u pokrenutom emulatoru obriši staru verziju aplikacije, pa prevuci `app-release.apk` na njega.
+4. Windows: pokreni `Release/torvin_desktop.exe`.
+
+Prijava je s korisnicima iz sljedećeg poglavlja.
+
 ### Windows i Android build
 
 Release build se pravi u GitHub Actions, jer Windows build traži Windows mašinu. Workflow `build-release` se pokreće
@@ -145,7 +184,7 @@ Testni korisnici nastaju seedom baze pri prvom startu API-ja:
 | Desktop | `desktop` | `test` |
 | Mobilna | `mobile` | `test` |
 
-Seed upisuje i još šest korisnika (lozinka `test`, jedan blokiran), kartice u svim statusima, oko 95
+Seed upisuje i još sedam korisnika (lozinka `test`, jedan blokiran), kartice u svim statusima, oko 100
 transakcija kroz zadnjih 100 dana (i nekoliko današnjih), zahtjeve za novac i poništenja u svim stanjima, trajne naloge, štednju,
 budžete, notifikacije i obavijesti sa slikama. Datumi su računati od trenutka seedanja, pa "ovaj mjesec"
 uvijek ima podatke. Seed se pokreće samo kad u bazi nema korisnika, a ispočetka ga vraća
@@ -347,7 +386,8 @@ vraća 404. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 
   bez predznaka, jer se ukupan balans ne mijenja.
 - Poslije knjiženja API objavljuje događaj `TransactionCompleted` na fanout exchange `transaction-completed`.
   Svaki zainteresovani dio Workera ima svoj red vezan za njega. Prvi je `transaction-completed.notifications`
-  (notifikacije, vidi dolje), a budžet i anomalije dobijaju svoje redove poslije.
+  (notifikacije, vidi dolje), a budžet i anomalije imaju
+  `transaction-completed.budget` i `transaction-completed.anomalies`.
 
 ## Zahtjevi za novac
 
@@ -505,7 +545,7 @@ Worker upozorava kad se limit približi ili pređe. Tok je u `torvin.backend/Tor
 Worker za svaki prenos i plaćen zahtjev za novac računa skor anomalije iz korisnikovog uobičajenog obrasca (red
 `transaction-completed.anomalies`). Iznad praga pošiljalac dobija notifikaciju, a admin vidi sve ocijenjene transakcije.
 Kartica se ne blokira automatski. Algoritam (formula, signali, težine, prag i primjer iz seeda) je u
-`docs/recommender-dokumentacija.md`.
+`recommender-dokumentacija.md` u rootu repoa.
 
 | Ruta | Ko | Šta |
 |---|---|---|
@@ -620,11 +660,11 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 ## Audit trag
 
 Svaka ključna akcija ostavlja zapis: ko ju je uradio, šta, kad, nad kojim zapisom, stara i nova vrijednost i opis
-ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjela akcija ne ostavlja trag. Za sada
-se bilježe promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju), svaki knjiženi prenos, s
+ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjela akcija ne ostavlja trag. Bilježe se promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju), svaki knjiženi prenos, s
 balansima obje kartice prije i poslije, svaki prelaz zahtjeva za novac (razlog odbijanja je u novoj vrijednosti) i
 zahtjeva za poništenje: podnošenje i otkazivanje (korisnik), odobravanje i odbijanje (admin, obrazloženje je u novoj
-vrijednosti). Knjiženje korektivne transakcije ima admina kao aktera.
+vrijednosti). Knjiženje korektivne transakcije ima admina kao aktera. Bilježe se i izmjene i statusi trajnih naloga, uplate i povlačenja
+štednje te blokiranje i aktivacija korisnika.
 
 | Ruta | Ko | Šta |
 |---|---|---|
@@ -719,7 +759,7 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
 
 ## Model baze
 
-Baza se zove `230181` i ima 19 glavnih i 7 referentnih tabela. ERD je u `docs/Torvin - ERD.pdf`, a izvor
+Baza se zove `230181` i ima 20 glavnih i 7 referentnih tabela. ERD je u `docs/Torvin - ERD.pdf`, a izvor
 dijagrama je `docs/erd.mmd`.
 
 - **Referentni podaci su tabele** koje administrator uređuje: tipovi i statusi kartica, valute, tipovi i
@@ -750,3 +790,4 @@ dijagrama je `docs/erd.mmd`.
 | `torvin.frontend/torvin_core` | Zajednički paket: API klijent, prijava i sesija, modeli, validatori, tema i widgeti |
 | `torvin.backend` | Backend rješenje `Torvin.slnx`: API, Worker, servisi i baza, modeli (DTO) i testovi |
 | `docs` | Dnevnik razvoja (`JOURNAL.md`) i ERD |
+| `recommender-dokumentacija.md` | Detekcija anomalija i AI asistent |

@@ -34,7 +34,12 @@ erDiagram
     Users ||--o{ News : "autor"
     Users ||--o{ AuditLogs : "akter (opc.)"
     Users ||--o{ FavoriteRecipients : "vlasnik / primalac"
-    Users ||--o{ ChatMessages : ""
+    Users ||--o{ ChatConversations : ""
+    ChatConversations ||--o{ ChatMessages : ""
+    Currencies ||--o{ MoneyRequests : ""
+    Currencies ||--o{ SavingsGoals : ""
+    Currencies ||--o{ Budgets : ""
+    Transactions |o--o| ReversalRequests : "korektivna"
     Users ||--o{ RevokedTokens : ""
 
     Users { int Id PK
@@ -47,6 +52,7 @@ erDiagram
         bool IsActive
         bool EmailConfirmed
         int FailedLoginCount
+        int TokenVersion
         datetime LockoutEndAt "null"
         datetime LastLoginAt "null"
         bytes ProfileImage "null"
@@ -139,7 +145,8 @@ erDiagram
         decimal CurrentAmount ">= 0"
         int CurrencyId FK
         date Deadline "null"
-        datetime AchievedAt "null" }
+        datetime AchievedAt "null"
+        rowversion RowVersion }
     SavingsMovements { int Id PK
         int SavingsGoalId FK
         int CardId FK
@@ -151,7 +158,8 @@ erDiagram
         int CurrencyId FK
         int Year
         int Month "1-12"
-        decimal LimitAmount "> 0" }
+        decimal LimitAmount "> 0"
+        int WarnedState "enum, null" }
     Notifications { int Id PK
         int UserId FK
         int Type "enum"
@@ -167,7 +175,8 @@ erDiagram
         string Content "4000"
         bytes Image
         string ImageContentType "50"
-        datetime PublishedAt }
+        datetime PublishedAt
+        datetime NotifiedAt "null" }
     AuditLogs { int Id PK
         int ActorUserId FK "null"
         string Action "50"
@@ -181,10 +190,14 @@ erDiagram
         int UserId FK
         int RecipientUserId FK
         string Nickname "50, null" }
-    ChatMessages { int Id PK
+    ChatConversations { int Id PK
         int UserId FK
+        datetime ClosedAt "null" }
+    ChatMessages { int Id PK
+        int ConversationId FK
         int Role "enum"
-        string Content "4000" }
+        string Content "4000"
+        string Sources "max, null" }
     RevokedTokens { int Id PK
         int UserId FK
         string Jti UK "64"

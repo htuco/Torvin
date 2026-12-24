@@ -560,3 +560,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Rjesenje/odluke: racun ima verziju tokena koja raste s lozinkom, a tekuca sesija dobije novi token. Klijent ne odjavljuje zbog 401 za token koji je vec zamijenio.
 - Sljedece: slike i u listama primalaca.
 
+### [2026-12-24] Dokumentacija za predaju
+- Kontekst: predaja trazi dokumentaciju algoritama u repou, README i ERD koji odgovaraju kodu.
+- Danas uradjeno: recommender dokument preseljen u root, ERD uskladjen s modelom i ponovo generisan, README dobio sliku arhitekture, preduslove i korak s .env-tajne.zip.
+- Problemi/blokade: ERD nije pratio zadnje migracije (razgovori asistenta i nekoliko kolona).
+- Rjesenje/odluke: izvor dijagrama uporedjen s modelom skriptom, tabela po tabela.
+- Sljedece: seed, provjera cijelog rada i build.
+
