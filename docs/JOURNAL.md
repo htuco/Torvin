@@ -573,3 +573,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: kartica balansa raste s brojem valuta, pa karusel ne moze imati fiksnu visinu.
 - Rjesenje/odluke: obican horizontalni skrol s listanjem po stranama, gdje sve strane dobijaju visinu kartice balansa.
 - Sljedece: primaoci sa slikom u asistentu.
+
+### [2026-12-24] Omiljeni primaoci u asistentu
+- Kontekst: na pitanje o omiljenim kontaktima Vin nije imao sta prikazati, a primaoci su svuda bili samo inicijali.
+- Danas uradjeno: slika primaoca s vlastite liste preko API-ja, nova tema asistenta i redovi primalaca ispod odgovora.
+- Problemi/blokade: imena drugih korisnika ne smiju ici modelu.
+- Rjesenje/odluke: model dobije samo broj primalaca, a aplikacija ih ucita sama po ID-u zapisa.
+- Sljedece: dotjerivanje izgleda prije predaje.

@@ -268,6 +268,7 @@ odbije sam, bez poziva modela. Podaci korisnika se šalju modelu samo kad ih pit
 | uvijek | uputa asistentu, pitanje i zadnjih 6 poruka tekućeg razgovora |
 | pitanje o karticama | za kartice prijavljenog korisnika: zadnje 4 cifre, tip, status, valuta |
 | pitanje o transakcijama | zadnjih 10 transakcija: datum, smjer, iznos s valutom, tip, status, referenca |
+| pitanje o omiljenim primaocima | samo njihov broj; imena i slike mobilna učita sama i crta ih ispod odgovora |
 
 Ne šalju se: ime, email, telefon, pun broj kartice, balans, imena primalaca i pošiljalaca, napomene, lozinke, tokeni
 ni podaci drugih korisnika. Ono što korisnik sam upiše u pitanje šalje se takvo kakvo jeste.
@@ -574,6 +575,7 @@ Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoj
 | `POST /favorite-recipients` | korisnik | novi omiljeni: `recipientUserId` (iz pretrage ili QR koda), `nickname` (do 50 znakova) |
 | `PUT /favorite-recipients/{id}` | korisnik | novi nadimak |
 | `DELETE /favorite-recipients/{id}` | korisnik | uklanjanje (meko brisanje, primalac se kasnije može ponovo dodati) |
+| `GET /favorite-recipients/{id}/photo` | korisnik | profilna slika primaoca s vlastite liste (`photoUrl` u listi) |
 | `GET /cards/{id}/receive-code?amount=` | korisnik | kod za QR na moju aktivnu karticu, opcionalno s predloženim iznosom |
 | `POST /recipients/resolve-code` | korisnik | skeniran kod → ime primaoca, maskirana kartica, valuta i iznos |
 
