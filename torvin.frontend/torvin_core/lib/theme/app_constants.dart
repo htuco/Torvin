@@ -408,6 +408,7 @@ class AppConstants {
   /// Obavijesti admina: slika u tabeli 56×40, u panelu visine 200, a forma je dijalog od 720 s kolonom slike 240×160.
   static const double newsThumbWidth = 56;
   static const double newsThumbHeight = 40;
+  static const double newsSlideImageWidth = 96;
   static const double newsPanelImageHeight = 200;
   static const double newsDialogMaxWidth = 720;
   static const double newsFormImageWidth = 240;
