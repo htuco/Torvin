@@ -11,13 +11,13 @@ public sealed record IssuedToken(string Token, string TokenId, DateTime ExpiresA
 
 public interface IJwtTokenService
 {
-    IssuedToken Issue(int userId, string role);
+    IssuedToken Issue(int userId, string role, int tokenVersion);
 }
 
 // Token potpisan ključem iz JWT_KEY. Jti je jedinstven po tokenu, da se pri odjavi može opozvati baš taj token
 public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 {
-    public IssuedToken Issue(int userId, string role)
+    public IssuedToken Issue(int userId, string role, int tokenVersion)
     {
         var jwt = options.Value;
         var now = DateTime.UtcNow;
@@ -36,6 +36,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
                 [TorvinClaims.UserId] = userId.ToString(CultureInfo.InvariantCulture),
                 [TorvinClaims.Role] = role,
                 [TorvinClaims.TokenId] = tokenId,
+                [TorvinClaims.TokenVersion] = tokenVersion,
             },
             SigningCredentials = new SigningCredentials(SigningKey(jwt.Key), SecurityAlgorithms.HmacSha256),
         });

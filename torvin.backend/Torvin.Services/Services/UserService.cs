@@ -25,6 +25,8 @@ public interface IUserService
     Task<UserDetailResponse> BlockAsync(int id, UserBlockRequest request, CancellationToken cancellationToken = default);
 
     Task<UserDetailResponse> ActivateAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<ProfilePhoto> GetPhotoAsync(int id, CancellationToken cancellationToken = default);
 }
 
 // Korisnici iz pogleda admina (prijava §4.1): lista, detalj, blokiranje i aktivacija. Admin računi nisu na listi i ne
@@ -43,6 +45,7 @@ public sealed class UserService(
     public const int RecentTransactionCount = 5;
 
     public const string NotFound = "Korisnik nije pronađen.";
+    public const string PhotoNotFound = "Korisnik nema sliku.";
     public const string AdminCannotBeBlocked = "Administratorski račun se ne može blokirati.";
     public const string Conflict = "Stanje korisnika se upravo promijenilo. Osvježite podatke i pokušajte ponovo.";
 
@@ -143,6 +146,16 @@ public sealed class UserService(
         return await GetByIdAsync(id, cancellationToken);
     }
 
+    public async Task<ProfilePhoto> GetPhotoAsync(int id, CancellationToken cancellationToken = default) =>
+        await Users().Where(u => u.Id == id && u.ProfileImage != null)
+            .Select(u => new ProfilePhoto(u.ProfileImage!, u.ProfileImageContentType!))
+            .FirstOrDefaultAsync(cancellationToken)
+        ?? throw new NotFoundException(PhotoNotFound);
+
+    // Lista ne čita bajtove slike, samo da li postoji
+    private static string? PhotoUrl(int id, bool hasPhoto, DateTime modifiedAt) =>
+        hasPhoto ? $"/admin/users/{id}/photo?v={modifiedAt.Ticks}" : null;
+
     private sealed record UserForChange(string FirstName, string Email, UserStatus Status);
 
     // Admin račun (i vlastiti) se ne mijenja, jer admin nema kartice ni naloge, a bez admina nema ko da ga vrati.
@@ -231,5 +244,6 @@ public sealed class UserService(
         r.Status,
         r.User.Cards.Count,
         r.User.CreatedAt,
-        r.User.LastLoginAt);
+        r.User.LastLoginAt,
+        PhotoUrl(r.User.Id, r.User.ProfileImage != null, r.User.ModifiedAt));
 }

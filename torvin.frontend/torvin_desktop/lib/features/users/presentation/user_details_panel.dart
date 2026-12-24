@@ -106,7 +106,7 @@ class _DetailsState extends ConsumerState<_Details> {
             children: [
               Row(
                 children: [
-                  UserAvatar(firstName: user.firstName, lastName: user.lastName, large: true),
+                  UserAvatar(firstName: user.firstName, lastName: user.lastName, photoUrl: user.photoUrl, large: true),
                   const SizedBox(width: AppConstants.detailsPanelIconGap),
                   Expanded(
                     child: Column(

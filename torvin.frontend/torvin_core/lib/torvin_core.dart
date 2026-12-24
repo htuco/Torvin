@@ -15,6 +15,7 @@ export 'auth/auth_session.dart';
 export 'auth/client_app.dart';
 export 'auth/presentation/login_form.dart';
 export 'auth/session_storage.dart';
+export 'auth/user_photo.dart';
 export 'balances/currency_balance_response.dart';
 export 'cards/card_appearance.dart';
 export 'cards/card_response.dart';

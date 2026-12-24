@@ -8,7 +8,7 @@ import '../../assistant/presentation/vin_avatar.dart';
 import '../../assistant/presentation/vin_pose.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
-import '../../../app/widgets/initials_avatar.dart';
+import '../../../app/widgets/profile_avatar.dart';
 import '../../money_requests/data/money_request_providers.dart';
 import '../../standing_orders/data/standing_order_providers.dart';
 import '../../transactions/presentation/transaction_tile.dart';
@@ -147,11 +147,16 @@ class _Header extends ConsumerWidget {
 
     return Row(
       children: [
-        InitialsAvatar(
-          firstName: firstName,
-          lastName: lastName,
-          size: AppConstants.greetingAvatarSize,
-          currentUser: true,
+        // Ulaz u profil (dizajn v2: profil je na avataru)
+        IconButton(
+          tooltip: 'Profil',
+          style: IconButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: const Size.square(AppConstants.greetingAvatarSize),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: () => context.push(AppRoutes.profile),
+          icon: ProfileAvatar(firstName: firstName, lastName: lastName, size: AppConstants.greetingAvatarSize),
         ),
         const SizedBox(width: AppConstants.spacingRow),
         Expanded(
@@ -181,27 +186,6 @@ class _Header extends ConsumerWidget {
           ),
           onPressed: () => context.push(AppRoutes.assistant),
           icon: const VinAvatar(state: VinState.idle, size: AppConstants.greetingAvatarSize, headOnly: true),
-        ),
-        // Prekidač teme i odjava su ovdje dok ne postoji ekran profila. Visoki su kao avatar (44), da zaglavlje ne
-        // bude više nego u 1b
-        IconButtonTheme(
-          data: IconButtonThemeData(
-            style: IconButton.styleFrom(
-              minimumSize: const Size.square(AppConstants.greetingAvatarSize),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ).merge(theme.iconButtonTheme.style),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ThemeModeButton(),
-              IconButton(
-                tooltip: 'Odjava',
-                icon: const Icon(LucideIcons.logOut),
-                onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-              ),
-            ],
-          ),
         ),
       ],
     );

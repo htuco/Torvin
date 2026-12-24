@@ -28,6 +28,8 @@ public interface IAuthService
     Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default);
 
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
+
+    Task<LoginResponse> ChangePasswordAsync(PasswordChangeRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class AuthService(
@@ -37,12 +39,13 @@ public sealed class AuthService(
     ICurrentUserService currentUser,
     IEmailCodeService codes,
     IMessagePublisher publisher,
+    IActiveUserCheck activeUsers,
     ILogger<AuthService> logger) : IAuthService
 {
     public const int MaxFailedLogins = 5;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
-    // Koliko posljednjih lozinki reset ne smije ponoviti
+    // Koliko posljednjih lozinki reset i promjena ne smiju ponoviti
     public const int PasswordHistoryDepth = 3;
 
     public const string AccountBlocked = "Račun je blokiran. Obratite se podršci.";
@@ -58,6 +61,8 @@ public sealed class AuthService(
     public const string EmailTaken = "Email je već registrovan.";
     public const string PasswordContainsIdentity = "Lozinka ne smije sadržati korisničko ime ni email.";
     public const string PasswordRecentlyUsed = "Nova lozinka ne smije biti jedna od zadnje tri.";
+    public const string CurrentPasswordWrong = "Trenutna lozinka nije ispravna.";
+    public const string TooManyPasswordAttempts = "Previše pogrešnih pokušaja. Pokušajte ponovo kasnije.";
     public const string Registered = "Registracija je uspjela. Poslali smo kod za potvrdu na vaš email.";
 
     // Lozinka se provjerava i za nepostojeći račun, da trajanje odgovora ne otkrije koji računi postoje
@@ -141,7 +146,7 @@ public sealed class AuthService(
             u.LastLoginAt = now;
         }, cancellationToken);
 
-        var token = tokens.Issue(user.Id, user.Role.Name);
+        var token = tokens.Issue(user.Id, user.Role.Name, user.TokenVersion);
         logger.LogInformation("Korisnik {UserId} se prijavio u aplikaciju {App}.", user.Id, request.App);
         return new LoginResponse(token.Token, token.ExpiresAt, user.Role.Name, user.FirstName, user.LastName);
     }
@@ -289,30 +294,79 @@ public sealed class AuthService(
         // Provjere lozinke idu tek uz ispravan kod, da odgovor ne otkrije korisničko ime vlasnika emaila.
         // Odbijena lozinka ne troši kod, pa korisnik može odmah pokušati s drugom
         EnsurePasswordHasNoIdentity(request.NewPassword, user.Username, user.Email, "newPassword");
-        var recentHashes = await context.UserPasswords.AsNoTracking()
-            .Where(p => p.UserId == user.Id)
-            .OrderByDescending(p => p.CreatedAt)
-            .ThenByDescending(p => p.Id)
-            .Take(PasswordHistoryDepth)
-            .Select(p => p.PasswordHash)
-            .ToListAsync(cancellationToken);
-        if (recentHashes.Any(hash => PasswordHasher.Verify(request.NewPassword, hash)))
-        {
-            throw ValidationException.ForField("newPassword", PasswordRecentlyUsed);
-        }
+        await EnsureNotRecentlyUsedAsync(user.Id, request.NewPassword, cancellationToken);
 
         context.UserPasswords.Add(new UserPassword { UserId = user.Id, PasswordHash = PasswordHasher.Hash(request.NewPassword) });
         user.FailedLoginCount = 0;
         user.LockoutEndAt = null;
         // Kod je stigao na ovaj email, pa je i vlasništvo emaila dokazano
         user.EmailConfirmed = true;
+        user.TokenVersion++;
 
         if (!await codes.UseAsync(token, cancellationToken))
         {
             throw new BusinessException(InvalidCode);
         }
 
+        activeUsers.Forget(user.Id);
+
         logger.LogInformation("Korisnik {UserId} je promijenio lozinku preko koda za reset.", user.Id);
+    }
+
+    // Stara lozinka se uvijek provjerava, a pogrešna se broji kao pogrešna prijava, da ukraden token ne može
+    // pogađati lozinku bez ograničenja
+    public async Task<LoginResponse> ChangePasswordAsync(PasswordChangeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        var user = await context.Users.Include(u => u.Role).FirstAsync(u => u.Id == userId, cancellationToken);
+        var now = DateTime.UtcNow;
+        if (user.LockoutEndAt > now)
+        {
+            throw new BusinessException(TooManyPasswordAttempts);
+        }
+
+        var currentHash = await context.UserPasswords.AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
+            .Select(p => p.PasswordHash)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (currentHash is null || !PasswordHasher.Verify(request.CurrentPassword, currentHash))
+        {
+            await RegisterFailedLoginAsync(user, now, cancellationToken);
+            throw ValidationException.ForField("currentPassword", CurrentPasswordWrong);
+        }
+
+        EnsurePasswordHasNoIdentity(request.NewPassword, user.Username, user.Email, "newPassword");
+        await EnsureNotRecentlyUsedAsync(userId, request.NewPassword, cancellationToken);
+
+        context.UserPasswords.Add(new UserPassword { UserId = userId, PasswordHash = PasswordHasher.Hash(request.NewPassword) });
+        await UpdateLoginStateAsync(user, u =>
+        {
+            ResetFailures(u);
+            u.TokenVersion++;
+        }, cancellationToken);
+        activeUsers.Forget(userId);
+
+        var token = tokens.Issue(user.Id, user.Role.Name, user.TokenVersion);
+        logger.LogInformation("Korisnik {UserId} je promijenio lozinku.", userId);
+        return new LoginResponse(token.Token, token.ExpiresAt, user.Role.Name, user.FirstName, user.LastName);
+    }
+
+    private async Task EnsureNotRecentlyUsedAsync(int userId, string password, CancellationToken cancellationToken)
+    {
+        var recentHashes = await context.UserPasswords.AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
+            .Take(PasswordHistoryDepth)
+            .Select(p => p.PasswordHash)
+            .ToListAsync(cancellationToken);
+        if (recentHashes.Any(hash => PasswordHasher.Verify(password, hash)))
+        {
+            throw ValidationException.ForField("newPassword", PasswordRecentlyUsed);
+        }
     }
 
     private static string Normalize(string value) => value.Trim().ToLowerInvariant();

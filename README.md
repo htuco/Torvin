@@ -173,6 +173,7 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
 - Kad admin blokira korisnika, njegov postojeći token dobija 401 već na sljedećem zahtjevu, a nova prijava 403
   ("Račun je blokiran"). Uz svaki zahtjev server provjerava da li je račun aktivan; odgovor drži u kešu minut, a
   blokiranje i aktivacija ga brišu. Keš je u procesu API-ja, a API radi kao jedna instanca.
+- Promjena i reset lozinke poništavaju sve ranije tokene računa (token nosi verziju koju server poredi).
 - Registracija ne prima rolu: svaki novi račun je `User`, s nepotvrđenim emailom. Na email stiže šestocifreni
   kod koji važi 15 minuta. Prijava prije potvrde vraća 403 i šalje novi kod (najviše jednom u minuti).
 - Zaboravljena lozinka uvijek vraća isti odgovor, i za email koji ne postoji. Kod za reset važi 30 minuta, a
@@ -188,6 +189,17 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
 - Poslije 5 pogrešnih lozinki zaredom račun je zaključan 15 minuta. Pogrešno ime i pogrešna lozinka imaju istu
   poruku, da odgovor ne otkriva koji računi postoje.
 - Greške 401 i 403 imaju isto tijelo kao ostale greške API-ja (`{ "message": ... }`).
+
+## Profil
+
+| Ruta | Šta |
+|---|---|
+| `GET /me`, `PUT /me` | moji podaci; mijenjaju se ime, prezime i telefon, a korisničko ime i email ne |
+| `PUT /me/password` | trenutna, nova i potvrda; nova ne smije biti jedna od zadnje tri, a odgovor je novi token |
+| `GET/PUT/DELETE /me/photo` | profilna slika: JPEG, PNG ili WebP do `NEWS_IMAGE_MAX_BYTES`, sadržaj se provjerava po prvim bajtovima |
+| `GET /admin/users/{id}/photo` | slika korisnika za admin listu |
+
+Mobilna: avatar na Početnoj otvara profil, gdje su i tema i odjava. Slika se snima kamerom ili bira iz galerije.
 
 ## AI asistent
 

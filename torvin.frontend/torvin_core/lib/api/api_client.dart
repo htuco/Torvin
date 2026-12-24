@@ -134,8 +134,9 @@ class ApiClient {
     required Future<http.Response> Function(Map<String, String> headers) request,
     required Duration limit,
   }) async {
+    String? token;
     if (authorized) {
-      final token = await _readToken();
+      token = await _readToken();
       if (token != null) {
         headers['Authorization'] = 'Bearer $token';
       }
@@ -157,7 +158,8 @@ class ApiClient {
     }
 
     // 401 na zaštićenoj ruti znači istekao ili opozvan token, pa korisnik ide na prijavu
-    if (response.statusCode == HttpStatus.unauthorized && authorized) {
+    // Zahtjev poslan starim tokenom (npr. prije promjene lozinke) ne odjavljuje sesiju koja već ima novi
+    if (response.statusCode == HttpStatus.unauthorized && authorized && token == await _readToken()) {
       _onUnauthorized();
     }
 

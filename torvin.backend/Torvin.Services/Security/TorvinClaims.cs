@@ -9,4 +9,5 @@ public static class TorvinClaims
     public const string TokenId = JwtRegisteredClaimNames.Jti;
     public const string ExpiresAt = JwtRegisteredClaimNames.Exp;
     public const string Role = "role";
+    public const string TokenVersion = "ver";
 }

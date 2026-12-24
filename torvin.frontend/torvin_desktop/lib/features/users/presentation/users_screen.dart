@@ -196,7 +196,7 @@ class _UserCell extends StatelessWidget {
 
     return Row(
       children: [
-        UserAvatar(firstName: row.firstName, lastName: row.lastName, selected: selected),
+        UserAvatar(firstName: row.firstName, lastName: row.lastName, photoUrl: row.photoUrl, selected: selected),
         const SizedBox(width: AppConstants.userAvatarGap),
         Expanded(
           child: Column(

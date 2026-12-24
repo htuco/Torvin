@@ -10,8 +10,10 @@
 	<string>Torvin</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Aplikacija koristi vaše slike da biste izabrali profilnu sliku.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Torvin koristi kameru za skeniranje QR koda primaoca.</string>
+	<string>Torvin koristi kameru za skeniranje QR koda primaoca i za profilnu sliku.</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>

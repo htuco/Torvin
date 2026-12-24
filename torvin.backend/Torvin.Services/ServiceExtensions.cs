@@ -22,6 +22,7 @@ public static class ServiceExtensions
         services.AddScoped<IActiveUserCheck, ActiveUserCheck>();
         services.AddScoped<IEmailCodeService, EmailCodeService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IProfileService, ProfileService>();
 
         services.AddSingleton<ReferenceDataCache>();
         services.AddScoped<ICardTypeService, CardTypeService>();

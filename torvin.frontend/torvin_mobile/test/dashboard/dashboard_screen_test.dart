@@ -65,8 +65,8 @@ void main() {
 
     expect(find.text('Dobro došli,'), findsNothing);
     expect(find.text('Amra Hodžić'), findsOneWidget);
-    // Zaglavlje je visoko kao avatar (1b: 44), i s dugmadi teme i odjave
-    expect(tester.getSize(find.byTooltip('Odjava')).height, AppConstants.greetingAvatarSize);
+    // Zaglavlje je visoko kao avatar (1b: 44), koji vodi na profil
+    expect(tester.getSize(find.byTooltip('Profil')).height, AppConstants.greetingAvatarSize);
     expect(find.text('3.475,78 BAM'), findsOneWidget);
     // EUR je u kartici balansa i ispod EUR kartice
     expect(find.text('400,00 EUR'), findsNWidgets(2));
