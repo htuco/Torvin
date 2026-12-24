@@ -16,6 +16,7 @@ sam uradi na odgovarajućem ekranu.
 2. `AssistantService` odbija drugo pitanje dok se prethodno obrađuje i pitanje preko dnevnog broja (`AI_DAILY_MESSAGE_LIMIT`).
 3. Pitanje o ulaganju, kreditima ili kamatama dobija gotov odgovor o odbijanju, bez poziva modela.
 4. Po ključnim riječima iz pitanja učitavaju se podaci prijavljenog korisnika: zadnjih 10 kartica i zadnjih 10 transakcija.
+   Za pitanje o omiljenim primaocima modelu ide samo njihov broj.
 5. Modelu idu uputa, ti podaci, zadnjih 6 poruka razgovora i pitanje (`AiClient`, OpenAI-kompatibilan servis). Kad glavni
    servis ne odgovori, pita se rezervni, ako je zadan.
 6. Pitanje, odgovor i izvori se snimaju zajedno, tek kad odgovor postoji.
@@ -30,6 +31,9 @@ Cijeli tekst je u `AssistantPrompt.System`.
 
 Uz odgovor server vraća `sources`: vrstu i opis svakog zapisa koji je dat modelu. Mobilna ih ispod odgovora prikazuje pod
 "Na osnovu:" kao kartice i transakcije, a dodir otvara zapis. ID zapisa služi samo za to i ne šalje se modelu.
+
+Omiljeni primaoci su izuzetak: izvor nosi samo ID zapisa s vlastite liste (najviše 10), a imena i slike aplikacija
+učita sama iz API-ja. Model ih nikad ne vidi.
 
 ### Ograničenja i zaštite
 

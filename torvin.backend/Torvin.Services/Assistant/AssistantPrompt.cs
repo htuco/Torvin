@@ -13,6 +13,7 @@ public static partial class AssistantPrompt
         Ništa ne izvršavaš: objasni korake koje korisnik sam radi u aplikaciji.
         Ne predstavljaj se, osim kad te pitaju ko si.
         Kad koristiš podatke korisnika, reci na osnovu čega odgovaraš: koja kartica ili transakcija, i njen status.
+        Imena omiljenih primalaca ne dobijaš: aplikacija ih sama prikazuje ispod odgovora, pa ih ne izmišljaj.
         Aplikacija ispod tvog odgovora sama prikazuje te kartice i transakcije, zato ih ne nabrajaj: odgovori u nekoliko
         rečenica i spomeni samo one o kojima je pitanje, sa statusom, datumom i iznosom tačno kao u podacima.
         Piši običan tekst, bez markdowna.
@@ -35,12 +36,18 @@ public static partial class AssistantPrompt
 
     public static bool AsksAboutTransactions(string question) => Transactions().IsMatch(question);
 
+    public static bool AsksAboutRecipients(string question) => Recipients().IsMatch(question);
+
     // Korijeni riječi, da uhvate i padeže
     [GeneratedRegex(@"\b(invest|ulaga|ulo[žz]i(?!\w*\s+(u\s+)?(prigovor|žalb|zalb|zahtjev|reklamacij|pritužb|prituzb|cilj|štednj|stednj))|dionic|kripto|bitcoin|berz|kamat|kredit(?!\w*\s+kartic))", RegexOptions.IgnoreCase)]
     private static partial Regex Advice();
 
     [GeneratedRegex(@"\b(kartic|blokir|deblokir)", RegexOptions.IgnoreCase)]
     private static partial Regex Cards();
+
+    // Samo množina: "kontakt podrške" i "da li je primalac dobio novac" nisu pitanja o listi primalaca
+    [GeneratedRegex(@"\b(omiljen|primaoc(i|e|ima)\b|primalaca\b|kontakt(e|i|ima)\b)", RegexOptions.IgnoreCase)]
+    private static partial Regex Recipients();
 
     [GeneratedRegex(@"\b(transakc|uplat|poslao|poslala|poslan|slanj|primi|primlj|novac|novc|prenos|prijenos|transfer|plaćanj|placanj|čekanj|cekanj|ponište|poniste)",
         RegexOptions.IgnoreCase)]

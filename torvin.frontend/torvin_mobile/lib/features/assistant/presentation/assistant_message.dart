@@ -7,15 +7,17 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/details_panel.dart';
+import '../../../app/widgets/photo_avatar.dart';
 import '../../cards/presentation/virtual_card_view.dart';
 import '../../dashboard/data/dashboard_providers.dart';
+import '../../recipients/data/recipient_models.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../data/assistant_models.dart';
 import '../data/assistant_providers.dart';
 import 'vin_avatar.dart';
 
 /// Poruka razgovora: korisnikova desno u primarnoj boji, a Vinova lijevo uz malu glavu. Ispod Vinovog odgovora su
-/// kartice i transakcije na osnovu kojih je nastao, nacrtane kao u ostatku aplikacije.
+/// kartice, transakcije i omiljeni primaoci na osnovu kojih je nastao, nacrtani kao u ostatku aplikacije.
 class AssistantMessage extends StatelessWidget {
   const AssistantMessage.user(this.text, {super.key})
       : fromUser = true,
@@ -79,8 +81,8 @@ class AssistantMessage extends StatelessWidget {
   }
 }
 
-/// "Na osnovu:": kartice jedna do druge, transakcije kao lista (duža se prikaže tek na zahtjev). Dodir otvara zapis.
-/// Izvor koji aplikacija nema (starija poruka, neuspio poziv) ostaje tekst koji je poslao server.
+/// "Na osnovu:": kartice jedna do druge, transakcije i primaoci kao liste (duža lista se prikaže tek na zahtjev). Dodir otvara zapis.
+/// Izvor koji aplikacija nema (starija poruka, neuspio poziv) ostaje tekst koji je poslao server, osim primaoca.
 class _Sources extends ConsumerStatefulWidget {
   const _Sources(this.sources);
 
@@ -103,6 +105,10 @@ class _SourcesState extends ConsumerState<_Sources> {
     final cardsById = has(AssistantSourceTypes.card) ? ref.watch(chatCardsProvider) : null;
     final transactionsById = has(AssistantSourceTypes.transaction) ? ref.watch(chatTransactionsProvider) : null;
 
+    final recipientsById = has(AssistantSourceTypes.recipient) ? ref.watch(chatRecipientsProvider) : null;
+
+    final recipientMap = recipientsById?.value ?? const <int, FavoriteRecipientResponse>{};
+    final recipients = <FavoriteRecipientResponse>[];
     final cardMap = cardsById?.value ?? const <int, CardResponse>{};
     final transactionMap = transactionsById?.value ?? const <int, TransactionResponse>{};
     final cards = <CardResponse>[];
@@ -111,20 +117,31 @@ class _SourcesState extends ConsumerState<_Sources> {
     for (final source in widget.sources) {
       final card = source.type == AssistantSourceTypes.card ? cardMap[source.id] : null;
       final transaction = source.type == AssistantSourceTypes.transaction ? transactionMap[source.id] : null;
+      final recipient = source.type == AssistantSourceTypes.recipient ? recipientMap[source.id] : null;
       if (card != null) {
         cards.add(card);
+      } else if (recipient != null) {
+        recipients.add(recipient);
       } else if (transaction != null) {
         transactions.add(transaction);
-      } else {
+      } else if (source.type != AssistantSourceTypes.recipient) {
+        // Uklonjen omiljeni se preskače: opis mu je za svakog isti i ništa ne govori
         rest.add(source);
       }
     }
     // Skeleton samo dok zapisa još nema: pri osvježavanju ostaje ono što je već nacrtano
     bool waiting(AsyncValue<Object>? value) => value != null && value.isLoading && !value.hasValue;
-    final loading = waiting(cardsById) || waiting(transactionsById);
-    final error = cardsById?.error ?? transactionsById?.error;
+    final loading = waiting(cardsById) || waiting(transactionsById) || waiting(recipientsById);
+    final error = cardsById?.error ?? transactionsById?.error ?? recipientsById?.error;
     final hidden = transactions.length - _Sources.shown;
     final restHidden = rest.length - _Sources.shown;
+    final recipientsHidden = recipients.length - _Sources.shown;
+    final more = [hidden, restHidden, recipientsHidden].fold(0, (sum, count) => sum + math.max(count, 0));
+
+    // Svi izvori mogu biti uklonjeni primaoci, pa ne ostaje ni naslov
+    if (!loading && error == null && cards.isEmpty && recipients.isEmpty && transactions.isEmpty && rest.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,7 +153,16 @@ class _SourcesState extends ConsumerState<_Sources> {
           const SkeletonPanel()
         else ...[
           if (cards.isNotEmpty) _cards(cards),
-          if (transactions.isNotEmpty)
+          if (recipients.isNotEmpty) ...[
+            if (cards.isNotEmpty) const SizedBox(height: AppConstants.spacingRow),
+            DetailsPanel.list(
+              children: [
+                for (final recipient in _all ? recipients : recipients.take(_Sources.shown)) _RecipientRow(recipient),
+              ],
+            ),
+          ],
+          if (transactions.isNotEmpty) ...[
+            if (cards.isNotEmpty || recipients.isNotEmpty) const SizedBox(height: AppConstants.spacingRow),
             DetailsPanel.list(
               children: [
                 for (final transaction in _all ? transactions : transactions.take(_Sources.shown))
@@ -147,18 +173,19 @@ class _SourcesState extends ConsumerState<_Sources> {
                   ),
               ],
             ),
+          ],
           for (final source in _all ? rest : rest.take(_Sources.shown))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingXS),
               child: Text('${source.type}: ${source.description}', style: muted),
             ),
           if (error != null) InfoNote('Prikaz se nije učitao. ${ApiException.messageOf(error)}'),
-          if (!_all && (hidden > 0 || restHidden > 0))
+          if (!_all && more > 0)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: () => setState(() => _all = true),
-                child: Text('još ${(hidden > 0 ? hidden : 0) + (restHidden > 0 ? restHidden : 0)}'),
+                child: Text('još $more'),
               ),
             ),
         ],
@@ -191,6 +218,45 @@ class _SourcesState extends ConsumerState<_Sources> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Omiljeni primalac ispod odgovora: dodir otvara slanje novca, kao u listi omiljenih.
+class _RecipientRow extends StatelessWidget {
+  const _RecipientRow(this.recipient);
+
+  final FavoriteRecipientResponse recipient;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final username = '@${recipient.username}';
+
+    return InkWell(
+      onTap: () => context.push(AppRoutes.newTransaction, extra: Recipient.fromFavorite(recipient)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.spacingSM),
+        child: Row(
+          children: [
+            PhotoAvatar(photoUrl: recipient.photoUrl, firstName: recipient.firstName, lastName: recipient.lastName),
+            const SizedBox(width: AppConstants.spacingRow),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(recipient.displayName, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
+                  Text(
+                    recipient.nickname == null ? username : '${recipient.fullName} · $username',
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            Icon(LucideIcons.send, size: AppConstants.iconSize, color: theme.colorScheme.onSurfaceVariant),
+          ],
+        ),
+      ),
     );
   }
 }

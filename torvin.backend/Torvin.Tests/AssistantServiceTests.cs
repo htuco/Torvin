@@ -111,6 +111,58 @@ public class AssistantServiceTests
         Assert.Equal(visible.Order(), answer.Sources.Select(s => s.Id).Order());
     }
 
+    [Fact]
+    public async Task FavoriteRecipients_AreSourcesOfMineOnly_AndNamesStayOutOfTheModel()
+    {
+        var setup = await NewAsync();
+        var third = await TestUsers.AddAsync(setup.Context, "treci.asistent", AppRoles.User);
+        var mine = new FavoriteRecipient { UserId = setup.Me.Id, RecipientUserId = setup.Other.Id, Nickname = "Komšija" };
+        setup.Context.FavoriteRecipients.AddRange(mine,
+            new FavoriteRecipient { UserId = setup.Other.Id, RecipientUserId = third.Id });
+        await setup.Context.SaveChangesAsync();
+
+        var answer = await setup.Service().AskAsync(Ask("Ko su mi omiljeni kontakti?"));
+
+        var source = Assert.Single(answer.Sources);
+        Assert.Equal(AssistantSourceTypes.Recipient, source.Type);
+        Assert.Equal(mine.Id, source.Id);
+        var system = setup.Ai.Calls.Single()[0].Content;
+        Assert.Contains("primalaca korisnika: 1.", system);
+        Assert.DoesNotContain("Komšija", system);
+        Assert.DoesNotContain(setup.Other.LastName, system);
+        Assert.DoesNotContain(setup.Other.Username, system);
+    }
+
+    [Fact]
+    public async Task FavoriteRecipients_OverTheLimit_TellTheModelTheRealNumber()
+    {
+        var setup = await NewAsync();
+        for (var i = 0; i <= AssistantService.RecipientsInContext; i++)
+        {
+            var user = await TestUsers.AddAsync(setup.Context, $"primalac{i}.asistent", AppRoles.User);
+            setup.Context.FavoriteRecipients.Add(new FavoriteRecipient { UserId = setup.Me.Id, RecipientUserId = user.Id });
+        }
+
+        await setup.Context.SaveChangesAsync();
+
+        var answer = await setup.Service().AskAsync(Ask("Ko su mi omiljeni?"));
+
+        Assert.Equal(AssistantService.RecipientsInContext, answer.Sources.Count);
+        var system = setup.Ai.Calls.Single()[0].Content;
+        Assert.Contains($"primalaca korisnika: {AssistantService.RecipientsInContext + 1}.", system);
+    }
+
+    [Theory]
+    [InlineData("Ko su mi omiljeni?", true)]
+    [InlineData("Prikaži moje kontakte", true)]
+    [InlineData("Kojim primaocima šaljem novac?", true)]
+    [InlineData("Kako da kontaktiram podršku?", false)]
+    [InlineData("Koji je kontakt podrške?", false)]
+    [InlineData("Da li je primalac dobio novac?", false)]
+    [InlineData("Kako da blokiram karticu?", false)]
+    public void RecipientTopic(string question, bool expected) =>
+        Assert.Equal(expected, AssistantPrompt.AsksAboutRecipients(question));
+
     [Theory]
     [InlineData("Zašto mi prenos nije prošao?")]
     [InlineData("Gdje je moje plaćanje?")]

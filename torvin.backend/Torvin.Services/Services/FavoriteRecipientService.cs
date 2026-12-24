@@ -23,6 +23,8 @@ public interface IFavoriteRecipientService
         CancellationToken cancellationToken = default);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<ProfilePhoto> GetPhotoAsync(int id, CancellationToken cancellationToken = default);
 }
 
 // Omiljeni primaoci prijavljenog korisnika. Vlasnik se uzima iz tokena, a tuđi zapis daje 404. Brisanje je meko
@@ -34,10 +36,12 @@ public sealed class FavoriteRecipientService(
 {
     public const string NotFound = "Omiljeni primalac nije pronađen.";
     public const string AlreadyFavorite = "Primalac je već među omiljenim.";
+    public const string PhotoNotFound = "Primalac nema profilnu sliku.";
 
     private static readonly Expression<Func<FavoriteRecipient, FavoriteRecipientResponse>> ToResponse = f =>
         new FavoriteRecipientResponse(f.Id, f.RecipientUserId, f.RecipientUser.FirstName, f.RecipientUser.LastName,
-            f.RecipientUser.Username, f.Nickname, f.CreatedAt);
+            f.RecipientUser.Username, f.Nickname, f.CreatedAt,
+            PhotoUrl(f.Id, f.RecipientUser.ProfileImage != null, f.RecipientUser.ModifiedAt));
 
     public Task<PagedResult<FavoriteRecipientResponse>> GetMineAsync(FavoriteRecipientSearchObject search,
         CancellationToken cancellationToken = default)
@@ -120,6 +124,21 @@ public sealed class FavoriteRecipientService(
         await context.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Korisnik {UserId} je uklonio omiljenog primaoca {FavoriteId}.", favorite.UserId, id);
     }
+
+    // Slika se daje samo za primaoca s vlastite liste, pa tuđi ili uklonjen zapis daje 404
+    public async Task<ProfilePhoto> GetPhotoAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        var photo = await context.FavoriteRecipients.AsNoTracking()
+            .Where(f => f.Id == id && f.UserId == userId && f.RecipientUser.ProfileImage != null)
+            .Select(f => new ProfilePhoto(f.RecipientUser.ProfileImage!, f.RecipientUser.ProfileImageContentType!))
+            .FirstOrDefaultAsync(cancellationToken);
+        return photo ?? throw new NotFoundException(PhotoNotFound);
+    }
+
+    // `v` se mijenja s izmjenom korisnika, pa aplikacija ne drži staru sliku
+    private static string? PhotoUrl(int id, bool hasPhoto, DateTime modifiedAt) =>
+        hasPhoto ? $"/favorite-recipients/{id}/photo?v={modifiedAt.Ticks}" : null;
 
     private async Task<FavoriteRecipient> LoadOwnAsync(int id, CancellationToken cancellationToken)
     {

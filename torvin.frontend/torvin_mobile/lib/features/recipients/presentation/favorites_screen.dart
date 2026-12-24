@@ -6,7 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
-import '../../../app/widgets/initials_avatar.dart';
+import '../../../app/widgets/photo_avatar.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/search_field.dart';
@@ -196,7 +196,7 @@ class _FavoriteRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            InitialsAvatar(firstName: favorite.firstName, lastName: favorite.lastName),
+            PhotoAvatar(photoUrl: favorite.photoUrl, firstName: favorite.firstName, lastName: favorite.lastName),
             const SizedBox(width: AppConstants.spacingRow),
             Expanded(
               child: Column(

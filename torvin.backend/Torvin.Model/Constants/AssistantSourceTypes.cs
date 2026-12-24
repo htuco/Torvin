@@ -5,4 +5,5 @@ public static class AssistantSourceTypes
 {
     public const string Card = "Kartica";
     public const string Transaction = "Transakcija";
+    public const string Recipient = "Primalac";
 }

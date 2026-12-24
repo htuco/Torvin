@@ -10,6 +10,7 @@ import 'package:torvin_mobile/features/assistant/presentation/vin_avatar.dart';
 import 'package:torvin_mobile/features/assistant/presentation/vin_pose.dart';
 import 'package:torvin_mobile/features/cards/data/card_providers.dart';
 import 'package:torvin_mobile/features/cards/presentation/virtual_card_view.dart';
+import 'package:torvin_mobile/features/transactions/presentation/new_transaction_screen.dart';
 import 'package:torvin_mobile/features/transactions/presentation/transaction_tile.dart';
 
 import '../support/fake_api.dart';
@@ -253,4 +254,65 @@ void main() {
       expect(find.text('Zdravo, ja sam Vin.'), findsOneWidget);
     });
   }
+
+  testWidgets('duža lista primalaca se skrati na tri, a uklonjen primalac se ne crta', (tester) async {
+    final fake = api(
+      messages: [
+        messageJson('Assistant', 'Ovo su vaši omiljeni.', sources: [
+          for (var id = 1; id <= 6; id++) sourceJson('Omiljeni primalac', id: id, type: 'Primalac'),
+        ]),
+      ],
+    );
+    // Šesti izvor više nije među omiljenim
+    fake.routes['GET /favorite-recipients'] = (_) =>
+        json(200, page([for (var id = 1; id <= 5; id++) favoriteJson(id: id, nickname: 'Primalac broj $id')]));
+    await pumpAt(tester, fake, '/assistant');
+
+    expect(find.text('Primalac broj 3'), findsOneWidget);
+    expect(find.text('Primalac broj 4'), findsNothing);
+    expect(find.textContaining('Primalac: Omiljeni primalac'), findsNothing);
+
+    await tester.tap(find.text('još 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Primalac broj 5'), findsOneWidget);
+  });
+
+  testWidgets('kad su svi primaoci iz poruke uklonjeni, nema ni naslova "Na osnovu:"', (tester) async {
+    final fake = api(
+      messages: [
+        messageJson('Assistant', 'Ovo su vaši omiljeni.', sources: [
+          sourceJson('Omiljeni primalac', id: 3, type: 'Primalac'),
+        ]),
+      ],
+    );
+    fake.routes['GET /favorite-recipients'] = (_) => json(200, page([]));
+    await pumpAt(tester, fake, '/assistant');
+
+    expect(find.text('Ovo su vaši omiljeni.'), findsOneWidget);
+    expect(find.text('Na osnovu:'), findsNothing);
+  });
+
+  testWidgets('omiljeni primaoci su redovi sa slikom, a dodir otvara slanje novca', (tester) async {
+    final fake = api(
+      messages: [
+        messageJson('Assistant', 'Ovo su vaši omiljeni.', sources: [
+          sourceJson('Omiljeni primalac', id: 3, type: 'Primalac'),
+        ]),
+        messageJson('User', 'Ko su mi omiljeni?'),
+      ],
+    );
+    fake.routes['GET /favorite-recipients'] = (_) => json(200, page([
+      {...favoriteJson(), 'photoUrl': '/favorite-recipients/3/photo?v=1'},
+    ]));
+    fake.routes['GET /favorite-recipients/3/photo'] = (_) => http.Response.bytes([1, 2, 3], 200);
+    await pumpAt(tester, fake, '/assistant');
+
+    expect(find.text('Cimerka'), findsOneWidget);
+    expect(find.text('Selma Hadžić · @selma'), findsOneWidget);
+    expect(fake.sent('GET', '/favorite-recipients/3/photo'), hasLength(1));
+
+    await tester.tap(find.text('Cimerka'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NewTransactionScreen), findsOneWidget);
+  });
 }

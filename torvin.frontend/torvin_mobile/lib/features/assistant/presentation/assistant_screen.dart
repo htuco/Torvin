@@ -87,6 +87,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       // Nova transakcija ili promjena statusa kartice mora biti u prikazu uz novi odgovor
       ref.invalidate(chatCardsProvider);
       ref.invalidate(chatTransactionsProvider);
+      ref.invalidate(chatRecipientsProvider);
       final history = await ref.read(chatHistoryProvider.future);
       saved = before != null &&
           history.totalCount > before &&

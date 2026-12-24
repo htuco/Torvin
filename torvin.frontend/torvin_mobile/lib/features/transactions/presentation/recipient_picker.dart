@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/initials_avatar.dart';
+import '../../../app/widgets/photo_avatar.dart';
 import '../../../app/widgets/search_field.dart';
 import '../../recipients/data/recipient_models.dart';
 import '../../recipients/data/recipient_providers.dart';
@@ -247,7 +248,8 @@ class _FavoriteAvatar extends StatelessWidget {
           width: AppConstants.favoriteTileWidth,
           child: Column(
             children: [
-              InitialsAvatar(
+              PhotoAvatar(
+                photoUrl: favorite.photoUrl,
                 firstName: favorite.firstName,
                 lastName: favorite.lastName,
                 size: AppConstants.favoriteAvatarSize,
@@ -304,7 +306,8 @@ class _SelectedRecipient extends StatelessWidget {
           ),
           child: Row(
             children: [
-              InitialsAvatar(
+              PhotoAvatar(
+                photoUrl: recipient.photoUrl,
                 firstName: recipient.firstName,
                 lastName: recipient.lastName,
                 size: AppConstants.avatarSize,

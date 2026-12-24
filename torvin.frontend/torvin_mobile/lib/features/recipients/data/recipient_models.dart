@@ -31,6 +31,7 @@ class FavoriteRecipientResponse {
     required this.lastName,
     required this.username,
     required this.nickname,
+    this.photoUrl,
   });
 
   factory FavoriteRecipientResponse.fromJson(Map<String, dynamic> json) => FavoriteRecipientResponse(
@@ -40,6 +41,7 @@ class FavoriteRecipientResponse {
         lastName: json['lastName'] as String,
         username: json['username'] as String,
         nickname: json['nickname'] as String?,
+        photoUrl: json['photoUrl'] as String?,
       );
 
   final int id;
@@ -48,6 +50,9 @@ class FavoriteRecipientResponse {
   final String lastName;
   final String username;
   final String? nickname;
+
+  /// Putanja slike na API-ju, `null` kad primalac nema sliku.
+  final String? photoUrl;
 
   String get fullName => '$firstName $lastName';
 
@@ -103,6 +108,7 @@ class Recipient {
     required this.lastName,
     required this.username,
     this.nickname,
+    this.photoUrl,
     this.cardLabel,
     this.currencyCode,
   });
@@ -120,6 +126,7 @@ class Recipient {
         lastName: favorite.lastName,
         username: favorite.username,
         nickname: favorite.nickname,
+        photoUrl: favorite.photoUrl,
       );
 
   factory Recipient.fromCode(ReceiveCodeRecipientResponse code) => Recipient(
@@ -137,6 +144,9 @@ class Recipient {
   final String lastName;
   final String username;
   final String? nickname;
+
+  /// Slika se zna samo iz omiljenih.
+  final String? photoUrl;
 
   /// Kartica iz QR koda ("Visa •••• 1234"). Iz pretrage i omiljenih se kartica ne zna.
   final String? cardLabel;
