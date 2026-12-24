@@ -134,6 +134,24 @@ void main() {
     expect(error.fieldErrors, isEmpty);
   });
 
+  test('401 za već zamijenjen token ne odjavljuje novu sesiju', () async {
+    unauthorizedCalls = 0;
+    var token = 'stari';
+    final api = ApiClient(
+      httpClient: MockClient((request) async {
+        // Token se zamijeni dok je zahtjev u letu (promjena lozinke).
+        token = 'novi';
+        return jsonResponse(401, {'message': 'Prijava je istekla.'});
+      }),
+      readToken: () async => token,
+      onUnauthorized: () => unauthorizedCalls++,
+    );
+
+    await _capture(api.get('/cards'));
+
+    expect(unauthorizedCalls, 0);
+  });
+
   test('401 na zaštićenom pozivu odjavljuje, a na anonimnom ne', () async {
     final api = clientReturning(jsonResponse(401, {'message': 'Prijava je istekla ili nije ispravna. Prijavite se ponovo.'}));
 

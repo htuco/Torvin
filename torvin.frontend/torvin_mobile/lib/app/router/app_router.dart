@@ -25,6 +25,7 @@ import '../../features/recipients/presentation/favorites_screen.dart';
 import '../../features/recipients/presentation/scan_code_screen.dart';
 import '../../features/budget/data/budget_providers.dart';
 import '../../features/statements/presentation/statement_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/budget/presentation/budget_form_screen.dart';
 import '../../features/budget/presentation/budget_screen.dart';
 import '../../features/savings/presentation/savings_goal_details_screen.dart';
@@ -91,6 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: AppRoutes.favorites, builder: (_, _) => const FavoritesScreen()),
             GoRoute(path: AppRoutes.assistant, builder: (_, _) => const AssistantScreen()),
             GoRoute(path: AppRoutes.statement, builder: (_, _) => const StatementScreen()),
+            GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfileScreen()),
             GoRoute(
               path: AppRoutes.moneyRequests,
               builder: (_, _) => const MoneyRequestsScreen(),

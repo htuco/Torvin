@@ -64,6 +64,7 @@ class FakeApi {
 
   static final Map<String, http.Response Function(http.Request request)> _defaults = {
     'GET /notifications/unread-count': (_) => json(200, {'count': 0}),
+    'GET /me': (_) => json(200, profileJson()),
     'GET /transaction-categories': (_) => json(200, page(transactionCategoriesJson)),
   };
 
@@ -297,3 +298,12 @@ const List<Map<String, dynamic>> transactionCategoriesJson = [
   {'id': 1, 'name': 'Hrana', 'description': null},
   {'id': 4, 'name': 'Zabava', 'description': null},
 ];
+
+Map<String, dynamic> profileJson({String firstName = 'Amra', String? phoneNumber, String? photoUrl}) => {
+      'firstName': firstName,
+      'lastName': 'Hodžić',
+      'username': 'amra',
+      'email': 'amra@torvin.local',
+      'phoneNumber': phoneNumber,
+      'photoUrl': photoUrl,
+    };

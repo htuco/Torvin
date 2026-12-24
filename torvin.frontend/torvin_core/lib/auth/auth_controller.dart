@@ -41,6 +41,12 @@ class AuthController extends AsyncNotifier<AuthSession?> {
     state = AsyncData(session);
   }
 
+  /// Ista prijava s novim podacima: ime poslije izmjene profila, ili token poslije promjene lozinke.
+  Future<void> replaceSession(AuthSession session) async {
+    await ref.read(sessionStorageProvider).write(session);
+    state = AsyncData(session);
+  }
+
   /// Korisnik odmah ide na prijavu. Token se opoziva na serveru, a lokalno se briše i kad poziv ne uspije.
   Future<void> signOut() async {
     state = const AsyncData(null);
