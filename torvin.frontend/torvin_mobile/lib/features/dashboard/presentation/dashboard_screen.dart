@@ -60,6 +60,8 @@ class DashboardScreen extends ConsumerWidget {
             ref.invalidate(pendingReceivedCountProvider);
             ref.invalidate(activeStandingOrderCountProvider);
             ref.invalidate(latestNewsProvider);
+            // Slika koja se nije učitala ostaje greška dok se ne zatraži ponovo
+            ref.invalidate(newsImageProvider);
             return ref.refresh(dashboardProvider.future).then((_) {}, onError: (Object _) {});
           },
           child: ListView(

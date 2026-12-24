@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../news/data/news_providers.dart';
+import '../../notifications/data/notification_providers.dart';
 import 'balance_card.dart';
 import 'carousel_dots.dart';
 
@@ -26,6 +27,7 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
 
   final ScrollController _controller = ScrollController();
   int _current = 0;
+  double? _width;
 
   @override
   void initState() {
@@ -47,6 +49,19 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
     }
   }
 
+  /// `PageScrollPhysics` pri promjeni širine (rotacija) zadrži pomak u pikselima, pa bi ostale dvije polovine strana.
+  void _keepPage(double width) {
+    if (_width != null && _width != width) {
+      final page = _current;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _controller.hasClients) {
+          _controller.jumpTo(page * width);
+        }
+      });
+    }
+    _width = width;
+  }
+
   static Widget _inset(Widget child) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
     child: child,
@@ -55,6 +70,12 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    // Nova sistemska obavijest može biti nova novost, pa se karusel učita iznova, kao lista na tabu Obavijesti
+    ref.listen(notificationPollerProvider, (previous, next) {
+      if (previous != null && next > previous) {
+        ref.invalidate(latestNewsProvider);
+      }
+    });
     final news = ref.watch(latestNewsProvider).value ?? const <NewsResponse>[];
     final balance = BalanceCard(balances: widget.balances);
     if (news.isEmpty) {
@@ -67,19 +88,22 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
       children: [
         // Nije `PageView`, jer on traži fiksnu visinu, a kartica balansa raste s brojem valuta
         LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            controller: _controller,
-            scrollDirection: Axis.horizontal,
-            physics: const PageScrollPhysics(),
-            // Sjena strane novosti ide van okvira liste
-            clipBehavior: Clip.none,
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final page in pages) SizedBox(width: constraints.maxWidth, child: _inset(page))],
+          builder: (context, constraints) {
+            _keepPage(constraints.maxWidth);
+            return SingleChildScrollView(
+              controller: _controller,
+              scrollDirection: Axis.horizontal,
+              physics: const PageScrollPhysics(),
+              // Sjena strane novosti ide van okvira liste
+              clipBehavior: Clip.none,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [for (final page in pages) SizedBox(width: constraints.maxWidth, child: _inset(page))],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
         const SizedBox(height: AppConstants.spacingRow),
         CarouselDots(count: pages.length, current: _current.clamp(0, pages.length - 1)),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/features/dashboard/presentation/balance_card.dart';
 import 'package:torvin_mobile/features/dashboard/presentation/carousel_dots.dart';
 import 'package:torvin_mobile/features/news/presentation/news_details_screen.dart';
+import 'package:torvin_mobile/features/notifications/data/notification_providers.dart';
 
 import '../support/fake_api.dart';
 
@@ -89,5 +92,44 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.sent('GET', '/news'), hasLength(1));
+  });
+
+  testWidgets('promjena širine ostavi karusel na istoj strani', (tester) async {
+    await pumpAt(tester, api([_news(1)]), '/dashboard');
+    await tester.fling(find.byType(BalanceCard), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(500, 844);
+    await tester.pumpAndSettle();
+
+    final slide = find.ancestor(of: find.textContaining('Novost 1'), matching: find.byType(Material)).first;
+    expect(tester.getTopLeft(slide).dx, AppConstants.spacingLG);
+  });
+
+  testWidgets('povlačenje ponovo traži sliku koja se nije učitala', (tester) async {
+    final fake = api([_news(1)]);
+    await pumpAt(tester, fake, '/dashboard');
+    expect(fake.sent('GET', '/news/1/image'), hasLength(1));
+
+    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(fake.sent('GET', '/news/1/image'), hasLength(2));
+  });
+
+  testWidgets('nova obavijest osvježi novosti u karuselu', (tester) async {
+    var unread = 0;
+    final fake = api([]);
+    fake.routes['GET /notifications/unread-count'] = (_) => json(200, {'count': unread});
+    await pumpAt(tester, fake, '/dashboard');
+    expect(slide(1), findsNothing);
+
+    unread = 1;
+    fake.routes['GET /news'] = (_) => json(200, page([_news(1)]));
+    final container = ProviderScope.containerOf(tester.element(find.byType(BalanceCard)));
+    await container.read(notificationPollerProvider.notifier).refresh();
+    await tester.pumpAndSettle();
+
+    expect(slide(1), findsOneWidget);
   });
 }
