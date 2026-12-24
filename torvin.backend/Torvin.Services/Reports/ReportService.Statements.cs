@@ -192,7 +192,8 @@ public sealed partial class ReportService
             throw ValidationException.ForField("from", StatementDateTooOld);
         }
 
-        if (to > NextRunCalculator.LocalDate(DateTime.UtcNow))
+        // Dan viška za uređaj u zoni ispred Sarajeva, kojem je oko ponoći već sutra
+        if (to > NextRunCalculator.LocalDate(DateTime.UtcNow).AddDays(1))
         {
             throw ValidationException.ForField("to", StatementDateInFuture);
         }

@@ -145,7 +145,7 @@ public class StatementSqlServerTests(SqlServerFixture database)
         await Assert.ThrowsAsync<NotFoundException>(() => reports.GetStatementPreviewAsync(Search(foreignId, 5, 0)));
         await Assert.ThrowsAsync<NotFoundException>(() => reports.GetStatementPdfAsync(Search(foreignId, 5, 0)));
         await Assert.ThrowsAsync<ValidationException>(() => reports.GetStatementPreviewAsync(Search(ownId, 0, 5)));
-        await Assert.ThrowsAsync<ValidationException>(() => reports.GetStatementPreviewAsync(Search(ownId, 5, -1)));
+        await Assert.ThrowsAsync<ValidationException>(() => reports.GetStatementPreviewAsync(Search(ownId, 5, -2)));
 
         var empty = await reports.GetStatementPreviewAsync(Search(ownId, 5, 0));
         Assert.Equal((0, 5m, 5m), (empty.Count, empty.OpeningBalance, empty.ClosingBalance));
