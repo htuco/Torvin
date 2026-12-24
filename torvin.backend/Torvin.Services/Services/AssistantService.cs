@@ -42,6 +42,7 @@ public sealed class AssistantService(
     public const int CardsInContext = 10;
     public const int TransactionsInContext = 10;
     public const int HistoryInContext = 6;
+    public const int RecipientsInContext = 10;
 
     public async Task<AssistantAnswerResponse> AskAsync(AssistantQuestionRequest request,
         CancellationToken cancellationToken = default)
@@ -204,9 +205,26 @@ public sealed class AssistantService(
                 + $"{t.Amount.ToString("N2", culture)} {t.Code.Trim()}, {t.Type}, status {t.Status}, referenca {t.ReferenceNumber}", t.Id)));
         }
 
-        var data = sources.Count == 0
+        var lines = sources.Select(s => $"- {s.Type}: {s.Description}").ToList();
+        if (AssistantPrompt.AsksAboutRecipients(question))
+        {
+            // Modelu ide samo broj. Ko su primaoci zna aplikacija, po ID-u zapisa s vlastite liste
+            var favorites = await context.FavoriteRecipients.AsNoTracking()
+                .Where(f => f.UserId == userId)
+                .OrderBy(f => f.RecipientUser.LastName).ThenBy(f => f.RecipientUser.FirstName).ThenBy(f => f.Id)
+                .Take(RecipientsInContext)
+                .Select(f => f.Id)
+                .ToListAsync(cancellationToken);
+            sources.AddRange(favorites.Select(id =>
+                new AssistantSource(AssistantSourceTypes.Recipient, "Omiljeni primalac", id)));
+            lines.Add(favorites.Count == 0
+                ? "- Korisnik nema omiljenih primalaca. Dodaju se iz detalja transakcije."
+                : $"- Aplikacija ispod odgovora prikazuje omiljene primaoce korisnika (broj: {favorites.Count}).");
+        }
+
+        var data = lines.Count == 0
             ? "Za ovo pitanje nema podataka korisnika."
-            : "Podaci prijavljenog korisnika:\n" + string.Join("\n", sources.Select(s => $"- {s.Type}: {s.Description}"));
+            : "Podaci prijavljenog korisnika:\n" + string.Join("\n", lines);
         return (data, sources);
     }
 
