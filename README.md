@@ -322,7 +322,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 | `POST /cards/{id}/block`, `/unblock` | korisnik | blokiranje i deblokiranje |
 | `POST /cards/{id}/report` | korisnik | prijava gubitka ili krađe (`Lost`, `Stolen`) uz napomenu |
 | `POST /cards/{id}/cancel` | korisnik | otkazivanje kartice na čekanju (`Pending` → `Closed`) |
-| `POST /cards/{id}/move-balance` | korisnik | prenos na moju drugu aktivnu karticu iste valute (`toCardId`): s aktivne iznos (`amount`), a s izgubljene ili ukradene cijeli balans, bez iznosa |
+| `POST /cards/{id}/move-balance` | korisnik | prenos na moju drugu aktivnu karticu iste valute (`toCardId`): s aktivne iznos (`amount`), a s izgubljene, ukradene ili istekle cijeli balans, bez iznosa |
 | `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, korisnika (`userId`) i pretraga po vlasniku |
 | `GET /admin/cards/{id}` | admin | detalji bilo koje kartice; historija statusa je u audit tragu (`entityType=Card`), a transakcije u `GET /admin/transactions?cardId=` |
 | `PUT /admin/cards/{id}/status` | admin | ručna promjena statusa uz obavezan razlog |
@@ -337,7 +337,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
   isteka. CVV se ne traži. Platforma ne naplaćuje ništa s kartice; balans postoji samo unutar sistema.
 - Datum isteka `08/29` znači da kartica važi do kraja avgusta 2029. Istekla kartica i datum dalje od 10 godina
   se odbijaju.
-- Korisnik može imati najviše 5 kartica koje nisu prijavljene ni zatvorene, a ista kartica (mreža, zadnje 4
+- Korisnik može imati najviše 5 kartica koje nisu prijavljene, istekle ni zatvorene, a ista kartica (mreža, zadnje 4
   cifre i istek) se ne može dodati dvaput. Valuta se bira pri dodavanju i ne mijenja se. Karticu na čekanju (npr.
   dodanu s pogrešnom valutom) vlasnik može otkazati: zatvara se, oslobađa mjesto, a istu karticu može ponovo dodati.
   Vlasnik ne zatvara aktivnu ni blokiranu karticu, jer na njoj može biti novca ili blokada administratora.
@@ -352,15 +352,22 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
   | `Active` | `Blocked` | korisnik i admin |
   | `Blocked` | `Active` | korisnik (osim kad je blokirao admin) i admin |
   | `Active`, `Blocked` | `Lost`, `Stolen` | korisnik i admin |
-  | `Active`, `Blocked`, `Lost`, `Stolen` | `Closed` | samo admin, i samo uz balans 0 |
+  | `Pending`, `Active`, `Blocked` | `Expired` | samo sistem (Worker), kad prođe datum isteka |
+  | `Active`, `Blocked`, `Lost`, `Stolen`, `Expired` | `Closed` | samo admin, i samo uz balans 0 |
 
-  Iz `Lost`, `Stolen` i `Closed` nema povratka, a nedozvoljen prelaz vraća 400 s razlogom ("Kartica prijavljena
+  Iz `Lost`, `Stolen`, `Expired` i `Closed` nema povratka, a nedozvoljen prelaz vraća 400 s razlogom ("Kartica prijavljena
   kao ukradena ne može se ponovo aktivirati.").
+- **Istek kartice.** Kartica radi do kraja zadnjeg dana mjeseca isteka, po sarajevskom vremenu. Zakazivač Workera svaki dan
+  u 00:05 (i odmah pri startu) za svaku isteklu karticu objavi poruku na red `card-expiry-due`, a consumer je prebaci u
+  `Expired`: pauzira njene trajne naloge i vlasniku pošalje notifikaciju, sve u jednom snimanju. Balans vlasnik može
+  prebaciti na svoju drugu karticu. Kartica koju je blokirao administrator ne ističe dok je on ne deblokira, jer bi vlasnik
+  inače prebacivanjem balansa zaobišao blokadu. Primarna kartica ostaje primarna, kao i kad je blokirana, a uplate dok ne
+  radi idu na drugu aktivnu karticu iste valute.
 - **Prenos između svojih kartica** ide na drugu aktivnu karticu iste valute (pravilo je u `CardStateMachine`). S aktivne
-  kartice vlasnik bira iznos, a s izgubljene ili ukradene prebacuje cijeli balans, pa novac na njoj nije zarobljen: ona
+  kartice vlasnik bira iznos, a s izgubljene, ukradene ili istekle prebacuje cijeli balans, pa novac na njoj nije zarobljen: ona
   ostaje u svom statusu s balansom 0 i admin je može zatvoriti. Transakcija je tipa "Prenos između mojih kartica", s istim
   knjiženjem kao prenos (jedna transakcija baze, audit, verzija reda kartice). Blokirana kartica se ne prebacuje, jer se
-  može deblokirati. Odbija se: tuđa kartica, iznos preko balansa, iznos uz izgubljenu ili ukradenu karticu, ista kartica,
+  može deblokirati. Odbija se: tuđa kartica, iznos preko balansa, iznos uz karticu s koje ide cijeli balans, ista kartica,
   ciljna koja nije aktivna ili je u drugoj valuti.
 - Odgovor kartice ima `isBlockedByAdmin`: `true` kad je kartica blokirana, a posljednju blokadu je postavio
   administrator. Vlasnik je tada ne može sam deblokirati, pa mobilna to dugme unaprijed onemogući. Oznaka se čita iz
@@ -640,6 +647,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | `TransactionCompleted` (`transaction-completed.notifications`) | primalac (i plaćanja trajnog naloga) | "Primili ste 1.245,00 BAM na karticu •••• 8241. Pošiljalac: Emir Kovačević." |
 | | pošiljalac (potvrda; kod trajnog naloga ne, jer ga obavještava izvršenje) | "Poslali ste 1.245,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik, kod prenosa između svojih kartica (jedna poruka) | "Prebačeno 120,00 BAM s kartice •••• 1111 na karticu •••• 2222." |
+| `CardExpiryDue` (`card-expiry-due`) | vlasnik, kad kartici prođe datum isteka | "Kartica •••• 4821 je istekla i više se ne može koristiti. Balans od 45,00 BAM možete prebaciti na svoju drugu aktivnu karticu." |
 | `CardStatusChanged` (`card-status`) | vlasnik, kad je kartica blokirana, izgubljena ili ukradena | "Kartica •••• 4821 je blokirana." |
 | | vlasnik, za svaku promjenu koju uradi administrator (s razlogom) | "Administrator je promijenio status kartice •••• 4821 u "Zatvorena". Razlog: …" |
 | `MoneyRequestStatusChanged` (`money-request-status`) | platilac, za novi zahtjev | "Traži se 30,00 BAM: Poklon za Ajlu. Podnosilac: Selma Delić." |
@@ -668,7 +676,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
   se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `standing-order-cancelled`, `savings-goal-reached`, `news-published`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `card-expiry-due`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `standing-order-cancelled`, `savings-goal-reached`, `news-published`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag

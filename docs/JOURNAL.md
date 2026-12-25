@@ -671,3 +671,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: otkazivanje se moze poklopiti s placanjem ili s izvrsenjem naloga u Workeru.
 - Rjesenje/odluke: status je vec token istovremenosti, pa vazi ko prvi snimi. Razlog je nova kolona, odvojena od razloga odbijanja.
 - Sljedece: istek kartice.
+
+### [2026-12-25] Istek kartice
+- Kontekst: datum isteka se provjeravao samo pri dodavanju, pa je kartica radila i poslije njega.
+- Danas uradjeno: Worker jednom dnevno istekle kartice prebaci u novi status, pauzira naloge i obavijesti vlasnika, a balans se moze prebaciti.
+- Problemi/blokade: s istekle kartice se prebacuje balans, pa bi istek zaobisao blokadu administratora.
+- Rjesenje/odluke: kartica koju je blokirao admin ne istice dok je on ne deblokira. Tada istekne odmah, a ne tek sutra.
+- Sljedece: sitnice izgleda na mobilnoj.

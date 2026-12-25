@@ -75,7 +75,7 @@ public sealed class TransactionService(
     public const string NotFound = "Transakcija nije pronađena.";
     public const string DateRangeInvalid = "Datum do ne može biti prije datuma od.";
     public const string AmountRangeInvalid = "Iznos do ne može biti manji od iznosa od.";
-    public const string WholeBalanceOnly = "S izgubljene ili ukradene kartice prebacuje se cijeli balans, bez iznosa.";
+    public const string WholeBalanceOnly = "S izgubljene, ukradene ili istekle kartice prebacuje se cijeli balans, bez iznosa.";
     public const string NothingToMove = "Na kartici nema novca za prebacivanje.";
     public const string TopUpOwnerBlocked = "Račun vlasnika kartice je blokiran, pa se sredstva ne mogu dodati.";
     public const string SameCard = "Odaberite drugu karticu.";
@@ -656,7 +656,8 @@ public sealed class TransactionService(
             return AuthService.AccountBlocked;
         }
 
-        if (fromCard.CardStatus.Code != CardStatusCodes.Active)
+        // Kad Worker krene poslije pauze, nalog i istek iste kartice obrađuju dva consumera, pa nalog može stići prvi
+        if (fromCard.CardStatus.Code != CardStatusCodes.Active || CardService.IsPastExpiry(fromCard))
         {
             return CardNotActive(fromCard.Last4Digits);
         }

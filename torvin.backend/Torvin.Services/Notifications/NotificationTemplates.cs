@@ -142,6 +142,12 @@ public static class NotificationTemplates
     public static NotificationDraft NewsPublished(int userId, int newsId, string newsTitle) =>
         new(userId, NotificationType.System, "Nova obavijest", newsTitle, newsId);
 
+    // Istek javlja sistem. Balans nije izgubljen, pa poruka kaže i šta se s njim može
+    public static NotificationDraft CardExpired(int ownerUserId, int cardId, string last4, string? balance) =>
+        new(ownerUserId, NotificationType.CardStatusChanged, "Kartica je istekla",
+            $"Kartica •••• {last4} je istekla i više se ne može koristiti." +
+            (balance is null ? "" : $" Balans od {balance} možete prebaciti na svoju drugu aktivnu karticu."), cardId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
         string newStatusName, bool changedByAdmin, string? reason)

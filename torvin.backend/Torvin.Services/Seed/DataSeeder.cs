@@ -172,6 +172,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             ["ajlaClosed"] = NewCard(users["ajla"], "Debitna", CardStatusCodes.Closed, BamCode, 0m, isDefault: false, null),
             ["dino"] = NewCard(users["dino"], "Debitna", CardStatusCodes.Blocked, BamCode, 350m, isDefault: true, null),
             ["harun"] = NewCard(users["harun"], "Debitna", CardStatusCodes.Active, BamCode, 0m, isDefault: true, null),
+            ["mobileExpired"] = NewCard(users["mobile"], "Prepaid", CardStatusCodes.Expired, BamCode, 45m, isDefault: false, "Stara"),
         };
     }
 
@@ -186,7 +187,10 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             Name = name,
             Last4Digits = _random.Next(0, 10_000).ToString("D4", CultureInfo.InvariantCulture),
             Network = _random.Next(2) == 0 ? CardNetwork.Visa : CardNetwork.Mastercard,
-            ExpiresAt = EndOfMonth(DateOnly.FromDateTime(_now).AddYears(_random.Next(1, 5))),
+            // Istekla kartica je istekla prošlog mjeseca, a ostale važe još najmanje godinu
+            ExpiresAt = EndOfMonth(statusCode == CardStatusCodes.Expired
+                ? DateOnly.FromDateTime(_now).AddMonths(-1)
+                : DateOnly.FromDateTime(_now).AddYears(_random.Next(1, 5))),
             IsDefault = isDefault,
             CreatedAt = user.CreatedAt.AddDays(1),
         };
@@ -728,6 +732,8 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         AddCardStatusAudit(users["amina"], cards["aminaLost"], "Korisnik je prijavio karticu kao izgubljenu.", DaysAgo(20));
         AddCardStatusAudit(users["kenan"], cards["kenanStolen"], "Korisnik je prijavio karticu kao ukradenu.", DaysAgo(12));
         AddCardStatusAudit(admin, cards["ajlaClosed"], "Zatvorena na zahtjev vlasnika.", DaysAgo(30));
+        AddCardStatusAudit(null, cards["mobileExpired"], "Kartici je prošao datum isteka.",
+            cards["mobileExpired"].ExpiresAt.AddDays(1).ToDateTime(new TimeOnly(0, 5), DateTimeKind.Utc));
 
         context.AuditLogs.Add(new AuditLog
         {
@@ -855,7 +861,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
     }
 
     // Prelaz iz aktivne u sadašnji status kartice, kao da je prošao kroz API
-    private void AddCardStatusAudit(User actor, Card card, string description, DateTime at)
+    private void AddCardStatusAudit(User? actor, Card card, string description, DateTime at)
     {
         var status = card.CardStatus.Code;
         context.AuditLogs.Add(new AuditLog

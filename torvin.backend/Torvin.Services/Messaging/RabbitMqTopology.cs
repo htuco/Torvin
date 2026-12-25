@@ -20,6 +20,9 @@ public static class RabbitMqTopology
         DeclareWithDeadLetterAsync(channel, QueueNames.ReversalDecided, QueueNames.ReversalDecidedDeadLetter,
             cancellationToken);
 
+    public static Task DeclareCardExpiryDueQueuesAsync(IChannel channel, CancellationToken cancellationToken = default) =>
+        DeclareWithDeadLetterAsync(channel, QueueNames.CardExpiryDue, QueueNames.CardExpiryDueDeadLetter, cancellationToken);
+
     public static Task DeclareStandingOrderDueQueuesAsync(IChannel channel, CancellationToken cancellationToken = default) =>
         DeclareWithDeadLetterAsync(channel, QueueNames.StandingOrderDue, QueueNames.StandingOrderDueDeadLetter,
             cancellationToken);
