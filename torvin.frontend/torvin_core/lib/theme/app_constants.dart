@@ -246,6 +246,21 @@ class AppConstants {
   static const double themeSegmentHeight = 34;
   static const double signOutHeight = 52;
 
+  /// Logo mreže na kartici (320) i na maloj pločici desktopa (44×30).
+  static const double cardNetworkLogoHeight = 22;
+  static const double thumbNetworkLogoHeight = 11;
+
+  /// Kontakt kartica omiljenog: slika 96 s obrubom 4 viri pola preko gornje ivice.
+  static const double contactAvatarSize = 96;
+  static const double contactAvatarRing = 4;
+  static const double contactInitialsSize = 30;
+  static const Duration contactOpenDuration = Duration(milliseconds: 280);
+  static const Duration sheetSlideDuration = Duration(milliseconds: 250);
+
+  /// Početna: strana karusela stoji 10 s, a prelazi za 400 ms.
+  static const Duration homeSlideInterval = Duration(seconds: 10);
+  static const Duration homeSlideDuration = Duration(milliseconds: 400);
+
   /// Pregled budžeta (v3 §10): prsten 96 debljine 10.
   static const double overviewRingSize = 96;
   static const double overviewRingWidth = 10;

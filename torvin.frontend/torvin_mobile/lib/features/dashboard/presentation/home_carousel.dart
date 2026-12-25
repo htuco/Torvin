@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,10 +13,15 @@ import 'carousel_dots.dart';
 
 /// Glavni widget Početne: ukupan balans, a iza njega najnovije obavijesti. Bez obavijesti (i dok se učitavaju ili
 /// ako se ne učitaju) ostaje sama kartica balansa, jer Početna zbog njih ne smije stati.
+///
+/// Strane se same mijenjaju svakih 10 s, a poslije zadnje se vraća balans. Dodir i ručno listanje počinju odbrojavanje
+/// ispočetka. Listanje stoji dok se Početna ne vidi (drugi tab, ekran preko nje, aplikacija u pozadini) i kad je kretanje na
+/// uređaju isključeno.
 class HomeCarousel extends ConsumerStatefulWidget {
-  const HomeCarousel({super.key, required this.balances});
+  const HomeCarousel({super.key, required this.balances, required this.cardCount});
 
   final List<CurrencyBalanceResponse> balances;
+  final int cardCount;
 
   @override
   ConsumerState<HomeCarousel> createState() => _HomeCarouselState();
@@ -26,6 +33,9 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
   bool get wantKeepAlive => true;
 
   final ScrollController _controller = ScrollController();
+  late final AppLifecycleListener _lifecycle;
+  Timer? _timer;
+  int _pageCount = 1;
   int _current = 0;
   double? _width;
 
@@ -33,12 +43,58 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
   void initState() {
     super.initState();
     _controller.addListener(_onScroll);
+    _lifecycle = AppLifecycleListener(onHide: _stop, onShow: _restart);
+  }
+
+  // Sakriven tab i ekran ispod drugog imaju isključen `TickerMode`, a promjena stiže ovdje
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _restart();
   }
 
   @override
   void dispose() {
+    _stop();
+    _lifecycle.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  void _restart() {
+    _stop();
+    // Puštanje prsta stigne i kad je karusel uklonjen dok je prst bio na njemu (npr. istekla prijava)
+    if (!mounted) {
+      return;
+    }
+    if (_pageCount > 1 && TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context)) {
+      _timer = Timer(AppConstants.homeSlideInterval, _next);
+    }
+  }
+
+  void _next() {
+    if (_controller.hasClients) {
+      final page = (_current + 1) % _pageCount;
+      _controller.animateTo(
+        page * _controller.position.viewportDimension,
+        duration: AppConstants.homeSlideDuration,
+        curve: Curves.easeInOut,
+      );
+    }
+    _restart();
+  }
+
+  /// Broj strana se mijenja kad novosti stignu ili ih admin obriše.
+  void _setPageCount(int count) {
+    if (count != _pageCount) {
+      _pageCount = count;
+      _restart();
+    }
   }
 
   void _onScroll() {
@@ -88,7 +144,8 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
       }
     });
     final news = ref.watch(latestNewsProvider).value ?? const <NewsResponse>[];
-    final balance = BalanceCard(balances: widget.balances);
+    final balance = BalanceCard(balances: widget.balances, cardCount: widget.cardCount);
+    _setPageCount(1 + news.length);
     if (news.isEmpty) {
       return _slide(balance);
     }
@@ -101,14 +158,20 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
         LayoutBuilder(
           builder: (context, constraints) {
             _keepPage(constraints.maxWidth);
-            return SingleChildScrollView(
-              controller: _controller,
-              scrollDirection: Axis.horizontal,
-              physics: const PageScrollPhysics(),
-              // Sjena strane novosti ide van okvira liste
-              clipBehavior: Clip.none,
-              child: Row(
-                children: [for (final page in pages) SizedBox(width: constraints.maxWidth, child: _slide(page))],
+            // Prst na karuselu zaustavi odbrojavanje, a puštanje ga počne ispočetka
+            return Listener(
+              onPointerDown: (_) => _stop(),
+              onPointerUp: (_) => _restart(),
+              onPointerCancel: (_) => _restart(),
+              child: SingleChildScrollView(
+                controller: _controller,
+                scrollDirection: Axis.horizontal,
+                physics: const PageScrollPhysics(),
+                // Sjena strane novosti ide van okvira liste
+                clipBehavior: Clip.none,
+                child: Row(
+                  children: [for (final page in pages) SizedBox(width: constraints.maxWidth, child: _slide(page))],
+                ),
               ),
             );
           },

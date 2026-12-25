@@ -20,54 +20,126 @@ void main() {
         'GET /cards': (_) => json(200, page([cardJson()])),
       });
 
-  testWidgets('lista pokazuje nadimak, a izmjena nadimka šalje PUT', (tester) async {
+  Future<void> open(WidgetTester tester, FakeApi fake) async {
+    await pumpAt(tester, fake, '/favorites');
+    await tester.tap(find.text(rowTitle));
+    await tester.pumpAndSettle();
+  }
+
+  Finder pill(String label) => find.bySemanticsLabel(label);
+  final field = find.widgetWithText(TorvinTextField, 'Nadimak (opciono)');
+
+  Future<void> rename(WidgetTester tester, String nickname) async {
+    await tester.tap(pill('Nadimak Cimerka, izmijeni'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field, nickname);
+    await tester.tap(find.text('Sačuvaj nadimak'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('lista pokazuje nadimak, a kontakt kartica osobu i mijenja nadimak bez drugog dijaloga', (tester) async {
     final fake = api();
     await pumpAt(tester, fake, '/favorites');
-
     expect(find.text('Cimerka'), findsOneWidget);
     expect(find.text('Selma Hadžić · @selma'), findsOneWidget);
 
     await tester.tap(find.text(rowTitle));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Izmijeni nadimak'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TorvinTextField, 'Nadimak (opciono)'), 'Selma');
-    await tester.tap(find.text('Sačuvaj'));
-    await tester.pumpAndSettle();
+    expect(find.text('Selma Hadžić'), findsOneWidget);
+    expect(find.text('@selma'), findsOneWidget);
+    await rename(tester, 'Selma');
 
     expect(jsonDecode(fake.sent('PUT', '/favorite-recipients/3').single.body), {'nickname': 'Selma'});
+    expect(field, findsNothing);
+    expect(pill('Nadimak Selma, izmijeni'), findsOneWidget);
+    expect(fake.sent('GET', '/favorite-recipients'), hasLength(greaterThan(1)));
+
+    await tester.tap(find.byTooltip('Zatvori'));
+    await tester.pumpAndSettle();
     expect(find.text('Nadimak je sačuvan.'), findsOneWidget);
   });
 
-  testWidgets('prazan nadimak briše nadimak, uz tačnu poruku', (tester) async {
-    final fake = api();
-    await pumpAt(tester, fake, '/favorites');
+  testWidgets('poslije promjene nadimka forma slanja pokazuje novi', (tester) async {
+    await open(tester, api());
+    await rename(tester, 'Selma');
+    await tester.tap(find.text('Pošalji novac'));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.text(rowTitle));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Izmijeni nadimak'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TorvinTextField, 'Nadimak (opciono)'), '');
-    await tester.tap(find.text('Sačuvaj'));
-    await tester.pumpAndSettle();
+    expect(find.text('@selma · Selma'), findsOneWidget);
+    expect(find.text('@selma · Cimerka'), findsNothing);
+  });
+
+  testWidgets('prazno polje briše nadimak, a kartica tada nudi dodavanje', (tester) async {
+    final fake = api();
+    await open(tester, fake);
+    await rename(tester, '');
 
     expect(jsonDecode(fake.sent('PUT', '/favorite-recipients/3').single.body), {'nickname': null});
+    expect(pill('Dodaj nadimak'), findsOneWidget);
+    await tester.tap(find.byTooltip('Zatvori'));
+    await tester.pumpAndSettle();
     expect(find.text('Nadimak je uklonjen.'), findsOneWidget);
   });
 
   testWidgets('nepromijenjen nadimak se ne šalje', (tester) async {
     final fake = api();
-    await pumpAt(tester, fake, '/favorites');
-
-    await tester.tap(find.text(rowTitle));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Izmijeni nadimak'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sačuvaj'));
-    await tester.pumpAndSettle();
+    await open(tester, fake);
+    await rename(tester, ' Cimerka ');
 
     expect(fake.sent('PUT', '/favorite-recipients/3'), isEmpty);
-    expect(find.text('Nadimak je sačuvan.'), findsNothing);
+    expect(field, findsNothing);
+  });
+
+  testWidgets('greška servera za nadimak stoji ispod polja, a kartica ostaje otvorena', (tester) async {
+    final fake = api();
+    fake.routes['PUT /favorite-recipients/3'] = (_) => json(400, {
+      'message': 'Podaci nisu ispravni.',
+      'errors': {
+        'nickname': ['Nadimak nije dozvoljen.'],
+      },
+    });
+    await open(tester, fake);
+    await rename(tester, 'Selma');
+
+    expect(find.descendant(of: field, matching: find.text('Nadimak nije dozvoljen.')), findsOneWidget);
+    expect(find.text('Pošalji novac'), findsNothing);
+  });
+
+  testWidgets('dugo ime i nadimak na 360 px, s tastaturom, nemaju overflow i polje ostaje vidljivo', (tester) async {
+    final long = {
+      ...favoriteJson(nickname: 'Najbolja cimerka iz studentskog doma na svijetu'),
+      'firstName': 'Aleksandra-Anastasija',
+      'lastName': 'Hadžiselimović-Karađorđević',
+    };
+    await pumpAt(tester, api(favorites: [long]), '/favorites');
+    tester.view.physicalSize = const Size(360, 640);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Najbolja cimerka').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byIcon(LucideIcons.pencil));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.showKeyboard(find.descendant(of: field, matching: find.byType(TextField)));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.descendant(of: field, matching: find.byType(EditableText))).bottom, lessThan(640 - 280));
+  });
+
+  testWidgets('"Zatraži" otvara novi zahtjev s tom osobom', (tester) async {
+    final fake = api();
+    fake.routes['GET /currencies'] = (_) => json(200, page([
+      {'id': 1, 'code': 'BAM', 'name': 'Konvertibilna marka', 'symbol': 'KM'},
+    ]));
+    await open(tester, fake);
+    await tester.tap(find.text('Zatraži'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(AppBar, 'Novi zahtjev'), findsOneWidget);
+    expect(find.text('@selma · Cimerka'), findsOneWidget);
   });
 
   testWidgets('uklanjanje traži potvrdu, a X ne šalje zahtjev', (tester) async {

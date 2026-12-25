@@ -89,8 +89,6 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        // Sjena crvenog "+" izlazi ispod zaglavlja
-        clipBehavior: Clip.none,
         title: const Text('Štednja'),
         actions: [
           HeaderAddButton(tooltip: 'Novi cilj', onPressed: _newGoal),

@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/features/dashboard/presentation/balance_card.dart';
 import 'package:torvin_mobile/app/router/app_router.dart';
 import 'package:torvin_mobile/features/cards/data/card_providers.dart';
 import 'package:torvin_mobile/features/dashboard/presentation/dashboard_empty_states.dart';
@@ -28,6 +32,40 @@ void main() {
   /// Pločica brze akcije je onemogućena kad njen `InkWell` nema `onTap`.
   bool actionEnabled(WidgetTester tester, String label) =>
       tester.widget<InkWell>(find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first).onTap != null;
+
+  for (final (balances, count) in [
+    ([balanceJson('BAM', 1980.26)], '1 kartica'),
+    ([balanceJson('BAM', 1980.26), balanceJson('EUR', 393.5), balanceJson('USD', 12)], '3 kartice'),
+  ]) {
+    testWidgets('kartica balansa je popunjena po visini, dole desno je "$count"', (tester) async {
+      // Pravi font, jer je testni puno širi od Intera, pa bi se sadržaj smanjio
+      final inter = FontLoader(AppTheme.fontFamily);
+      for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+        final bytes = File('../torvin_core/assets/fonts/Inter-$weight.ttf').readAsBytesSync();
+        inter.addFont(Future.value(ByteData.sublistView(bytes)));
+      }
+      await inter.load();
+      final cards = [for (var i = 0; i < balances.length; i++) cardJson(id: 7 + i)];
+      await pumpAt(
+        tester,
+        FakeApi({
+          'GET /dashboard': (_) => json(200, dashboardJson(balances: balances, cards: cards)),
+          'GET /news': (_) => json(200, page([])),
+        }),
+        '/dashboard',
+      );
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pumpAndSettle();
+
+      final card = tester.getRect(find.byType(BalanceCard));
+      const padding = AppConstants.spacingLG;
+      expect(card.width / card.height, closeTo(16 / 9, 0.01));
+      expect(tester.getRect(find.text('Ukupan balans')).top, closeTo(card.top + padding, 4));
+      expect(tester.getRect(find.text(count)).bottom, closeTo(card.bottom - padding, 1));
+      expect(tester.getRect(find.text(count)).right, closeTo(card.right - padding, 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('prazno stanje: nula, poziv da se doda kartica i bez brzih akcija', (tester) async {
     await pumpAt(tester, api(dashboardJson()), '/dashboard');

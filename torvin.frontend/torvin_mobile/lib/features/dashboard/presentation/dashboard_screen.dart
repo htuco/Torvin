@@ -106,7 +106,7 @@ class DashboardScreen extends ConsumerWidget {
   List<Widget> _sections(BuildContext context, DashboardResponse data) {
     const gap = SizedBox(height: AppConstants.homeSectionGap);
     return [
-      HomeCarousel(balances: data.balances),
+      HomeCarousel(balances: data.balances, cardCount: data.cards.length),
       const SizedBox(height: AppConstants.spacingLG),
       if (data.cards.isNotEmpty) ...[
         _inset(QuickActions(cards: data.cards)),

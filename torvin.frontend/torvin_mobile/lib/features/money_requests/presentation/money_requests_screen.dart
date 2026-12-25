@@ -56,8 +56,6 @@ class _MoneyRequestsScreenState extends ConsumerState<MoneyRequestsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        // Sjena crvenog "+" izlazi ispod zaglavlja
-        clipBehavior: Clip.none,
         title: const Text('Zahtjevi za novac'),
         actions: [
           HeaderAddButton(tooltip: 'Novi zahtjev', onPressed: _newRequest),

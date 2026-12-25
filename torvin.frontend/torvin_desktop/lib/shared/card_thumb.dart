@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-/// Pločica kartice 44×30 u boji tipa, a siva kad se kartica ne može koristiti (2d).
+/// Pločica kartice 44×30 u boji tipa, a siva kad se kartica ne može koristiti (2d), s logom mreže u sredini.
 class CardThumb extends StatelessWidget {
   const CardThumb({super.key, required this.card});
 
@@ -24,6 +24,8 @@ class CardThumb extends StatelessWidget {
         color: skin.base,
         borderRadius: BorderRadius.circular(AppConstants.radiusGrid),
       ),
+      alignment: Alignment.center,
+      child: CardNetworkLogo(card.network, height: AppConstants.thumbNetworkLogoHeight),
     );
   }
 }

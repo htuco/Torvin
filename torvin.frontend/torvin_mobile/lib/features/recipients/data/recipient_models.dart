@@ -120,14 +120,18 @@ class Recipient {
         username: recipient.username,
       );
 
-  factory Recipient.fromFavorite(FavoriteRecipientResponse favorite) => Recipient(
+  /// `nickname` je onaj koji trenutno važi, jer se na kontakt kartici mogao promijeniti prije slanja.
+  factory Recipient.withNickname(FavoriteRecipientResponse favorite, String? nickname) => Recipient(
         userId: favorite.recipientUserId,
         firstName: favorite.firstName,
         lastName: favorite.lastName,
         username: favorite.username,
-        nickname: favorite.nickname,
+        nickname: nickname,
         photoUrl: favorite.photoUrl,
       );
+
+  factory Recipient.fromFavorite(FavoriteRecipientResponse favorite) =>
+      Recipient.withNickname(favorite, favorite.nickname);
 
   factory Recipient.fromCode(ReceiveCodeRecipientResponse code) => Recipient(
         userId: code.userId,

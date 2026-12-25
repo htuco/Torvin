@@ -16,7 +16,6 @@ abstract final class AuthStyle {
   static const double titleLineHeight = 36;
   static const double loginTitleSize = 30;
   static const double loginTitleLineHeight = 38;
-  static const double buttonShadow = 8;
 
   static const Color heroBackground = Color(0xFF0B0B0C);
   static const Color heroText = Color(0xFFFDFDFD);
@@ -24,7 +23,6 @@ abstract final class AuthStyle {
   static const Color success = Color(0xFF2E9E5B);
   static const Color successText = Color(0xFF23824A);
   static const Color errorBorder = Color(0xFFFFC9C9);
-  static const Color primaryShadow = Color(0x66E7000B);
   static const Color primaryPressed = Color(0xFFA30008);
 }
 
@@ -65,10 +63,6 @@ ThemeData authTheme() {
           (states) => states.contains(WidgetState.pressed)
               ? AuthStyle.primaryPressed
               : filled.backgroundColor?.resolve(states),
-        ),
-        shadowColor: const WidgetStatePropertyAll(AuthStyle.primaryShadow),
-        elevation: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled) ? 0 : AuthStyle.buttonShadow,
         ),
       ),
     ),

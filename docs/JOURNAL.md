@@ -678,3 +678,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: s istekle kartice se prebacuje balans, pa bi istek zaobisao blokadu administratora.
 - Rjesenje/odluke: kartica koju je blokirao admin ne istice dok je on ne deblokira. Tada istekne odmah, a ne tek sutra.
 - Sljedece: sitnice izgleda na mobilnoj.
+
+### [2026-12-25] Sitnice izgleda na mobilnoj
+- Kontekst: skupljene zamjerke na izgled: prazna kartica balansa, tekst umjesto logotipa mreze, crveni sjaj oko dugmadi i sheet bez osobe.
+- Danas uradjeno: kartica balansa je popunjena, kartice imaju logo mreze, karusel se sam lista, a omiljeni ima kontakt karticu.
+- Problemi/blokade: karusel ne smije trositi bateriju ni listati kad ga niko ne gleda.
+- Rjesenje/odluke: listanje stoji na drugom tabu, u pozadini i kad je na uredjaju iskljuceno kretanje, a dodir ga odgadja.
+- Sljedece: ekran Kartice kao novcanik.

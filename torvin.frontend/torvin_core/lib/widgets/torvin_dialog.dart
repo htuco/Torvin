@@ -28,9 +28,17 @@ Future<T?> showTorvinDialog<T>(
     );
 
 /// Otvara bottom sheet (1q) nad istim zatamnjenjem kao dijalog: površina s gornjim uglovima 24 i ručicom na vrhu.
-/// Tastatura podiže sheet, a klik van njega ga zatvara bez vrijednosti.
+/// Tastatura podiže sheet, a klik van njega ga zatvara bez vrijednosti. Klizi odozdo, osim kad je kretanje na uređaju
+/// isključeno.
 Future<T?> showTorvinSheet<T>(BuildContext context, {required WidgetBuilder builder}) => _showOverDimmedScreen<T>(
       context,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppConstants.sheetSlideDuration,
+      transition: (animation, child) => SlideTransition(
+        position: animation.drive(
+          Tween(begin: const Offset(0, 1), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic)),
+        ),
+        child: child,
+      ),
       (context) {
         final scheme = Theme.of(context).colorScheme;
         return Align(
@@ -74,13 +82,23 @@ Future<T?> showTorvinSheet<T>(BuildContext context, {required WidgetBuilder buil
       },
     );
 
-Future<T?> _showOverDimmedScreen<T>(BuildContext context, WidgetBuilder layout) {
+/// `transition` pomjera samo sadržaj, a zatamnjenje se uvijek pojavi na mjestu.
+Future<T?> _showOverDimmedScreen<T>(
+  BuildContext context,
+  WidgetBuilder layout, {
+  Duration duration = const Duration(milliseconds: 200),
+  Widget Function(Animation<double> animation, Widget child)? transition,
+}) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Zatvori',
     barrierColor: Colors.transparent,
-    pageBuilder: (context, _, _) => DialogBackdrop(child: Builder(builder: layout)),
+    transitionDuration: duration,
+    pageBuilder: (context, animation, _) {
+      final content = Builder(builder: layout);
+      return DialogBackdrop(child: transition == null ? content : transition(animation, content));
+    },
   );
 }
 
