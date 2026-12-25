@@ -96,8 +96,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
               AppConstants.spacingLG,
               AppConstants.spacingMD,
             ),
-            child: SearchField(
-              label: 'Pretraga',
+            child: SearchField.list(
               hint: 'Nadimak, ime ili korisničko ime',
               onSearch: (text) => setState(() => _fts = text),
             ),

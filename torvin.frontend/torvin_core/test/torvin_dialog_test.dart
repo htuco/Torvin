@@ -192,7 +192,7 @@ void main() {
     expect(confirmed, 0);
   });
 
-  testWidgets('sheet (1q) stoji na dnu preko cijele širine, s uglovima 24 i ručicom 40×4, a klik van ga zatvara',
+  testWidgets('sheet (1q) stoji na dnu preko cijele širine, s uglovima 24 i ručicom 40×5, a klik van ga zatvara',
       (tester) async {
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
       String? result = 'otvoreno';
@@ -224,9 +224,9 @@ void main() {
         of: sheet,
         matching: find.byWidgetPredicate((widget) => widget is Container && widget.constraints?.maxWidth == 40),
       );
-      expect(tester.getSize(handle), const Size(40, 4));
+      expect(tester.getSize(handle), const Size(40, 5));
       expect((tester.widget<Container>(handle).decoration! as BoxDecoration).color,
-          theme.extension<TorvinColors>()!.carouselDot);
+          theme.colorScheme.outline);
       expect(tester.getRect(handle).top - rect.top, 12);
 
       await tester.tapAt(const Offset(20, 20));
@@ -234,5 +234,26 @@ void main() {
       expect(find.text('Zahtjev za poništenje'), findsNothing);
       expect(result, isNull);
     }
+  });
+
+  testWidgets('forma ima samo X i glavno dugme, a ostali dijalozi dva izbora', (tester) async {
+    Future<void> pump(Widget dialog) => tester.pumpWidget(
+      MaterialApp(theme: AppTheme.lightTheme, home: Scaffold(body: Center(child: dialog))),
+    );
+    TorvinDialog dialog({bool isForm = false}) => TorvinDialog(
+      icon: LucideIcons.pencil,
+      title: 'Nadimak',
+      confirmLabel: 'Sačuvaj',
+      isForm: isForm,
+      onConfirm: () {},
+      child: const Text('polje'),
+    );
+
+    await pump(dialog(isForm: true));
+    expect(find.text('Odustani'), findsNothing);
+    expect(find.byTooltip('Zatvori'), findsOneWidget);
+
+    await pump(dialog());
+    expect(find.text('Odustani'), findsOneWidget);
   });
 }

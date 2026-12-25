@@ -7,7 +7,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/filter_chips.dart';
 import '../../transactions/presentation/card_picker_field.dart';
-import '../../transactions/presentation/transactions_screen.dart';
+import '../../transactions/presentation/transaction_filter_sheet.dart';
 import '../data/statement_providers.dart';
 
 /// Brzi periodi s mockupa 18. Svaki završava danas, jer server ne prima datum u budućnosti.
@@ -221,7 +221,7 @@ class _StatementFormState extends ConsumerState<_StatementForm> {
     // Brzi period mijenja datum izvana, a polje forme drži svoju vrijednost, pa dobija novi ključ
     key: ValueKey('$label $value'),
     label: label,
-    firstDate: TransactionsScreen.firstDay,
+    firstDate: firstTransactionDay,
     lastDate: _today,
     initialValue: value,
     forceErrorText: error,

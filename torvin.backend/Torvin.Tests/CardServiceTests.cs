@@ -296,6 +296,20 @@ public partial class CardServiceTests
     }
 
     [Fact]
+    public async Task GetMine_FiltersByCurrency()
+    {
+        var fixture = await NewFixtureAsync();
+        await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, last4: "0001");
+        var other = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, last4: "0002");
+        other.CurrencyId = 2;
+        await fixture.Context.SaveChangesAsync();
+
+        var page = await fixture.Service.GetMineAsync(new() { CurrencyId = 2 });
+
+        Assert.Equal("0002", page.Items.Single().Last4Digits);
+    }
+
+    [Fact]
     public async Task GetMine_ReturnsOnlyOwnCards_NewestFirst()
     {
         var fixture = await NewFixtureAsync();

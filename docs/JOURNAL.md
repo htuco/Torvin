@@ -594,3 +594,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: dugme u zaglavlju ostavlja ikoni najvise 40, a dizajn trazi kvadrat 44.
 - Rjesenje/odluke: kvadrat se crta preko tih granica, a mjesto u rasporedu mu ostaje velicina ikone.
 - Sljedece: isti filteri na svim listama.
+
+### [2026-12-25] Filteri i dijalozi
+- Kontekst: svaka lista je imala svoj izgled filtera, a popup forme dva nacina zatvaranja.
+- Danas uradjeno: isti redoslijed na svim listama (pretraga, segmenti, cipovi, sazetak), filteri u bottom sheetu, filter kartica po valuti na API-ju, forme samo s X i jednim dugmetom.
+- Problemi/blokade: pravilo "dijalog s poljima je forma" je bilo pogresno, jer i prebacivanje novca ima polja.
+- Rjesenje/odluke: forma se oznacava izricito, a potvrde zadrzavaju dva izbora.
+- Sljedece: kartica i ekran Kartice.

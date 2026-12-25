@@ -15,18 +15,28 @@ final transactionsRepositoryProvider =
 // Podaci prijavljenog korisnika su `autoDispose`: kad nijedan ekran ne prikazuje karticu (npr. poslije odjave),
 // stanje se odbaci, pa sljedeći korisnik na istom uređaju nikad ne vidi tuđe kartice iz keša
 
-/// Moje kartice, najnovija prva. Argument je ID statusa iz filtera, a `null` znači sve.
-class CardList extends PagedNotifier<CardResponse> {
-  CardList(this.cardStatusId);
+/// Filteri liste kartica. `null` znači da filter nije izabran.
+typedef CardFilter = ({int? statusId, int? typeId, int? currencyId});
 
-  final int? cardStatusId;
+/// Lista bez filtera.
+const CardFilter noCardFilter = (statusId: null, typeId: null, currencyId: null);
+
+/// Moje kartice, najnovija prva.
+class CardList extends PagedNotifier<CardResponse> {
+  CardList(this.filter);
+
+  final CardFilter filter;
 
   @override
-  Future<PagedResult<CardResponse>> fetchPage(int page) =>
-      ref.read(cardsRepositoryProvider).getPage(page: page, cardStatusId: cardStatusId);
+  Future<PagedResult<CardResponse>> fetchPage(int page) => ref.read(cardsRepositoryProvider).getPage(
+    page: page,
+    cardStatusId: filter.statusId,
+    cardTypeId: filter.typeId,
+    currencyId: filter.currencyId,
+  );
 }
 
-final cardListProvider = AsyncNotifierProvider.autoDispose.family<CardList, PagedList<CardResponse>, int?>(
+final cardListProvider = AsyncNotifierProvider.autoDispose.family<CardList, PagedList<CardResponse>, CardFilter>(
   CardList.new,
   retry: noRetry,
 );

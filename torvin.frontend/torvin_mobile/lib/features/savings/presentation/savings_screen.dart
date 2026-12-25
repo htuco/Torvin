@@ -6,7 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
-import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/filters.dart';
 import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
@@ -45,13 +45,12 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: AppConstants.detailsTopPadding),
-          FilterChips<bool?>(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+          TorvinSegmented<bool?>(
             options: const [('Aktivni', false), ('Dostignuti', true), ('Svi', null)],
             selected: achieved,
             onSelected: (value) => setState(() => _achieved = value),
           ),
-          const SizedBox(height: AppConstants.spacingMD),
+          const SizedBox(height: AppConstants.filterSheetGap),
           Expanded(
             child: goals.when(
               loading: () => const SkeletonList(padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG)),

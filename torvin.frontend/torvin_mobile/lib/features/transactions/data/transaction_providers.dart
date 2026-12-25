@@ -29,6 +29,9 @@ class TransactionFilter {
 
   bool get isEmpty => this == none;
 
+  /// Broj uključenih filtera iz sheeta (period, kartica, iznos), za bedž na "Filteri".
+  int get sheetCount => [period, cardId, amountFromCents ?? amountToCents].nonNulls.length;
+
   TransactionFilter withFts(String? value) => TransactionFilter(
         fts: value,
         direction: direction,

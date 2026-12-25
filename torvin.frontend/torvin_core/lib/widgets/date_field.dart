@@ -16,6 +16,8 @@ class DateField extends FormField<DateTime> {
     required DateTime lastDate,
     required ValueChanged<DateTime?> onChanged,
     String hint = 'Izaberite datum',
+    // Dan na kojem se kalendar otvara dok datum nije izabran, a bez njega je to `firstDate`
+    DateTime? openAt,
     String? helper,
     bool optional = false,
     super.initialValue,
@@ -43,7 +45,9 @@ class DateField extends FormField<DateTime> {
                 context: context,
                 firstDate: firstDate,
                 lastDate: lastDate,
-                initialDate: value == null || value.isBefore(firstDate) || value.isAfter(lastDate) ? firstDate : value,
+                initialDate: value == null || value.isBefore(firstDate) || value.isAfter(lastDate)
+                    ? openAt ?? firstDate
+                    : value,
                 // Datum se bira samo kalendarom, bez prelaza na ručni unos
                 initialEntryMode: DatePickerEntryMode.calendarOnly,
                 // Zatamnjenje kao svaki dijalog iz dizajna (`TorvinDialog`), a ne Materialov providni crni sloj

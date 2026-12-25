@@ -19,7 +19,19 @@ class SearchField extends StatefulWidget {
     this.forceErrorText,
     this.suffix,
     this.onChanged,
-  });
+  }) : plain = false;
+
+  /// Pretraga liste (dizajn v3 §6): visina 48 na sivoj podlozi bez ivice i bez labele iznad polja.
+  const SearchField.list({super.key, required this.hint, required this.onSearch, this.controller})
+    : plain = true,
+      label = 'Pretraga',
+      helper = null,
+      validator = null,
+      forceErrorText = null,
+      suffix = null,
+      onChanged = null;
+
+  final bool plain;
 
   /// Koliko se čeka poslije zadnjeg slova.
   static const Duration delay = Duration(milliseconds: 300);
@@ -93,6 +105,9 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.plain) {
+      return _listField(context);
+    }
     return TorvinTextField(
       controller: _controller,
       label: widget.label,
@@ -105,18 +120,43 @@ class _SearchFieldState extends State<SearchField> {
       forceErrorText: widget.forceErrorText,
       onChanged: _onChanged,
       prefix: const Icon(LucideIcons.search, size: AppConstants.iconSize),
-      suffix: widget.suffix ??
-          (_hasText
-              ? IconButton(
-                  tooltip: 'Obriši pretragu',
-                  icon: Icon(
-                    LucideIcons.x,
-                    size: AppConstants.iconSize,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  onPressed: _clear,
-                )
-              : null),
+      suffix: widget.suffix ?? (_hasText ? _clearButton(context) : null),
+    );
+  }
+
+  Widget _clearButton(BuildContext context) => IconButton(
+    tooltip: 'Obriši pretragu',
+    icon: Icon(LucideIcons.x, size: AppConstants.iconSize, color: Theme.of(context).colorScheme.onSurfaceVariant),
+    onPressed: _clear,
+  );
+
+  Widget _listField(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+      borderSide: BorderSide.none,
+    );
+    return Semantics(
+      label: widget.label,
+      child: TextField(
+        controller: _controller,
+        textInputAction: TextInputAction.search,
+        inputFormatters: [LengthLimitingTextInputFormatter(SearchField.maxLength)],
+        onChanged: _onChanged,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          fillColor: scheme.surfaceContainer,
+          prefixIcon: const Padding(
+            padding: EdgeInsets.only(left: AppConstants.searchIconStart, right: AppConstants.searchIconGap),
+            child: Icon(LucideIcons.search, size: AppConstants.iconSize),
+          ),
+          prefixIconConstraints: const BoxConstraints(),
+          suffixIcon: _hasText ? _clearButton(context) : null,
+          border: border,
+          enabledBorder: border,
+          focusedBorder: border,
+        ),
+      ),
     );
   }
 }

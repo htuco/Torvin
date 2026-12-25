@@ -6,7 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
-import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/filters.dart';
 import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
@@ -26,6 +26,26 @@ class _StandingOrdersScreenState extends ConsumerState<StandingOrdersScreen> {
 
   void _newOrder() => context.push(AppRoutes.newStandingOrder);
 
+  void _setStatus(StandingOrderStatus? status) => setState(() => _status = status);
+
+  Future<void> _chooseStatus() async {
+    // Zapis oko vrijednosti razlikuje "Očisti" (svi statusi) od zatvaranja bez izbora
+    final chosen = await showFilterSheet<({StandingOrderStatus? status})>(
+      context,
+      title: 'Status',
+      initial: (status: _status),
+      cleared: (status: null),
+      builder: (_, value, change) => FilterPills<StandingOrderStatus?>(
+        options: [('Svi', null), for (final status in StandingOrderStatus.values) (status.label, status)],
+        selected: value.status,
+        onSelected: (status) => change((status: status)),
+      ),
+    );
+    if (chosen != null && mounted) {
+      _setStatus(chosen.status);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = _status;
@@ -44,13 +64,35 @@ class _StandingOrdersScreenState extends ConsumerState<StandingOrdersScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: AppConstants.detailsTopPadding),
-          FilterChips<StandingOrderStatus?>(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
-            options: [('Svi statusi', null), for (final status in StandingOrderStatus.values) (status.label, status)],
+          TorvinSegmented<StandingOrderStatus?>(
+            options: const [
+              ('Svi', null),
+              ('Aktivni', StandingOrderStatus.active),
+              ('Pauzirani', StandingOrderStatus.paused),
+            ],
             selected: status,
-            onSelected: (value) => setState(() => _status = value),
+            onSelected: _setStatus,
           ),
           const SizedBox(height: AppConstants.spacingMD),
+          // Čip nudi i statuse kojih nema u segmentima (otkazan, završen, neuspio)
+          TorvinFilterRow(
+            children: [
+              TorvinFilterButton(count: status == null ? 0 : 1, onPressed: _chooseStatus),
+              TorvinFilterChip(
+                label: 'Status',
+                value: status?.label,
+                icon: LucideIcons.circleDot,
+                onPressed: _chooseStatus,
+                onClear: () => _setStatus(null),
+              ),
+            ],
+          ),
+          if (status != null && orders.value != null)
+            TorvinFilterSummary(
+              text: countText(orders.value!.totalCount, 'nalog', 'naloga', 'naloga'),
+              onClear: () => _setStatus(null),
+            ),
+          const SizedBox(height: AppConstants.filterSheetGap),
           Expanded(
             child: orders.when(
               loading: () => const SkeletonList(padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG)),
