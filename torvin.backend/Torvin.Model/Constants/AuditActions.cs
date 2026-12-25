@@ -8,6 +8,9 @@ public static class AuditActions
     // Svaki prelaz statusa kartice osim blokiranja, koje ima svoju akciju
     public const string CardStatusChanged = "CardStatusChanged";
 
+    // Korisnik je izabrao drugu primarnu karticu (na nju stiže novac): prethodna i nova
+    public const string CardDefaultChanged = "CardDefaultChanged";
+
     // Knjižen prenos: stari i novi balans obje kartice
     public const string TransactionCompleted = "TransactionCompleted";
 

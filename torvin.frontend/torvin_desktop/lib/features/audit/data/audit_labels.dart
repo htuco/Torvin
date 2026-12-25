@@ -20,6 +20,7 @@ abstract final class AuditLabels {
     'ReversalRejected': 'Poništenje odbijeno',
     'StandingOrderStatusChanged': 'Status naloga',
     'StandingOrderUpdated': 'Nalog izmijenjen',
+    'CardDefaultChanged': 'Primarna kartica promijenjena',
     'SavingsDeposit': 'Uplata na štednju',
     'SavingsWithdrawal': 'Povlačenje štednje',
     'UserDeactivated': 'Korisnik blokiran',

@@ -32,6 +32,8 @@ public interface ICardService
 
     Task ResendCodeAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<CardResponse> SetDefaultAsync(int id, CancellationToken cancellationToken = default);
+
     Task<CardResponse> BlockAsync(int id, CancellationToken cancellationToken = default);
 
     Task<CardResponse> UnblockAsync(int id, CancellationToken cancellationToken = default);
@@ -76,6 +78,7 @@ public sealed class CardService(
         $"Novi kod možete tražiti {EmailCodeService.ResendInterval.TotalSeconds:0} sekundi poslije prethodnog.";
     public const string BlockedByAdmin = "Karticu je blokirao administrator. Obratite se podršci.";
     public const string CloseNeedsZeroBalance = "Kartica s balansom većim od 0 ne može se zatvoriti.";
+    public const string OnlyActiveDefault = "Samo aktivna kartica može biti primarna.";
     public const string Conflict = "Kartica je u međuvremenu promijenjena. Osvježite podatke i pokušajte ponovo.";
 
     private static readonly string[] OpenStatuses = [CardStatusCodes.Pending, CardStatusCodes.Active, CardStatusCodes.Blocked];
@@ -210,6 +213,36 @@ public sealed class CardService(
         await SaveAsync(() => context.SaveChangesAsync(cancellationToken));
         await PublishCodeAsync(user, card, code, cancellationToken);
         logger.LogInformation("Korisnik {UserId} je dobio novi kod za karticu {CardId}.", user.Id, card.Id);
+    }
+
+    public async Task<CardResponse> SetDefaultAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var card = await LoadOwnAsync(id, cancellationToken);
+        if (card.CardStatus.Code != CardStatusCodes.Active)
+        {
+            throw new BusinessException(OnlyActiveDefault);
+        }
+
+        if (card.IsDefault)
+        {
+            return await GetResponseAsync(card.Id, cancellationToken);
+        }
+
+        // Jedinstveni indeks dozvoljava jednu primarnu po korisniku, pa se stara gasi prije nego što se nova upali.
+        // Od dva istovremena zahtjeva drugi pada na RowVersion ili na indeksu i dobija konflikt
+        await using var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var previous = await context.Cards.Where(c => c.UserId == card.UserId && c.IsDefault)
+            .ToListAsync(cancellationToken);
+        previous.ForEach(c => c.IsDefault = false);
+        await SaveAsync(() => context.SaveChangesAsync(cancellationToken));
+
+        card.IsDefault = true;
+        audit.Add(AuditActions.CardDefaultChanged, nameof(Card), card.Id, currentUser.UserId,
+            new { CardId = previous.FirstOrDefault()?.Id }, new { CardId = card.Id }, "Korisnik je promijenio primarnu karticu.");
+        await SaveAsync(() => context.SaveChangesAsync(cancellationToken));
+        await dbTransaction.CommitAsync(cancellationToken);
+
+        return await GetResponseAsync(card.Id, cancellationToken);
     }
 
     public async Task<CardResponse> BlockAsync(int id, CancellationToken cancellationToken = default)
