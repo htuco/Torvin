@@ -8,7 +8,8 @@ namespace Torvin.Worker.Consumers;
 
 // Knjižena transakcija: primalac dobija "Primljena uplata", a pošiljalac potvrdu "Uplata poslana". Kod prenosa između
 // mojih kartica to je ista osoba, pa dobija samo "Balans prebačen". Plaćanje trajnog naloga vlasniku već javlja Worker
-// pri izvršenju, pa ovdje samo primalac dobija "Primljena uplata". Tip, imena i kartice se čitaju iz baze, a iznos i
+// pri izvršenju, pa ovdje samo primalac dobija "Primljena uplata". Dopuna nema pošiljaoca, pa vlasnik dobija samo "Dopuna
+// kartice" s razlogom. Tip, imena i kartice se čitaju iz baze, a iznos i
 // valuta iz poruke
 public sealed class TransactionCompletedHandler(
     TorvinDbContext context,
@@ -26,7 +27,7 @@ public sealed class TransactionCompletedHandler(
 
         return await retry.RunAsync(messageId, "Notifikacija o transakciji", async ct =>
         {
-            // Prenos uvijek ima obje kartice (kartica se ne briše, nego se zatvara)
+            // Prenos uvijek ima obje kartice (kartica se ne briše, nego se zatvara), a dopuna samo karticu primaoca
             var transaction = await context.Transactions.AsNoTracking()
                 .Where(t => t.Id == message.TransactionId)
                 .Select(t => new
@@ -38,6 +39,7 @@ public sealed class TransactionCompletedHandler(
                     ReceiverName = t.ReceiverUser.FirstName + " " + t.ReceiverUser.LastName,
                     SenderCardLast4 = t.SenderCard!.Last4Digits,
                     ReceiverCardLast4 = t.ReceiverCard!.Last4Digits,
+                    t.Note,
                 })
                 .FirstOrDefaultAsync(ct);
             if (transaction is null)
@@ -58,6 +60,11 @@ public sealed class TransactionCompletedHandler(
                         transaction.SenderCardLast4, transaction.ReceiverCardLast4),
                 ],
                 TransactionTypeCodes.StandingOrder => [received],
+                TransactionTypeCodes.TopUp =>
+                [
+                    NotificationTemplates.CardToppedUp(transaction.ReceiverUserId, message.TransactionId, amount,
+                        transaction.ReceiverCardLast4, transaction.Note),
+                ],
                 _ =>
                 [
                     received,

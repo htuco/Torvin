@@ -66,7 +66,7 @@ class _Details extends StatelessWidget {
             InfoItem('Datum', DateFormatter.dateTimeComma(transaction.createdAt)),
             InfoItem('Tip', transaction.transactionTypeName),
             InfoItem('Kategorija', transaction.transactionCategoryName ?? 'Bez kategorije'),
-            if (transaction.note case final note?) InfoItem('Napomena', note, wide: true),
+            if (transaction.note case final note?) InfoItem(transaction.isTopUp ? 'Razlog' : 'Napomena', note, wide: true),
           ],
         ),
         if (transaction.isAnomaly) _AnomalySection(transaction: transaction),

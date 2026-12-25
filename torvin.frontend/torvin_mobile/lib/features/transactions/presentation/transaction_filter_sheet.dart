@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import '../../../app/widgets/amount_field.dart';
 import '../../../app/widgets/filters.dart';
 import '../../cards/data/card_providers.dart';
 import '../data/transaction_providers.dart';

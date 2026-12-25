@@ -191,7 +191,7 @@ public sealed class AssistantService(
                 {
                     t.Id,
                     t.CreatedAt,
-                    Sent = t.SenderUserId == userId,
+                    Sent = t.SenderUserId == userId && t.TransactionType.Code != TransactionTypeCodes.TopUp,
                     t.Amount,
                     t.Currency.Code,
                     Type = t.TransactionType.Name,

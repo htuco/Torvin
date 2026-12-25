@@ -149,9 +149,12 @@ public sealed partial class ReportService
             .. rows.Select(t =>
                 {
                     // Kod prebacivanja balansa je druga strana moja druga kartica, a ne osoba
-                    var other = t.TypeCode == TransactionTypeCodes.OwnCardTransfer
-                        ? $"Kartica •••• {(t.Incoming ? t.SenderLast4 : t.ReceiverLast4)}"
-                        : t.Incoming ? t.Sender : t.Receiver;
+                    var other = t.TypeCode switch
+                    {
+                        TransactionTypeCodes.OwnCardTransfer => $"Kartica •••• {(t.Incoming ? t.SenderLast4 : t.ReceiverLast4)}",
+                        TransactionTypeCodes.TopUp => TopUpSource,
+                        _ => t.Incoming ? t.Sender : t.Receiver,
+                    };
                     var description = t.StatusCode == TransactionStatusCodes.Reversed
                         ? $"{other} ({t.StatusName.ToLowerInvariant()})"
                         : other;

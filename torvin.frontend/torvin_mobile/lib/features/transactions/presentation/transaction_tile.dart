@@ -21,7 +21,7 @@ enum TransactionTileDate {
 /// Red historije: kategorija ili inicijali, druga strana, vrijeme i iznos s predznakom. Status se prikazuje samo kad
 /// transakcija nije izvršena, jer je izvršena uobičajen slučaj, i to u istom redu s vremenom (1o). Dodir otvara
 /// detalje. Prenos između mojih kartica nosi naziv tipa umjesto imena, a van historije kartice je neutralan (ikona
-/// prenosa, iznos bez predznaka), jer ukupan balans ne mijenja.
+/// prenosa, iznos bez predznaka), jer ukupan balans ne mijenja. Dopuna isto nosi naziv tipa, ali je priliv.
 class TransactionTile extends StatelessWidget {
   const TransactionTile({
     super.key,
@@ -87,7 +87,7 @@ class TransactionTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    transaction.isOwnCardTransfer ? transaction.transactionTypeName : transaction.counterpartyName,
+                    transaction.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500, height: rowHeight),
@@ -137,13 +137,14 @@ class TransactionTile extends StatelessWidget {
       : DateFormatter.date(value);
 
   Widget _avatar(BuildContext context, Color color) {
-    final category = transaction.transactionCategoryName;
-    if (category != null || transaction.isOwnCardTransfer) {
-      return Icon(
-        transaction.isOwnCardTransfer ? LucideIcons.arrowLeftRight : categoryIcon(category!),
-        size: AppConstants.listIconSize,
-        color: color,
-      );
+    final icon = switch (transaction.transactionCategoryName) {
+      _ when transaction.isOwnCardTransfer => LucideIcons.arrowLeftRight,
+      _ when transaction.isTopUp => LucideIcons.plus,
+      final category? => categoryIcon(category),
+      null => null,
+    };
+    if (icon != null) {
+      return Icon(icon, size: AppConstants.listIconSize, color: color);
     }
     final initials = [transaction.counterpartyFirstName, transaction.counterpartyLastName]
         .where((part) => part.isNotEmpty)

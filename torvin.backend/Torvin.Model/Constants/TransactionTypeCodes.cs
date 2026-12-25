@@ -10,6 +10,9 @@ public static class TransactionTypeCodes
     // Vlasnik prebaci balans s izgubljene ili ukradene kartice na svoju aktivnu karticu (pošiljalac je i primalac)
     public const string OwnCardTransfer = "OwnCardTransfer";
 
+    // Admin dodaje novac na karticu. Vlasnik je i pošiljalac i primalac, a kartice pošiljaoca nema
+    public const string TopUp = "TopUp";
+
     // Sistemski kodovi: ne brišu se, jer se na njih veže logika
-    public static readonly IReadOnlyList<string> All = [Transfer, Correction, StandingOrder, MoneyRequest, OwnCardTransfer];
+    public static readonly IReadOnlyList<string> All = [Transfer, Correction, StandingOrder, MoneyRequest, OwnCardTransfer, TopUp];
 }

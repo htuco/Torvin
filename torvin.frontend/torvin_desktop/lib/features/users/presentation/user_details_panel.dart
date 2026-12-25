@@ -297,7 +297,10 @@ class _TransactionList extends StatelessWidget {
             Text('Korisnik još nema transakcija.', style: text?.copyWith(color: secondary))
           else
             for (final transaction in transactions)
-              PanelTransactionRow(transaction: transaction, sent: transaction.senderUserId == user.id),
+              PanelTransactionRow(
+                transaction: transaction,
+                sent: !transaction.isTopUp && transaction.senderUserId == user.id,
+              ),
         ],
       ),
     );

@@ -111,6 +111,19 @@ public class AssistantServiceTests
         Assert.Equal(visible.Order(), answer.Sources.Select(s => s.Id).Order());
     }
 
+    // Vlasnik je na dopuni upisan i kao pošiljalac, a model ne smije reći da je novac poslao
+    [Fact]
+    public async Task TransactionContext_DescribesTopUpAsReceived()
+    {
+        var setup = await NewAsync();
+        var mine = await setup.Context.Cards.SingleAsync(c => c.UserId == setup.Me.Id);
+        await TestTransactions.AddAsync(setup.Context, mine, mine, 55.55m, TransactionTypeCodes.TopUp);
+
+        var answer = await setup.Service().AskAsync(Ask("Koje su mi zadnje transakcije?"));
+
+        Assert.Contains("primljeno 55,55 BAM, Dopuna", Assert.Single(answer.Sources).Description);
+    }
+
     [Fact]
     public async Task FavoriteRecipients_AreSourcesOfMineOnly_AndNamesStayOutOfTheModel()
     {

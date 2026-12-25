@@ -14,6 +14,9 @@ public static class AuditActions
     // Knjižen prenos: stari i novi balans obje kartice
     public const string TransactionCompleted = "TransactionCompleted";
 
+    // Admin je dodao novac na karticu: stari i novi balans, razlog u opisu
+    public const string CardTopUp = "CardTopUp";
+
     // Svaki prelaz zahtjeva za novac (prihvaćen, odbijen uz razlog, otkazan, plaćen): stari i novi status
     public const string MoneyRequestStatusChanged = "MoneyRequestStatusChanged";
 

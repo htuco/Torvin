@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import '../../../app/widgets/amount_field.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../data/card_providers.dart';
 import '../data/cards_repository.dart';

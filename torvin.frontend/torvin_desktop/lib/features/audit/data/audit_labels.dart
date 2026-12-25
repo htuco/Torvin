@@ -13,6 +13,7 @@ abstract final class AuditLabels {
     'CardBlocked': 'Kartica blokirana',
     'CardStatusChanged': 'Status kartice',
     'TransactionCompleted': 'Transakcija izvršena',
+    'CardTopUp': 'Dopuna kartice',
     'MoneyRequestStatusChanged': 'Status zahtjeva',
     'ReversalRequested': 'Poništenje zatraženo',
     'ReversalCancelled': 'Poništenje otkazano',

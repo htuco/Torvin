@@ -308,7 +308,7 @@ je redoslijed stalan, za padajuće liste.
 ## Kartice
 
 Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, isto kao nepostojeća. Administrator
-(desktop) vidi sve kartice i ručno mijenja status. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http`.
+(desktop) vidi sve kartice, ručno mijenja status i dodaje sredstva. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http`.
 
 | Ruta | Ko | Šta |
 |---|---|---|
@@ -324,7 +324,12 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 | `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, korisnika (`userId`) i pretraga po vlasniku |
 | `GET /admin/cards/{id}` | admin | detalji bilo koje kartice; historija statusa je u audit tragu (`entityType=Card`), a transakcije u `GET /admin/transactions?cardId=` |
 | `PUT /admin/cards/{id}/status` | admin | ručna promjena statusa uz obavezan razlog |
+| `POST /admin/cards/{id}/top-up` | admin | dopuna aktivne kartice (`amount`, obavezan `reason`), vraća transakciju tipa `TopUp` |
 
+- **Dopuna je jedini ulaz novca u sistem.** Balans, transakcija "Dopuna" i audit zapis nastaju u jednoj DB transakciji, a
+  vlasnik dobija jednu notifikaciju s razlogom. Kod dopune je vlasnik upisan i kao pošiljalac i kao primalac, bez kartice
+  pošiljaoca, a u historiji, zbiru dana i izvodu je priliv. Ne ulazi u budžet, detekciju anomalija, poništenja ni promet na
+  dashboardu, i ne može se poništiti.
 - **Broj kartice se ne čuva.** Server provjerava 16 cifara, kontrolnu cifru (Luhn) i mrežu iz prvih cifara
   (Visa počinje s 4, Mastercard s 51–55 ili 2221–2720), a u bazi ostaju samo zadnje 4 cifre, mreža i datum
   isteka. CVV se ne traži. Platforma ne naplaćuje ništa s kartice; balans postoji samo unutar sistema.

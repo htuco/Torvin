@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import '../../../app/widgets/amount_field.dart';
-
 /// Uplata na cilj ili povlačenje s cilja u jednom dijalogu, kao plaćanje zahtjeva (21): izbor moje aktivne kartice u
 /// valuti cilja i iznos. Dijalog je potvrda (upute §6), sam šalje kroz `onMove` i zatvara se tek kad server prihvati,
 /// pa greška kartice (nedovoljno sredstava) ili iznosa (više nego na cilju) stoji ispod svog polja. Vraća `true`

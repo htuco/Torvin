@@ -168,6 +168,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('dopuna je u profilu priliv od administratora, iako je korisnik upisan kao pošiljalac', (tester) async {
+    final server = _Server();
+    final detail = _detail(_user());
+    final topUp = {
+      ...(detail['recentTransactions'] as List).first as Map<String, dynamic>,
+      'transactionTypeCode': 'TopUp',
+      'receiverUserId': _id,
+    };
+    server.api.routes['GET $_path/$_id'] = (_) => json(200, {...detail, 'recentTransactions': [topUp]});
+    await _open(tester, server);
+
+    expect(find.text('+55,00 BAM'), findsOneWidget);
+    expect(find.textContaining('Administrator ·', findRichText: true), findsOneWidget);
+  });
+
   testWidgets('korisnik s profilnom slikom ima sliku umjesto inicijala', (tester) async {
     final png = base64Decode(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',

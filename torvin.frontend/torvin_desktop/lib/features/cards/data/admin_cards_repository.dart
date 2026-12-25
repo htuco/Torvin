@@ -6,7 +6,7 @@ import '../../../shared/report_summary_response.dart';
 typedef CardStatusChoice = ({int? statusId, bool reported});
 
 /// Kartice svih korisnika za administratora (`admin/cards`). Promjenu statusa čuva server (`CardStateMachine`), uz
-/// audit, pauzu trajnih naloga i notifikaciju vlasniku.
+/// audit, pauzu trajnih naloga i notifikaciju vlasniku. Dopuna je transakcija koju vlasnik vidi u historiji.
 class AdminCardsRepository {
   const AdminCardsRepository(this._api);
 
@@ -56,6 +56,12 @@ class AdminCardsRepository {
   }
 
   Future<CardResponse> getById(int id) async => CardResponse.fromJson((await _api.get('/admin/cards/$id'))!);
+
+  /// Dodaje novac na aktivnu karticu. Novo stanje se poslije čita s kartice.
+  Future<void> topUp(int id, {required int amountCents, required String reason}) => _api.post(
+    '/admin/cards/$id/top-up',
+    body: {'amount': MoneyFormatter.fromCents(amountCents), 'reason': reason},
+  );
 
   /// Vraća karticu s novim statusom.
   Future<CardResponse> changeStatus(int id, {required int statusId, required String reason}) async =>

@@ -50,6 +50,7 @@ enum ReferenceKind {
       TransactionTypeCodes.standingOrder,
       TransactionTypeCodes.moneyRequest,
       TransactionTypeCodes.ownCardTransfer,
+      TransactionTypeCodes.topUp,
     },
   ),
   transactionStatuses(

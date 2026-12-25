@@ -10,9 +10,10 @@ import '../../../shared/panel_transaction_row.dart';
 import '../data/card_providers.dart';
 import '../data/card_transitions.dart';
 import 'card_status_dialog.dart';
+import 'card_top_up_dialog.dart';
 
-/// Detalji odabrane kartice desno od tabele, po uzoru na profil korisnika (2d): podaci i promjena statusa, a ispod
-/// transakcije kartice i historija statusa u dva taba.
+/// Detalji odabrane kartice desno od tabele, po uzoru na profil korisnika (2d): podaci, dopuna i promjena statusa, a
+/// ispod transakcije kartice i historija statusa u dva taba.
 class CardDetailsPanel extends ConsumerWidget {
   const CardDetailsPanel({super.key, required this.id, required this.onClose});
 
@@ -98,12 +99,42 @@ class _DetailsState extends ConsumerState<_Details> {
     }
   }
 
+  Future<void> _topUp() async {
+    final notifier = ref.read(cardDetailProvider(_card.id).notifier);
+    final outcome = await showCardTopUpDialog(
+      context,
+      card: _card,
+      onTopUp: (amountCents, reason) => notifier.topUp(amountCents: amountCents, reason: reason),
+    );
+    if (!mounted) {
+      return;
+    }
+    switch (outcome) {
+      case DecisionOutcome.decided:
+        showTorvinSnackBar(context, 'Sredstva su dodana na karticu ${_card.maskedNumber}.');
+      case DecisionOutcome.failed:
+        // Dopuna je možda knjižena i kad odgovor nije stigao
+        notifier.reload();
+        ref.invalidate(cardTransactionsProvider);
+      case DecisionOutcome.cancelled:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final active = _card.cardStatusCode == CardStatusCodes.active;
+    final topUp = OutlinedButton.icon(
+      style: PanelLinks.pairStyle,
+      onPressed: active ? _topUp : null,
+      icon: const Icon(LucideIcons.plus, size: AppConstants.detailsActionIconSize),
+      label: const Text('Dodaj sredstva'),
+    );
     final canChange = CardTransitions.from(_card.cardStatusCode).isNotEmpty;
     final change = OutlinedButton.icon(
+      style: PanelLinks.pairStyle,
       onPressed: canChange && !_opening ? _changeStatus : null,
       icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.detailsActionIconSize),
       label: const Text('Promijeni status'),
@@ -158,10 +189,21 @@ class _DetailsState extends ConsumerState<_Details> {
                 ],
               ),
               const SizedBox(height: AppConstants.spacingMD),
-              if (canChange)
-                change
-              else
-                Tooltip(message: 'Zatvorena kartica ne može promijeniti status.', child: change),
+              Row(
+                children: [
+                  Expanded(
+                    child: active
+                        ? topUp
+                        : Tooltip(message: 'Sredstva se dodaju samo na aktivnu karticu.', child: topUp),
+                  ),
+                  const SizedBox(width: AppConstants.spacingSM),
+                  Expanded(
+                    child: canChange
+                        ? change
+                        : Tooltip(message: 'Zatvorena kartica ne može promijeniti status.', child: change),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

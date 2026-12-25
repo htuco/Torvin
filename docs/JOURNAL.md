@@ -643,3 +643,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: balans u vise valuta mora stati u istu visinu, pa se tada sadrzaj smanji.
 - Rjesenje/odluke: Uredi u potvrdi transfera ostaje, jer vraca na formu.
 - Sljedece: nastavak pregleda ekrana na uredjaju.
+
+### [2026-12-25] Admin dodaje sredstva na karticu
+- Kontekst: nova kartica ima 0, a novac se u sistemu samo prebacivao, pa nije bilo nacina da korisnik dodje do prvog iznosa.
+- Danas uradjeno: na detaljima kartice admin dodaje iznos uz razlog, a korisnik dobija obavijest i vidi dopunu kao priliv.
+- Problemi/blokade: transakcija trazi posiljaoca, a dopuna ga nema.
+- Rjesenje/odluke: vlasnik je upisan i kao posiljalac i kao primalac, bez kartice posiljaoca, a ko je dodao pise u auditu.
+- Sljedece: prenos iznosa izmedju vlastitih kartica.

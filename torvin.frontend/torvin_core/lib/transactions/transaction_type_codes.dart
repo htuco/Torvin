@@ -15,4 +15,7 @@ abstract final class TransactionTypeCodes {
 
   /// Povrat novca po odobrenom poništenju.
   static const String correction = 'Correction';
+
+  /// Administrator je dodao novac na karticu. Pošiljalac i primalac sam ja, a kartice pošiljaoca nema.
+  static const String topUp = 'TopUp';
 }

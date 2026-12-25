@@ -136,6 +136,14 @@ class CardDetail extends AsyncNotifier<CardResponse> {
     ref.invalidate(cardHistoryProvider);
   }
 
+  Future<void> topUp({required int amountCents, required String reason}) async {
+    await ref.read(adminCardsRepositoryProvider).topUp(id, amountCents: amountCents, reason: reason);
+    if (ref.mounted) {
+      reload();
+      ref.invalidate(cardTransactionsProvider);
+    }
+  }
+
   /// Ponovo učita karticu, tabelu i historiju, npr. kad je drugi administrator već promijenio status.
   void reload() {
     ref.invalidateSelf();

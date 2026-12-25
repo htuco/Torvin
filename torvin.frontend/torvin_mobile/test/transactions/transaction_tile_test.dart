@@ -129,6 +129,26 @@ void main() {
     expect(find.byType(StatusLabel), findsNothing);
   });
 
+  testWidgets('dopuna je priliv s nazivom tipa, a bez inicijala', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: TransactionTile(
+          transaction: TransactionResponse.fromJson(
+            transactionJson(direction: 'Received', typeCode: 'TopUp', typeName: 'Dopuna'),
+          ),
+          onTap: () {},
+        ),
+      ),
+    ));
+
+    expect(find.text('Dopuna'), findsOneWidget);
+    expect(find.text('Marko Petrović'), findsNothing);
+    expect(find.text('MP'), findsNothing);
+    expect(find.text('+120,00 BAM'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.plus), findsOneWidget);
+  });
+
   testWidgets('prenos između mojih kartica: naziv tipa, a van historije kartice bez predznaka i s ikonom prenosa',
       (tester) async {
     final own = TransactionResponse.fromJson(
