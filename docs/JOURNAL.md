@@ -657,3 +657,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: isti endpoint sada ima dva pravila, pa je trebalo jasno odvojiti kad je iznos obavezan, a kad se odbija.
 - Rjesenje/odluke: aktivna trazi iznos, a prijavljena kartica i dalje prebacuje cijeli balans.
 - Sljedece: stednja u historiji kartice.
+
+### [2026-12-25] Stednja u historiji kartice
+- Kontekst: uplata na cilj je skidala novac s kartice, a u historiji kartice se nije vidjela, pa se balans nije mogao objasniti.
+- Danas uradjeno: detalji kartice pokazuju transakcije i stednju zajedno, a dodir na stednju otvara cilj.
+- Problemi/blokade: podaci su u dvije tabele, a stranica mora biti tacna preko obje.
+- Rjesenje/odluke: baza spoji i poreda samo kljuceve, pa se redovi stranice procitaju po njima. Obrisan cilj ostaje u historiji.
+- Sljedece: admin otkazuje zahtjev i trajni nalog.

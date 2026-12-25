@@ -34,6 +34,9 @@ public interface ITransactionService
 
     Task<TransactionResponse> GetMineByIdAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<PagedResult<CardMovementResponse>> GetCardMovementsAsync(int cardId, BaseSearchObject search,
+        CancellationToken cancellationToken = default);
+
     Task<TransactionResponse> PayMoneyRequestAsync(int moneyRequestId, MoneyRequestPayRequest request,
         CancellationToken cancellationToken = default);
 
@@ -473,6 +476,57 @@ public sealed class TransactionService(
             .ThenByDescending(r => r.Transaction.Id)
             .Select(ToResponse)
             .ToPagedResultAsync(search, cancellationToken);
+    }
+
+    // Historija kartice: transakcije i štednja zajedno, jer oboje mijenja njen balans. Baza spoji i poreda samo ključeve
+    // i vrati jednu stranicu, pa se redovi čitaju s još najviše dva upita, bez obzira na veličinu stranice
+    public async Task<PagedResult<CardMovementResponse>> GetCardMovementsAsync(int cardId, BaseSearchObject search,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        if (!await context.Cards.AnyAsync(c => c.Id == cardId && c.UserId == userId, cancellationToken))
+        {
+            throw new NotFoundException(CardService.NotFound);
+        }
+
+        // Pokreti obrisanog cilja su i dalje promijenili balans
+        var onCard = context.SavingsMovements.IgnoreQueryFilters().AsNoTracking().Where(m => m.CardId == cardId);
+        var savings = onCard;
+        if (!string.IsNullOrWhiteSpace(search.Fts))
+        {
+            var fts = search.Fts.Trim();
+            savings = savings.Where(m => m.SavingsGoal.Name.Contains(fts));
+        }
+
+        var keys = await Filter(Mine(userId), new TransactionSearchObject { CardId = cardId, Fts = search.Fts }, userId)
+            .Select(t => new { t.CreatedAt, IsSavings = false, t.Id })
+            .Concat(savings.Select(m => new { m.CreatedAt, IsSavings = true, m.Id }))
+            .OrderByDescending(k => k.CreatedAt).ThenByDescending(k => k.IsSavings).ThenByDescending(k => k.Id)
+            .ToPagedResultAsync(search, cancellationToken);
+
+        var transactionIds = keys.Items.Where(k => !k.IsSavings).Select(k => k.Id).ToList();
+        var savingsIds = keys.Items.Where(k => k.IsSavings).Select(k => k.Id).ToList();
+        var transactions = transactionIds.Count == 0
+            ? []
+            : await WithMySide(Mine(userId).Where(t => transactionIds.Contains(t.Id)), userId, cardId)
+                .Select(ToResponse)
+                .ToDictionaryAsync(t => t.Id, cancellationToken);
+        var movements = savingsIds.Count == 0
+            ? []
+            : await onCard.Where(m => savingsIds.Contains(m.Id))
+                .Select(m => new
+                {
+                    m.Id,
+                    Response = new CardSavingsResponse(m.SavingsGoal.IsDeleted ? null : m.SavingsGoalId, m.SavingsGoal.Name,
+                        m.Type, m.Amount, m.Card.Currency.Code, m.CreatedAt),
+                })
+                .ToDictionaryAsync(m => m.Id, m => m.Response, cancellationToken);
+
+        return new PagedResult<CardMovementResponse>(
+            [.. keys.Items.Select(k => k.IsSavings
+                ? new CardMovementResponse(null, movements[k.Id])
+                : new CardMovementResponse(transactions[k.Id], null))],
+            keys.TotalCount, keys.Page, keys.PageSize);
     }
 
     // Pošiljalac dodjeljuje kategoriju svom trošku i poslije prenosa, jer plaćanje zahtjeva i trajni nalog nastaju bez

@@ -315,6 +315,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 |---|---|---|
 | `GET /cards` | korisnik | moje kartice, najnovija prva; filteri `cardStatusId`, `cardTypeId`, `fts` (naziv, zadnje 4 cifre) |
 | `GET /cards/{id}` | korisnik | detalji kartice |
+| `GET /cards/{id}/movements` | korisnik | historija kartice, najnovija prva: transakcije i štednja zajedno; `fts` traži i po nazivu cilja |
 | `POST /cards` | korisnik | nova kartica: tip, valuta, naziv, broj i datum isteka (`MM/GG`), status `Pending` |
 | `POST /cards/{id}/verify` | korisnik | aktivacija kodom iz emaila |
 | `POST /cards/{id}/resend-code` | korisnik | novi kod (najviše jednom u minuti) |
