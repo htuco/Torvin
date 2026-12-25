@@ -26,9 +26,10 @@ void main() {
     final fake = api();
     await pumpAt(tester, fake, '/transactions');
 
-    expect(find.text(DateFormatter.dayHeader(DateTime.parse(createdAt))), findsOneWidget);
+    expect(find.text(DateFormatter.dayHeader(DateTime.parse(createdAt)).toUpperCase()), findsOneWidget);
     expect(find.text('Marko Petrović'), findsOneWidget);
-    expect(find.text('−120,00 BAM'), findsOneWidget);
+    // U redu i kao zbir dana u zaglavlju
+    expect(find.text('−120,00 BAM'), findsNWidgets(2));
 
     await tester.tap(find.text('Poslano'));
     await tester.pumpAndSettle();
@@ -39,6 +40,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(lastQuery(fake)['fts'], 'večera');
     expect(lastQuery(fake)['direction'], 'Sent');
+  });
+
+  testWidgets('zbir dana broji i poništenu transakciju, pa se s korekcijom poništava', (tester) async {
+    final original = transactionJson()
+      ..['transactionStatusCode'] = 'Reversed'
+      ..['transactionStatusName'] = 'Poništena';
+    final correction = transactionJson(direction: 'Received')..['id'] = 2;
+    final fake = api()..routes['GET /transactions'] = (_) => json(200, page([correction, original]));
+    await pumpAt(tester, fake, '/transactions');
+
+    expect(find.text('0,00 BAM'), findsOneWidget);
   });
 
   testWidgets('prazno uz filter nudi "Ukloni filtere", koje vraća historiju bez filtera', (tester) async {
@@ -124,11 +136,11 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Nova transakcija'), findsOneWidget);
   });
 
-  testWidgets('zaglavlje dana je 13/16, 500, sekundarno (1o)', (tester) async {
+  testWidgets('zaglavlje dana je 12/16, 600, sekundarno, velikim slovima (v3 §1)', (tester) async {
     await pumpAt(tester, api(), '/transactions');
 
-    final day = tester.widget<Text>(find.text(DateFormatter.dayHeader(DateTime.parse(createdAt)))).style!;
-    expect((day.fontSize, day.fontSize! * day.height!, day.fontWeight), (13, 16, FontWeight.w500));
+    final day = tester.widget<Text>(find.text(DateFormatter.dayHeader(DateTime.parse(createdAt)).toUpperCase())).style!;
+    expect((day.fontSize, day.fontSize! * day.height!, day.fontWeight), (12, 16, FontWeight.w600));
     expect(day.color, AppTheme.lightTheme.colorScheme.onSurfaceVariant);
   });
 

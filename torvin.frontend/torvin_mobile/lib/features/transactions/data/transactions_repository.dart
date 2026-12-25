@@ -50,12 +50,14 @@ class TransactionsRepository {
     required int toUserId,
     required int amountCents,
     required String? note,
+    int? categoryId,
   }) async {
     final json = await _api.post('/transactions', body: {
       'fromCardId': fromCardId,
       'toUserId': toUserId,
       'amount': MoneyFormatter.fromCents(amountCents),
       'note': note,
+      'transactionCategoryId': ?categoryId,
     });
     return TransactionResponse.fromJson(json!);
   }

@@ -7,6 +7,7 @@ class DateFormatter {
   DateFormatter._();
 
   static final DateFormat _date = DateFormat('dd.MM.yyyy');
+  static final DateFormat _shortDate = DateFormat('dd.MM.');
   static final DateFormat _time = DateFormat('HH:mm');
   static final DateFormat _cardExpiry = DateFormat('MM/yy');
   static final DateFormat _apiDate = DateFormat('yyyy-MM-dd');
@@ -20,13 +21,21 @@ class DateFormatter {
   /// Datum i vrijeme u redu podataka detalja (1p): "04.05.2026, 09:15".
   static String dateTimeComma(DateTime value) => '${date(value)}, ${time(value)}';
 
-  /// Zaglavlje dana u historiji: "Danas · 05.05.2026", "Jučer · 04.05.2026" ili samo datum. Dan je lokalni.
-  /// `now` je za test, a inače je sada.
+  /// Zaglavlje dana u historiji (dizajn v3 §1): "Danas · 05.05.", "Jučer · 04.05.", a starije "18. decembar", s
+  /// godinom kad nije tekuća. Dan je lokalni, a velika slova daje ekran. `now` je za test.
   static String dayHeader(DateTime value, {DateTime? now}) {
     final local = value.toLocal();
-    final near = _nearDay(local, now ?? DateTime.now());
-    return near == null ? date(local) : '$near · ${date(local)}';
+    final clock = now ?? DateTime.now();
+    final near = _nearDay(local, clock);
+    if (near != null) {
+      return '$near · ${shortDate(local)}';
+    }
+    final day = '${local.day}. ${monthName(local.month).toLowerCase()}';
+    return local.year == clock.year ? day : '$day ${local.year}';
   }
+
+  /// "05.05." (bez godine).
+  static String shortDate(DateTime value) => _shortDate.format(value.toLocal());
 
   /// Red zadnjih transakcija na Početnoj (1b): "Danas, 14:22", "Jučer, 09:15", a starije samo datum.
   static String recent(DateTime value, {DateTime? now}) {

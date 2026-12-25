@@ -217,7 +217,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
   }
 
-  /// Redovi po lokalnom danu, najnoviji prvi (redoslijed servera). Zbira dana nema, jer su kartice u više valuta.
+  /// Redovi po lokalnom danu, najnoviji prvi (redoslijed servera).
   Widget _list(PagedList<TransactionResponse> page) {
     final days = <String, List<TransactionResponse>>{};
     for (final transaction in page.items) {
@@ -235,9 +235,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         ).withBottomInset(context),
         children: [
           for (final (index, MapEntry(key: day, value: transactions)) in days.entries.indexed) ...[
-            if (index > 0) const SizedBox(height: AppConstants.spacingMD),
-            // Zaglavlje dana je 13/16, 500, sekundarno, kao labela polja (1o)
-            Text(day, style: FieldNote.labelStyle(Theme.of(context))),
+            if (index > 0) const SizedBox(height: AppConstants.filterSheetGap),
+            // Zbir zadnjeg dana se ne piše dok ima još stranica, jer dan možda nije cijeli učitan
+            _DayHeader(day: day, transactions: transactions, complete: index < days.length - 1 || !page.hasMore),
             const SizedBox(height: AppConstants.spacingSM),
             DetailsPanel.list(
               children: [
@@ -255,6 +255,57 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             title: 'Starije transakcije se nisu učitale',
             onRetry: () => ref.read(transactionHistoryProvider(_filter).notifier).loadMore(),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Zaglavlje dana (v3 §1): "JUČER · 23.12." lijevo, a desno zbir dana. Kad dan ima više valuta, umjesto zbira stoji
+/// broj transakcija. U zbir ulaze transakcije s drugima kod kojih je novac prošao: i poništena, jer njenu korekciju
+/// knjiži posebna transakcija suprotnog smjera.
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({required this.day, required this.transactions, required this.complete});
+
+  final String day;
+  final List<TransactionResponse> transactions;
+  final bool complete;
+
+  String? _total() {
+    if (!complete) {
+      return null;
+    }
+    final counted = transactions
+        .where(
+          (t) =>
+              !t.isOwnCardTransfer && (t.isCompleted || t.transactionStatusCode == TransactionStatusCodes.reversed),
+        )
+        .toList();
+    final currencies = {for (final t in counted) t.currencyCode};
+    if (currencies.isEmpty) {
+      return null;
+    }
+    if (currencies.length > 1) {
+      return countText(transactions.length, 'transakcija', 'transakcije', 'transakcija');
+    }
+    final cents = counted.fold<int>(0, (sum, t) => sum + (t.signedAmount * 100).round());
+    return MoneyFormatter.format(MoneyFormatter.fromCents(cents), currency: currencies.single, signed: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.labelMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final total = _total();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingXS),
+      child: Row(
+        children: [
+          Expanded(child: Text(day.toUpperCase(), style: style)),
+          if (total != null) Text(total, style: style?.copyWith(fontWeight: FontWeight.w500)),
         ],
       ),
     );
