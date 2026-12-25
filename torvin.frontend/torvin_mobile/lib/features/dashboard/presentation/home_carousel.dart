@@ -112,74 +112,35 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
   }
 }
 
-/// Strana karusela s jednom obavijesti. Visinu joj daje kartica balansa, pa sama ne traži svoju (`Positioned.fill`).
+/// Strana karusela s jednom obavijesti: samo slika preko cijele strane (naslov je na slici i na detaljima). Visinu
+/// joj daje kartica balansa, pa sama ne traži svoju (`Positioned.fill`).
 class _NewsSlide extends StatelessWidget {
-  const _NewsSlide({required this.news});
+  _NewsSlide({required this.news}) : super(key: ValueKey('news-slide-${news.id}'));
 
   final NewsResponse news;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final radius = BorderRadius.circular(AppConstants.radiusCard);
-
-    // Naslov je 15 s visinom reda 20, kao red liste novosti
-    final titleHeight = AppConstants.listRowLineHeight / theme.textTheme.bodyLarge!.fontSize!;
 
     return Stack(
       children: [
         Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(borderRadius: radius, boxShadow: const [AppConstants.cardShadow]),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: LayoutBuilder(
+              builder: (context, constraints) =>
+                  NewsImage(news.imageUrl, width: constraints.maxWidth, height: constraints.maxHeight),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: Semantics(
+            button: true,
+            label: news.title,
             child: Material(
-              color: theme.colorScheme.surfaceContainerLowest,
-              shape: RoundedRectangleBorder(
-                borderRadius: radius,
-                side: BorderSide(color: theme.colorScheme.outlineVariant),
-              ),
-              child: InkWell(
-                borderRadius: radius,
-                onTap: () => context.push(AppRoutes.newsDetails(news.id)),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppConstants.spacingRow),
-                  child: Row(
-                    children: [
-                      LayoutBuilder(
-                        builder: (context, constraints) => NewsImage(
-                          news.imageUrl,
-                          width: AppConstants.newsSlideImageWidth,
-                          height: constraints.maxHeight,
-                        ),
-                      ),
-                      const SizedBox(width: AppConstants.spacingRow),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                news.title,
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                  height: titleHeight,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(height: AppConstants.spacingXS),
-                            Text(
-                              DateFormatter.date(news.publishedAt),
-                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              type: MaterialType.transparency,
+              child: InkWell(borderRadius: radius, onTap: () => context.push(AppRoutes.newsDetails(news.id))),
             ),
           ),
         ),

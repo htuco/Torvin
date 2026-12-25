@@ -608,3 +608,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: jedinstveni indeks ne dozvoljava dvije primarne ni na trenutak.
 - Rjesenje/odluke: u jednoj transakciji se prvo gasi stara, pa pali nova.
 - Sljedece: transakcije i Pocetna.
+
+### [2026-12-25] Transakcije i Pocetna
+- Kontekst: red transakcije nije govorio nista o vrsti troska, a Pocetna je imala previse sadrzaja po kartici.
+- Danas uradjeno: ikonica kategorije u redu, dani sa zbirom, kategorija pri slanju, nova Pocetna i slika za novost o praznicima.
+- Problemi/blokade: zbir zadnjeg dana bi bio pogresan dok se lista ne ucita do kraja.
+- Rjesenje/odluke: zbir se pise tek kad je dan sigurno cijeli.
+- Sljedece: profil, stednja, budzet i omiljeni primaoci.

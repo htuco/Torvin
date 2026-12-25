@@ -29,7 +29,7 @@ void main() {
     'GET /news/3/image': (_) => json(404, {'message': 'Slika ne postoji.'}),
   });
 
-  Finder slide(int id) => find.textContaining('Novost $id', skipOffstage: false);
+  Finder slide(int id) => find.byKey(ValueKey('news-slide-$id'), skipOffstage: false);
 
   testWidgets('novosti su strane iza balansa, visine kartice balansa, a tačke prate stranu', (tester) async {
     final fake = api([_news(1), _news(2), _news(3)]);
@@ -39,13 +39,13 @@ void main() {
     expect(tester.widget<CarouselDots>(find.byType(CarouselDots).first).count, 4);
     expect(tester.widget<CarouselDots>(find.byType(CarouselDots).first).current, 0);
     final balanceSize = tester.getSize(find.byType(BalanceCard));
-    final slideHeight = tester.getSize(find.ancestor(of: slide(1), matching: find.byType(Material)).first).height;
-    expect(slideHeight, balanceSize.height);
+    // Strana je cijela slika, visine kartice balansa
+    expect(tester.getSize(slide(1)).height, balanceSize.height);
 
     await tester.fling(find.byType(BalanceCard), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
     expect(tester.widget<CarouselDots>(find.byType(CarouselDots).first).current, 1);
-    expect(find.textContaining('Novost 1').hitTestable(), findsOneWidget);
+    expect(slide(1).hitTestable(), findsOneWidget);
   });
 
   testWidgets('dodir na novost otvara detalje', (tester) async {
@@ -53,7 +53,7 @@ void main() {
     await tester.fling(find.byType(BalanceCard), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('Novost 1'));
+    await tester.tap(slide(1));
     await tester.pumpAndSettle();
 
     expect(find.byType(NewsDetailsScreen), findsOneWidget);
@@ -102,8 +102,7 @@ void main() {
     tester.view.physicalSize = const Size(500, 844);
     await tester.pumpAndSettle();
 
-    final slide = find.ancestor(of: find.textContaining('Novost 1'), matching: find.byType(Material)).first;
-    expect(tester.getTopLeft(slide).dx, AppConstants.spacingLG);
+    expect(tester.getTopLeft(slide(1)).dx, AppConstants.spacingLG);
   });
 
   testWidgets('povlačenje ponovo traži sliku koja se nije učitala', (tester) async {

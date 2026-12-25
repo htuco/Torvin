@@ -39,7 +39,6 @@ String greeting(DateTime now, {required bool isNewUser}) {
 }
 
 /// Početna (1b): ukupan balans s novostima, brze akcije, otvorene kartice, zadnje transakcije i usluge (sve osim novosti iz jednog poziva).
-/// Štednja i budžet se prikazuju kad ti moduli budu radili.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -104,15 +103,15 @@ class DashboardScreen extends ConsumerWidget {
   );
 
   List<Widget> _sections(BuildContext context, DashboardResponse data) {
-    const gap = SizedBox(height: AppConstants.spacingLG);
+    const gap = SizedBox(height: AppConstants.homeSectionGap);
     return [
       HomeCarousel(balances: data.balances),
-      gap,
+      const SizedBox(height: AppConstants.spacingLG),
       if (data.cards.isNotEmpty) ...[
         _inset(QuickActions(cards: data.cards)),
-        gap,
+        const SizedBox(height: AppConstants.cardSectionGap),
         _inset(SectionHeader(title: 'Moje kartice', onSeeAll: () => context.go(AppRoutes.cards))),
-        const SizedBox(height: AppConstants.spacingRow),
+        const SizedBox(height: AppConstants.cardSectionTitleGap),
         CardCarousel(cards: data.cards),
       ] else
         // Bez otvorene kartice nema slanja ni primanja, pa je jedina ponuđena akcija dodavanje (1d)
@@ -199,6 +198,9 @@ class _Header extends ConsumerWidget {
 class _RecentTransactions extends StatelessWidget {
   const _RecentTransactions({required this.transactions});
 
+  /// Koliko zadnjih transakcija stane na Početnu.
+  static const int _count = 5;
+
   final List<TransactionResponse> transactions;
 
   @override
@@ -210,20 +212,51 @@ class _RecentTransactions extends StatelessWidget {
           title: 'Posljednje transakcije',
           onSeeAll: transactions.isEmpty ? null : () => context.go(AppRoutes.transactions),
         ),
-        const SizedBox(height: AppConstants.spacingRow),
-        if (transactions.isEmpty)
-          const NoTransactionsCard()
-        else
-          DetailsPanel.list(
-            children: [
-              for (final transaction in transactions)
+        const SizedBox(height: AppConstants.cardSectionTitleGap),
+        if (transactions.isEmpty) const NoTransactionsCard() else _groups(context),
+      ],
+    );
+  }
+
+  /// Jedan kontejner s grupama po lokalnom danu.
+  Widget _groups(BuildContext context) {
+    final theme = Theme.of(context);
+    final days = <String, List<TransactionResponse>>{};
+    for (final transaction in transactions.take(_count)) {
+      days.putIfAbsent(DateFormatter.dayHeader(transaction.createdAt), () => []).add(transaction);
+    }
+    // Jedno dijete panela, pa između grupa nema razdjelnika
+    return DetailsPanel.list(
+      padding: AppConstants.homeListPadding,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final MapEntry(key: day, value: items) in days.entries) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppConstants.spacingMD,
+                  AppConstants.spacingRow,
+                  AppConstants.spacingMD,
+                  AppConstants.sidebarItemGap,
+                ),
+                child: Text(
+                  day.toUpperCase(),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              for (final transaction in items)
                 TransactionTile(
                   transaction: transaction,
-                  date: TransactionTileDate.recent,
+                  date: TransactionTileDate.direction,
                   onTap: () => context.push(AppRoutes.transactionDetails(transaction.id)),
                 ),
             ],
-          ),
+          ],
+        ),
       ],
     );
   }

@@ -227,7 +227,6 @@ void main() {
 
   for (final (entry, finder) in [
     ('Vin u zaglavlju', find.byTooltip('Vin')),
-    ('pločica u mreži Usluge', find.text('Pomoć oko kartica i transakcija')),
   ]) {
     testWidgets('s Početne razgovor otvara $entry', (tester) async {
       final fake = api();

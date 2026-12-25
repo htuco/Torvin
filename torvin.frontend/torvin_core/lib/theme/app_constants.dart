@@ -200,9 +200,8 @@ class AppConstants {
   static const double carouselDotActiveWidth = 20;
   static const double balanceCurrencySize = 20;
 
-  /// Kartice napretka na Početnoj (1b, Štednja i Budžet) i traka napretka: ikona 16 uz naslov 13/500, traka visoka 8
+  /// Kartice napretka na Početnoj (1b, Štednja i Budžet) i traka napretka: traka visoka 8
   /// sa zaobljenjem 4, iznos 16/600.
-  static const double progressIconSize = 16;
   static const double progressBarHeight = 8;
   static const double progressBarRadius = 4;
 
@@ -222,6 +221,23 @@ class AppConstants {
   static const double buttonIconSize = 18;
   static const double emptyCardIconBox = 48;
   static const double emptyCardIconSize = 22;
+
+  /// Avatar u redu transakcije (v3 §1) i zaglavlje grupe 12/16.
+  static const double transactionRowAvatar = 42;
+
+  /// Prsten napretka i pločica Usluga na Početnoj (v3 §3).
+  static const double ringWidth = 4;
+  static const double ringDash = 4;
+  static const double progressCardGap = 12;
+  static const double serviceIconGap = 10;
+  static const double transactionRowPadding = 10;
+  /// Panel zadnjih transakcija na Početnoj: zaglavlje prve grupe 14 od vrha, a zadnji red 18 od dna.
+  static const EdgeInsets homeListPadding = EdgeInsets.only(top: 2, bottom: 8);
+
+  /// Razmak sekcija na Početnoj ispod "Moje kartice".
+  static const double homeSectionGap = 48;
+  static const double serviceIconBox = 38;
+  static const double servicePadding = 14;
 
   /// Red liste transakcija (1b, 1g, 1o): naslov i iznos 15 s visinom reda 20.
   static const double listRowLineHeight = 20;
@@ -454,7 +470,6 @@ class AppConstants {
   /// Obavijesti admina: slika u tabeli 56×40, u panelu visine 200, a forma je dijalog od 720 s kolonom slike 240×160.
   static const double newsThumbWidth = 56;
   static const double newsThumbHeight = 40;
-  static const double newsSlideImageWidth = 96;
   static const double newsPanelImageHeight = 200;
   static const double newsDialogMaxWidth = 720;
   static const double newsFormImageWidth = 240;

@@ -11,7 +11,7 @@ import '../../standing_orders/presentation/active_orders_label.dart';
 /// Pločica mreže "Usluge": modul koji nema svoj tab. Podnaslov je tekst ili stanje broja (zahtjevi na čekanju).
 typedef _Service = ({String label, Widget subtitle, IconData icon, String route});
 
-/// Mreža "Usluge" na dnu Početne (1b), u dvije kolone. Ima samo module koji rade. "Zahtjevi za novac" i "Trajni nalozi"
+/// Mreža "Usluge" 2×2 na dnu Početne (v3 §3). Ima samo module koji rade. "Zahtjevi za novac" i "Trajni nalozi"
 /// su prvi i pokazuju broj, redom kao 1b.
 class ServicesGrid extends ConsumerWidget {
   const ServicesGrid({super.key});
@@ -42,15 +42,9 @@ class ServicesGrid extends ConsumerWidget {
       ),
       (
         label: 'Omiljeni primaoci',
-        subtitle: const Text('Brzo slanje sačuvanim kontaktima'),
+        subtitle: const Text('Brzo slanje'),
         icon: LucideIcons.star,
         route: AppRoutes.favorites,
-      ),
-      (
-        label: 'Vin',
-        subtitle: const Text('Pomoć oko kartica i transakcija'),
-        icon: LucideIcons.sparkles,
-        route: AppRoutes.assistant,
       ),
     ];
 
@@ -58,17 +52,19 @@ class ServicesGrid extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionHeader(title: 'Usluge'),
-        const SizedBox(height: AppConstants.spacingRow),
+        const SizedBox(height: AppConstants.cardSectionTitleGap),
         for (var i = 0; i < services.length; i += 2) ...[
           if (i > 0) const SizedBox(height: AppConstants.spacingRow),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _ServiceTile(service: services[i])),
-              const SizedBox(width: AppConstants.spacingRow),
-              // Neparan broj pločica: zadnja ostaje u svojoj koloni, a ne preko cijele širine
-              Expanded(child: i + 1 < services.length ? _ServiceTile(service: services[i + 1]) : const SizedBox()),
-            ],
+          // Pločice su iste visine i kad se naziv prelomi
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppConstants.spacingRow,
+              children: [
+                Expanded(child: _ServiceTile(service: services[i])),
+                Expanded(child: _ServiceTile(service: services[i + 1])),
+              ],
+            ),
           ),
         ],
         if (pending.hasError) ...[
@@ -136,20 +132,20 @@ class _ServiceTile extends StatelessWidget {
         child: InkWell(
           onTap: () => context.push(service.route),
           child: Padding(
-            padding: const EdgeInsets.all(AppConstants.spacingMD),
+            padding: const EdgeInsets.all(AppConstants.servicePadding),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: AppConstants.listIconBox,
-                  height: AppConstants.listIconBox,
+                  width: AppConstants.serviceIconBox,
+                  height: AppConstants.serviceIconBox,
                   decoration: BoxDecoration(
                     color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+                    borderRadius: BorderRadius.circular(AppConstants.radiusIcon),
                   ),
-                  child: Icon(service.icon, size: AppConstants.listIconSize, color: scheme.onPrimaryContainer),
+                  child: Icon(service.icon, size: AppConstants.listIconSize, color: scheme.primary),
                 ),
-                const SizedBox(height: AppConstants.spacingRow),
+                const SizedBox(height: AppConstants.serviceIconGap),
                 Text(service.label, style: theme.textTheme.titleSmall),
                 DefaultTextStyle.merge(style: FieldNote.captionStyle(theme), child: service.subtitle),
               ],
