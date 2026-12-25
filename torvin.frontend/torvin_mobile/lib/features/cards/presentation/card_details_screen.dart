@@ -14,6 +14,7 @@ import '../data/card_movement.dart';
 import '../data/card_providers.dart';
 import '../data/cards_repository.dart';
 import 'card_actions.dart';
+import 'card_opening.dart';
 import 'move_balance_dialog.dart';
 import 'own_transfer_dialog.dart';
 import 'report_card_dialog.dart';
@@ -21,9 +22,12 @@ import 'virtual_card_view.dart';
 
 /// Detalji kartice, master-details s listom: kartica, akcije, podaci i historija te kartice.
 class CardDetailsScreen extends ConsumerStatefulWidget {
-  const CardDetailsScreen({super.key, required this.cardId});
+  const CardDetailsScreen({super.key, required this.cardId, this.opened});
 
   final int cardId;
+
+  /// Kartica iz liste ili s Početne. Bez nje (npr. iz notifikacije) detalji prvo pokažu skeleton.
+  final OpenedCard? opened;
 
   @override
   ConsumerState<CardDetailsScreen> createState() => _CardDetailsScreenState();
@@ -200,17 +204,15 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
     // Kartica i historija se traže paralelno, jer obje zavise samo od ID-a iz rute
     final card = ref.watch(cardProvider(widget.cardId));
     final history = ref.watch(cardMovementsProvider(widget.cardId));
-    final type = card.value?.cardTypeName;
+    // Kartica iz liste se vidi odmah, dok svježa ne stigne
+    final opened = widget.opened?.card;
+    final type = (card.value ?? opened)?.cardTypeName;
     return Scaffold(
       appBar: AppBar(title: Text(type == null ? 'Kartica' : '$type kartica')),
       body: card.when(
-        // Kartica veličine kartice iz paketa i redovi ispod
-        loading: () => const SkeletonList(
-          blocks: 1,
-          blockWidth: AppConstants.carouselCardWidth,
-          blockHeight: AppConstants.cardSkeletonHeight,
-          padding: _padding,
-        ),
+        loading: () => opened == null
+            ? const SkeletonList(rows: 0, top: _DetailsSkeleton(), padding: _padding)
+            : _details(opened, history, fresh: false),
         error: (error, _) => ErrorState.screen(
           title: 'Kartica se nije učitala',
           message: ApiException.messageOf(error),
@@ -221,7 +223,8 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
     );
   }
 
-  Widget _details(CardResponse card, AsyncValue<List<CardMovement>> history) {
+  /// Dok je kartica još ona iz liste ([fresh] je `false`), balans se ne prebacuje, jer je iznos možda star.
+  Widget _details(CardResponse card, AsyncValue<List<CardMovement>> history, {bool fresh = true}) {
     // Ciljne kartice se traže samo kad se novac može prebaciti: moje druge aktivne kartice iste valute
     final canTransfer = card.cardStatusCode == CardStatusCodes.active && card.balance > 0;
     final activeCards = canTransfer || canMoveBalance(card.cardStatusCode, card.balance)
@@ -265,129 +268,193 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
           )
         : _ActionTile(icon: LucideIcons.lock, label: 'Blokiraj', onTap: when(CardAction.block, () => _block(card)));
 
+    final place = widget.opened?.from;
+    var index = 0;
+    final face = VirtualCardView.face(card);
+    final sections = [
+      const SizedBox(height: AppConstants.detailsBlockGap),
+      _Available(card: card),
+      if (moveState != null) ...[
+        const SizedBox(height: AppConstants.detailsBlockGap),
+        FilledButton.icon(
+          onPressed: fresh && targets != null && targets.isNotEmpty
+              ? when(CardAction.moveBalance, () => _moveBalance(card, targets))
+              : null,
+          icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.iconSize),
+          label: const Text('Prebaci balans'),
+        ),
+        if (cardsError != null) ...[const SizedBox(height: AppConstants.spacingSM), cardsError],
+        if (moveState.reason case final reason?) ...[
+          const SizedBox(height: AppConstants.spacingSM),
+          InfoNote(reason),
+          TextButton.icon(
+            onPressed: limitReached ? null : () => context.push(AppRoutes.newCard),
+            icon: const Icon(LucideIcons.plus, size: AppConstants.iconSize),
+            label: const Text('Dodaj karticu'),
+          ),
+          if (limitReached) const InfoNote(tooManyCardsMessage),
+        ],
+      ],
+      if (actions.containsKey(CardAction.activate)) ...[
+        const SizedBox(height: AppConstants.detailsBlockGap),
+        FilledButton.icon(
+          onPressed: when(CardAction.activate, () => context.push(AppRoutes.activateCard(card.id))),
+          icon: const Icon(LucideIcons.mailCheck, size: AppConstants.iconSize),
+          label: const Text('Aktiviraj karticu'),
+        ),
+      ],
+      if (actions.containsKey(CardAction.cancel)) ...[
+        const SizedBox(height: AppConstants.spacingSM),
+        // Tekstualno dugme 44 ispod punog, kao "Uredi" u 1l
+        TextButton.icon(
+          style: TextButton.styleFrom(
+            minimumSize: const Size.fromHeight(AppConstants.secondaryActionHeight),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: when(CardAction.cancel, () => _cancel(card)),
+          icon: const Icon(LucideIcons.x, size: AppConstants.iconSize),
+          label: const Text('Otkaži dodavanje'),
+        ),
+      ],
+      const SizedBox(height: AppConstants.detailsBlockGap),
+      // Tri jednake kolone, i kad se labela prelomi
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppConstants.spacingSM,
+        children: [
+          Expanded(
+            child: _ActionTile(
+              icon: LucideIcons.qrCode,
+              label: 'QR za primanje',
+              onTap: when(CardAction.receive, () => context.push(AppRoutes.receiveCode(card.id))),
+            ),
+          ),
+          Expanded(child: blockTile),
+          Expanded(
+            child: _ActionTile(
+              icon: LucideIcons.triangleAlert,
+              label: 'Prijavi gubitak',
+              destructive: true,
+              onTap: when(CardAction.report, () => _report(card)),
+            ),
+          ),
+        ],
+      ),
+      for (final reason in reasons) ...[const SizedBox(height: AppConstants.spacingSM), InfoNote(reason)],
+      if (transferState != null) ...[
+        const SizedBox(height: AppConstants.detailsBlockGap),
+        OutlinedButton.icon(
+          onPressed: fresh && targets != null && targets.isNotEmpty
+              ? when(CardAction.ownTransfer, () => _ownTransfer(card, targets))
+              : null,
+          icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.iconSize),
+          label: const Text('Prebaci na drugu karticu'),
+        ),
+        if (transferState.reason case final reason?) ...[
+          const SizedBox(height: AppConstants.spacingSM),
+          InfoNote(reason),
+        ],
+        if (cardsError != null) ...[const SizedBox(height: AppConstants.spacingSM), cardsError],
+      ],
+      const SizedBox(height: AppConstants.detailsBlockGap),
+      _PrimarySwitch(card: card, onSelected: _busy ? null : () => _setPrimary(card)),
+      const SizedBox(height: AppConstants.cardSectionGap),
+      const SectionHeader(title: 'Podaci'),
+      const SizedBox(height: AppConstants.cardSectionTitleGap),
+      _CardAttributes(card: card, onCopy: () => _copyNumber(card)),
+      const SizedBox(height: AppConstants.cardSectionGap),
+      SectionHeader(title: 'Transakcije s ove kartice', onSeeAll: () => _seeAll(card)),
+      const SizedBox(height: AppConstants.cardSectionTitleGap),
+      history.when(
+        loading: () => const SkeletonPanel(),
+        error: (error, _) => ErrorState(
+          title: 'Transakcije se nisu učitale',
+          message: ApiException.messageOf(error),
+          onRetry: () => ref.invalidate(cardMovementsProvider(widget.cardId)),
+        ),
+        data: (movements) => movements.isEmpty
+            ? const EmptyState(
+                icon: LucideIcons.inbox,
+                title: 'Još nema transakcija',
+                message: 'Kada pošaljete ili primite novac, pojaviće se ovdje.',
+              )
+            : DetailsPanel.list(
+                children: [
+                  for (final movement in movements)
+                    switch (movement) {
+                      CardTransaction(:final transaction) => TransactionTile(
+                        transaction: transaction,
+                        inCardHistory: true,
+                        onTap: () => context.push(AppRoutes.transactionDetails(transaction.id)),
+                      ),
+                      CardSavings() => _SavingsRow(savings: movement),
+                    },
+                ],
+              ),
+      ),
+    ];
     return ListView(
       padding: _padding.withBottomInset(context),
       children: [
-        VirtualCardView(card: card, footer: false),
-        const SizedBox(height: AppConstants.detailsBlockGap),
-        _Available(card: card),
-        if (moveState != null) ...[
-          const SizedBox(height: AppConstants.detailsBlockGap),
-          FilledButton.icon(
-            onPressed: targets != null && targets.isNotEmpty
-                ? when(CardAction.moveBalance, () => _moveBalance(card, targets))
-                : null,
-            icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.iconSize),
-            label: const Text('Prebaci balans'),
-          ),
-          if (cardsError != null) ...[const SizedBox(height: AppConstants.spacingSM), cardsError],
-          if (moveState.reason case final reason?) ...[
-            const SizedBox(height: AppConstants.spacingSM),
-            InfoNote(reason),
-            TextButton.icon(
-              onPressed: limitReached ? null : () => context.push(AppRoutes.newCard),
-              icon: const Icon(LucideIcons.plus, size: AppConstants.iconSize),
-              label: const Text('Dodaj karticu'),
+        if (place == null) face else CardHero(card: card, place: place, child: face),
+        for (final section in sections)
+          if (place == null || section is SizedBox) section else CardSectionRise(index: index++, child: section),
+      ],
+    );
+  }
+}
+
+/// Oblik detalja dok se učitavaju: kartica, stanje i tri akcije.
+class _DetailsSkeleton extends StatelessWidget {
+  const _DetailsSkeleton();
+
+  static const Widget _line = SkeletonBlock(
+    width: AppConstants.cardActionSkeletonWidth,
+    height: AppConstants.skeletonLineHeight,
+    radius: AppConstants.radiusGrid,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppConstants.cardFaceMaxWidth),
+            child: const AspectRatio(
+              aspectRatio: TorvinCard.aspectRatio,
+              child: SkeletonBlock(radius: AppConstants.cardFaceRadius),
             ),
-            if (limitReached) const InfoNote(tooManyCardsMessage),
-          ],
-        ],
-        if (actions.containsKey(CardAction.activate)) ...[
-          const SizedBox(height: AppConstants.detailsBlockGap),
-          FilledButton.icon(
-            onPressed: when(CardAction.activate, () => context.push(AppRoutes.activateCard(card.id))),
-            icon: const Icon(LucideIcons.mailCheck, size: AppConstants.iconSize),
-            label: const Text('Aktiviraj karticu'),
           ),
-        ],
-        if (actions.containsKey(CardAction.cancel)) ...[
-          const SizedBox(height: AppConstants.spacingSM),
-          // Tekstualno dugme 44 ispod punog, kao "Uredi" u 1l
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              minimumSize: const Size.fromHeight(AppConstants.secondaryActionHeight),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            onPressed: when(CardAction.cancel, () => _cancel(card)),
-            icon: const Icon(LucideIcons.x, size: AppConstants.iconSize),
-            label: const Text('Otkaži dodavanje'),
-          ),
-        ],
+        ),
         const SizedBox(height: AppConstants.detailsBlockGap),
-        // Tri jednake kolone, i kad se labela prelomi
+        const SizedBox(
+          height: AppConstants.availableHeight,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SkeletonBlock(
+              width: AppConstants.walletSummarySkeletonWidth,
+              height: AppConstants.availableAmountSize,
+              radius: AppConstants.radiusGrid,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppConstants.detailsBlockGap),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppConstants.spacingSM,
           children: [
-            Expanded(
-              child: _ActionTile(
-                icon: LucideIcons.qrCode,
-                label: 'QR za primanje',
-                onTap: when(CardAction.receive, () => context.push(AppRoutes.receiveCode(card.id))),
-              ),
-            ),
-            Expanded(child: blockTile),
-            Expanded(
-              child: _ActionTile(
-                icon: LucideIcons.triangleAlert,
-                label: 'Prijavi gubitak',
-                destructive: true,
-                onTap: when(CardAction.report, () => _report(card)),
-              ),
-            ),
-          ],
-        ),
-        for (final reason in reasons) ...[const SizedBox(height: AppConstants.spacingSM), InfoNote(reason)],
-        if (transferState != null) ...[
-          const SizedBox(height: AppConstants.detailsBlockGap),
-          OutlinedButton.icon(
-            onPressed: targets != null && targets.isNotEmpty
-                ? when(CardAction.ownTransfer, () => _ownTransfer(card, targets))
-                : null,
-            icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.iconSize),
-            label: const Text('Prebaci na drugu karticu'),
-          ),
-          if (transferState.reason case final reason?) ...[
-            const SizedBox(height: AppConstants.spacingSM),
-            InfoNote(reason),
-          ],
-          if (cardsError != null) ...[const SizedBox(height: AppConstants.spacingSM), cardsError],
-        ],
-        const SizedBox(height: AppConstants.detailsBlockGap),
-        _PrimarySwitch(card: card, onSelected: _busy ? null : () => _setPrimary(card)),
-        const SizedBox(height: AppConstants.cardSectionGap),
-        const SectionHeader(title: 'Podaci'),
-        const SizedBox(height: AppConstants.cardSectionTitleGap),
-        _CardAttributes(card: card, onCopy: () => _copyNumber(card)),
-        const SizedBox(height: AppConstants.cardSectionGap),
-        SectionHeader(title: 'Transakcije s ove kartice', onSeeAll: () => _seeAll(card)),
-        const SizedBox(height: AppConstants.cardSectionTitleGap),
-        history.when(
-          loading: () => const SkeletonPanel(),
-          error: (error, _) => ErrorState(
-            title: 'Transakcije se nisu učitale',
-            message: ApiException.messageOf(error),
-            onRetry: () => ref.invalidate(cardMovementsProvider(widget.cardId)),
-          ),
-          data: (movements) => movements.isEmpty
-              ? const EmptyState(
-                  icon: LucideIcons.inbox,
-                  title: 'Još nema transakcija',
-                  message: 'Kada pošaljete ili primite novac, pojaviće se ovdje.',
-                )
-              : DetailsPanel.list(
+            for (var i = 0; i < 3; i++)
+              const Expanded(
+                child: Column(
+                  spacing: AppConstants.spacingSM,
                   children: [
-                    for (final movement in movements)
-                      switch (movement) {
-                        CardTransaction(:final transaction) => TransactionTile(
-                          transaction: transaction,
-                          inCardHistory: true,
-                          onTap: () => context.push(AppRoutes.transactionDetails(transaction.id)),
-                        ),
-                        CardSavings() => _SavingsRow(savings: movement),
-                      },
+                    SkeletonBlock(width: AppConstants.quickActionSize, height: AppConstants.quickActionSize),
+                    _line,
                   ],
                 ),
+              ),
+          ],
         ),
       ],
     );

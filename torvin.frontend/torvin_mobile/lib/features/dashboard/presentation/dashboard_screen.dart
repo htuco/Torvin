@@ -76,8 +76,7 @@ class DashboardScreen extends ConsumerWidget {
               _inset(_Header(isNewUser: dashboard.value?.isNewUser ?? false)),
               const SizedBox(height: AppConstants.spacingLG),
               ...dashboard.when(
-                // Blok balansa i redovi, kao DS "Učitavanje"
-                loading: () => [_inset(const SkeletonList(blocks: 1))],
+                loading: () => [_inset(const SkeletonList(top: _BalanceSkeleton()))],
                 error: (error, _) => [
                   // Lista već ima razmak za dock, pa ga stanje ne dodaje drugi put
                   MediaQuery.removePadding(
@@ -135,6 +134,19 @@ class DashboardScreen extends ConsumerWidget {
       if (!data.isNewUser) ...[gap, _inset(const ServicesGrid())],
     ];
   }
+}
+
+/// Kartica balansa dok se učitava, iste veličine kao strana karusela.
+class _BalanceSkeleton extends StatelessWidget {
+  const _BalanceSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AppConstants.cardFaceMaxWidth),
+      child: const AspectRatio(aspectRatio: AppConstants.homeSlideRatio, child: SkeletonBlock()),
+    ),
+  );
 }
 
 class _Header extends ConsumerWidget {

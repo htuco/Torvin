@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import '../../../app/router/app_routes.dart';
+import '../../cards/presentation/card_opening.dart';
 import '../../cards/presentation/virtual_card_view.dart';
 import 'carousel_dots.dart';
 
@@ -66,11 +65,17 @@ class _CardCarouselState extends State<CardCarousel> {
               for (var i = 0; i < cards.length; i++) ...[
                 if (i > 0) const SizedBox(width: AppConstants.spacingRow),
                 SizedBox(
+                  // Kao u snopu: let prati karticu i kad se redoslijed promijeni
+                  key: ValueKey(cards[i].id),
                   width: AppConstants.carouselCardWidth,
                   child: InkWell(
-                    onTap: () => context.push(AppRoutes.cardDetails(cards[i].id)),
+                    onTap: () => openCard(context, cards[i], from: CardPlace.home),
                     borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-                    child: VirtualCardView.face(cards[i]),
+                    child: CardHero(
+                      card: cards[i],
+                      place: CardPlace.home,
+                      child: VirtualCardView.face(cards[i]),
+                    ),
                   ),
                 ),
               ],

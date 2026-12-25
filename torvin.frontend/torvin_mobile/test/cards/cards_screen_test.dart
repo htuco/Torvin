@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/app/widgets/details_panel.dart';
 import 'package:torvin_mobile/app/widgets/filters.dart';
 import 'package:torvin_mobile/app/widgets/header_add_button.dart';
 import 'package:torvin_mobile/app/router/app_router.dart';
@@ -204,17 +205,51 @@ void main() {
     expect(find.textContaining('1 kartica'), findsOneWidget);
   });
 
-  testWidgets('dok se učitava, skeleton veličine kartice, a ne spinner', (tester) async {
+  testWidgets('dok se učitava, skeleton u obliku snopa, pa sadržaj ne skoči', (tester) async {
     final slow = FakeApi({
-      'GET /cards': (_) => json(200, page([cardJson()])),
+      // Upiti po statusu samo broje otvorene kartice
+      'GET /cards': (request) => json(200, page([
+        if (!request.url.queryParameters.containsKey('cardStatusId')) ...[
+          cardJson(),
+          cardJson(id: 8, last4: '1290', isDefault: false),
+        ],
+      ])),
       'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
+      'GET /card-types': (_) => json(200, page([])),
+      'GET /currencies': (_) => json(200, page([])),
     }, delay: const Duration(seconds: 1));
     await pumpAt(tester, slow, '/cards', settle: false);
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.bySemanticsLabel('Učitavanje'), findsOneWidget);
-    expect(tester.getSize(find.byType(SkeletonBlock).first), const Size(300, AppConstants.cardSkeletonHeight));
+    final blocks = find.byType(SkeletonBlock);
+    // Prvi blok je red s brojem kartica, pa zadnja i prednja kartica
+    final back = tester.getRect(blocks.at(1));
+    final front = tester.getRect(blocks.at(2));
+    final panel = tester.getRect(find.byType(DetailsPanel));
     await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    final cards = find.byType(TorvinCard);
+    expect(tester.getRect(cards.first), rectMoreOrLessEquals(back, epsilon: 0.01));
+    expect(tester.getRect(cards.last), rectMoreOrLessEquals(front, epsilon: 0.01));
+    expect(tester.getRect(find.byType(DetailsPanel)), rectMoreOrLessEquals(panel, epsilon: 0.01));
+  });
+
+  testWidgets('uz filter snop stoji na mjestu skeletona, i s jednom karticom', (tester) async {
+    final slow = FakeApi({
+      'GET /cards': (_) => json(200, page([cardJson()])),
+      'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
+      'GET /card-types': (_) => json(200, page([])),
+      'GET /currencies': (_) => json(200, page([])),
+    }, delay: const Duration(seconds: 1));
+    await pumpAt(tester, slow, '/cards', settle: false);
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    await tester.tap(find.text('Aktivne'));
+    await tester.pump();
+    final skeleton = tester.getTopLeft(find.byType(SkeletonBlock).at(1)).dy;
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(tester.getTopLeft(find.byType(TorvinCard)).dy, moreOrLessEquals(skeleton, epsilon: 0.01));
   });
 
   testWidgets('dok traje "Pokušaj ponovo", zaglavlje greške ostaje samo naslov (1j)', (tester) async {
