@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import 'category_icon.dart';
+import 'history_row.dart';
 
 /// Kako red pokazuje kad je transakcija bila.
 enum TransactionTileDate {
@@ -41,17 +42,10 @@ class TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final colors = context.torvinColors;
-    final sent = transaction.direction == TransactionDirection.sent;
     final neutral = transaction.isOwnCardTransfer && !inCardHistory;
-    // Naslov i iznos su 15 s visinom reda 20, kao red liste u dizajnu
-    final rowHeight = AppConstants.listRowLineHeight / theme.textTheme.bodyLarge!.fontSize!;
     final myCard = transaction.myCardLast4Digits;
     final subtitle = switch (date) {
-      TransactionTileDate.dateTime =>
-        '${_day(transaction.createdAt)} · ${DateFormatter.time(transaction.createdAt)}',
+      TransactionTileDate.dateTime => HistoryRow.dateTime(transaction.createdAt),
       TransactionTileDate.time =>
         [DateFormatter.time(transaction.createdAt), if (myCard != null) CardResponse.mask(myCard)].join(' · '),
       TransactionTileDate.recent => DateFormatter.recent(transaction.createdAt),
@@ -61,80 +55,23 @@ class TransactionTile extends StatelessWidget {
       ].join(' · '),
     };
 
-    return InkWell(
+    return HistoryRow(
+      title: transaction.title,
+      subtitle: subtitle,
+      amount: neutral ? transaction.amount : transaction.signedAmount,
+      currency: transaction.currencyCode,
+      neutral: neutral,
+      // Ikona kategorije, a bez nje inicijali druge strane. Smjer daju boja i predznak (v3 §1)
+      avatar: (color) => _avatar(context, color),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppConstants.spacingMD,
-          vertical: AppConstants.transactionRowPadding,
-        ),
-        child: Row(
-          children: [
-            // Ikona kategorije, a bez nje inicijali druge strane. Smjer daju boja i predznak (v3 §1)
-            Container(
-              width: AppConstants.transactionRowAvatar,
-              height: AppConstants.transactionRowAvatar,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: sent || neutral ? scheme.surfaceContainerHigh : colors.successTint,
-                shape: BoxShape.circle,
-              ),
-              child: _avatar(context, sent || neutral ? colors.neutralChip : colors.successChip),
+      status: transaction.isCompleted
+          ? null
+          : StatusLabel(
+              label: transaction.transactionStatusName,
+              tone: TransactionAppearance.tone(transaction.transactionStatusCode),
             ),
-            const SizedBox(width: AppConstants.spacingRow),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    transaction.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500, height: rowHeight),
-                  ),
-                  // Na uskom ekranu status prelazi u novi red umjesto da izađe preko ivice
-                  Wrap(
-                    spacing: AppConstants.spacingSM,
-                    runSpacing: AppConstants.statusRowGap,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                      if (!transaction.isCompleted)
-                        StatusLabel(
-                          label: transaction.transactionStatusName,
-                          tone: TransactionAppearance.tone(transaction.transactionStatusCode),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppConstants.spacingRow),
-            MoneyText(
-              neutral ? transaction.amount : transaction.signedAmount,
-              currency: transaction.currencyCode,
-              signed: !neutral,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-                height: rowHeight,
-                color: neutral ? scheme.onSurface : (sent ? colors.errorText : colors.successText),
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
-
-  static String _day(DateTime value) => value.toLocal().year == DateTime.now().year
-      ? DateFormatter.shortDate(value)
-      : DateFormatter.date(value);
 
   Widget _avatar(BuildContext context, Color color) {
     final icon = switch (transaction.transactionCategoryName) {

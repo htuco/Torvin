@@ -5,6 +5,7 @@ import '../../assistant/data/assistant_providers.dart';
 import '../../dashboard/data/dashboard_providers.dart';
 import '../../statements/data/statement_providers.dart';
 import '../../transactions/data/transactions_repository.dart';
+import 'card_movement.dart';
 import 'cards_repository.dart';
 
 final cardsRepositoryProvider = Provider<CardsRepository>((ref) => CardsRepository(ref.watch(apiClientProvider)));
@@ -46,11 +47,11 @@ final cardProvider = FutureProvider.autoDispose.family<CardResponse, int>(
   retry: noRetry,
 );
 
-/// Zadnje tri transakcije u kojima je ta kartica moja strana, za detalje kartice.
-final cardTransactionsProvider = FutureProvider.autoDispose.family<List<TransactionResponse>, int>((ref, cardId) async {
-  final page = await ref.read(transactionsRepositoryProvider).getPage(page: 1, cardId: cardId);
-  return page.items.take(3).toList();
-}, retry: noRetry);
+/// Zadnje tri promjene na kartici, transakcije i štednja zajedno, za detalje kartice.
+final cardMovementsProvider = FutureProvider.autoDispose.family<List<CardMovement>, int>(
+  (ref, cardId) => ref.read(cardsRepositoryProvider).latestMovements(cardId, count: 3),
+  retry: noRetry,
+);
 
 final cardStatusesProvider = FutureProvider<List<CardStatusResponse>>(
   (ref) => ref.read(referenceRepositoryProvider).cardStatuses(),
@@ -116,6 +117,6 @@ void refreshCards(WidgetRef ref, {int? cardId}) {
   ref.invalidate(statementPreviewProvider);
   if (cardId != null) {
     ref.invalidate(cardProvider(cardId));
-    ref.invalidate(cardTransactionsProvider);
+    ref.invalidate(cardMovementsProvider);
   }
 }

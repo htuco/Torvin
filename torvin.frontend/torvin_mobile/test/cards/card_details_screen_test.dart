@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:torvin_mobile/features/transactions/presentation/transactions_screen.dart';
 import 'package:torvin_mobile/features/cards/data/card_providers.dart';
 import 'package:torvin_mobile/features/cards/presentation/card_actions.dart';
@@ -35,6 +36,7 @@ void main() {
                 },
               })
             : json(201, transactionJson(typeCode: 'OwnCardTransfer', typeName: 'Prenos između mojih kartica')),
+        'GET /cards/7/movements': (_) => json(200, page([movementJson(transactionJson())])),
         'GET /transactions': (request) => json(200, page([
               if (request.url.queryParameters['direction'] != 'Received') transactionJson(),
             ])),
@@ -156,7 +158,7 @@ void main() {
     final fake = api(cardJson());
     await pumpAt(tester, fake, '/cards/7');
 
-    expect(fake.sent('GET', '/transactions').first.url.queryParameters['cardId'], '7');
+    expect(fake.sent('GET', '/cards/7/movements').single.url.queryParameters, {'page': '1', 'pageSize': '3'});
     await tester.scrollUntilVisible(find.text('Sve'), 200, scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(find.text('Sve'));
     await tester.pumpAndSettle();
@@ -176,7 +178,7 @@ void main() {
   testWidgets('prekidač "Primarna za primanje" šalje zahtjev i javlja uspjeh', (tester) async {
     final fake = FakeApi({
       'GET /cards/7': (_) => json(200, cardJson(isDefault: false)),
-      'GET /transactions': (_) => json(200, page([])),
+      'GET /cards/7/movements': (_) => json(200, page([])),
       'POST /cards/7/default': (_) => json(200, cardJson()),
     });
     await pumpAt(tester, fake, '/cards/7');
@@ -242,12 +244,68 @@ void main() {
   testWidgets('prazna historija kartice ima tekst iz DS-a i ikonu inbox', (tester) async {
     final fake = FakeApi({
       'GET /cards/7': (_) => json(200, cardJson()),
-      'GET /transactions': (_) => json(200, page([])),
+      'GET /cards/7/movements': (_) => json(200, page([])),
     });
     await pumpAt(tester, fake, '/cards/7');
     await tester.scrollUntilVisible(find.text('Kada pošaljete ili primite novac, pojaviće se ovdje.'), 200);
 
     expect(find.byIcon(LucideIcons.inbox), findsOneWidget);
+  });
+
+  testWidgets('štednja je u historiji kartice: smjer iz pogleda kartice, dodir otvara cilj, a obrisan cilj ne', (tester) async {
+    final fake = api(cardJson());
+    fake.routes['GET /cards/7/movements'] = (_) => json(200, page([
+      savingsMovementJson(goalId: 4, goalName: 'Auto', type: 'Withdrawal', amount: 30),
+      savingsMovementJson(goalId: null, goalName: 'Ljetovanje', type: 'Deposit', amount: 40),
+      movementJson(transactionJson()),
+    ]));
+    await pumpAt(tester, fake, '/cards/7');
+    await tester.scrollUntilVisible(find.text('Marko Petrović'), 200, scrollable: find.byType(Scrollable).first);
+
+    expect(find.text('+30,00 BAM'), findsOneWidget);
+    expect(find.text('−40,00 BAM'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.piggyBank), findsNWidgets(2));
+
+    await tester.ensureVisible(find.text('Štednja: Ljetovanje'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Štednja: Ljetovanje'));
+    await tester.pumpAndSettle();
+    expect(find.text('Štednja: Ljetovanje'), findsOneWidget);
+
+    await tester.tap(find.text('Štednja: Auto'));
+    await tester.pumpAndSettle();
+    expect(fake.sent('GET', '/savings-goals/4'), hasLength(1));
+  });
+
+  testWidgets('cilj obrisan s ekrana otvorenog iz historije kartice poslije povratka nema dodir', (tester) async {
+    var deleted = false;
+    final fake = api(cardJson());
+    fake.routes.addAll({
+      'GET /cards/7/movements': (_) => json(200, page([
+        savingsMovementJson(goalId: deleted ? null : 3, goalName: 'Auto', type: 'Withdrawal', amount: 30),
+      ])),
+      'GET /savings-goals/3': (_) => json(200, savingsGoalJson(saved: 0, percent: 0)),
+      'GET /savings-goals/3/movements': (_) => json(200, page([])),
+      'DELETE /savings-goals/3': (_) {
+        deleted = true;
+        return http.Response('', 204);
+      },
+    });
+    await pumpAt(tester, fake, '/cards/7');
+    final row = find.text('Štednja: Auto');
+    await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Obriši cilj'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Obriši cilj'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(TorvinDialog), matching: find.text('Obriši cilj')));
+    await tester.pumpAndSettle();
+
+    expect(fake.sent('GET', '/cards/7/movements'), hasLength(2));
+    expect(tester.widget<InkWell>(find.ancestor(of: row, matching: find.byType(InkWell)).first).onTap, isNull);
   });
 
   Finder moveButton() => find.widgetWithText(FilledButton, 'Prebaci balans');

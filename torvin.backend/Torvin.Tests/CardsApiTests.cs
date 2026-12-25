@@ -226,6 +226,24 @@ public class CardsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsy
     }
 
     [Fact]
+    public async Task Movements_AreForOwnerOnly_AndPageSizeIsLimited()
+    {
+        var user = await UserAsync();
+        var admin = await AdminAsync();
+        var cardId = await AddUserCardAsync(CardStatusCodes.Active, 5m);
+
+        var mine = await user.GetFromJsonAsync<PagedResult<CardMovementResponse>>($"/cards/{cardId}/movements", Json);
+        var foreign = await user.GetAsync($"/cards/{await AddForeignCardAsync()}/movements");
+        var asAdmin = await admin.GetAsync($"/cards/{cardId}/movements");
+        var tooLarge = await user.GetAsync($"/cards/{cardId}/movements?pageSize=101");
+
+        Assert.Empty(mine!.Items);
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, asAdmin.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLarge.StatusCode);
+    }
+
+    [Fact]
     public async Task MoveBalance_FromActiveCard_NeedsAmount_AndForeignCardIsNotFound()
     {
         var user = await UserAsync();

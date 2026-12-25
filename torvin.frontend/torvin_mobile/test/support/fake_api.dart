@@ -143,6 +143,27 @@ Map<String, dynamic> transactionJson({
       'createdAt': createdAt,
     };
 
+/// Red historije kartice s transakcijom (`GET /cards/{id}/movements`).
+Map<String, dynamic> movementJson(Map<String, dynamic> transaction) => {'transaction': transaction, 'savings': null};
+
+/// Red historije kartice sa štednjom. `goalId` je `null` za obrisan cilj.
+Map<String, dynamic> savingsMovementJson({
+  required int? goalId,
+  required String goalName,
+  required String type,
+  required double amount,
+}) => {
+      'transaction': null,
+      'savings': {
+        'savingsGoalId': goalId,
+        'goalName': goalName,
+        'type': type,
+        'amount': amount,
+        'currencyCode': 'BAM',
+        'createdAt': '2026-11-20T09:15:00Z',
+      },
+    };
+
 Map<String, dynamic> recipientJson({int userId = 5, String firstName = 'Marko', String lastName = 'Petrović'}) => {
       'userId': userId,
       'firstName': firstName,

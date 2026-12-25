@@ -19,6 +19,7 @@ void main() {
         'GET /cards': (_) => json(200, page([cardJson()])),
         'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
         'GET /cards/7': (_) => json(200, cardJson()),
+        'GET /cards/7/movements': (_) => json(200, page([movementJson(transactionJson())])),
         'GET /transactions': (_) => json(200, page([transactionJson()])),
         'GET /transactions/1': (_) => json(200, transactionJson()),
         'GET /favorite-recipients': (_) => json(200, page([])),
