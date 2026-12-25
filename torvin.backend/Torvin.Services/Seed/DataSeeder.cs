@@ -741,6 +741,21 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             CreatedAt = _dinoBlockedAt,
         });
 
+        // Ko je dodao novac piše samo u auditu, jer je na dopuni kao pošiljalac upisan vlasnik kartice
+        foreach (var topUp in _transactions.Where(t => t.TransactionType.Code == TransactionTypeCodes.TopUp))
+        {
+            context.AuditLogs.Add(new AuditLog
+            {
+                ActorUser = admin,
+                Action = AuditActions.CardTopUp,
+                EntityType = nameof(Transaction),
+                EntityId = topUp.Id,
+                Description = string.Create(CultureInfo.InvariantCulture,
+                    $"Dopuna {topUp.Amount:0.00} {topUp.Currency.Code} na karticu •••• {topUp.ReceiverCard!.Last4Digits}. Razlog: {topUp.Note}"),
+                CreatedAt = topUp.CreatedAt,
+            });
+        }
+
         // Isti zapisi koje ostavlja ReversalRequestService: podnošenje za svaki zahtjev, pa otkazivanje ili odluka
         foreach (var reversal in reversals)
         {

@@ -92,6 +92,21 @@ public class CardTopUpTests
         Assert.Empty(setup.Publisher.Published);
     }
 
+    // Admin može deblokirati karticu korisnika čiji je račun i dalje blokiran
+    [Fact]
+    public async Task TopUp_OfActiveCardWhoseOwnerIsBlocked_IsRejected()
+    {
+        var setup = await NewAsync();
+        setup.Owner.IsActive = false;
+        await setup.Context.SaveChangesAsync();
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(
+            () => setup.As(setup.Admin).TopUpAsync(setup.Card.Id, TopUp()));
+
+        Assert.Equal(TransactionService.TopUpOwnerBlocked, exception.Message);
+        Assert.False(await setup.Context.Transactions.AnyAsync());
+    }
+
     [Fact]
     public async Task TopUp_WithInvalidAmountOrReason_AndMissingCard_AreRejected()
     {

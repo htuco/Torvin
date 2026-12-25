@@ -73,6 +73,7 @@ public sealed class TransactionService(
     public const string DateRangeInvalid = "Datum do ne može biti prije datuma od.";
     public const string AmountRangeInvalid = "Iznos do ne može biti manji od iznosa od.";
     public const string NothingToMove = "Na kartici nema novca za prebacivanje.";
+    public const string TopUpOwnerBlocked = "Račun vlasnika kartice je blokiran, pa se sredstva ne mogu dodati.";
     public const string SameCard = "Odaberite drugu karticu.";
 
     public static string CardNotActive(string last4) => $"Kartica •••• {last4} nije aktivna.";
@@ -405,8 +406,8 @@ public sealed class TransactionService(
     }
 
     // Admin dodaje novac na aktivnu karticu. Kartice pošiljaoca nema, pa ne ide kroz BookAsync, ali pravila su ista:
-    // balans, transakcija i audit su jedna DB transakcija, a događaj ide poslije Commit. Blokiran korisnik nema aktivnih
-    // kartica, pa se račun ne provjerava posebno
+    // balans, transakcija i audit su jedna DB transakcija, a događaj ide poslije Commit. Blokada računa blokira i kartice,
+    // ali ih admin može deblokirati prije računa, pa se vlasnik provjerava posebno
     public async Task<AdminTransactionResponse> TopUpAsync(int cardId, CardTopUpRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -430,6 +431,11 @@ public sealed class TransactionService(
         if (card.CardStatus.Code != CardStatusCodes.Active)
         {
             throw new BusinessException(CardNotActive(card.Last4Digits));
+        }
+
+        if (!await context.Users.AnyAsync(u => u.Id == card.UserId && u.IsActive, cancellationToken))
+        {
+            throw new BusinessException(TopUpOwnerBlocked);
         }
 
         var transaction = await NewTransactionAsync(card, card, request.Amount, TransactionTypeCodes.TopUp, cancellationToken);
