@@ -98,6 +98,12 @@ class CardsRepository {
   Future<TransactionResponse> moveBalance(int id, {required int toCardId}) async =>
       TransactionResponse.fromJson((await _api.post('/cards/$id/move-balance', body: {'toCardId': toCardId}))!);
 
+  /// Iznos s aktivne kartice na moju drugu aktivnu karticu iste valute.
+  Future<void> transferToOwnCard(int id, {required int toCardId, required int amountCents}) => _api.post(
+    '/cards/$id/move-balance',
+    body: {'toCardId': toCardId, 'amount': MoneyFormatter.fromCents(amountCents)},
+  );
+
   /// `amountCents` je opcioni iznos u kodu. API dobija decimalni broj (`50.0`), a bez iznosa se parametar ne šalje.
   Future<ReceiveCode> receiveCode(int id, {int? amountCents}) async {
     final amount = amountCents == null ? null : MoneyFormatter.fromCents(amountCents);

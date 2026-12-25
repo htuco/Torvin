@@ -18,7 +18,23 @@ void main() {
 
   test('aktivna se blokira, prijavljuje i prima novac', () {
     expect(enabled(CardStatusCodes.active), {CardAction.block, CardAction.report, CardAction.receive});
-    expect(reasons(CardStatusCodes.active), isEmpty);
+    expect(reasons(CardStatusCodes.active), {noBalanceToTransferReason});
+  });
+
+  test('aktivna prebacuje iznos samo uz balans i drugu aktivnu karticu iste valute', () {
+    CardActionState transfer({required double balance, required bool target}) => cardActionsFor(
+      CardStatusCodes.active,
+      balance: balance,
+      currencyCode: 'BAM',
+      hasTargetCard: target,
+    )[CardAction.ownTransfer]!;
+
+    expect(transfer(balance: 120, target: true).enabled, isTrue);
+    expect(transfer(balance: 120, target: false).reason, moveBalanceNeedsCardReason('BAM'));
+    expect(transfer(balance: 0, target: true).reason, noBalanceToTransferReason);
+    for (final status in [CardStatusCodes.pending, CardStatusCodes.blocked, CardStatusCodes.lost]) {
+      expect(cardActionsFor(status, balance: 120, hasTargetCard: true), isNot(contains(CardAction.ownTransfer)));
+    }
   });
 
   test('blokirana se deblokira i prijavljuje, ali ne prima novac', () {

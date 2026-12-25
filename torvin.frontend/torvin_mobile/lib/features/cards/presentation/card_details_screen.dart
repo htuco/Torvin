@@ -13,6 +13,7 @@ import '../data/card_providers.dart';
 import '../data/cards_repository.dart';
 import 'card_actions.dart';
 import 'move_balance_dialog.dart';
+import 'own_transfer_dialog.dart';
 import 'report_card_dialog.dart';
 import 'virtual_card_view.dart';
 
@@ -165,6 +166,33 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
     }
   }
 
+  /// Dijalog sam šalje i pokazuje grešku. I poslije odustajanja se stanje čita ponovo, jer je greška mogla značiti da se
+  /// kartica u međuvremenu promijenila.
+  Future<void> _ownTransfer(CardResponse card, List<CardResponse> targets) async {
+    final message = await showOwnTransferDialog(
+      context,
+      card: card,
+      targets: targets,
+      onTransfer: (toCardId, amountCents) =>
+          _repository.transferToOwnCard(card.id, toCardId: toCardId, amountCents: amountCents),
+    );
+    if (!mounted) {
+      return;
+    }
+    refreshTransactions(ref, cardId: widget.cardId);
+    if (message != null) {
+      showTorvinSnackBar(context, message);
+    }
+  }
+
+  /// Šifarnik statusa ostaje u kešu i s greškom, pa se i on čita ponovo, inače bi se ista greška ponavljala.
+  void _reloadTargetCards() {
+    if (ref.read(cardStatusesProvider).hasError) {
+      ref.invalidate(cardStatusesProvider);
+    }
+    ref.invalidate(activeCardsProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Kartica i historija se traže paralelno, jer obje zavise samo od ID-a iz rute
@@ -192,9 +220,14 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
   }
 
   Widget _details(CardResponse card, AsyncValue<List<TransactionResponse>> history) {
-    // Ciljne kartice se traže samo kad se balans može prebaciti: moje aktivne kartice iste valute
-    final activeCards = canMoveBalance(card.cardStatusCode, card.balance) ? ref.watch(activeCardsProvider) : null;
-    final targets = activeCards?.value?.where((c) => c.currencyCode == card.currencyCode).toList();
+    // Ciljne kartice se traže samo kad se novac može prebaciti: moje druge aktivne kartice iste valute
+    final canTransfer = card.cardStatusCode == CardStatusCodes.active && card.balance > 0;
+    final activeCards = canTransfer || canMoveBalance(card.cardStatusCode, card.balance)
+        ? ref.watch(activeCardsProvider)
+        : null;
+    final targets = activeCards?.value
+        ?.where((c) => c.id != card.id && c.currencyCode == card.currencyCode)
+        .toList();
     final actions = cardActionsFor(
       card.cardStatusCode,
       blockedByAdmin: card.isBlockedByAdmin,
@@ -204,6 +237,11 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
       hasTargetCard: targets == null || targets.isNotEmpty,
     );
     final moveState = actions[CardAction.moveBalance];
+    final transferState = actions[CardAction.ownTransfer];
+    final cardsError = switch (activeCards?.error) {
+      final error? => _TargetCardsError(message: ApiException.messageOf(error), onRetry: _reloadTargetCards),
+      null => null,
+    };
     // "Dodaj karticu" uz razlog prebacivanja poštuje granicu otvorenih kartica, kao lista kartica. Dok broj nije
     // poznat, dugme je dostupno, a granicu i dalje čuva server
     final limitReached =
@@ -211,7 +249,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
     // Razlog prebacivanja stoji uz njegovo dugme, a ostali ispod reda pločica
     final reasons = {
       for (final entry in actions.entries)
-        if (entry.key != CardAction.moveBalance) ?entry.value.reason,
+        if (entry.key != CardAction.moveBalance && entry.key != CardAction.ownTransfer) ?entry.value.reason,
     };
 
     VoidCallback? when(CardAction action, VoidCallback onTap) =>
@@ -240,10 +278,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
             icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.iconSize),
             label: const Text('Prebaci balans'),
           ),
-          if (activeCards?.hasError ?? false) ...[
-            const SizedBox(height: AppConstants.spacingSM),
-            InfoNote('Kartice za prebacivanje se nisu učitale. ${ApiException.messageOf(activeCards!.error!)}'),
-          ],
+          if (cardsError != null) ...[const SizedBox(height: AppConstants.spacingSM), cardsError],
           if (moveState.reason case final reason?) ...[
             const SizedBox(height: AppConstants.spacingSM),
             InfoNote(reason),
@@ -301,6 +336,21 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
           ],
         ),
         for (final reason in reasons) ...[const SizedBox(height: AppConstants.spacingSM), InfoNote(reason)],
+        if (transferState != null) ...[
+          const SizedBox(height: AppConstants.detailsBlockGap),
+          OutlinedButton.icon(
+            onPressed: targets != null && targets.isNotEmpty
+                ? when(CardAction.ownTransfer, () => _ownTransfer(card, targets))
+                : null,
+            icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.iconSize),
+            label: const Text('Prebaci na drugu karticu'),
+          ),
+          if (transferState.reason case final reason?) ...[
+            const SizedBox(height: AppConstants.spacingSM),
+            InfoNote(reason),
+          ],
+          if (cardsError != null) ...[const SizedBox(height: AppConstants.spacingSM), cardsError],
+        ],
         const SizedBox(height: AppConstants.detailsBlockGap),
         _PrimarySwitch(card: card, onSelected: _busy ? null : () => _setPrimary(card)),
         const SizedBox(height: AppConstants.cardSectionGap),
@@ -337,6 +387,27 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
       ],
     );
   }
+}
+
+/// Druge moje kartice se nisu učitale, pa se ne zna može li se novac prebaciti.
+class _TargetCardsError extends StatelessWidget {
+  const _TargetCardsError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      InfoNote('Kartice za prebacivanje se nisu učitale. $message'),
+      TextButton.icon(
+        onPressed: onRetry,
+        icon: const Icon(LucideIcons.rotateCcw, size: AppConstants.iconSize),
+        label: const Text('Pokušaj ponovo'),
+      ),
+    ],
+  );
 }
 
 /// "Raspoloživo" i iznos lijevo, a status desno.
