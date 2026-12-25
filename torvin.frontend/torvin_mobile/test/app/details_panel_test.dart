@@ -12,13 +12,15 @@ void main() {
 
   const rows = [Text('Prvi'), Text('Drugi')];
 
-  testWidgets('redovi podataka imaju svjetliji razdjelnik od liste, u obje teme', (tester) async {
+  testWidgets('razdjelnik je svijetao i uvučen 16 s obje strane, u obje teme (v3 §1)', (tester) async {
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
-      await pump(tester, const DetailsPanel(children: rows), theme);
-      expect(tester.widget<Divider>(find.byType(Divider)).color, theme.colorScheme.surfaceContainerHigh);
+      for (final panel in const [DetailsPanel(children: rows), DetailsPanel.list(children: rows)]) {
+        await pump(tester, panel, theme);
+        final divider = tester.widget<Divider>(find.byType(Divider));
 
-      await pump(tester, const DetailsPanel.list(children: rows), theme);
-      expect(tester.widget<Divider>(find.byType(Divider)).color, theme.extension<TorvinColors>()!.listDivider);
+        expect(divider.color, theme.colorScheme.surfaceContainerHigh);
+        expect((divider.indent, divider.endIndent), (AppConstants.spacingMD, AppConstants.spacingMD));
+      }
     }
   });
 

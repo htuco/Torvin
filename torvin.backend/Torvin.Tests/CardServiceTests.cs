@@ -296,6 +296,44 @@ public partial class CardServiceTests
     }
 
     [Fact]
+    public async Task SetDefault_MovesTheFlagAndWritesAudit()
+    {
+        var fixture = await NewFixtureAsync();
+        var first = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, isDefault: true, last4: "0001");
+        var second = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, last4: "0002");
+        fixture.ActAs(fixture.Owner);
+
+        var response = await fixture.Service.SetDefaultAsync(second.Id);
+
+        Assert.True(response.IsDefault);
+        Assert.False(first.IsDefault);
+        Assert.Single(fixture.Context.AuditLogs.Where(a => a.Action == AuditActions.CardDefaultChanged));
+    }
+
+    [Fact]
+    public async Task SetDefault_ForeignCard_IsNotFound()
+    {
+        var fixture = await NewFixtureAsync();
+        var foreign = await AddCardAsync(fixture, fixture.Other, CardStatusCodes.Active);
+        fixture.ActAs(fixture.Owner);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => fixture.Service.SetDefaultAsync(foreign.Id));
+        Assert.False(foreign.IsDefault);
+    }
+
+    [Fact]
+    public async Task SetDefault_BlockedCard_IsRejected()
+    {
+        var fixture = await NewFixtureAsync();
+        var blocked = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Blocked);
+        fixture.ActAs(fixture.Owner);
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.SetDefaultAsync(blocked.Id));
+
+        Assert.Equal(CardService.OnlyActiveDefault, exception.Message);
+    }
+
+    [Fact]
     public async Task GetMine_FiltersByCurrency()
     {
         var fixture = await NewFixtureAsync();

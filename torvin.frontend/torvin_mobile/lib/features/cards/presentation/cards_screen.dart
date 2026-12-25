@@ -12,17 +12,17 @@ import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/tab_header.dart';
 import '../data/card_providers.dart';
-import 'virtual_card_view.dart';
+import 'card_wallet.dart';
 
 /// Lista mojih kartica (1f) s filterom po statusu, praznim stanjem (1i) i greškom (1j). Tab nema `AppBar`, nego
 /// zaglavlje 28/36 u sadržaju, kao Početna.
 class CardsScreen extends ConsumerStatefulWidget {
   const CardsScreen({super.key});
 
-  /// "1 virtuelna kartica", "3 virtuelne kartice", "5 virtuelnih kartica" (i 11–14 virtuelnih kartica), kao 1f.
+  /// "1 kartica", "3 kartice", "5 kartica" (dizajn v3 §4).
   @visibleForTesting
   static String countLabel(int count) =>
-      countText(count, 'virtuelna kartica', 'virtuelne kartice', 'virtuelnih kartica');
+      countText(count, 'kartica', 'kartice', 'kartica');
 
   @override
   ConsumerState<CardsScreen> createState() => _CardsScreenState();
@@ -86,7 +86,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                   rows: 0,
                   blocks: AppConstants.skeletonCards,
                   blockWidth: AppConstants.carouselCardWidth,
-                  blockHeight: AppConstants.packageCardHeight,
+                  blockHeight: AppConstants.cardSkeletonHeight,
                   gap: AppConstants.spacingMD,
                   padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
                 ),
@@ -128,9 +128,9 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
     return _NoCards(onAdd: _addCard);
   }
 
-  Widget _list(PagedList<CardResponse> page) {
-    final theme = Theme.of(context);
+  void _open(CardResponse card) => context.push(AppRoutes.cardDetails(card.id));
 
+  Widget _list(PagedList<CardResponse> page) {
     return LoadMoreListener(
       onLoadMore: () => ref.read(cardListProvider(_filter).notifier).loadMore(),
       child: ListView(
@@ -142,19 +142,13 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
         ).withBottomInset(context),
         children: [
           // Uz uključen filter broj je već u sažetku
-          if (_filter == noCardFilter)
-            Text(
-              CardsScreen.countLabel(page.totalCount),
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          for (final card in page.items) ...[
+          if (_filter == noCardFilter) ...[
+            _Summary(page: page),
             const SizedBox(height: AppConstants.spacingMD),
-            InkWell(
-              onTap: () => context.push(AppRoutes.cardDetails(card.id)),
-              borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-              child: VirtualCardView(card: card, showName: true),
-            ),
           ],
+          CardWallet(cards: page.items, onOpen: _open),
+          const SizedBox(height: AppConstants.spacingMD),
+          CardBalances(cards: page.items, onOpen: _open),
           PagedListFooter(
             page: page,
             title: 'Ostale kartice se nisu učitale',
@@ -199,6 +193,41 @@ class _NoCards extends StatelessWidget {
         onPressed: onAdd,
         icon: const Icon(LucideIcons.plus),
         label: const Text('Dodaj virtuelnu karticu'),
+      ),
+    );
+  }
+}
+
+/// "2 kartice · ukupno 1.560,71 BAM + 906,50 EUR". Zbir se piše samo kad su sve kartice učitane, a zatvorene,
+/// izgubljene i ukradene u njega ne ulaze.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.page});
+
+  static const _gone = {CardStatusCodes.closed, CardStatusCodes.lost, CardStatusCodes.stolen};
+
+  final PagedList<CardResponse> page;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cents = <String, int>{};
+    for (final card in page.items.where((card) => !_gone.contains(card.cardStatusCode))) {
+      final balance = (card.balance * 100).round();
+      cents.update(card.currencyCode, (sum) => sum + balance, ifAbsent: () => balance);
+    }
+    final total = [for (final MapEntry(:key, :value) in cents.entries) '${MoneyFormatter.centsText(value)} $key'];
+
+    return Text.rich(
+      TextSpan(
+        text: CardsScreen.countLabel(page.totalCount),
+        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+        children: [
+          if (page.items.length == page.totalCount && total.isNotEmpty)
+            TextSpan(
+              text: ' · ukupno ${total.join(' + ')}',
+              style: TextStyle(fontWeight: FontWeight.w400, color: theme.colorScheme.onSurfaceVariant),
+            ),
+        ],
       ),
     );
   }
@@ -291,14 +320,14 @@ class _CardFilters extends ConsumerWidget {
             TorvinFilterChip(
               label: 'Status',
               value: loadedStatuses.where((s) => s.id == filter.statusId).firstOrNull?.name,
-              icon: LucideIcons.circleDot,
+              icon: LucideIcons.activity,
               onPressed: () => open(status: true),
               onClear: () => setStatus(null),
             ),
             TorvinFilterChip(
               label: 'Valuta',
               value: currencies.where((c) => c.id == filter.currencyId).firstOrNull?.code,
-              icon: LucideIcons.banknote,
+              icon: LucideIcons.coins,
               onPressed: () => open(currency: true),
               onClear: () => onChanged((statusId: filter.statusId, typeId: filter.typeId, currencyId: null)),
             ),

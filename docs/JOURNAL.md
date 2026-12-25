@@ -601,3 +601,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: pravilo "dijalog s poljima je forma" je bilo pogresno, jer i prebacivanje novca ima polja.
 - Rjesenje/odluke: forma se oznacava izricito, a potvrde zadrzavaju dva izbora.
 - Sljedece: kartica i ekran Kartice.
+
+### [2026-12-25] Nova kartica i detalji
+- Kontekst: kartica iz paketa nije mogla izgledati kao u novom dizajnu, a primarna kartica se nije mogla birati.
+- Danas uradjeno: vlastita komponenta kartice, snop i stanja na listi, novi detalji, endpoint za primarnu karticu s testom dva istovremena zahtjeva.
+- Problemi/blokade: jedinstveni indeks ne dozvoljava dvije primarne ni na trenutak.
+- Rjesenje/odluke: u jednoj transakciji se prvo gasi stara, pa pali nova.
+- Sljedece: transakcije i Pocetna.

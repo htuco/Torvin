@@ -59,14 +59,14 @@ void main() {
   testWidgets('tab pamti otvoren ekran, a ponovni dodir na aktivan tab vraća na njegovu listu', (tester) async {
     await pumpAt(tester, api(), '/dashboard');
     await tapTab(tester, 'Kartice');
-    await tester.tap(find.text('Glavna · Debitna'));
+    await tester.tap(find.text('Glavna •••• 4821'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Glavna'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Debitna kartica'), findsOneWidget);
 
     await tapTab(tester, 'Početna');
     expect(find.text('Ukupan balans'), findsOneWidget);
     await tapTab(tester, 'Kartice');
-    expect(find.widgetWithText(AppBar, 'Glavna'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Debitna kartica'), findsOneWidget);
 
     await tapTab(tester, 'Kartice');
     expect(find.byType(CardsScreen), findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
   testWidgets('Nazad na detaljima kartice vraća na listu, a na listi vodi na Početnu', (tester) async {
     await pumpAt(tester, api(), '/dashboard');
     await tapTab(tester, 'Kartice');
-    await tester.tap(find.text('Glavna · Debitna'));
+    await tester.tap(find.text('Glavna •••• 4821'));
     await tester.pumpAndSettle();
 
     await back(tester);
@@ -105,11 +105,14 @@ void main() {
       (tester) async {
     await pumpAt(tester, api(), '/cards/7');
     await tester.scrollUntilVisible(find.text('Marko Petrović'), 200, scrollable: find.byType(Scrollable).first);
+    // Red može ostati ispod docka, pa se prvo doskrola na vrh
+    await tester.ensureVisible(find.text('Marko Petrović'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Marko Petrović'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Detalji transakcije'), findsOneWidget);
 
     await back(tester);
-    expect(find.widgetWithText(AppBar, 'Glavna'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Debitna kartica'), findsOneWidget);
   });
 }

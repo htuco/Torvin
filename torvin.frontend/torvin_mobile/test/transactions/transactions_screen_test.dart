@@ -110,12 +110,12 @@ void main() {
     expect(find.text('Večera'), findsOneWidget);
   });
 
-  testWidgets('tab nema AppBar: naslov 28/36 i "+" 44 koje otvara formu slanja (1o)', (tester) async {
+  testWidgets('tab nema AppBar: naslov 30/38 i "+" 44 koje otvara formu slanja (1o)', (tester) async {
     await pumpAt(tester, api(), '/transactions');
 
     expect(find.descendant(of: find.byType(TransactionsScreen), matching: find.byType(AppBar)), findsNothing);
     final title = find.descendant(of: find.byType(TransactionsScreen), matching: find.text('Transakcije'));
-    expect(tester.widget<Text>(title).style!.fontSize, 28);
+    expect(tester.widget<Text>(title).style!.fontSize, 30);
     final send = find.byTooltip('Pošalji novac');
     expect(tester.getSize(send), const Size.square(AppConstants.headerButtonSize));
 

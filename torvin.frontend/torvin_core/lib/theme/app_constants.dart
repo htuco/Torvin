@@ -269,9 +269,37 @@ class AppConstants {
   static const double statusLabelDotSize = 7;
   static const double statusRowGap = 2;
 
-  /// Kartica iz paketa `u_credit_card`: 300 široka s omjerom 1,5789, pa je 190 visoka. Toliki je skeleton kartice, a tri
-  /// takve popune listu kartica na telefonu iz dizajna.
-  static const double packageCardHeight = 190;
+  /// Lice kartice (dizajn v3 §2): zaobljenje 18, sjena `0 14 30`; mala kartica 48×32 zaobljenja 7. U snopu svaka
+  /// viri 72. Skeleton je kartica širine 300 (omjer 1,586), a tri takve popune listu na telefonu iz dizajna.
+  static const double cardFaceRadius = 18;
+  static const BoxShadow cardFaceShadow = BoxShadow(color: Color(0x2E0F172A), offset: Offset(0, 14), blurRadius: 30);
+  static const double miniCardWidth = 48;
+  static const double miniCardHeight = 32;
+  static const double miniCardRadius = 7;
+  static const double walletStep = 72;
+  static const BoxShadow walletShadow = BoxShadow(color: Color(0x1A0F172A), offset: Offset(0, -6), blurRadius: 16);
+
+  /// Zaglavlje taba (v3 §1): naslov 30/38.
+  static const double tabTitleSize = 30;
+  static const double tabTitleLineHeight = 38;
+
+  /// Detalji kartice (§5): sadržaj 14 ispod zaglavlja, sekcija 44 iznad naslova i 20 ispod, pločica primarne 40.
+  static const double cardDetailsTop = 14;
+  static const double cardSectionGap = 44;
+  static const double cardSectionTitleGap = 20;
+  static const double primaryIconBox = 40;
+  static const double primarySwitchPadding = 10;
+  static const double copyIconSize = 16;
+  static const double panelInset = 4;
+
+  /// "Raspoloživo" na detaljima kartice: iznos 30/38 s valutom 16.
+  static const double availableAmountSize = 30;
+  static const double availableAmountLineHeight = 38;
+  static const double availableCurrencySize = 16;
+
+  /// Na širokom ekranu kartica ne raste preko ovoga, da ne zauzme cijeli prikaz.
+  static const double cardFaceMaxWidth = 400;
+  static const double cardSkeletonHeight = 189;
   static const int skeletonCards = 3;
 
   /// Prazna lista kartica (1i): isprekidana kartica 240×148 s ikonom 32, naslov 24 ispod nje.

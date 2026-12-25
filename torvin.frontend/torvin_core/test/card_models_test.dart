@@ -113,13 +113,11 @@ void main() {
     expect(page(1, 20).hasMore, isFalse);
   });
 
-  test('izgled kartice: boja po tipu u krugu, ton i katanac po statusu', () {
-    const colors = TorvinColors.light;
-
-    expect(CardAppearance.color(colors, 1), colors.cardPrimary);
-    expect(CardAppearance.color(colors, 2), colors.cardDark);
-    expect(CardAppearance.color(colors, 3), colors.cardSlate);
-    expect(CardAppearance.color(colors, 4), colors.cardPrimary);
+  test('izgled kartice: varijanta po tipu u krugu, ton i katanac po statusu', () {
+    expect(CardAppearance.skin(1), CardSkin.red);
+    expect(CardAppearance.skin(2), CardSkin.graphite);
+    expect(CardAppearance.skin(3), CardSkin.slate);
+    expect(CardAppearance.skin(4), CardSkin.red);
 
     expect(CardAppearance.tone(CardStatusCodes.active), StatusTone.success);
     expect(CardAppearance.tone(CardStatusCodes.pending), StatusTone.warning);

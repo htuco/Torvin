@@ -21,7 +21,15 @@ class TabHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineMedium)),
+          Expanded(
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontSize: AppConstants.tabTitleSize,
+                height: AppConstants.tabTitleLineHeight / AppConstants.tabTitleSize,
+              ),
+            ),
+          ),
           ?action,
         ],
       ),

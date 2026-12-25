@@ -28,8 +28,8 @@ void main() {
     final fake = api((request) => json(200, page([cardJson(), cardJson(id: 8, last4: '1290', name: null)])));
     await pumpAt(tester, fake, '/cards');
 
-    expect(find.text('2 virtuelne kartice'), findsOneWidget);
-    expect(find.text('Glavna · Debitna'), findsOneWidget);
+    expect(find.textContaining('2 kartice'), findsOneWidget);
+    expect(find.text('Glavna •••• 4821'), findsOneWidget);
 
     await tester.tap(find.text('Blokirane'));
     await tester.pumpAndSettle();
@@ -93,7 +93,7 @@ void main() {
     fail = false;
     await tester.tap(find.text('Pokušaj ponovo'));
     await tester.pumpAndSettle();
-    expect(find.text('1 virtuelna kartica'), findsOneWidget);
+    expect(find.textContaining('1 kartica'), findsOneWidget);
   });
 
   testWidgets('poslije odjave i prijave drugog korisnika nema kartica prethodnog', (tester) async {
@@ -114,7 +114,7 @@ void main() {
           }),
     });
     final container = await pumpAt(tester, fake, '/cards');
-    expect(find.text('Glavna · Debitna'), findsOneWidget);
+    expect(find.text('Glavna •••• 4821'), findsOneWidget);
 
     await container.read(authControllerProvider.notifier).signOut();
     await tester.pumpAndSettle();
@@ -126,8 +126,8 @@ void main() {
     container.read(routerProvider).go('/cards');
     await tester.pumpAndSettle();
 
-    expect(find.text('Glavna · Debitna'), findsNothing);
-    expect(find.text('Posao · Debitna'), findsOneWidget);
+    expect(find.text('Glavna •••• 4821'), findsNothing);
+    expect(find.text('Posao •••• 4821'), findsOneWidget);
   });
 
   testWidgets('pet otvorenih kartica onemogućava "Nova" uz razlog', (tester) async {
@@ -147,21 +147,21 @@ void main() {
   });
 
   test('broj kartica s množinom: 1, 2–4, 5+ i 11–14 (1f)', () {
-    expect(CardsScreen.countLabel(1), '1 virtuelna kartica');
-    expect(CardsScreen.countLabel(3), '3 virtuelne kartice');
-    expect(CardsScreen.countLabel(5), '5 virtuelnih kartica');
-    expect(CardsScreen.countLabel(11), '11 virtuelnih kartica');
-    expect(CardsScreen.countLabel(12), '12 virtuelnih kartica');
-    expect(CardsScreen.countLabel(21), '21 virtuelna kartica');
-    expect(CardsScreen.countLabel(22), '22 virtuelne kartice');
+    expect(CardsScreen.countLabel(1), '1 kartica');
+    expect(CardsScreen.countLabel(3), '3 kartice');
+    expect(CardsScreen.countLabel(5), '5 kartica');
+    expect(CardsScreen.countLabel(11), '11 kartica');
+    expect(CardsScreen.countLabel(12), '12 kartica');
+    expect(CardsScreen.countLabel(21), '21 kartica');
+    expect(CardsScreen.countLabel(22), '22 kartice');
   });
 
-  testWidgets('tab nema AppBar, nego naslov 28/36 u sadržaju, a "+" je 24 od ivice (1f)', (tester) async {
+  testWidgets('tab nema AppBar, nego naslov 30/38 u sadržaju, a "+" je 24 od ivice (1f)', (tester) async {
     await pumpAt(tester, api((_) => json(200, page([cardJson()]))), '/cards');
 
     expect(find.descendant(of: find.byType(CardsScreen), matching: find.byType(AppBar)), findsNothing);
     final title = find.descendant(of: find.byType(CardsScreen), matching: find.text('Kartice'));
-    expect(tester.widget<Text>(title).style!.fontSize, 28);
+    expect(tester.widget<Text>(title).style!.fontSize, 30);
     final add = tester.getRect(find.byType(HeaderAddButton));
     expect(tester.getSize(find.byType(CardsScreen)).width - add.right, AppConstants.spacingLG);
   });
@@ -201,7 +201,7 @@ void main() {
 
     await tester.tap(find.text('Prikaži sve'));
     await tester.pumpAndSettle();
-    expect(find.text('1 virtuelna kartica'), findsOneWidget);
+    expect(find.textContaining('1 kartica'), findsOneWidget);
   });
 
   testWidgets('dok se učitava, skeleton veličine kartice, a ne spinner', (tester) async {
@@ -213,7 +213,7 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.bySemanticsLabel('Učitavanje'), findsOneWidget);
-    expect(tester.getSize(find.byType(SkeletonBlock).first), const Size(300, 190));
+    expect(tester.getSize(find.byType(SkeletonBlock).first), const Size(300, AppConstants.cardSkeletonHeight));
     await tester.pumpAndSettle(const Duration(seconds: 2));
   });
 

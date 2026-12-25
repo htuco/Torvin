@@ -154,7 +154,7 @@ void main() {
       final decoration = widget is DecoratedBox ? widget.decoration : null;
       // Gradijent iza docka je išao od providne boje pozadine
       return decoration is BoxDecoration &&
-          decoration.gradient != null &&
+          decoration.gradient is LinearGradient &&
           decoration.gradient!.colors.any((color) => color.a == 0);
     });
     expect(gradients, findsNothing);

@@ -81,6 +81,9 @@ class CardsRepository {
 
   Future<void> resendCode(int id) => _api.post('/cards/$id/resend-code');
 
+  /// Na primarnu karticu stiže novac poslan meni.
+  Future<CardResponse> setDefault(int id) async => CardResponse.fromJson((await _api.post('/cards/$id/default'))!);
+
   Future<CardResponse> block(int id) async => CardResponse.fromJson((await _api.post('/cards/$id/block'))!);
 
   Future<CardResponse> unblock(int id) async => CardResponse.fromJson((await _api.post('/cards/$id/unblock'))!);

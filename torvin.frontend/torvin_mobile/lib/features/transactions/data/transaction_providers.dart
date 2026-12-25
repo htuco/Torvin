@@ -91,6 +91,19 @@ class TransactionFilter {
   int get hashCode => Object.hash(fts, direction, period, cardId, amountFromCents, amountToCents);
 }
 
+/// Kartica na koju je drugi ekran tražio filter historije ("Sve" na detaljima kartice). Ekran historije ga primijeni
+/// i obriše.
+class RequestedCardFilter extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void request(int cardId) => state = cardId;
+
+  void clear() => state = null;
+}
+
+final requestedCardFilterProvider = NotifierProvider<RequestedCardFilter, int?>(RequestedCardFilter.new);
+
 /// Moje transakcije s filterima, najnovije prve.
 class TransactionHistory extends PagedNotifier<TransactionResponse> {
   TransactionHistory(this.filter);

@@ -38,6 +38,11 @@ public sealed class CardsController(ICardService cardService, IReceiveCodeServic
         return NoContent();
     }
 
+    // Na primarnu karticu stiže novac poslan korisniku
+    [HttpPost("{id:int}/default")]
+    public Task<CardResponse> SetDefault(int id, CancellationToken cancellationToken) =>
+        cardService.SetDefaultAsync(id, cancellationToken);
+
     [HttpPost("{id:int}/block")]
     public Task<CardResponse> Block(int id, CancellationToken cancellationToken) =>
         cardService.BlockAsync(id, cancellationToken);
