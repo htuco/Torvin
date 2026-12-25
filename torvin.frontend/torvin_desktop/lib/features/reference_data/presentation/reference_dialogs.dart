@@ -143,7 +143,6 @@ class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiForm
     return TorvinDialog(
       icon: adding ? LucideIcons.plus : LucideIcons.pencil,
       title: '${adding ? 'Dodaj' : 'Uredi'} ${kind.accusative}',
-      isForm: true,
       confirmLabel: confirmLabel(adding ? 'Dodaj' : 'Sačuvaj'),
       confirmIcon: confirmIcon,
       onConfirm: _save,

@@ -193,7 +193,7 @@ void main() {
     await _tap(tester, _confirm('Obriši'));
     expect(find.textContaining(reason, findRichText: true), findsOneWidget);
 
-    await _tap(tester, find.text('Odustani'));
+    await _tap(tester, find.byTooltip('Zatvori'));
     expect(api.sent('GET', '/currencies'), hasLength(2)); // lista se ponovo učita
     expect(find.text('CHF'), findsOneWidget);
   });

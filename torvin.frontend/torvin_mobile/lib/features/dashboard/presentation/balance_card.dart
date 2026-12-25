@@ -25,70 +25,84 @@ class BalanceCard extends ConsumerWidget {
       child: Builder(builder: (context) {
         final theme = Theme.of(context);
         final secondary = theme.colorScheme.onSurfaceVariant;
-        return Container(
-          padding: const EdgeInsets.all(AppConstants.spacingLG),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-            // Svjetlija boja gore lijevo, tamnija dolje desno, kao 1b
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: gradient.reversed.toList(),
-              stops: const [0, AppConstants.balanceGradientEndStop],
-              transform: const GradientRotation(AppConstants.balanceGradientAngle),
-            ),
-            // Na tamnoj pozadini kartica dobija ivicu, da se odvoji od stranice (1b tamna)
-            border: darkPage ? Border.all(color: theme.colorScheme.outline) : null,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Ukupan balans',
-                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: secondary),
-                    ),
-                  ),
-                  // Oko je veliko kao u 1b (18), bez Materialove dodirne površine 48 koja bi povisila karticu
-                  if (balances.isNotEmpty)
-                    TooltipTheme(
-                      data: pageTooltip,
-                      child: IconButton(
-                        tooltip: hidden ? 'Prikaži iznose' : 'Sakrij iznose',
-                        onPressed: () => ref.read(amountsHiddenProvider.notifier).toggle(),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                        icon: Icon(
-                          hidden ? LucideIcons.eyeOff : LucideIcons.eye,
-                          size: AppConstants.iconSize,
-                          color: secondary,
-                        ),
-                      ),
-                    ),
-                ],
+        return AspectRatio(
+          aspectRatio: AppConstants.homeSlideRatio,
+          child: Container(
+            padding: const EdgeInsets.all(AppConstants.spacingLG),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+              // Svjetlija boja gore lijevo, tamnija dolje desno, kao 1b
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: gradient.reversed.toList(),
+                stops: const [0, AppConstants.balanceGradientEndStop],
+                transform: const GradientRotation(AppConstants.balanceGradientAngle),
               ),
-              const SizedBox(height: AppConstants.spacingXS),
-              if (balances.isEmpty) ...[
-                MoneyText(0, style: theme.textTheme.displaySmall, currencySize: AppConstants.balanceCurrencySize),
-                const SizedBox(height: AppConstants.spacingXS),
-                Text('Dodajte karticu da biste primali i slali novac.', style: theme.textTheme.bodySmall),
-              ] else ...[
-                MoneyText(
-                  balances.first.total,
-                  currency: balances.first.currencyCode,
-                  hidden: hidden,
-                  style: theme.textTheme.displaySmall,
-                  currencySize: AppConstants.balanceCurrencySize,
+              // Na tamnoj pozadini kartica dobija ivicu, da se odvoji od stranice (1b tamna)
+              border: darkPage ? Border.all(color: theme.colorScheme.outline) : null,
+            ),
+            // Uz više valuta ili veliki font sadržaj se smanji, a kartica ne raste preko omjera
+            child: LayoutBuilder(
+              builder: (context, constraints) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Ukupan balans',
+                              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: secondary),
+                            ),
+                          ),
+                          // Oko je veliko kao u 1b (18), bez Materialove dodirne površine 48 koja bi povisila karticu
+                          if (balances.isNotEmpty)
+                            TooltipTheme(
+                              data: pageTooltip,
+                              child: IconButton(
+                                tooltip: hidden ? 'Prikaži iznose' : 'Sakrij iznose',
+                                onPressed: () => ref.read(amountsHiddenProvider.notifier).toggle(),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                                icon: Icon(
+                                  hidden ? LucideIcons.eyeOff : LucideIcons.eye,
+                                  size: AppConstants.iconSize,
+                                  color: secondary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppConstants.spacingXS),
+                      if (balances.isEmpty) ...[
+                        MoneyText(0, style: theme.textTheme.displaySmall, currencySize: AppConstants.balanceCurrencySize),
+                        const SizedBox(height: AppConstants.spacingXS),
+                        Text('Dodajte karticu da biste primali i slali novac.', style: theme.textTheme.bodySmall),
+                      ] else ...[
+                        MoneyText(
+                          balances.first.total,
+                          currency: balances.first.currencyCode,
+                          hidden: hidden,
+                          style: theme.textTheme.displaySmall,
+                          currencySize: AppConstants.balanceCurrencySize,
+                        ),
+                        for (final balance in balances.skip(1)) ...[
+                          const SizedBox(height: AppConstants.spacingXS),
+                          MoneyText(balance.total, currency: balance.currencyCode, hidden: hidden),
+                        ],
+                      ],
+                    ],
+                  ),
                 ),
-                for (final balance in balances.skip(1)) ...[
-                  const SizedBox(height: AppConstants.spacingXS),
-                  MoneyText(balance.total, currency: balance.currencyCode, hidden: hidden),
-                ],
-              ],
-            ],
+              ),
+            ),
           ),
         );
       }),

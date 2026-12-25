@@ -61,7 +61,6 @@ class _ReportDialogState extends ConsumerState<_ReportDialog> with ApiFormState 
     return TorvinDialog(
       icon: LucideIcons.fileDown,
       title: 'PDF izvještaj transakcija',
-      isForm: true,
       message: 'Izvještaj sadrži sve transakcije za primijenjene filtere, sa zbirovima po tipu i statusu.',
       confirmLabel: failed ? 'Pokušaj ponovo' : 'Preuzmi PDF',
       confirmIcon: failed ? LucideIcons.rotateCcw : null,

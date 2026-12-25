@@ -48,6 +48,16 @@ void main() {
     expect(slide(1).hitTestable(), findsOneWidget);
   });
 
+  testWidgets('na telefonu su balans i novost 16:9, pa se slika ne odsijeca', (tester) async {
+    await pumpAt(tester, api([_news(1)]), '/dashboard');
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+
+    final balance = tester.getSize(find.byType(BalanceCard));
+    expect(balance.width / balance.height, closeTo(16 / 9, 0.01));
+    expect(tester.getSize(slide(1)), balance);
+  });
+
   testWidgets('dodir na novost otvara detalje', (tester) async {
     await pumpAt(tester, api([_news(1)]), '/dashboard');
     await tester.fling(find.byType(BalanceCard), const Offset(-300, 0), 1000);
@@ -102,7 +112,8 @@ void main() {
     tester.view.physicalSize = const Size(500, 844);
     await tester.pumpAndSettle();
 
-    expect(tester.getTopLeft(slide(1)).dx, AppConstants.spacingLG);
+    // Strana je najviše široka kao kartica i centrirana
+    expect(tester.getTopLeft(slide(1)).dx, (500 - AppConstants.cardFaceMaxWidth) / 2);
   });
 
   testWidgets('povlačenje ponovo traži sliku koja se nije učitala', (tester) async {

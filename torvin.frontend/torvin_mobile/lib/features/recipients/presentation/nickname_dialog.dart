@@ -38,7 +38,6 @@ class _NicknameDialogState extends State<_NicknameDialog> {
     return TorvinDialog(
       icon: LucideIcons.pencil,
       title: 'Nadimak',
-      isForm: true,
       message: 'Nadimak za primaoca ${widget.favorite.fullName}. Vidite ga samo vi.',
       confirmLabel: 'Sačuvaj',
       onConfirm: _save,

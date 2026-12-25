@@ -298,7 +298,7 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(_inDialog(find.text('Zatvorena')), findsNothing);
-    await _tap(tester, _inDialog(find.text('Odustani')));
+    await _tap(tester, _inDialog(find.byTooltip('Zatvori')));
 
     server.balance = 0;
     await _tap(tester, find.byTooltip('Zatvori detalje'));
@@ -328,7 +328,7 @@ void main() {
     expect(_inDialog(find.text('Pokušaj ponovo')), findsOneWidget);
 
     server.status = 'Lost';
-    await _tap(tester, _inDialog(find.text('Odustani')));
+    await _tap(tester, _inDialog(find.byTooltip('Zatvori')));
     expect(find.text('Izgubljena'), findsNWidgets(2));
   });
 

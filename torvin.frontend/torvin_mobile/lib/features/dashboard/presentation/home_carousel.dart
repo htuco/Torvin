@@ -67,6 +67,17 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
     child: child,
   );
 
+  /// Strana je iste širine za balans i novost, pa im je uz isti omjer i visina ista.
+  static Widget _slide(Widget child) => _inset(
+    Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppConstants.cardFaceMaxWidth),
+        child: child,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -79,14 +90,14 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
     final news = ref.watch(latestNewsProvider).value ?? const <NewsResponse>[];
     final balance = BalanceCard(balances: widget.balances);
     if (news.isEmpty) {
-      return _inset(balance);
+      return _slide(balance);
     }
 
     final pages = [balance, for (final item in news) _NewsSlide(news: item)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Nije `PageView`, jer on traži fiksnu visinu, a kartica balansa raste s brojem valuta
+        // Nije `PageView`, jer on traži fiksnu visinu, a ovdje je daje omjer strane
         LayoutBuilder(
           builder: (context, constraints) {
             _keepPage(constraints.maxWidth);
@@ -96,11 +107,8 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
               physics: const PageScrollPhysics(),
               // Sjena strane novosti ide van okvira liste
               clipBehavior: Clip.none,
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [for (final page in pages) SizedBox(width: constraints.maxWidth, child: _inset(page))],
-                ),
+              child: Row(
+                children: [for (final page in pages) SizedBox(width: constraints.maxWidth, child: _slide(page))],
               ),
             );
           },
@@ -112,8 +120,8 @@ class _HomeCarouselState extends ConsumerState<HomeCarousel> with AutomaticKeepA
   }
 }
 
-/// Strana karusela s jednom obavijesti: samo slika preko cijele strane (naslov je na slici i na detaljima). Visinu
-/// joj daje kartica balansa, pa sama ne traži svoju (`Positioned.fill`).
+/// Strana karusela s jednom obavijesti: samo slika preko cijele strane (naslov je na slici i na detaljima). Širinu
+/// i visinu daje omjer slike, isti kao kod kartice balansa.
 class _NewsSlide extends StatelessWidget {
   _NewsSlide({required this.news}) : super(key: ValueKey('news-slide-${news.id}'));
 
@@ -123,28 +131,32 @@ class _NewsSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppConstants.radiusCard);
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: ClipRRect(
-            borderRadius: radius,
-            child: LayoutBuilder(
-              builder: (context, constraints) =>
-                  NewsImage(news.imageUrl, width: constraints.maxWidth, height: constraints.maxHeight),
+    return AspectRatio(
+      aspectRatio: AppConstants.homeSlideRatio,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: radius,
+              child: LayoutBuilder(
+                builder: (context, constraints) =>
+                    NewsImage(news.imageUrl, width: constraints.maxWidth, height: constraints.maxHeight),
+              ),
             ),
           ),
-        ),
-        Positioned.fill(
-          child: Semantics(
-            button: true,
-            label: news.title,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(borderRadius: radius, onTap: () => context.push(AppRoutes.newsDetails(news.id))),
+          Positioned.fill(
+            child: Semantics(
+              button: true,
+              label: news.title,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(borderRadius: radius, onTap: () => context.push(AppRoutes.newsDetails(news.id))),
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

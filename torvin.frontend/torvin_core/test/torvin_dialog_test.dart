@@ -40,9 +40,10 @@ void main() {
     expect(find.text('Blokirati karticu •••• 4821?'), findsNothing);
   });
 
-  testWidgets('"Odustani" i X vraćaju false', (tester) async {
+  testWidgets('dijalog potvrde nema "Odustani", a X i klik van vraćaju false', (tester) async {
     final results = await pump(tester);
-    await tester.tap(find.text('Odustani'));
+    expect(find.text('Odustani'), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Otvori'));
@@ -120,7 +121,7 @@ void main() {
     await pump(tester);
     expect(confirmStyle(tester), isNull);
 
-    await tester.tap(find.text('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori'));
     await tester.pumpAndSettle();
     await pump(tester, destructive: true);
     expect(confirmStyle(tester)!.backgroundColor!.resolve({}), scheme.error);
@@ -145,7 +146,7 @@ void main() {
     expect(style.backgroundColor!.resolve({}), AppTheme.lightTheme.colorScheme.error);
   });
 
-  testWidgets('dok zahtjev traje, potvrda ima indikator, a X, "Odustani", Nazad i klik van ga ne zatvaraju',
+  testWidgets('dok zahtjev traje, potvrda ima indikator, a X, Nazad i klik van ga ne zatvaraju',
       (tester) async {
     var confirmed = 0;
     await tester.pumpWidget(MaterialApp(
@@ -182,7 +183,6 @@ void main() {
 
     await tester.tap(find.text('Odbij'), warnIfMissed: false);
     await tester.tap(find.byTooltip('Zatvori'), warnIfMissed: false);
-    await tester.tap(find.text('Odustani'), warnIfMissed: false);
     await tester.tapAt(const Offset(5, 5));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.binding.handlePopRoute();
@@ -234,26 +234,5 @@ void main() {
       expect(find.text('Zahtjev za poništenje'), findsNothing);
       expect(result, isNull);
     }
-  });
-
-  testWidgets('forma ima samo X i glavno dugme, a ostali dijalozi dva izbora', (tester) async {
-    Future<void> pump(Widget dialog) => tester.pumpWidget(
-      MaterialApp(theme: AppTheme.lightTheme, home: Scaffold(body: Center(child: dialog))),
-    );
-    TorvinDialog dialog({bool isForm = false}) => TorvinDialog(
-      icon: LucideIcons.pencil,
-      title: 'Nadimak',
-      confirmLabel: 'Sačuvaj',
-      isForm: isForm,
-      onConfirm: () {},
-      child: const Text('polje'),
-    );
-
-    await pump(dialog(isForm: true));
-    expect(find.text('Odustani'), findsNothing);
-    expect(find.byTooltip('Zatvori'), findsOneWidget);
-
-    await pump(dialog());
-    expect(find.text('Odustani'), findsOneWidget);
   });
 }

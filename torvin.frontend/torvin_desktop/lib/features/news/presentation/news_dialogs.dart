@@ -144,7 +144,6 @@ class _NewsFormDialogState extends ConsumerState<_NewsFormDialog> with ApiFormSt
     return TorvinDialog(
       icon: LucideIcons.newspaper,
       title: _news == null ? 'Nova obavijest' : 'Uredi obavijest',
-      isForm: true,
       confirmLabel: confirmLabel(_confirmLabel),
       confirmIcon: confirmIcon,
       onConfirm: _save,

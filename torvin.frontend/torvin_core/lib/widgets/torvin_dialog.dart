@@ -108,7 +108,7 @@ class DialogBackdrop extends StatelessWidget {
   }
 }
 
-/// Pitanje prije nepovratne akcije. Vraća `true` samo kad korisnik potvrdi, a "Odustani", X i klik van dijaloga
+/// Pitanje prije nepovratne akcije. Vraća `true` samo kad korisnik potvrdi, a X i klik van dijaloga
 /// vraćaju `false`. `destructive` boji potvrdu u boju greške, za akciju koja se ne može vratiti.
 Future<bool> showConfirmDialog(
   BuildContext context, {
@@ -167,7 +167,6 @@ class TorvinDialog extends StatelessWidget {
     this.child,
     this.confirmIcon,
     this.cancelLabel,
-    this.isForm = false,
     this.stackedActions = false,
     this.busy = false,
   });
@@ -190,11 +189,8 @@ class TorvinDialog extends StatelessWidget {
   /// Nepovratna akcija: ikona i dugme potvrde su u boji greške.
   final bool destructive;
 
-  /// Forma koja samo snima podatke: ima X i jedno glavno dugme, bez "Odustani". Potvrda i nepovratna akcija nude dva
-  /// izbora (upute §6), pa ovo ne koriste.
-  final bool isForm;
-
-  /// Vlastiti naziv dugmeta koje zatvara dijalog bez potvrde ("Uredi" u potvrdi transfera, 1l, jer vraća na formu).
+  /// Drugo dugme, samo kad radi nešto svoje ("Uredi" u potvrdi transfera, 1l, vraća na formu). Bez njega dijalog ima
+  /// samo X i potvrdu.
   final String? cancelLabel;
 
   /// Dugmad jedno ispod drugog (1l): potvrda preko cijele širine, a ispod tekstualno dugme 44. Inače stoje jedno do
@@ -202,7 +198,7 @@ class TorvinDialog extends StatelessWidget {
   final bool stackedActions;
 
   /// Zahtjev dijaloga traje (dijalog koji sam šalje, npr. odbijanje s razlogom): potvrda ima `loader-circle` i ostaje
-  /// u svojoj boji, a X, "Odustani", Nazad i klik van dijaloga ga ne zatvaraju, da se ishod ne izgubi.
+  /// u svojoj boji, a X, Nazad i klik van dijaloga ga ne zatvaraju, da se ishod ne izgubi.
   final bool busy;
 
   @override
@@ -237,7 +233,7 @@ class TorvinDialog extends StatelessWidget {
       label: Text(confirmLabel),
     );
     final VoidCallback? close = busy ? null : () => Navigator.of(context).pop();
-    final cancel = cancelLabel ?? 'Odustani';
+    final cancel = cancelLabel;
 
     // Nazad i klik van dijaloga (`maybePop`) ne zatvaraju dijalog dok zahtjev traje
     return PopScope(
@@ -285,7 +281,7 @@ class TorvinDialog extends StatelessWidget {
                 if (child != null) ...[const SizedBox(height: AppConstants.spacingMD), child],
                 if (note != null) ...[const SizedBox(height: AppConstants.spacingMD), InfoNote(note)],
                 const SizedBox(height: AppConstants.spacingMD),
-                if (isForm)
+                if (cancel == null)
                   confirm
                 else if (stackedActions) ...[
                   confirm,

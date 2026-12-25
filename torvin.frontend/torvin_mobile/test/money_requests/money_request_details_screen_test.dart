@@ -68,7 +68,7 @@ void main() {
     await tester.tap(find.text('Prihvati'));
     await tester.pumpAndSettle();
     expect(find.text('Prihvatiti zahtjev za 30,00 BAM?'), findsOneWidget);
-    await tester.tap(inDialog('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori').last);
     await tester.pumpAndSettle();
     expect(fake.sent('POST', '/money-requests/4/accept'), isEmpty);
 
@@ -250,7 +250,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.byType(ButtonLoader), findsOneWidget);
-    await tester.tap(inDialog('Odustani'), warnIfMissed: false);
+    await tester.tap(find.byTooltip('Zatvori').last, warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(TorvinDialog), findsOneWidget);
 

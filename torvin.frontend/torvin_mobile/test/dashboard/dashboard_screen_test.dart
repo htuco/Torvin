@@ -309,6 +309,9 @@ void main() {
         ? json(500, {'message': 'Servis trenutno nije dostupan.'})
         : json(200, {...page([]), 'totalCount': 3});
     await pumpAt(tester, fake, '/dashboard');
+    // Viši ekran, da je i sekcija trajnih naloga izgrađena dok se povlači
+    tester.view.physicalSize = const Size(390, 1200);
+    await tester.pumpAndSettle();
     expect(fake.sent('GET', '/standing-orders'), hasLength(1));
 
     status = 200;
