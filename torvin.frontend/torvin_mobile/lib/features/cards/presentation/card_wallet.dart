@@ -7,7 +7,7 @@ import '../../../app/widgets/details_panel.dart';
 import 'virtual_card_view.dart';
 
 /// Snop kartica (dizajn v3 §4): prva je cijela na dnu, a svaka iza nje viri 72 iznad nje. U snopu su otvorene
-/// kartice, primarna naprijed, a zatvorene i prijavljene su samo u listi ispod (osim kad drugih nema).
+/// kartice, primarna naprijed, a zatvorene, prijavljene i istekle su samo u listi ispod (osim kad drugih nema).
 class CardWallet extends StatelessWidget {
   const CardWallet({super.key, required this.cards, required this.onOpen});
 
@@ -16,7 +16,12 @@ class CardWallet extends StatelessWidget {
   final List<CardResponse> cards;
   final ValueChanged<CardResponse> onOpen;
 
-  static const _gone = {CardStatusCodes.closed, CardStatusCodes.lost, CardStatusCodes.stolen};
+  static const _gone = {
+    CardStatusCodes.closed,
+    CardStatusCodes.lost,
+    CardStatusCodes.stolen,
+    CardStatusCodes.expired,
+  };
 
   List<CardResponse> get _front {
     final open = cards.where((card) => !_gone.contains(card.cardStatusCode)).toList();

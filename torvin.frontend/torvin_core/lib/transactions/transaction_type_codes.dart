@@ -7,7 +7,7 @@ abstract final class TransactionTypeCodes {
   /// Plaćanje zahtjeva za novac.
   static const String moneyRequest = 'MoneyRequest';
 
-  /// Prebacivanje balansa izgubljene ili ukradene kartice na moju aktivnu karticu. Pošiljalac i primalac sam ja.
+  /// Prenos na moju drugu karticu (s prijavljene ili istekle cijeli balans). Pošiljalac i primalac sam ja.
   static const String ownCardTransfer = 'OwnCardTransfer';
 
   /// Izvršenje trajnog naloga (Worker), prenos drugom korisniku.

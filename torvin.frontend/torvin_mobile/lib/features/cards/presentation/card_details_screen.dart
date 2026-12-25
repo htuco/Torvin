@@ -489,6 +489,8 @@ class _PrimarySwitch extends StatelessWidget {
     final incoming = 'Uplate u ${card.currencyCode} idu na ovu karticu';
     final hint = switch ((card.isDefault, active)) {
       (true, true) => '$incoming. Da je promijenite, uključite drugu karticu.',
+      (true, false) when card.cardStatusCode == CardStatusCodes.expired =>
+        'Bila je primarna, ali je istekla. Uključite drugu karticu, a dotle uplate idu na neku od aktivnih.',
       (true, false) => 'Primarna je, ali dok nije aktivna uplate idu na drugu karticu.',
       (false, true) => incoming,
       (false, false) => 'Samo aktivna kartica može biti primarna.',

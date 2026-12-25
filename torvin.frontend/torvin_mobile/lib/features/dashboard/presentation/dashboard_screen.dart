@@ -121,7 +121,7 @@ class DashboardScreen extends ConsumerWidget {
             title: data.isNewUser ? 'Još nemate karticu' : 'Nemate otvorenu karticu',
             message: data.isNewUser
                 ? 'Dodajte karticu i potvrdite je kodom iz emaila.'
-                : 'Izgubljene, ukradene i zatvorene kartice su u tabu Kartice.',
+                : 'Izgubljene, ukradene, istekle i zatvorene kartice su u tabu Kartice.',
             onAdd: () => context.push(AppRoutes.newCard),
           ),
         ),

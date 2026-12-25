@@ -18,6 +18,7 @@ const String pendingReason = 'Kartica još nije aktivirana kodom iz emaila.';
 const String receiveNeedsActiveReason = 'Kod za primanje se pravi samo za aktivnu karticu.';
 const String lostReason = 'Kartica prijavljena kao izgubljena ne može se ponovo aktivirati.';
 const String stolenReason = 'Kartica prijavljena kao ukradena ne može se ponovo aktivirati.';
+const String expiredReason = 'Istekla kartica ne može se ponovo koristiti.';
 const String closedReason = 'Zatvorena kartica ne može promijeniti status.';
 // Isto kao `CardService.BlockedByAdmin`
 const String blockedByAdminReason = 'Karticu je blokirao administrator. Obratite se podršci.';
@@ -28,12 +29,12 @@ const String noBalanceToTransferReason = 'Na kartici nema novca za prebacivanje.
 String moveBalanceNeedsCardReason(String currencyCode) =>
     'Za prebacivanje vam treba druga aktivna kartica u valuti $currencyCode.';
 
-/// Cijeli balans se prebacuje s izgubljene ili ukradene kartice koja ga ima (`CardStateMachine.MovesWholeBalance`).
+/// Cijeli balans se prebacuje s izgubljene, ukradene ili istekle kartice koja ga ima (`CardStateMachine.MovesWholeBalance`).
 bool canMoveBalance(String statusCode, double balance) =>
-    (statusCode == CardStatusCodes.lost || statusCode == CardStatusCodes.stolen) && balance > 0;
+    const {CardStatusCodes.lost, CardStatusCodes.stolen, CardStatusCodes.expired}.contains(statusCode) && balance > 0;
 
 /// Šta vlasnik može uraditi s karticom u datom statusu. Ovo samo prikazuje dugmad: dozvoljene prelaze i dalje
-/// odlučuje server (`CardStateMachine` i provjera blokade administratora). Izgubljena ili ukradena kartica s
+/// odlučuje server (`CardStateMachine` i provjera blokade administratora). Izgubljena, ukradena ili istekla kartica s
 /// balansom ima još samo prebacivanje cijelog balansa, a aktivna prebacuje iznos po izboru. Za oboje treba moja druga
 /// aktivna kartica iste valute (`hasTargetCard`).
 Map<CardAction, CardActionState> cardActionsFor(
@@ -68,8 +69,12 @@ Map<CardAction, CardActionState> cardActionsFor(
         CardAction.report: on,
         CardAction.receive: const CardActionState.disabled(receiveNeedsActiveReason),
       },
-    CardStatusCodes.lost || CardStatusCodes.stolen => {
-        ..._allDisabled(statusCode == CardStatusCodes.lost ? lostReason : stolenReason),
+    CardStatusCodes.lost || CardStatusCodes.stolen || CardStatusCodes.expired => {
+        ..._allDisabled(switch (statusCode) {
+          CardStatusCodes.lost => lostReason,
+          CardStatusCodes.stolen => stolenReason,
+          _ => expiredReason,
+        }),
         if (canMoveBalance(statusCode, balance))
           CardAction.moveBalance:
               hasTargetCard ? on : CardActionState.disabled(moveBalanceNeedsCardReason(currencyCode)),
