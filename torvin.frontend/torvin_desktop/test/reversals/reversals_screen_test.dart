@@ -93,7 +93,7 @@ void main() {
     final server = _Server();
     await pumpAdminAt(tester, server.api, '/reversals', session: adminSession());
 
-    expect(find.text('Poništenja'), findsNWidgets(3)); // stavka menija, breadcrumb i naslov
+    expect(find.text('Poništenja'), findsNWidgets(2)); // stavka menija i naslov
     expect(find.text('4 na čekanju'), findsOneWidget);
     final list = server.api.sent('GET', _path).where((r) => r.url.queryParameters['pageSize'] == '10').single;
     expect(list.url.queryParameters, containsPair('status', 'Pending'));

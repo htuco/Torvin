@@ -25,13 +25,15 @@ class SegmentedToggle<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // U tamnoj temi je izabran segment tih (v3), a u svijetloj pun taman
+    final dark = theme.brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(AppConstants.rangeToggleInset),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
         border: Border.all(color: scheme.outline),
-        borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+        borderRadius: BorderRadius.circular(AppConstants.headerActionRadius),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -39,7 +41,7 @@ class SegmentedToggle<T> extends StatelessWidget {
           for (final (index, value) in values.indexed) ...[
             if (index > 0) const SizedBox(width: AppConstants.rangeToggleGap),
             Material(
-              color: value == selected ? scheme.inverseSurface : Colors.transparent,
+              color: value == selected ? (dark ? scheme.surfaceContainerHigh : scheme.inverseSurface) : Colors.transparent,
               borderRadius: BorderRadius.circular(AppConstants.rangeSegmentRadius),
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppConstants.rangeSegmentRadius),
@@ -52,7 +54,9 @@ class SegmentedToggle<T> extends StatelessWidget {
                     label(value),
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: value == selected ? FontWeight.w600 : FontWeight.w500,
-                      color: value == selected ? scheme.onInverseSurface : context.torvinColors.neutralChip,
+                      color: value == selected
+                          ? (dark ? scheme.onSurface : scheme.onInverseSurface)
+                          : (dark ? scheme.onSurfaceVariant : context.torvinColors.neutralChip),
                     ),
                   ),
                 ),

@@ -46,9 +46,9 @@ class AppConstants {
   static const double buttonHeight = 48;
   static const double buttonHeightDesktop = 40;
 
-  static const double topBarHeight = 64;
-  static const double sidebarWidth = 248;
-  static const double sidebarItemHeight = 40;
+  static const double topBarHeight = 56;
+  static const double sidebarWidth = 244;
+  static const double sidebarItemHeight = 34;
   static const double avatarSize = 32;
   static const double statusDotSize = 8;
   static const double chipHeight = 28;
@@ -253,6 +253,18 @@ class AppConstants {
   static const double summaryPadding = 20;
   static const double dialCodeGap = 10;
 
+  /// Admin okvir (v3 `ADMIN-SHELL.md`): kartica zaobljenja 12, stavka menija 8 s ikonom 17, dugme trake 34.
+  static const double adminRadius = 12;
+  static const double navRadius = 8;
+  static const double navIconSize = 17;
+  static const double topBarButton = 34;
+  static const double kpiLabelIconSize = 15;
+  static const double headerActionHeight = 36;
+  static const double headerActionRadius = 9;
+  static const double adminChipHeight = 20;
+  static const double adminChipRadius = 6;
+  static const EdgeInsets pendingQueuePadding = EdgeInsets.fromLTRB(20, 18, 20, 6);
+
   /// Pojavljivanje sekcije: 250 ms, priđe 12 odozdo.
   static const Duration appearDuration = Duration(milliseconds: 250);
   static const double appearOffset = 12;
@@ -407,13 +419,12 @@ class AppConstants {
   static const double sidebarItemGap = 2;
 
   /// Badge broja u stavci sidebara (AdminSidebar2, "Poništenja"): najmanje 22×20, padding 6, zaobljenje 12, broj 11/20.
-  static const double sidebarBadgeMinWidth = 22;
   static const double sidebarBadgeHeight = 20;
   static const double sidebarBadgePadding = 6;
-  static const double sidebarBadgeTextSize = 11;
 
   /// Sadržaj ekrana admina (2d): padding 24 gore i dolje, 32 lijevo i desno, a 20 između zaglavlja i sadržaja.
-  static const EdgeInsets adminContentPadding = EdgeInsets.symmetric(vertical: spacingLG, horizontal: spacingXL);
+  static const EdgeInsets adminContentPadding = EdgeInsets.symmetric(vertical: spacingLG, horizontal: adminGutter);
+  static const double adminGutter = 28;
   static const double adminSectionGap = 20;
 
   /// Panel detalja admina (2d): padding 20, ikona zaglavlja 56 pa 14 do naslova, X 36, mreža 12 između redova i 16
@@ -433,11 +444,6 @@ class AppConstants {
   /// Greška servera u dijalogu admina (2f): kutija s paddingom 10/14, ikona 18 pa 10 do teksta 13/18.
   static const EdgeInsets dialogErrorPadding = EdgeInsets.symmetric(vertical: 10, horizontal: 14);
   static const double dialogErrorIconGap = 10;
-
-  /// Top bar admina: ikone 16, razdjelnik 1×20, razmak između grupa desno 16, a ikona ↔ "Odjava" 6.
-  static const double topBarIconSize = 16;
-  static const double topBarDividerHeight = 20;
-  static const double topBarActionGap = 6;
 
   /// Tabela admina (2d): zaglavlje 36 (padding 10 + linija 16) plus ivica gore i dolje, red 52 plus donja ivica,
   /// ćelija 16 od ivice. Paginacija ima dugmad 32 (zadnja stranica 40) s razmakom 4 i strelice 13 (veličina teksta
@@ -483,9 +489,9 @@ class AppConstants {
   static const double dashboardGap = 16;
   static const double rangeToggleInset = 3;
   static const double rangeToggleGap = 2;
-  static const double rangeSegmentHeight = 32;
+  static const double rangeSegmentHeight = 28;
   static const double rangeSegmentPadding = 14;
-  static const double rangeSegmentRadius = 9;
+  static const double rangeSegmentRadius = 6;
 
   /// Obavijesti admina: slika u tabeli 56×40, u panelu visine 200, a forma je dijalog od 720 s kolonom slike 240×160.
   static const double newsThumbWidth = 56;
@@ -498,13 +504,11 @@ class AppConstants {
   /// Zbirovi izvještaja: uži od kartice, da iznos ostane blizu naziva grupe.
   static const double reportPreviewMaxWidth = 640;
 
-  /// KPI kartica (2a): padding 16/20, 6 između redova, ikona 16 u kućici 32, vrijednost 26/34.
+  /// KPI kartica (v3 §5): padding 16/20, 10 između redova, siva ikona 15 uz naziv, vrijednost 26/30.
   static const EdgeInsets kpiCardPadding = EdgeInsets.symmetric(vertical: 16, horizontal: 20);
-  static const double kpiCardGap = 6;
-  static const double kpiIconBox = 32;
-  static const double kpiIconSize = 16;
+  static const double kpiCardGap = 10;
   static const double kpiValueSize = 26;
-  static const double kpiValueLineHeight = 34;
+  static const double kpiValueLineHeight = 30;
 
   /// Grafikon volumena (2a): kartica s paddingom 20/24, visina crteža 160, Y osa 40 široka i 12 od stupaca, stupci
   /// 6 jedan od drugog sa zaobljenjem 4 gore, oznake osa 11/12, a tooltip s paddingom 6/12 i zaobljenjem 12.
@@ -519,13 +523,11 @@ class AppConstants {
   static const double chartAxisLabelLineHeight = 12;
   static const EdgeInsets chartTooltipPadding = EdgeInsets.symmetric(vertical: 6, horizontal: 12);
 
-  /// "Čeka na obradu" (2a): kartica 320 s paddingom 20, naslov 12 od prvog reda, redovi 4 jedan od drugog s
-  /// paddingom 10, ikona 18 u kućici 36, broj 18.
+  /// "Čeka na obradu" (v3 §5): kartica 320, redovi s paddingom 12, ikona 17 i broj 15.
   static const double pendingQueueWidth = 320;
   static const double pendingQueueTitleGap = 12;
-  static const double pendingQueueRowPadding = 10;
-  static const double pendingQueueIconBox = 36;
-  static const double pendingQueueCountSize = 18;
+  static const double pendingQueueRowPadding = 12;
+  static const double pendingQueueCountSize = 15;
 
   /// Tabela "Posljednje transakcije" (2a): red 44 plus donja ivica, prva i zadnja ćelija 24 od ivice kartice.
   static const double recentTableRowHeight = 44 + borderWidthThin;

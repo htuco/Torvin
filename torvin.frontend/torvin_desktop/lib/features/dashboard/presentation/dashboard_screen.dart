@@ -33,7 +33,7 @@ class DashboardScreen extends ConsumerWidget {
     final empty = value != null && value.data.transactionCount == 0;
     final subtitle = [
       DashboardFormat.weekdayDate(DateTime.now()),
-      if (value != null && !empty) 'podaci osvježeni u ${DateFormatter.time(value.loadedAt)}',
+      if (value != null && !empty) 'osvježeno u ${DateFormatter.time(value.loadedAt)}',
     ].join(' · ');
 
     final header = Row(
@@ -44,7 +44,7 @@ class DashboardScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Dashboard', style: theme.textTheme.headlineMedium),
-              Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: context.torvinColors.subdued)),
             ],
           ),
         ),
@@ -62,6 +62,10 @@ class DashboardScreen extends ConsumerWidget {
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: AppConstants.adminActionPadding),
+              minimumSize: const Size(0, AppConstants.headerActionHeight),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.headerActionRadius)),
+              textStyle: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+              iconColor: context.torvinColors.sidebarText,
             ),
             onPressed: () => context.go(AppRoutes.reports),
             icon: const Icon(LucideIcons.fileDown, size: AppConstants.iconSize),
@@ -120,7 +124,7 @@ class _Content extends ConsumerWidget {
               Expanded(
                 child: VolumeChart(range: range, data: data),
               ),
-              const SizedBox(width: AppConstants.dashboardGap),
+              const SizedBox(width: AppConstants.spacingRow),
               SizedBox(
                 width: AppConstants.pendingQueueWidth,
                 child: PendingQueueCard(
@@ -204,7 +208,7 @@ class _KpiRow extends StatelessWidget {
         label: 'Aktivne kartice',
         icon: LucideIcons.creditCard,
         value: CountFormatter.format(data.activeCardCount),
-        note: '${CountFormatter.format(data.blockedCardCount)} blokiranih',
+        note: '${CountFormatter.format(data.blockedCardCount)} ${_blocked(data.blockedCardCount)}',
         empty: empty,
       ),
       KpiCard(
@@ -231,35 +235,35 @@ class _KpiRow extends StatelessWidget {
         value: empty ? MoneyFormatter.format(0, currency: data.turnoverCurrencyCode) : DashboardFormat.turnover(data.turnover),
         unit: empty ? null : data.turnoverCurrencyCode,
         note: turnoverChange == null ? null : '$turnoverChange u odnosu na ${range.previousPeriod}',
+        // Kursa nema, pa ostale valute nisu u zbiru nego u svom redu, da se iznos ne odsiječe
+        extra: others.isEmpty ? null : '+ $others',
         noteTone: _tone(data.turnover, data.previousTurnover, turnoverChange),
         empty: empty,
       ),
     ];
 
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            for (final (index, card) in cards.indexed) ...[
-              if (index > 0) const SizedBox(width: AppConstants.dashboardGap),
-              Expanded(child: card),
-            ],
+    // Kartice su iste visine i kad jedna ima red s ostalim valutama
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, card) in cards.indexed) ...[
+            if (index > 0) const SizedBox(width: AppConstants.spacingRow),
+            Expanded(child: card),
           ],
-        ),
-        // Kursa nema, pa promet ostalih valuta nije u zbiru nego napomena ispod kartica
-        if (others.isNotEmpty) ...[
-          const SizedBox(height: AppConstants.spacingSM),
-          Text(
-            'Promet u ostalim valutama (${range.label.toLowerCase()}): $others',
-            textAlign: TextAlign.end,
-            style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
         ],
-      ],
+      ),
     );
+  }
+
+  /// "1 blokirana", "3 blokirane", "5 blokiranih" (i 11–14 blokiranih).
+  static String _blocked(int count) {
+    final lastTwo = count % 100;
+    final last = count % 10;
+    if (last == 1 && lastTwo != 11) {
+      return 'blokirana';
+    }
+    return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'blokirane' : 'blokiranih';
   }
 
   static KpiNoteTone _tone(double current, double previous, String? change) => switch (change) {

@@ -6,8 +6,8 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../features/reversals/data/reversal_providers.dart';
 import '../router/app_routes.dart';
 
-/// Okvir admin aplikacije (AdminSidebar2, AdminTopBar2): sidebar s grupama modula lijevo, top bar i sadržaj rute
-/// desno. U meniju su samo moduli koji rade, a grupa bez njih se ne crta.
+/// Okvir admin aplikacije (dizajn v3, `ADMIN-SHELL.md`): meni s grupama modula i korisničkim blokom lijevo, gornja
+/// traka i sadržaj rute desno.
 class AdminShell extends ConsumerWidget {
   const AdminShell({super.key, required this.location, required this.child});
 
@@ -49,7 +49,6 @@ class AdminShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final current = _groups.expand((group) => group.items).where((item) => item.route == location).firstOrNull;
     // Polling broja na čekanju radi na svakom ekranu admina, ne samo na Poništenjima
     final pendingReversals = ref.watch(pendingReversalsPollerProvider) ?? 0;
 
@@ -60,7 +59,7 @@ class AdminShell extends ConsumerWidget {
           Expanded(
             child: Column(
               children: [
-                _TopBar(crumb: current?.label ?? ''),
+                const _TopBar(),
                 Expanded(child: child),
               ],
             ),
@@ -100,11 +99,16 @@ class _Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.torvinColors;
-    final visible = groups.where((group) => group.items.isNotEmpty).toList();
+    final scheme = theme.colorScheme;
 
     return Container(
       width: AppConstants.sidebarWidth,
-      padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingLG, horizontal: AppConstants.spacingMD),
+      padding: const EdgeInsets.fromLTRB(
+        AppConstants.spacingRow,
+        AppConstants.spacingMD,
+        AppConstants.spacingRow,
+        AppConstants.spacingRow,
+      ),
       decoration: BoxDecoration(
         color: colors.sidebar,
         border: Border(right: BorderSide(color: colors.sidebarBorder)),
@@ -115,45 +119,39 @@ class _Sidebar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingSM),
             child: Row(
+              spacing: AppConstants.sidebarLogoGap,
               children: [
+                TorvinMark(height: AppConstants.kpiValueSize - AppConstants.spacingXS, color: scheme.primary),
+                Text('Torvin', style: theme.textTheme.titleLarge),
                 Container(
-                  width: AppConstants.avatarSize,
-                  height: AppConstants.avatarSize,
+                  height: AppConstants.adminChipHeight,
                   alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingSM),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(AppConstants.radiusIcon),
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(AppConstants.adminChipRadius),
+                    border: Border.all(color: scheme.surfaceContainerHighest),
                   ),
-                  child: const TorvinMark(height: 18),
-                ),
-                const SizedBox(width: AppConstants.sidebarLogoGap),
-                Flexible(
-                  child: Text.rich(
-                    TextSpan(
-                      text: 'Torvin ',
-                      children: [
-                        TextSpan(
-                          text: 'Admin',
-                          style: TextStyle(fontWeight: FontWeight.w500, color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ],
+                  child: Text(
+                    'Admin',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: AppConstants.spacingLG),
-          // Na niskom prozoru (720) sve stavke ne stanu, pa se skrolaju ispod loga
+          const SizedBox(height: AppConstants.sidebarGroupGap),
+          // Na niskom prozoru (720) sve stavke ne stanu, pa se skrolaju između loga i korisničkog bloka
           Expanded(
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final (index, group) in visible.indexed) ...[
+                  for (final (index, group) in groups.indexed) ...[
                     if (index > 0) const SizedBox(height: AppConstants.sidebarGroupGap),
                     _SidebarGroup(group: group, location: location, pendingReversals: pendingReversals),
                   ],
@@ -161,6 +159,9 @@ class _Sidebar extends StatelessWidget {
               ),
             ),
           ),
+          Divider(color: colors.sidebarBorder),
+          const SizedBox(height: AppConstants.spacingSM),
+          const _UserMenu(),
         ],
       ),
     );
@@ -183,19 +184,18 @@ class _SidebarGroup extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppConstants.spacingRow,
+            AppConstants.sidebarLogoGap,
             0,
-            AppConstants.spacingRow,
+            AppConstants.sidebarLogoGap,
             AppConstants.sidebarGroupLabelGap,
           ),
           child: Text(
-            group.label.toUpperCase(),
-            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            group.label,
+            style: theme.textTheme.labelMedium?.copyWith(color: context.torvinColors.subdued),
           ),
         ),
-        // Razmak 2 je i ispod naslova grupe (kolona grupe u AdminSidebar2 ima `gap:2px`), pa je naslov 8 od prve stavke
         for (final item in group.items) ...[
-          const SizedBox(height: AppConstants.sidebarItemGap),
+          const SizedBox(height: AppConstants.borderWidthThin),
           _SidebarItem(item: item, selected: item.route == location, badge: item.countsPending ? pendingReversals : 0),
         ],
       ],
@@ -203,6 +203,7 @@ class _SidebarGroup extends StatelessWidget {
   }
 }
 
+/// Stavka menija. Aktivna ima tihu podlogu s ivicom i crvenu ikonu; crvena traka preko cijele stavke ne postoji.
 class _SidebarItem extends StatelessWidget {
   const _SidebarItem({required this.item, required this.selected, required this.badge});
 
@@ -215,34 +216,42 @@ class _SidebarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final colors = context.torvinColors;
-    // Aktivna stavka je puna primarna (AdminSidebar2), s tekstom na primarnoj iz teme
-    final foreground = selected ? theme.colorScheme.onPrimary : colors.sidebarText;
+    final foreground = selected ? scheme.onSurface : colors.sidebarText;
+    final radius = BorderRadius.circular(AppConstants.navRadius);
 
     return Material(
-      color: selected ? theme.colorScheme.primary : colors.sidebar,
-      borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+      color: selected ? scheme.surfaceContainerHigh : colors.sidebar,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: selected ? BorderSide(color: scheme.surfaceContainerHighest) : BorderSide.none,
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+        borderRadius: radius,
+        hoverColor: selected ? Colors.transparent : scheme.surfaceContainer,
         onTap: () => context.go(item.route),
         child: SizedBox(
           height: AppConstants.sidebarItemHeight,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingRow),
+            padding: const EdgeInsets.symmetric(horizontal: AppConstants.sidebarLogoGap),
             child: Row(
+              spacing: AppConstants.sidebarLogoGap,
               children: [
-                Icon(item.icon, size: AppConstants.iconSize, color: foreground),
-                const SizedBox(width: AppConstants.spacingRow),
+                Icon(
+                  item.icon,
+                  size: AppConstants.navIconSize,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
                 Expanded(
                   child: Text(
                     item.label,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: foreground,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: foreground, fontWeight: FontWeight.w500),
                   ),
                 ),
-                if (badge > 0) ...[const SizedBox(width: AppConstants.spacingRow), _Badge(count: badge)],
+                if (badge > 0) _Badge(count: badge),
               ],
             ),
           ),
@@ -252,7 +261,7 @@ class _SidebarItem extends StatelessWidget {
   }
 }
 
-/// Badge broja u stavci (AdminSidebar2): `warningDot` pozadina i tamni broj 11/20 600 u obje teme.
+/// Broj na čekanju: tekst upozorenja na tamnom tintu. Crta se samo kad ima šta čekati.
 class _Badge extends StatelessWidget {
   const _Badge({required this.count});
 
@@ -263,98 +272,154 @@ class _Badge extends StatelessWidget {
     final colors = context.torvinColors;
 
     return Container(
-      constraints: const BoxConstraints(minWidth: AppConstants.sidebarBadgeMinWidth),
+      constraints: const BoxConstraints(minWidth: AppConstants.sidebarBadgeHeight),
       height: AppConstants.sidebarBadgeHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppConstants.sidebarBadgePadding),
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: colors.warningDot, borderRadius: BorderRadius.circular(AppConstants.radiusIcon)),
+      decoration: BoxDecoration(
+        color: colors.warningTint,
+        borderRadius: BorderRadius.circular(AppConstants.sidebarBadgePadding),
+      ),
       child: Text(
         CountFormatter.format(count),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: AppConstants.sidebarBadgeTextSize,
-          height: AppConstants.sidebarBadgeHeight / AppConstants.sidebarBadgeTextSize,
-          letterSpacing: 0,
-          color: colors.badgeText,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 0, color: colors.warningText),
+      ),
+    );
+  }
+}
+
+/// Korisnički blok na dnu menija: avatar, ime i rola, a klik otvara meni s temom i odjavom.
+class _UserMenu extends ConsumerWidget {
+  const _UserMenu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(authControllerProvider).value;
+    if (session == null) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+
+    final itemStyle = MenuItemButton.styleFrom(
+      minimumSize: const Size(
+        AppConstants.sidebarWidth - 2 * AppConstants.spacingRow - 2 * AppConstants.spacingSM,
+        AppConstants.sidebarItemHeight,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.navRadius)),
+    );
+
+    return MenuAnchor(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerLowest),
+        elevation: const WidgetStatePropertyAll(0),
+        side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.adminRadius)),
+        ),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(AppConstants.spacingSM)),
+      ),
+      menuChildren: [
+        MenuItemButton(
+          style: itemStyle,
+          leadingIcon: Icon(dark ? LucideIcons.sun : LucideIcons.moon, size: AppConstants.iconSize),
+          onPressed: () => ref.read(themeModeControllerProvider.notifier).toggle(theme.brightness),
+          child: Text(dark ? 'Svijetla tema' : 'Tamna tema'),
+        ),
+        const Divider(),
+        MenuItemButton(
+          style: itemStyle,
+          leadingIcon: Icon(LucideIcons.logOut, size: AppConstants.iconSize, color: scheme.error),
+          onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+          child: Text('Odjava', style: TextStyle(color: scheme.error)),
+        ),
+      ],
+      builder: (context, menu, _) => Tooltip(
+        message: 'Korisnički meni',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppConstants.sidebarLogoGap),
+          onTap: () => menu.isOpen ? menu.close() : menu.open(),
+          child: Padding(
+            padding: const EdgeInsets.all(AppConstants.spacingSM),
+            child: Row(
+              spacing: AppConstants.sidebarLogoGap,
+              children: [
+                Container(
+                  width: AppConstants.avatarSize,
+                  height: AppConstants.avatarSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: scheme.surfaceContainerHighest, shape: BoxShape.circle),
+                  child: Text(
+                    '${session.firstName.characters.take(1)}${session.lastName.characters.take(1)}'.toUpperCase(),
+                    style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${session.firstName} ${session.lastName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+                      ),
+                      Text(
+                        'Administrator',
+                        style: theme.textTheme.labelMedium?.copyWith(color: context.torvinColors.subdued),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(LucideIcons.chevronsUpDown, size: AppConstants.kpiLabelIconSize, color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _TopBar extends ConsumerWidget {
-  const _TopBar({required this.crumb});
-
-  final String crumb;
+/// Zajednički prekidač teme u mjerama trake (34, zaobljenje 8, siva ikona 17).
+class _ThemeToggle extends StatelessWidget {
+  const _ThemeToggle();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final session = ref.watch(authControllerProvider).value;
-    // Avatar administratora kao avatar prijavljenog korisnika na mobilnoj: u tamnoj temi ivica s primarnim tekstom
-    final (avatarBackground, avatarForeground) = theme.brightness == Brightness.dark
-        ? (scheme.outline, scheme.onSurface)
-        : (scheme.inverseSurface, scheme.onInverseSurface);
-    final secondary = theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w500);
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(AppConstants.topBarButton),
+          iconSize: AppConstants.navIconSize,
+          foregroundColor: scheme.onSurfaceVariant,
+          hoverColor: scheme.surfaceContainer,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.navRadius)),
+        ),
+      ),
+      child: const ThemeModeButton(),
+    );
+  }
+}
+
+/// Gornja traka: samo brzi prekidač teme. Naslov stranice je u sadržaju, pa breadcrumba nema.
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
       height: AppConstants.topBarHeight,
-      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingXL),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        border: Border(bottom: BorderSide(color: scheme.outline)),
-      ),
-      child: Row(
-        children: [
-          Text('Torvin Admin', style: secondary),
-          const SizedBox(width: AppConstants.spacingSM),
-          Icon(LucideIcons.chevronRight, size: AppConstants.topBarIconSize, color: scheme.onSurfaceVariant),
-          const SizedBox(width: AppConstants.spacingSM),
-          Text(crumb, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-          const Spacer(),
-          if (session != null) ...[
-            Container(
-              width: AppConstants.avatarSize,
-              height: AppConstants.avatarSize,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: avatarBackground, shape: BoxShape.circle),
-              child: Text(
-                '${session.firstName.characters.take(1)}${session.lastName.characters.take(1)}'.toUpperCase(),
-                style: theme.textTheme.labelMedium?.copyWith(color: avatarForeground, fontWeight: FontWeight.w600),
-              ),
-            ),
-            const SizedBox(width: AppConstants.spacingSM),
-            Text(
-              '${session.firstName} ${session.lastName}',
-              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(width: AppConstants.spacingMD),
-          ],
-          const ThemeModeButton(),
-          const SizedBox(width: AppConstants.spacingMD),
-          SizedBox(
-            height: AppConstants.topBarDividerHeight,
-            child: VerticalDivider(width: AppConstants.borderWidthThin, color: scheme.outline),
-          ),
-          const SizedBox(width: AppConstants.spacingMD),
-          // Bez unutrašnjeg paddinga dugmeta "Odjava" stoji 32 od desne ivice, kao u AdminTopBar2
-          TextButton(
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, AppConstants.buttonHeightDesktop),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(LucideIcons.logOut, size: AppConstants.topBarIconSize),
-                SizedBox(width: AppConstants.topBarActionGap),
-                Text('Odjava'),
-              ],
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: AppConstants.adminGutter),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outline))),
+      child: const Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [_ThemeToggle()],
       ),
     );
   }

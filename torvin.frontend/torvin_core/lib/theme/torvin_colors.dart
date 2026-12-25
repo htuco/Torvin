@@ -88,7 +88,7 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
   /// Ivica kartice greške ispod liste (1s), na podlozi `errorTint`.
   final Color errorBorder;
 
-  /// Stupac grafikona volumena na admin dashboardu (2a), svjetliji od primarne kojom je označen današnji dan.
+  /// Stupac grafikona volumena na admin dashboardu (2a), svjetliji od primarne (v3: prigušen u tamnoj temi desktopa, za male dane).
   final Color chartBar;
 
   /// Donja navigacija (dock): ivica trake, podloga i ikona aktivnog taba, gornji odsjaj podloge (u svijetloj
@@ -186,6 +186,21 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     toast: Color(0xFF18181B),
     toastBorder: Color(0xFF404040),
     toastText: Color(0xFFFFFFFF),
+  );
+
+  /// Tamna tema desktopa (dizajn v3): meni u boji pozadine, bez zebre i s tamnijim stupcima grafikona.
+  static final TorvinColors adminDark = dark.copyWith(
+    sidebar: const Color(0xFF0B0B0D),
+    sidebarText: const Color(0xFFB4B4BC),
+    sidebarBorder: const Color(0xFF232327),
+    tableHeader: const Color(0xFF1C1C20),
+    tableZebra: const Color(0xFF141417),
+    // Svjetlije od `#6B6B73` iz dizajna: sitan tekst mora imati kontrast 4,5:1
+    subdued: const Color(0xFF85858D),
+    chartBar: const Color(0xFF3A1A1D),
+    warningTint: const Color(0xFF2A2410),
+    warningChip: const Color(0xFFF0B232),
+    warningText: const Color(0xFFF0B232),
   );
 
   @override

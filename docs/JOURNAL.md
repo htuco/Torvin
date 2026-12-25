@@ -629,3 +629,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: animacije ne smiju smetati kad su iskljucene na uredjaju.
 - Rjesenje/odluke: pitanja i odgovori su fiksni u aplikaciji, a animacije prate postavku uredjaja.
 - Sljedece: novi okvir desktop aplikacije.
+
+### [2026-12-25] Novi okvir desktop aplikacije
+- Kontekst: meni s punom crvenom stavkom i gornja traka s korisnikom i odjavom su bili pretrpani.
+- Danas uradjeno: novi bocni meni s korisnickim blokom, mirnija gornja traka i dashboard u istom stilu.
+- Problemi/blokade: dizajn crta pretragu i zvono za koje desktop nema funkciju.
+- Rjesenje/odluke: te kontrole su izostavljene.
+- Sljedece: pregled svih ekrana na uredjaju prije predaje.

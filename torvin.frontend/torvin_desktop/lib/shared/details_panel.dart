@@ -3,8 +3,8 @@ import 'package:torvin_core/torvin_core.dart';
 
 // Dijelovi panela detalja desno od tabele (2d), zajednički za sve ekrane s detaljima
 
-/// Kartica panela kao u 2d: zaobljenje 20, ivica i sjena. Sadržaj je unutar ivice i odsječen po zaobljenju (kao
-/// `overflow:hidden`), pa skrolovan tekst ne prelazi preko ivice kartice.
+/// Kartica sadržaja i panela (v3): zaobljenje 12, ivica i bez sjene. Sadržaj je unutar ivice i odsječen po
+/// zaobljenju (kao `overflow:hidden`), pa skrolovan tekst ne prelazi preko ivice kartice.
 class PanelCard extends StatelessWidget {
   const PanelCard({super.key, required this.child});
 
@@ -17,14 +17,13 @@ class PanelCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+        borderRadius: BorderRadius.circular(AppConstants.adminRadius),
         border: Border.all(color: scheme.outline),
-        boxShadow: const [AppConstants.cardShadow],
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppConstants.borderWidthThin),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppConstants.radiusCard - AppConstants.borderWidthThin),
+          borderRadius: BorderRadius.circular(AppConstants.adminRadius - AppConstants.borderWidthThin),
           child: child,
         ),
       ),

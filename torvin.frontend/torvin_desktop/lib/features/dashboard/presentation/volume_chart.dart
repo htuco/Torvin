@@ -6,7 +6,7 @@ import '../../../shared/details_panel.dart';
 import '../data/admin_dashboard_response.dart';
 import 'dashboard_format.dart';
 
-/// Grafikon volumena (2a): stupac po lokalnom danu perioda, današnji u primarnoj, a onaj pod mišem taman s
+/// Grafikon volumena (2a): stupac po lokalnom danu perioda, veliki dani (bar pola najvećeg) u primarnoj, a onaj pod mišem taman s
 /// tooltipom (datum, iznos i broj transakcija). Iznad je zbir prometa i broj transakcija za period.
 class VolumeChart extends StatefulWidget {
   const VolumeChart({super.key, required this.range, required this.data});
@@ -24,6 +24,13 @@ class _VolumeChartState extends State<VolumeChart> {
 
   /// Najviše toliko datuma ispod X ose, da se ne preklapaju (2a ima 6 za 30 dana).
   static const int _maxDayLabels = 6;
+
+  static String _transactions(int count) {
+    final lastTwo = count % 100;
+    final last = count % 10;
+    final few = last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14);
+    return last == 1 && lastTwo != 11 ? 'transakcija' : (few ? 'transakcije' : 'transakcija');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +55,7 @@ class _VolumeChartState extends State<VolumeChart> {
       height: AppConstants.chartAxisLabelLineHeight / AppConstants.chartAxisLabelSize,
       color: scheme.onSurfaceVariant,
     );
-    final secondary = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final secondary = theme.textTheme.bodySmall?.copyWith(color: colors.subdued);
 
     return PanelCard(
       child: Padding(
@@ -61,17 +68,16 @@ class _VolumeChartState extends State<VolumeChart> {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Expanded(
-                  child: Text('Volumen transakcija · ${widget.range.period}', style: theme.textTheme.titleMedium),
+                  child: Text('Volumen transakcija', style: theme.textTheme.titleSmall),
                 ),
                 Text.rich(
                   TextSpan(
                     children: [
-                      const TextSpan(text: 'Ukupno '),
                       TextSpan(
                         text: MoneyFormatter.format(data.turnover, currency: currency),
                         style: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600),
                       ),
-                      TextSpan(text: ' · ${CountFormatter.format(count)} transakcija'),
+                      TextSpan(text: ' · ${CountFormatter.format(count)} ${_transactions(count)}'),
                     ],
                   ),
                   style: secondary,
@@ -103,7 +109,8 @@ class _VolumeChartState extends State<VolumeChart> {
                                 width: barWidth,
                                 color: switch (index) {
                                   _ when index == _hovered => scheme.inverseSurface,
-                                  _ when index == volume.length - 1 => scheme.primary,
+                                  // Veliki dani su u primarnoj, a mali prigušeni (v3 §5)
+                                  _ when day.amount * 2 >= maxAmount && maxAmount > 0 => scheme.primary,
                                   _ => colors.chartBar,
                                 },
                                 borderRadius: const BorderRadius.vertical(
