@@ -11,8 +11,8 @@ import '../data/transaction_providers.dart';
 import 'transaction_category_field.dart';
 
 /// Detalji jedne moje transakcije iz mog pogleda (poslano ili primljeno). ID-evi se ne prikazuju, a za podršku je
-/// tu referentni broj. Prenos između mojih kartica pokazuje obje kartice umjesto druge strane, bez omiljenih. Moja
-/// poslana transakcija drugom korisniku ima i poništenje, a moj trošak i kategoriju za budžet.
+/// tu referentni broj. Prenos između mojih kartica pokazuje obje kartice umjesto druge strane, a dopuna razlog
+/// administratora, oboje bez omiljenih. Moja poslana transakcija drugom korisniku ima i poništenje, a moj trošak i kategoriju za budžet.
 class TransactionDetailsScreen extends ConsumerWidget {
   const TransactionDetailsScreen({super.key, required this.transactionId});
 
@@ -58,6 +58,7 @@ class _Details extends StatelessWidget {
     final categoryEditable = TransactionCategoryField.appliesTo(transaction);
     final sent = transaction.direction == TransactionDirection.sent;
     final own = transaction.isOwnCardTransfer;
+    final hasCounterparty = !own && !transaction.isTopUp;
 
     return ListView(
       padding: TransactionDetailsScreen._padding.withBottomInset(context),
@@ -79,7 +80,7 @@ class _Details extends StatelessWidget {
                 label: sent ? 'Sa kartice' : 'Na karticu',
                 text: CardResponse.mask(myCard),
               ),
-            if (!own)
+            if (hasCounterparty)
               DetailsRow.text(
                 icon: LucideIcons.user,
                 label: sent ? 'Primalac' : 'Pošiljalac',
@@ -96,7 +97,12 @@ class _Details extends StatelessWidget {
                 },
                 text: CardResponse.mask(otherCard),
               ),
-            if (note != null) DetailsRow.text(icon: LucideIcons.messageSquare, label: 'Napomena', text: note),
+            if (note != null)
+              DetailsRow.text(
+                icon: LucideIcons.messageSquare,
+                label: transaction.isTopUp ? 'Razlog' : 'Napomena',
+                text: note,
+              ),
             // Kategoriju troška pokazuje polje ispod panela, gdje se i mijenja
             if (category != null && !categoryEditable)
               DetailsRow.text(icon: LucideIcons.tag, label: 'Kategorija', text: category),
@@ -107,7 +113,7 @@ class _Details extends StatelessWidget {
           const SizedBox(height: AppConstants.spacingMD),
           TransactionCategoryField(transaction: transaction),
         ],
-        if (!own) ...[
+        if (hasCounterparty) ...[
           const SizedBox(height: AppConstants.spacingMD),
           _AddFavorite(transaction: transaction),
         ],
@@ -121,7 +127,8 @@ class _Details extends StatelessWidget {
 }
 
 /// Zaglavna kartica (1p): avatar 56, ime 15/500, iznos 32/40 i status, s razmakom 8. Prenos između mojih kartica ima
-/// ikonu prenosa umjesto avatara, naziv tipa umjesto imena i iznos bez predznaka, jer ukupan balans ne mijenja.
+/// ikonu prenosa umjesto avatara, naziv tipa umjesto imena i iznos bez predznaka, jer ukupan balans ne mijenja. Dopuna
+/// ima zelenu ikonu, naziv tipa i priliv.
 class _Header extends StatelessWidget {
   const _Header({required this.transaction});
 
@@ -133,6 +140,8 @@ class _Header extends StatelessWidget {
     final scheme = theme.colorScheme;
     const gap = SizedBox(height: AppConstants.spacingSM);
     final own = transaction.isOwnCardTransfer;
+    final topUp = transaction.isTopUp;
+    final colors = context.torvinColors;
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingLG, horizontal: AppConstants.spacingMD),
@@ -144,12 +153,19 @@ class _Header extends StatelessWidget {
       ),
       child: Column(
         children: [
-          if (own)
+          if (own || topUp)
             Container(
               width: AppConstants.transactionAvatarSize,
               height: AppConstants.transactionAvatarSize,
-              decoration: BoxDecoration(color: scheme.surfaceContainerHigh, shape: BoxShape.circle),
-              child: Icon(LucideIcons.arrowLeftRight, size: AppConstants.actionTileIconSize, color: scheme.onSurface),
+              decoration: BoxDecoration(
+                color: topUp ? colors.successTint : scheme.surfaceContainerHigh,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                topUp ? LucideIcons.plus : LucideIcons.arrowLeftRight,
+                size: AppConstants.actionTileIconSize,
+                color: topUp ? colors.successChip : scheme.onSurface,
+              ),
             )
           else
             InitialsAvatar(
@@ -160,7 +176,7 @@ class _Header extends StatelessWidget {
             ),
           gap,
           Text(
-            own ? transaction.transactionTypeName : transaction.counterpartyName,
+            transaction.title,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
           ),

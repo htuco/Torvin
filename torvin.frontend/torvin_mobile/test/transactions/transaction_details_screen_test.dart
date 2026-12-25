@@ -157,4 +157,30 @@ void main() {
     expect(find.byType(InitialsAvatar), findsNothing);
     expect(find.text('Dodaj u omiljene'), findsNothing);
   });
+
+  testWidgets('dopuna: priliv s razlogom, bez druge strane i bez omiljenih', (tester) async {
+    await pumpAt(
+      tester,
+      FakeApi({
+        'GET /transactions/1': (_) => json(
+            200,
+            transactionJson(
+              direction: 'Received',
+              typeCode: 'TopUp',
+              typeName: 'Dopuna',
+              note: 'Uplata na šalteru',
+            )..['counterpartyCardLast4Digits'] = null),
+      }),
+      '/transactions/1',
+    );
+
+    expect(find.text('Dopuna'), findsNWidgets(2));
+    expect(find.text('+120,00 BAM'), findsOneWidget);
+    expect(find.text('Na karticu'), findsOneWidget);
+    expect(find.text('Razlog'), findsOneWidget);
+    expect(find.text('Uplata na šalteru'), findsOneWidget);
+    expect(find.text('Pošiljalac'), findsNothing);
+    expect(find.text('Marko Petrović'), findsNothing);
+    expect(find.text('Dodaj u omiljene'), findsNothing);
+  });
 }

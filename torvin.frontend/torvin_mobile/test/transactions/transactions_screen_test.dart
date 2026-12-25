@@ -53,6 +53,14 @@ void main() {
     expect(find.text('0,00 BAM'), findsOneWidget);
   });
 
+  testWidgets('zbir dana broji dopunu kao priliv', (tester) async {
+    final topUp = transactionJson(direction: 'Received', amount: 200, typeCode: 'TopUp', typeName: 'Dopuna')..['id'] = 2;
+    final fake = api()..routes['GET /transactions'] = (_) => json(200, page([topUp, transactionJson()]));
+    await pumpAt(tester, fake, '/transactions');
+
+    expect(find.text('+80,00 BAM'), findsOneWidget);
+  });
+
   testWidgets('prazno uz filter nudi "Ukloni filtere", koje vraća historiju bez filtera', (tester) async {
     final fake = api();
     await pumpAt(tester, fake, '/transactions');

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
-import 'package:torvin_mobile/app/widgets/amount_field.dart';
 
 void main() {
   testWidgets('valuta stoji u sredini polja, a ne uz gornju ivicu (primjedba 9)', (tester) async {

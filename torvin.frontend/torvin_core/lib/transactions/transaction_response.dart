@@ -93,6 +93,12 @@ class TransactionResponse {
   /// Prenos između mojih kartica: druga strana sam ja, pa se prikazuju kartice, a ne ime.
   bool get isOwnCardTransfer => transactionTypeCode == TransactionTypeCodes.ownCardTransfer;
 
+  /// Dopuna administratora: druge strane nema, a napomena je njegov razlog.
+  bool get isTopUp => transactionTypeCode == TransactionTypeCodes.topUp;
+
+  /// Naslov reda i detalja: druga strana, a gdje je nema (moje kartice, dopuna) naziv tipa.
+  String get title => isOwnCardTransfer || isTopUp ? transactionTypeName : counterpartyName;
+
   bool get isCompleted => transactionStatusCode == TransactionStatusCodes.completed;
 
   /// Iznos s predznakom za prikaz: poslano je odliv, primljeno priliv.
