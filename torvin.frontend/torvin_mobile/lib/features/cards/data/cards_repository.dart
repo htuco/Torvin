@@ -14,20 +14,30 @@ enum CardReportReason {
 
 /// Kod koji mobilna prikaže kao QR. Poslije `expiresAt` treba tražiti novi.
 class ReceiveCode {
-  const ReceiveCode({required this.code, required this.amount, required this.expiresAt});
+  const ReceiveCode({required this.code, required this.amount, required this.expiresAt, required this.validUntil});
 
-  factory ReceiveCode.fromJson(Map<String, dynamic> json) => ReceiveCode(
+  factory ReceiveCode.fromJson(Map<String, dynamic> json, {required DateTime requestedAt}) => ReceiveCode(
         code: json['code'] as String,
         amount: (json['amount'] as num?)?.toDouble(),
         expiresAt: DateTime.parse(json['expiresAt'] as String).toUtc(),
+        validUntil: requestedAt.add(receiveCodeLifetime),
       );
 
   final String code;
 
   /// Iznos koji pošiljalac dobija popunjen, ako ga je primalac zadao.
   final double? amount;
+
+  /// Rok sa servera, za prikaz.
   final DateTime expiresAt;
+
+  /// Rok po satu telefona, za odbrojavanje. Računa se od slanja zahtjeva, pa pogrešan sat na telefonu ne pokaže nov
+  /// kod kao istekao, a kod se sakrije prije nego što istekne na serveru.
+  final DateTime validUntil;
 }
+
+/// Koliko kod važi. Isto kao `ReceiveCodeService.Lifetime` na backendu, koji rok i provjerava.
+const Duration receiveCodeLifetime = Duration(minutes: 15);
 
 /// Pozivi `/cards/*` prijavljenog korisnika. Vlasnika server uzima iz tokena, pa se `userId` nikad ne šalje.
 class CardsRepository {
@@ -113,8 +123,9 @@ class CardsRepository {
   );
 
   /// `amountCents` je opcioni iznos u kodu. API dobija decimalni broj (`50.0`), a bez iznosa se parametar ne šalje.
-  Future<ReceiveCode> receiveCode(int id, {int? amountCents}) async {
+  Future<ReceiveCode> receiveCode(int id, {required DateTime requestedAt, int? amountCents}) async {
     final amount = amountCents == null ? null : MoneyFormatter.fromCents(amountCents);
-    return ReceiveCode.fromJson((await _api.get('/cards/$id/receive-code', query: {'amount': amount}))!);
+    final json = await _api.get('/cards/$id/receive-code', query: {'amount': amount});
+    return ReceiveCode.fromJson(json!, requestedAt: requestedAt);
   }
 }

@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../assistant/data/assistant_providers.dart';
@@ -71,10 +74,26 @@ final currenciesProvider = FutureProvider<List<CurrencyResponse>>(
 /// Koji kod: kartica i opcioni iznos u feninzima.
 typedef ReceiveCodeRequest = ({int cardId, int? amountCents});
 
+/// Sat telefona. Test ga zamijeni svojim, da provjeri istek.
+final nowProvider = Provider<DateTime Function()>((_) => DateTime.now);
+
+/// Dijeljenje slike koda kroz sistemski izbor aplikacija.
+class ReceiveCodeSharing {
+  const ReceiveCodeSharing();
+
+  Future<void> share(Uint8List png) => SharePlus.instance.share(
+    ShareParams(files: [XFile.fromData(png, mimeType: 'image/png')], fileNameOverrides: const ['torvin-qr.png']),
+  );
+}
+
+final receiveCodeSharingProvider = Provider<ReceiveCodeSharing>((_) => const ReceiveCodeSharing());
+
 /// Kod za QR. Pri svakom otvaranju ekrana se pravi novi, jer stari ističe za 15 minuta.
 final receiveCodeProvider = FutureProvider.autoDispose.family<ReceiveCode, ReceiveCodeRequest>(
   (ref, request) =>
-      ref.read(cardsRepositoryProvider).receiveCode(request.cardId, amountCents: request.amountCents),
+      ref
+      .read(cardsRepositoryProvider)
+      .receiveCode(request.cardId, requestedAt: ref.read(nowProvider)(), amountCents: request.amountCents),
   retry: noRetry,
 );
 

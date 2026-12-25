@@ -95,7 +95,7 @@ class TorvinCard extends StatelessWidget {
           Positioned(
             right: -34,
             top: -14,
-            child: CustomPaint(size: const Size.square(250), painter: _MarkPainter(skin.motif)),
+            child: CustomPaint(size: const Size.square(250), painter: TorvinMarkPainter(skin.motif)),
           ),
           Positioned(
             left: -width * 0.3,
@@ -116,7 +116,7 @@ class TorvinCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const CustomPaint(size: Size.square(20), painter: _MarkPainter(CardSkin.ink)),
+                    const CustomPaint(size: Size.square(20), painter: TorvinMarkPainter(CardSkin.ink)),
                     const SizedBox(width: 7),
                     Text('Torvin', style: text.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
                     const SizedBox(width: AppConstants.spacingMD),
@@ -259,7 +259,7 @@ class TorvinMiniCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          CustomPaint(size: Size.square(10), painter: _MarkPainter(CardSkin.ink)),
+          CustomPaint(size: Size.square(10), painter: TorvinMarkPainter(CardSkin.ink)),
           _Chip(width: 10, height: 7, radius: 2),
         ],
       ),
@@ -317,8 +317,8 @@ class _Chip extends StatelessWidget {
 }
 
 /// Znak "T" iz logotipa (`torvin-mark`, viewBox 140 140 315 315).
-class _MarkPainter extends CustomPainter {
-  const _MarkPainter(this.color);
+class TorvinMarkPainter extends CustomPainter {
+  const TorvinMarkPainter(this.color);
 
   final Color color;
 
@@ -343,7 +343,7 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarkPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(TorvinMarkPainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// Beskontaktni znak: tri luka otvorena ulijevo, na mreži 24.

@@ -140,7 +140,7 @@ Novac se šalje s Početne ("Pošalji") ili iz taba Transakcije: kartica (samo a
 (`1.245,00`: tačka za hiljade, zarez za decimale, uz brze sume 20/50/100/200), primalac i napomena. Primalac se bira
 iz reda omiljenih, pretragom (od 3 znaka) ili skeniranjem QR koda, koji popuni primaoca i iznos iz koda. Prije slanja
 dijalog pokazuje sažetak, a poslije slanja ekran potvrde pokazuje iznos, primaoca i broj reference. Bez aktivne
-kartice forma se ne otvara. QR za primanje (detalji kartice) može nositi iznos. Skeniranje traži dozvolu kamere, a bez
+kartice forma se ne otvara. QR za primanje (detalji kartice) može nositi iznos, sam se obnovi kad istekne i dijeli se kao slika. Skeniranje traži dozvolu kamere, a bez
 nje ekran objašnjava kako je dati.
 
 Historija (tab Transakcije) ima pretragu (ime, napomena, referenca), smjer, period, karticu i iznos od–do, grupisana

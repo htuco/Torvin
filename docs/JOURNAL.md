@@ -692,3 +692,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Pri povratku je kartica prvo propala na dno ekrana, jer je i njeno mjesto u snopu klizilo s ostalima. Testovi pocetka i kraja to nisu uhvatili, nego tek slika usred animacije.
 - Rjesenje/odluke: Mjesto otvorene kartice stoji, a test sada prati cijeli povratak. Detalji dobiju karticu iz liste, pa je odmah osvjeze sa servera.
 - Sljedece: Ekran QR koda za primanje.
+
+### [2026-12-25] QR za primanje
+- Kontekst: Upisan iznos nije ulazio u kod dok se ne pritisne "Novi kod", a istekao kod je ostajao na ekranu.
+- Danas uradjeno: Novi ekran po dizajnu: iznos sam ide u kod, odbrojavanje, promjena kartice i dijeljenje koda kao slike. Kad kod istekne, novi stigne sam.
+- Problemi/blokade: Znak u sredini prekrije dio koda, a sat na telefonu moze biti pogresan, pa bi nov kod odmah izgledao istekao.
+- Rjesenje/odluke: Najvisi nivo korekcije greske, a nacrtan kod se u testu cita pravim dekoderom. Rok se broji od slanja zahtjeva, ne po satu servera.
+- Sljedece: Desktop, promjena vlastite lozinke i pregledane anomalije.

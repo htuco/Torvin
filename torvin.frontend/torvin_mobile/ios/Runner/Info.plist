@@ -10,6 +10,8 @@
 	<string>Torvin</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Torvin sprema sliku QR koda za primanje u vaše fotografije.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Aplikacija koristi vaše slike da biste izabrali profilnu sliku.</string>
 	<key>NSCameraUsageDescription</key>
