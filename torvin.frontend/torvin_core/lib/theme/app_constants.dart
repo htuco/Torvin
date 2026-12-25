@@ -152,9 +152,21 @@ class AppConstants {
   static const double sheetTitleSize = 20;
   static const double sheetTitleLineHeight = 28;
 
-  /// Stranica QR koda za primanje: kod 220 u okviru s paddingom 16 i ivicom 1, pa je okvir 254 (toliki je skeleton).
-  static const double qrSize = 220;
-  static const double qrFrameSize = qrSize + 2 * spacingMD + 2 * borderWidthThin;
+  /// QR za primanje (task 68): kod 212 na bijeloj podlozi s paddingom 16, pa odbrojavanje i "Novi kod". Zadnji minut
+  /// je u boji upozorenja, a kucanje iznosa traži novi kod poslije 600 ms.
+  static const double qrSize = 212;
+  static const double qrFrameSize = qrSize + 2 * spacingMD;
+  static const double qrPanelPadding = 20;
+  static const double receiveCardRowHeight = 80;
+  static const double receiveBadgePadding = 6;
+  static const double countdownIconSize = 16;
+  static const double countdownIconGap = 6;
+  static const double countdownBarHeight = 3;
+  static const double countdownSkeletonWidth = 110;
+  static const double fieldClearSize = 24;
+  static const double fieldClearIconSize = 14;
+  static const Duration receiveCodeWarning = Duration(minutes: 1);
+  static const Duration receiveCodeTypingDelay = Duration(milliseconds: 600);
 
   /// Visina malog dugmeta ("Pokušaj ponovo" u sekciji ekrana).
   static const double compactButtonHeight = 40;
