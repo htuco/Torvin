@@ -55,8 +55,8 @@ public interface ITransactionService
     Task<AdminTransactionResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 }
 
-// Interni prenos s kartice prijavljenog korisnika na karticu drugog korisnika, prebacivanje balansa izgubljene ili
-// ukradene kartice na svoju karticu, plaćanje prihvaćenog zahtjeva za novac, povrat odobrenog poništenja, izvršenje trajnog naloga (Worker) i historija iz pogleda učesnika. Prenos je u valuti kartice pošiljaoca, a primalac
+// Interni prenos s kartice prijavljenog korisnika na karticu drugog korisnika, prenos između svojih kartica (s izgubljene
+// ili ukradene cijeli balans), plaćanje prihvaćenog zahtjeva za novac, povrat odobrenog poništenja, izvršenje trajnog naloga (Worker) i historija iz pogleda učesnika. Prenos je u valuti kartice pošiljaoca, a primalac
 // mora imati aktivnu karticu u istoj valuti
 public sealed class TransactionService(
     TorvinDbContext context,
@@ -72,6 +72,7 @@ public sealed class TransactionService(
     public const string NotFound = "Transakcija nije pronađena.";
     public const string DateRangeInvalid = "Datum do ne može biti prije datuma od.";
     public const string AmountRangeInvalid = "Iznos do ne može biti manji od iznosa od.";
+    public const string WholeBalanceOnly = "S izgubljene ili ukradene kartice prebacuje se cijeli balans, bez iznosa.";
     public const string NothingToMove = "Na kartici nema novca za prebacivanje.";
     public const string TopUpOwnerBlocked = "Račun vlasnika kartice je blokiran, pa se sredstva ne mogu dodati.";
     public const string SameCard = "Odaberite drugu karticu.";
@@ -144,8 +145,8 @@ public sealed class TransactionService(
             CardService.Conflict, cancellationToken);
     }
 
-    // Cijeli balans izgubljene ili ukradene kartice ide na moju aktivnu karticu iste valute. Izvorna kartica ostaje u
-    // svom statusu s balansom 0, pa je admin može zatvoriti
+    // Prenos na moju drugu aktivnu karticu iste valute: s aktivne iznos po izboru, a s izgubljene ili ukradene cijeli
+    // balans. Prijavljena kartica ostaje u svom statusu s balansom 0, pa je admin može zatvoriti
     public async Task<TransactionResponse> MoveBalanceAsync(int fromCardId, CardBalanceMoveRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -158,11 +159,7 @@ public sealed class TransactionService(
         var fromCard = await OwnCardAsync(userId, fromCardId, cancellationToken)
             ?? throw new NotFoundException(CardService.NotFound);
         CardStateMachine.EnsureCanMoveBalance(fromCard.CardStatus.Code);
-        if (fromCard.Balance <= 0)
-        {
-            throw new BusinessException(NothingToMove);
-        }
-
+        var amount = AmountToMove(fromCard, request.Amount);
         if (request.ToCardId == fromCard.Id)
         {
             throw ValidationException.ForField("toCardId", SameCard);
@@ -180,11 +177,10 @@ public sealed class TransactionService(
             throw ValidationException.ForField("toCardId", CurrencyMismatch(fromCard.Currency.Code));
         }
 
-        var amount = fromCard.Balance;
         var transaction = await NewTransactionAsync(fromCard, toCard, amount, TransactionTypeCodes.OwnCardTransfer,
             cancellationToken);
         return await PostAsync(dbTransaction, transaction, fromCard, toCard, string.Create(CultureInfo.InvariantCulture,
-            $"Prebacivanje balansa {amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} ({fromCard.CardStatus.Name}) na karticu •••• {toCard.Last4Digits}."),
+            $"Prebacivanje {amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} ({fromCard.CardStatus.Name}) na karticu •••• {toCard.Last4Digits}."),
             CardService.Conflict, cancellationToken);
     }
 
@@ -631,6 +627,29 @@ public sealed class TransactionService(
         audit.Add(AuditActions.StandingOrderStatusChanged, nameof(StandingOrder), order.Id, null,
             new { Status = order.Status.ToString() }, new { Status = toStatus.ToString() }, description);
         order.Status = toStatus;
+    }
+
+    private static decimal AmountToMove(Card fromCard, decimal? requested)
+    {
+        if (CardStateMachine.MovesWholeBalance(fromCard.CardStatus.Code))
+        {
+            // Poslan iznos se odbija, da korisnik ne misli da je prebacio samo dio
+            if (requested is not null)
+            {
+                throw ValidationException.ForField("amount", WholeBalanceOnly);
+            }
+
+            return fromCard.Balance > 0 ? fromCard.Balance : throw new BusinessException(NothingToMove);
+        }
+
+        if (requested is not { } amount || !Money.IsValidAmount(amount))
+        {
+            throw ValidationException.ForField("amount", Money.InvalidAmount);
+        }
+
+        return amount <= fromCard.Balance
+            ? amount
+            : throw ValidationException.ForField("amount", InsufficientFunds(fromCard.Last4Digits));
     }
 
     private Task<Card?> OwnCardAsync(int userId, int cardId, CancellationToken cancellationToken) =>

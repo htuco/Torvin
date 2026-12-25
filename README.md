@@ -130,7 +130,8 @@ dodir otvara detalje. Ako novosti nema ili se ne učitaju, ostaje samo balans.
 
 Kartice (tab Kartice): lista s filterom po statusu, detalji s historijom kartice (filter poslano/primljeno), dodavanje
 (tip, valuta, broj, mjesec i godina isteka, pa kod iz emaila), blokiranje uz potvrdu, deblokiranje, prijava gubitka
-ili krađe i QR kod za primanje. Akcija koja za status kartice nije moguća je onemogućena, a ispod piše zašto. Za probu
+ili krađe, QR kod za primanje i prebacivanje iznosa na svoju drugu karticu iste valute. Za prebacivanje korisnik `mobile`
+prvo deblokira karticu "Posao". Akcija koja za status kartice nije moguća je onemogućena, a ispod piše zašto. Za probu
 dodavanja radi testni broj `4111111111111111`. Polje forme javlja grešku tek kad ga korisnik promijeni, a sva polja se
 provjere pri slanju.
 
@@ -320,7 +321,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 | `POST /cards/{id}/block`, `/unblock` | korisnik | blokiranje i deblokiranje |
 | `POST /cards/{id}/report` | korisnik | prijava gubitka ili krađe (`Lost`, `Stolen`) uz napomenu |
 | `POST /cards/{id}/cancel` | korisnik | otkazivanje kartice na čekanju (`Pending` → `Closed`) |
-| `POST /cards/{id}/move-balance` | korisnik | cijeli balans izgubljene ili ukradene kartice na moju aktivnu karticu iste valute (`toCardId`) |
+| `POST /cards/{id}/move-balance` | korisnik | prenos na moju drugu aktivnu karticu iste valute (`toCardId`): s aktivne iznos (`amount`), a s izgubljene ili ukradene cijeli balans, bez iznosa |
 | `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, korisnika (`userId`) i pretraga po vlasniku |
 | `GET /admin/cards/{id}` | admin | detalji bilo koje kartice; historija statusa je u audit tragu (`entityType=Card`), a transakcije u `GET /admin/transactions?cardId=` |
 | `PUT /admin/cards/{id}/status` | admin | ručna promjena statusa uz obavezan razlog |
@@ -354,12 +355,12 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 
   Iz `Lost`, `Stolen` i `Closed` nema povratka, a nedozvoljen prelaz vraća 400 s razlogom ("Kartica prijavljena
   kao ukradena ne može se ponovo aktivirati.").
-- **Novac s izgubljene ili ukradene kartice nije zarobljen.** Vlasnik prebaci cijeli balans na svoju aktivnu karticu
-  iste valute (pravilo je u `CardStateMachine`, samo `Lost` i `Stolen`). Prebacivanje je transakcija tipa "Prenos
-  između mojih kartica", s istim knjiženjem kao prenos (jedna transakcija baze, audit, verzija reda kartice). Kartica
-  ostaje u svom statusu s balansom 0, pa je admin može zatvoriti. Blokirana kartica se ne prebacuje, jer se može
-  deblokirati. Odbija se: tuđa kartica, kartica koja nije izgubljena ili ukradena, balans 0, ista kartica, ciljna
-  koja nije aktivna ili je u drugoj valuti.
+- **Prenos između svojih kartica** ide na drugu aktivnu karticu iste valute (pravilo je u `CardStateMachine`). S aktivne
+  kartice vlasnik bira iznos, a s izgubljene ili ukradene prebacuje cijeli balans, pa novac na njoj nije zarobljen: ona
+  ostaje u svom statusu s balansom 0 i admin je može zatvoriti. Transakcija je tipa "Prenos između mojih kartica", s istim
+  knjiženjem kao prenos (jedna transakcija baze, audit, verzija reda kartice). Blokirana kartica se ne prebacuje, jer se
+  može deblokirati. Odbija se: tuđa kartica, iznos preko balansa, iznos uz izgubljenu ili ukradenu karticu, ista kartica,
+  ciljna koja nije aktivna ili je u drugoj valuti.
 - Odgovor kartice ima `isBlockedByAdmin`: `true` kad je kartica blokirana, a posljednju blokadu je postavio
   administrator. Vlasnik je tada ne može sam deblokirati, pa mobilna to dugme unaprijed onemogući. Oznaka se čita iz
   audit traga jednim upitom po stranici, i to samo za blokirane kartice.
@@ -390,8 +391,7 @@ vraća 404. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 
   upis dobija poruku "Kartica je u međuvremenu promijenjena. Osvježite podatke i pokušajte ponovo.".
 - Korisnik vidi broj reference (`TRV20261121004817`), a od tuđe kartice samo zadnje 4 cifre. Primalac ne vidi
   neuspjele prenose, jer se njemu ništa nije desilo.
-- **Prenos između mojih kartica** (prebacivanje balansa izgubljene ili ukradene kartice) je u historiji jednom. U
-  historiji izvorne kartice je poslano, a ciljne primljeno; bez filtera kartice je poslano, a mobilna ga prikazuje
+- **Prenos između mojih kartica** je u historiji jednom. U historiji izvorne kartice je poslano, a ciljne primljeno; bez filtera kartice je poslano, a mobilna ga prikazuje
   bez predznaka, jer se ukupan balans ne mijenja.
 - Poslije knjiženja API objavljuje događaj `TransactionCompleted` na fanout exchange `transaction-completed`.
   Svaki zainteresovani dio Workera ima svoj red vezan za njega. Prvi je `transaction-completed.notifications`
@@ -702,7 +702,8 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
 | `GET /admin/money-requests`, `/{id}` | nadzor zahtjeva za novac; filteri `status`, period, `userId` (podnosilac ili platilac), `fts` |
 
 - **Promet je samo u BAM.** Kursa nema, pa se valute ne sabiraju. Promet ostalih valuta stoji kao napomena
-  (`otherCurrencyTurnover`). Promet su uspješne transakcije; poništena (`Reversed`) i neuspjela se ne broje.
+  (`otherCurrencyTurnover`). Promet su uspješne transakcije; poništena (`Reversed`), neuspjela,
+  dopuna i prenos između svojih kartica se ne broje.
 - Dani dashboarda su lokalni (Europe/Sarajevo). Baza grupiše promet po satu u UTC-u, a server ga slaže u lokalne dane,
   pa je dan tačan i kad se mijenja ljetno vrijeme. Promjenu u procentima računa desktop iz sadašnje i prethodne vrijednosti.
 - **Blokiranje** u jednoj transakciji: račun postaje neaktivan (uslovni upis, pa dvije istovremene blokade ne prolaze

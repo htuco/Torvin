@@ -74,7 +74,7 @@ public class AdminDashboardSqlServerTests(SqlServerFixture database)
         Assert.InRange(after.RecentTransactions.Count, 2, AdminDashboardService.RecentTransactionCount);
     }
 
-    // Promet su samo uspješne transakcije u BAM; prethodni period je iste dužine neposredno prije; ostale valute su napomena
+    // Promet su samo uspješne transakcije u BAM, bez prenosa između svojih kartica; prethodni period je iste dužine neposredno prije; ostale valute su napomena
     [Fact]
     public async Task Turnover_IsCompletedBamOnly_WithPreviousPeriodAndOtherCurrencies()
     {
@@ -94,6 +94,8 @@ public class AdminDashboardSqlServerTests(SqlServerFixture database)
             await TestTransactions.AddAsync(context, bam, bam2, 40m, statusCode: TransactionStatusCodes.Reversed,
                 createdAt: inPeriod);
             await TestTransactions.AddAsync(context, bam, bam2, 30m, statusCode: TransactionStatusCodes.Failed,
+                createdAt: inPeriod);
+            await TestTransactions.AddAsync(context, bam, bam2, 60m, TransactionTypeCodes.OwnCardTransfer,
                 createdAt: inPeriod);
             await TestTransactions.AddAsync(context, bam, bam2, 25m, createdAt: inPrevious);
             await TestTransactions.AddAsync(context, bam, bam2, 1000m, createdAt: beforePrevious);

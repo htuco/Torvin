@@ -20,7 +20,7 @@ public static class CardStateMachine
     public const string PendingNeedsCode = "Kartica još nije aktivirana kodom iz emaila.";
     public const string OnlyAdminCloses = "Karticu može zatvoriti samo administrator.";
     public const string NotAllowed = "Ovaj prelaz statusa kartice nije dozvoljen.";
-    public const string BalanceMoveNotAllowed = "Balans se može prebaciti samo s izgubljene ili ukradene kartice.";
+    public const string BalanceMoveNotAllowed = "Novac se može prebaciti samo s aktivne, izgubljene ili ukradene kartice.";
 
     // Lost, Stolen i Closed nemaju izlaz: kartica se ne vraća u upotrebu, a historija ostaje. Karticu na čekanju
     // vlasnik može otkazati (zatvoriti), jer inače zauzima mjesto u granici otvorenih kartica
@@ -63,9 +63,12 @@ public static class CardStateMachine
         }
     }
 
-    // Izgubljena i ukradena kartica nemaju izlaz, pa vlasnik s njih prebaci balans na svoju aktivnu karticu. Blokiranu
-    // karticu vlasnik ili admin mogu deblokirati, pa novac na njoj nije zarobljen
+    // S aktivne kartice vlasnik prebacuje iznos po izboru. Izgubljena i ukradena nemaju izlaz, pa s njih ide cijeli balans.
+    // Blokiranu karticu vlasnik ili admin mogu deblokirati, pa novac na njoj nije zarobljen
     public static bool CanMoveBalance(string statusCode) =>
+        statusCode == CardStatusCodes.Active || MovesWholeBalance(statusCode);
+
+    public static bool MovesWholeBalance(string statusCode) =>
         statusCode is CardStatusCodes.Lost or CardStatusCodes.Stolen;
 
     public static void EnsureCanMoveBalance(string statusCode)

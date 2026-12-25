@@ -650,3 +650,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: transakcija trazi posiljaoca, a dopuna ga nema.
 - Rjesenje/odluke: vlasnik je upisan i kao posiljalac i kao primalac, bez kartice posiljaoca, a ko je dodao pise u auditu.
 - Sljedece: prenos iznosa izmedju vlastitih kartica.
+
+### [2026-12-25] Prenos izmedju vlastitih kartica
+- Kontekst: novac se izmedju svojih kartica mogao prebaciti samo s izgubljene ili ukradene kartice, i to cijeli.
+- Danas uradjeno: s detalja aktivne kartice bira se iznos i druga kartica iste valute.
+- Problemi/blokade: isti endpoint sada ima dva pravila, pa je trebalo jasno odvojiti kad je iznos obavezan, a kad se odbija.
+- Rjesenje/odluke: aktivna trazi iznos, a prijavljena kartica i dalje prebacuje cijeli balans.
+- Sljedece: stednja u historiji kartice.

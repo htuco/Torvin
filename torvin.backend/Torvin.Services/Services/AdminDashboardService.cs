@@ -139,8 +139,11 @@ public sealed class AdminDashboardService(TorvinDbContext context, ITransactionS
         return volume;
     }
 
-    // Dopuna je ulaz novca u sistem, a ne promet između korisnika
+    // Promet je novac koji je prešao drugom korisniku. Dopuna je ulaz u sistem, a prenos između svojih kartica može
+    // ponavljati isti iznos, pa bi obje dizale promet bez ijednog plaćanja
+    private static readonly string[] NotTurnover = [TransactionTypeCodes.TopUp, TransactionTypeCodes.OwnCardTransfer];
+
     private IQueryable<Transaction> Turnover() =>
         context.Transactions.AsNoTracking().Where(t => t.TransactionStatus.Code == TransactionStatusCodes.Completed
-            && t.TransactionType.Code != TransactionTypeCodes.TopUp);
+            && !NotTurnover.Contains(t.TransactionType.Code));
 }

@@ -421,7 +421,8 @@ public class TransactionServiceTests
         return (fixture, lost, active);
     }
 
-    private static CardBalanceMoveRequest MoveTo(Card card) => new() { ToCardId = card.Id };
+    private static CardBalanceMoveRequest MoveTo(Card card, decimal? amount = null) =>
+        new() { ToCardId = card.Id, Amount = amount };
 
     [Theory]
     [InlineData(CardStatusCodes.Lost)]
@@ -462,11 +463,10 @@ public class TransactionServiceTests
     }
 
     [Theory]
-    [InlineData(CardStatusCodes.Active)]
     [InlineData(CardStatusCodes.Blocked)]
     [InlineData(CardStatusCodes.Pending)]
     [InlineData(CardStatusCodes.Closed)]
-    public async Task MoveBalance_FromCardThatIsNotLostOrStolen_IsRejected(string statusCode)
+    public async Task MoveBalance_FromBlockedPendingOrClosedCard_IsRejected(string statusCode)
     {
         var (fixture, from, active) = await LostCardAsync(statusCode);
 
@@ -475,6 +475,49 @@ public class TransactionServiceTests
 
         Assert.Equal(CardStateMachine.BalanceMoveNotAllowed, exception.Message);
         Assert.Equal(120m, await BalanceAsync(fixture, from));
+    }
+
+    [Theory]
+    [InlineData("45.50")]
+    [InlineData("120.00")]
+    public async Task MoveBalance_FromActiveCard_MovesOnlyRequestedAmount(string text)
+    {
+        var amount = decimal.Parse(text, CultureInfo.InvariantCulture);
+        var (fixture, from, active) = await LostCardAsync(CardStatusCodes.Active);
+
+        var response = await fixture.Service.MoveBalanceAsync(from.Id, MoveTo(active, amount));
+
+        Assert.Equal(120m - amount, await BalanceAsync(fixture, from));
+        Assert.Equal(30m + amount, await BalanceAsync(fixture, active));
+        Assert.Equal((TransactionTypeCodes.OwnCardTransfer, amount), (response.TransactionTypeCode, response.Amount));
+    }
+
+    [Fact]
+    public async Task MoveBalance_FromActiveCard_WithInvalidAmount_IsRejected()
+    {
+        var (fixture, from, active) = await LostCardAsync(CardStatusCodes.Active);
+
+        foreach (var amount in new decimal?[] { null, 0m, -1m, 10.005m })
+        {
+            await FieldErrorAsync(() => fixture.Service.MoveBalanceAsync(from.Id, MoveTo(active, amount)),
+                "amount", Money.InvalidAmount);
+        }
+
+        await FieldErrorAsync(() => fixture.Service.MoveBalanceAsync(from.Id, MoveTo(active, 120.01m)),
+            "amount", TransactionService.InsufficientFunds("1111"));
+        await FieldErrorAsync(() => fixture.Service.MoveBalanceAsync(from.Id, MoveTo(from, 10m)),
+            "toCardId", TransactionService.SameCard);
+        Assert.Equal(120m, await BalanceAsync(fixture, from));
+    }
+
+    [Fact]
+    public async Task MoveBalance_FromLostCardWithAmount_IsRejected()
+    {
+        var (fixture, lost, active) = await LostCardAsync();
+
+        await FieldErrorAsync(() => fixture.Service.MoveBalanceAsync(lost.Id, MoveTo(active, 50m)),
+            "amount", TransactionService.WholeBalanceOnly);
+        Assert.Equal(120m, await BalanceAsync(fixture, lost));
     }
 
     [Fact]

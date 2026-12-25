@@ -226,6 +226,26 @@ public class CardsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsy
     }
 
     [Fact]
+    public async Task MoveBalance_FromActiveCard_NeedsAmount_AndForeignCardIsNotFound()
+    {
+        var user = await UserAsync();
+        var fromId = await AddUserCardAsync(CardStatusCodes.Active, 80m);
+        var toId = await AddUserCardAsync(CardStatusCodes.Active, 0m);
+
+        var withoutAmount = await user.PostAsJsonAsync($"/cards/{fromId}/move-balance", new { toCardId = toId });
+        var tooPrecise = await user.PostAsJsonAsync($"/cards/{fromId}/move-balance", new { toCardId = toId, amount = 1.005m });
+        var foreign = await user.PostAsJsonAsync($"/cards/{await AddForeignCardAsync()}/move-balance",
+            new { toCardId = toId, amount = 10m });
+        var moved = await user.PostAsJsonAsync($"/cards/{fromId}/move-balance", new { toCardId = toId, amount = 25.5m });
+
+        Assert.Equal([Money.InvalidAmount], (await withoutAmount.Content.ReadFromJsonAsync<ErrorResponse>())!.Errors!["amount"]);
+        Assert.Equal([Money.InvalidAmount], (await tooPrecise.Content.ReadFromJsonAsync<ErrorResponse>())!.Errors!["amount"]);
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, moved.StatusCode);
+        Assert.Equal(25.5m, (await moved.Content.ReadFromJsonAsync<TransactionResponse>(Json))!.Amount);
+    }
+
+    [Fact]
     public async Task MoveBalance_Returns201WithTransaction_ForAdminIsForbidden_AndMissingCardIsFieldError()
     {
         var user = await UserAsync();
