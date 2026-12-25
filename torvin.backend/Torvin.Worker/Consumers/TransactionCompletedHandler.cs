@@ -7,7 +7,7 @@ using Torvin.Services.Notifications;
 namespace Torvin.Worker.Consumers;
 
 // Knjižena transakcija: primalac dobija "Primljena uplata", a pošiljalac potvrdu "Uplata poslana". Kod prenosa između
-// mojih kartica to je ista osoba, pa dobija samo "Balans prebačen". Plaćanje trajnog naloga vlasniku već javlja Worker
+// mojih kartica to je ista osoba, pa dobija samo "Novac prebačen". Plaćanje trajnog naloga vlasniku već javlja Worker
 // pri izvršenju, pa ovdje samo primalac dobija "Primljena uplata". Dopuna nema pošiljaoca, pa vlasnik dobija samo "Dopuna
 // kartice" s razlogom. Tip, imena i kartice se čitaju iz baze, a iznos i
 // valuta iz poruke

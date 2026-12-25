@@ -243,6 +243,13 @@ Content-Type: application/json
 
 { "toCardId": {{aminaActive.response.body.$.items[0].id}} }
 
+### 38a. Prenos dijela iznosa na svoju drugu aktivnu karticu iste valute (201). toCardId je ID te kartice; bez iznosa ili preko balansa: 400
+POST {{baseUrl}}/cards/{{myCard.response.body.$.items[0].id}}/move-balance
+Authorization: Bearer {{mobile.response.body.token}}
+Content-Type: application/json
+
+{ "toCardId": 0, "amount": 10.00 }
+
 ### 39. Prijava Selme, koja ima karticu na čekanju (200)
 # @name selma
 POST {{baseUrl}}/auth/login

@@ -38,7 +38,7 @@ public static class NotificationTemplates
     // Prenos između mojih kartica: jedna poruka vlasniku umjesto "Primili ste" i "Poslali ste" istoj osobi
     public static NotificationDraft BalanceMoved(int ownerUserId, int transactionId, string amount, string fromCardLast4,
         string toCardLast4) =>
-        new(ownerUserId, NotificationType.TransactionSent, "Balans prebačen",
+        new(ownerUserId, NotificationType.TransactionSent, "Novac prebačen",
             $"Prebačeno {amount} s kartice •••• {fromCardLast4} na karticu •••• {toCardLast4}.", transactionId);
 
     // Zahtjev za novac: nov ide platiocu, prihvatanje i odbijanje podnosiocu, otkazivanje platiocu. Druga strana je na kraju

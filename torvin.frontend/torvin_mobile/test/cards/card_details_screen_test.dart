@@ -313,6 +313,76 @@ void main() {
     expect(find.text('Kartica •••• 2222 nije aktivna.'), findsOneWidget);
   });
 
+  Finder transferButton() => find.widgetWithText(OutlinedButton, 'Prebaci na drugu karticu');
+
+  Future<void> openTransfer(WidgetTester tester, FakeApi fake) async {
+    await pumpAt(tester, fake, '/cards/7');
+    await tester.ensureVisible(transferButton());
+    await tester.pumpAndSettle();
+    await tester.tap(transferButton());
+    await tester.pumpAndSettle();
+  }
+
+  final transferAmount = find.descendant(of: find.byType(AmountField), matching: find.byType(TextField));
+
+  testWidgets('aktivna kartica: iznos na drugu karticu, bez same sebe u izboru', (tester) async {
+    final fake = api(cardJson(), targets: [cardJson(), plata]);
+    await openTransfer(tester, fake);
+    final dialog = find.byType(TorvinDialog);
+    expect(find.descendant(of: dialog, matching: find.byType(RadioListTile<int>)), findsOneWidget);
+
+    await tester.enterText(transferAmount, '5.000,00');
+    await tester.tap(find.widgetWithText(FilledButton, 'Prebaci'));
+    await tester.pumpAndSettle();
+    expect(find.text(Validators.insufficientFundsMessage('4821')), findsOneWidget);
+    expect(fake.sent('POST', '/cards/7/move-balance'), isEmpty);
+
+    await tester.enterText(transferAmount, '45,50');
+    await tester.tap(find.widgetWithText(FilledButton, 'Prebaci'));
+    await tester.pumpAndSettle();
+    expect(jsonDecode(fake.sent('POST', '/cards/7/move-balance').single.body), {'toCardId': 8, 'amount': 45.5});
+    expect(dialog, findsNothing);
+    expect(find.text('Prebačeno 45,50 BAM na karticu •••• 2222.'), findsOneWidget);
+    expect(fake.sent('GET', '/cards/7'), hasLength(2));
+  });
+
+  testWidgets('greška servera za drugu karticu stoji u dijalogu', (tester) async {
+    await openTransfer(tester, api(cardJson(), moveFails: true));
+    await tester.enterText(transferAmount, '10');
+    await tester.tap(find.widgetWithText(FilledButton, 'Prebaci'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: find.byType(TorvinDialog), matching: find.text('Kartica •••• 2222 nije aktivna.')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('kartice za prebacivanje koje se ne učitaju imaju ponovni pokušaj, i kad je pao šifarnik', (tester) async {
+    final fake = api(cardJson());
+    final statuses = fake.routes['GET /card-statuses']!;
+    fake.routes['GET /card-statuses'] = (_) => json(503, {'message': 'Servis nije dostupan.'});
+    await pumpAt(tester, fake, '/cards/7');
+    expect(tester.widget<OutlinedButton>(transferButton()).onPressed, isNull);
+    expect(find.text('Kartice za prebacivanje se nisu učitale. Servis nije dostupan.'), findsOneWidget);
+
+    fake.routes['GET /card-statuses'] = statuses;
+    await tester.ensureVisible(find.text('Pokušaj ponovo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pokušaj ponovo'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<OutlinedButton>(transferButton()).onPressed, isNotNull);
+    expect(find.textContaining('nisu učitale'), findsNothing);
+  });
+
+  testWidgets('bez druge aktivne kartice iste valute prebacivanje je onemogućeno uz razlog', (tester) async {
+    final euro = cardJson(id: 8, name: 'Putovanja', last4: '2222', currency: 'EUR', isDefault: false);
+    await pumpAt(tester, api(cardJson(), targets: [cardJson(), euro]), '/cards/7');
+
+    expect(tester.widget<OutlinedButton>(transferButton()).onPressed, isNull);
+    expect(find.text(moveBalanceNeedsCardReason('BAM')), findsOneWidget);
+  });
+
   testWidgets('bez ciljne kartice i s 5 otvorenih kartica: "Dodaj karticu" je onemogućeno uz razlog', (tester) async {
     final euro = cardJson(id: 8, name: 'Putovanja', last4: '2222', currency: 'EUR', isDefault: false);
     // Po statusu (na čekanju, aktivna, blokirana) 2 kartice, ukupno 6
