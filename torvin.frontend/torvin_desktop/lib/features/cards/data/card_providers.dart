@@ -47,7 +47,7 @@ class CardFilter {
 class CardFilterNotifier extends Notifier<CardFilter> {
   @override
   CardFilter build() {
-    ref.watch(authControllerProvider.select((auth) => auth.value?.token));
+    ref.watch(signInCountProvider);
     return const CardFilter();
   }
 
@@ -107,14 +107,19 @@ final cardCountProvider = FutureProvider.autoDispose<int>(
 );
 
 /// Kartica čiji su detalji otvoreni desno; `null` kad panel nije otvoren.
+///
+/// Nije `autoDispose`, jer je Anomalije postave prije nego što se ovaj ekran otvori. Traje jednu prijavu.
 class SelectedCard extends Notifier<int?> {
   @override
-  int? build() => null;
+  int? build() {
+    ref.watch(signInCountProvider);
+    return null;
+  }
 
   void select(int? id) => state = id;
 }
 
-final selectedCardProvider = NotifierProvider.autoDispose<SelectedCard, int?>(SelectedCard.new);
+final selectedCardProvider = NotifierProvider<SelectedCard, int?>(SelectedCard.new);
 
 /// Detalji jedne kartice i promjena statusa. Server vraća karticu s novim statusom, pa se panel i red tabele
 /// mijenjaju bez ponovnog učitavanja liste, a historija se čita ponovo.

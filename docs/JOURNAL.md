@@ -699,3 +699,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Znak u sredini prekrije dio koda, a sat na telefonu moze biti pogresan, pa bi nov kod odmah izgledao istekao.
 - Rjesenje/odluke: Najvisi nivo korekcije greske, a nacrtan kod se u testu cita pravim dekoderom. Rok se broji od slanja zahtjeva, ne po satu servera.
 - Sljedece: Desktop, promjena vlastite lozinke i pregledane anomalije.
+
+### [2026-12-25] Lozinka admina i pregled anomalija
+- Kontekst: Admin svoju lozinku nije mogao promijeniti s desktopa, a oznacene transakcije su se mogle samo gledati, pa se nije znalo sta je vec provjereno.
+- Danas uradjeno: Promjena lozinke je u korisnickom meniju, a oznacena transakcija dobija ishod "U redu" ili "Sumnjivo". Lista prvo pokazuje sta ceka pregled.
+- Problemi/blokade: Dva admina mogu istovremeno pregledati istu transakciju, a izbor kartice se gubio pri prelasku na ekran Kartice.
+- Rjesenje/odluke: Vazi prvi ishod, a drugi admin dobije poruku i vidi upisan ishod. Sumnjivo ne blokira karticu samo, nego vodi na nju. Polja za lozinku su zajednicka s mobilnom.
+- Sljedece: zavrsna provjera cijelog projekta.

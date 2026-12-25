@@ -5,7 +5,28 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../shared/period_query.dart';
 import 'anomaly_response.dart';
 
-/// Anomalije transakcija za administratora (`admin/anomalies`). Samo čitanje.
+/// Šta tabela pokazuje. Podrazumijevano je ono što admin još treba pregledati.
+enum AnomalyView {
+  waiting('Čeka pregled'),
+  reviewed('Pregledane'),
+  flagged('Sve označene'),
+  all('Sve provjerene');
+
+  const AnomalyView(this.label);
+
+  final String label;
+
+  Map<String, Object?> get query => {
+    'isAnomaly': this != all,
+    'reviewed': switch (this) {
+      waiting => false,
+      reviewed => true,
+      flagged || all => null,
+    },
+  };
+}
+
+/// Anomalije transakcija za administratora (`admin/anomalies`) i ishod njihovog pregleda.
 class AdminAnomaliesRepository {
   const AdminAnomaliesRepository(this._api);
 
@@ -13,11 +34,11 @@ class AdminAnomaliesRepository {
 
   final ApiClient _api;
 
-  /// Najveći skor prvi (sort na serveru). Bez `onlyFlagged` su tu i provjerene transakcije ispod praga. `fts` traži po
+  /// Najveći skor prvi (sort na serveru). `all` ima i provjerene transakcije ispod praga. `fts` traži po
   /// pošiljaocu i broju reference.
   Future<PagedResult<AnomalyResponse>> getPage({
     required int page,
-    required bool onlyFlagged,
+    required AnomalyView view,
     DateTimeRange? period,
     String fts = '',
   }) async {
@@ -26,7 +47,7 @@ class AdminAnomaliesRepository {
       query: {
         'page': page,
         'pageSize': pageSize,
-        'isAnomaly': onlyFlagged,
+        ...view.query,
         ...periodQuery(period),
         'fts': fts.isEmpty ? null : fts,
       },
@@ -34,10 +55,18 @@ class AdminAnomaliesRepository {
     return PagedResult.fromJson(json!, AnomalyResponse.fromJson);
   }
 
-  /// Broj označenih transakcija za zaglavlje: ukupan broj iz stranice s jednim redom.
-  Future<int> flaggedCount() async {
-    final json = await _api.get('/admin/anomalies', query: {'page': 1, 'pageSize': 1, 'isAnomaly': true});
+  /// Broj transakcija koje čekaju pregled, za zaglavlje: ukupan broj iz stranice s jednim redom.
+  Future<int> waitingCount() async {
+    final json = await _api.get('/admin/anomalies', query: {'page': 1, 'pageSize': 1, ...AnomalyView.waiting.query});
     return json!['totalCount'] as int;
+  }
+
+  Future<AnomalyResponse> review(int id, {required AnomalyOutcome outcome, required String note}) async {
+    final json = await _api.post(
+      '/admin/anomalies/$id/review',
+      body: {'outcome': outcome.apiName, 'note': note.isEmpty ? null : note},
+    );
+    return AnomalyResponse.fromJson(json!);
   }
 
   /// Doprinosi signala jedne označene transakcije. Traži se po broju reference, a ID potvrdi da je to baš ona.

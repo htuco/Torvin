@@ -39,7 +39,19 @@ class AuthController extends AsyncNotifier<AuthSession?> {
     final session = await ref.read(authRepositoryProvider).login(login: login, password: password, app: app);
     await ref.read(sessionStorageProvider).write(session);
     state = AsyncData(session);
+    ref.read(signInCountProvider.notifier).next();
   }
+
+  /// Korisnik ostaje prijavljen s novim tokenom, a svi stari prestaju važiti. Greška ide pozivaocu, da je forma prikaže.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async => replaceSession(
+    await ref
+        .read(authRepositoryProvider)
+        .changePassword(currentPassword: currentPassword, newPassword: newPassword, confirmPassword: confirmPassword),
+  );
 
   /// Ista prijava s novim podacima: ime poslije izmjene profila, ili token poslije promjene lozinke.
   Future<void> replaceSession(AuthSession session) async {
@@ -50,6 +62,7 @@ class AuthController extends AsyncNotifier<AuthSession?> {
   /// Korisnik odmah ide na prijavu. Token se opoziva na serveru, a lokalno se briše i kad poziv ne uspije.
   Future<void> signOut() async {
     state = const AsyncData(null);
+    ref.read(signInCountProvider.notifier).next();
     try {
       await ref.read(authRepositoryProvider).logout();
     } on ApiException {
@@ -67,6 +80,7 @@ class AuthController extends AsyncNotifier<AuthSession?> {
 
     ref.read(sessionNoticeProvider).show(expiredMessage);
     state = const AsyncData(null);
+    ref.read(signInCountProvider.notifier).next();
     await ref.read(sessionStorageProvider).clear();
   }
 }

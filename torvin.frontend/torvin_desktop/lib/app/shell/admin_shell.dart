@@ -5,6 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../features/reversals/data/reversal_providers.dart';
 import '../router/app_routes.dart';
+import 'password_dialog.dart';
 
 /// Okvir admin aplikacije (dizajn v3, `ADMIN-SHELL.md`): meni s grupama modula i korisničkim blokom lijevo, gornja
 /// traka i sadržaj rute desno.
@@ -288,7 +289,7 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// Korisnički blok na dnu menija: avatar, ime i rola, a klik otvara meni s temom i odjavom.
+/// Korisnički blok na dnu menija: avatar, ime i rola, a klik otvara meni s temom, lozinkom i odjavom.
 class _UserMenu extends ConsumerWidget {
   const _UserMenu();
 
@@ -326,6 +327,12 @@ class _UserMenu extends ConsumerWidget {
           leadingIcon: Icon(dark ? LucideIcons.sun : LucideIcons.moon, size: AppConstants.iconSize),
           onPressed: () => ref.read(themeModeControllerProvider.notifier).toggle(theme.brightness),
           child: Text(dark ? 'Svijetla tema' : 'Tamna tema'),
+        ),
+        MenuItemButton(
+          style: itemStyle,
+          leadingIcon: const Icon(LucideIcons.keyRound, size: AppConstants.iconSize),
+          onPressed: () => showPasswordDialog(context),
+          child: const Text('Promijeni lozinku'),
         ),
         const Divider(),
         MenuItemButton(

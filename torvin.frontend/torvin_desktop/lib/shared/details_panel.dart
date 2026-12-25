@@ -102,7 +102,7 @@ class PanelHeader extends StatelessWidget {
 
 /// Dugmad na dnu panela koja otvaraju povezan zapis na drugom ekranu.
 class PanelLinks extends StatelessWidget {
-  const PanelLinks({super.key, required this.children});
+  const PanelLinks({super.key, required this.children, this.last = true});
 
   /// Dva dugmeta s ikonom staju jedno do drugog tek s užim bočnim paddingom.
   static final ButtonStyle pairStyle = OutlinedButton.styleFrom(
@@ -111,14 +111,17 @@ class PanelLinks extends StatelessWidget {
 
   final List<Widget> children;
 
+  /// Red iznad drugog reda dugmadi je 8 od njega, a zadnji 20 od dna panela.
+  final bool last;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppConstants.detailsPanelPadding,
         0,
         AppConstants.detailsPanelPadding,
-        AppConstants.detailsPanelPadding,
+        last ? AppConstants.detailsPanelPadding : AppConstants.spacingSM,
       ),
       child: Row(
         children: [

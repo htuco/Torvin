@@ -1,5 +1,6 @@
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../anomalies/data/anomaly_response.dart';
 import 'audit_log_response.dart';
 
 /// Jedna promijenjena vrijednost iz audit zapisa, spremna za prikaz.
@@ -26,6 +27,7 @@ abstract final class AuditLabels {
     'SavingsWithdrawal': 'Povlačenje štednje',
     'UserDeactivated': 'Korisnik blokiran',
     'UserActivated': 'Korisnik aktiviran',
+    'AnomalyReviewed': 'Anomalija pregledana',
   };
 
   static const String card = 'Card';
@@ -38,6 +40,7 @@ abstract final class AuditLabels {
     'ReversalRequest': 'Poništenje',
     'StandingOrder': 'Trajni nalog',
     'SavingsGoal': 'Cilj štednje',
+    'TransactionAnomaly': 'Anomalija',
   };
 
   static const Map<String, String> _fields = {
@@ -55,6 +58,8 @@ abstract final class AuditLabels {
     'RejectionReason': 'Razlog odbijanja',
     'CancellationReason': 'Razlog otkazivanja',
     'DecisionReason': 'Obrazloženje',
+    'ReviewOutcome': 'Ishod pregleda',
+    'ReviewNote': 'Napomena',
   };
 
   /// Kod koji ova verzija ne poznaje prikaže se kakav jeste, da zapis ne nestane iz traga.
@@ -88,6 +93,7 @@ abstract final class AuditLabels {
     }
     return switch (field) {
           'Status' => _status(entityType, '$value', cardStatuses),
+          'ReviewOutcome' => AnomalyOutcome.values.where((item) => item.apiName == value).firstOrNull?.label,
           'IsActive' => value == true ? 'Aktivan' : 'Blokiran',
           'Frequency' => StandingOrderFrequency.values.where((item) => item.apiName == value).firstOrNull?.label,
           'StartDate' || 'EndDate' => switch (DateTime.tryParse('$value')) {

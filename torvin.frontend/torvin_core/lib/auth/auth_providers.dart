@@ -28,6 +28,17 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(
 
 final authControllerProvider = AsyncNotifierProvider<AuthController, AuthSession?>(AuthController.new);
 
+/// Mijenja se prijavom, odjavom i istekom prijave, a promjena lozinke ili imena ga ne dira. Stanje koje traje jednu
+/// prijavu (filteri, izabran red) prati njega, a ne token, jer se token promijeni i dok je ekran otvoren.
+class SignInCount extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void next() => state++;
+}
+
+final signInCountProvider = NotifierProvider<SignInCount, int>(SignInCount.new);
+
 final sessionNoticeProvider = Provider<SessionNotice>((ref) => SessionNotice());
 
 /// Poruka za ekran prijave kad korisnik tamo dođe sam od sebe (npr. istekla prijava).

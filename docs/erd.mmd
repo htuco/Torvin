@@ -17,6 +17,7 @@ erDiagram
     TransactionCategories |o--o{ Transactions : "kategorija (opc.)"
     Transactions |o--o{ Transactions : "OriginalTransactionId (korektivna)"
     Transactions ||--o| TransactionAnomalies : "1:1"
+    Users |o--o{ TransactionAnomalies : "ReviewedBy"
     Transactions ||--o{ ReversalRequests : ""
     Users ||--o{ ReversalRequests : "RequestedBy / DecidedBy"
     Users ||--o{ MoneyRequests : "Requester / Payer"
@@ -100,7 +101,11 @@ erDiagram
         decimal FrequencyScore
         decimal TimeScore
         decimal RecipientScore
-        bool IsAnomaly }
+        bool IsAnomaly
+        int ReviewOutcome "enum, null"
+        string ReviewNote "500, null"
+        datetime ReviewedAt "null"
+        int ReviewedByUserId FK "null" }
     ReversalRequests { int Id PK
         int TransactionId FK
         int RequestedByUserId FK

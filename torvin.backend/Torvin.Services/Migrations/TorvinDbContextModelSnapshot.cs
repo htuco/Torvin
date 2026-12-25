@@ -1264,6 +1264,20 @@ namespace Torvin.Services.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("ReviewOutcome")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Score")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
@@ -1277,10 +1291,15 @@ namespace Torvin.Services.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ReviewedByUserId");
+
                     b.HasIndex("TransactionId")
                         .IsUnique();
 
-                    b.ToTable("TransactionAnomalies");
+                    b.ToTable("TransactionAnomalies", t =>
+                        {
+                            t.HasCheckConstraint("CK_TransactionAnomalies_ReviewOutcome", "[ReviewOutcome] BETWEEN 1 AND 2");
+                        });
                 });
 
             modelBuilder.Entity("Torvin.Services.Database.Entities.TransactionCategory", b =>
@@ -2008,11 +2027,18 @@ namespace Torvin.Services.Migrations
 
             modelBuilder.Entity("Torvin.Services.Database.Entities.TransactionAnomaly", b =>
                 {
+                    b.HasOne("Torvin.Services.Database.Entities.User", "ReviewedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Torvin.Services.Database.Entities.Transaction", "Transaction")
                         .WithOne()
                         .HasForeignKey("Torvin.Services.Database.Entities.TransactionAnomaly", "TransactionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ReviewedByUser");
 
                     b.Navigation("Transaction");
                 });

@@ -112,6 +112,7 @@ class _Server {
       'items': [
         for (final id in [1, _id])
           {
+            'id': 1,
             'transactionId': id,
             'referenceNumber': 'TRV-2026-000$id',
             'senderUserId': 5,

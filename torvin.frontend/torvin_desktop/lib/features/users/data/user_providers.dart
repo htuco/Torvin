@@ -28,7 +28,7 @@ class UserFilter {
 class UserFilterNotifier extends Notifier<UserFilter> {
   @override
   UserFilter build() {
-    ref.watch(authControllerProvider.select((auth) => auth.value?.token));
+    ref.watch(signInCountProvider);
     return const UserFilter();
   }
 
@@ -91,7 +91,7 @@ final userCountsProvider = FutureProvider.autoDispose<({int total, int active})>
 class SelectedUser extends Notifier<int?> {
   @override
   int? build() {
-    ref.watch(authControllerProvider.select((auth) => auth.value?.token));
+    ref.watch(signInCountProvider);
     return null;
   }
 
