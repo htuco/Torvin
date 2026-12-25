@@ -4,12 +4,15 @@ import 'package:torvin_core/torvin_core.dart';
 /// Bijeli panel s ivicom, sjenom kartice i uvučenim razdjelnicima između redova. Boja je na `Material`, pa se vidi
 /// talas dodira na redu.
 class DetailsPanel extends StatelessWidget {
-  const DetailsPanel({super.key, required this.children});
+  const DetailsPanel({super.key, required this.children, this.padding = _padding});
 
   /// Lista zapisa (transakcije, omiljeni).
-  const DetailsPanel.list({super.key, required this.children});
+  const DetailsPanel.list({super.key, required this.children, this.padding = _padding});
+
+  static const EdgeInsets _padding = EdgeInsets.symmetric(vertical: AppConstants.panelInset);
 
   final List<Widget> children;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +30,7 @@ class DetailsPanel extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppConstants.panelInset),
+          padding: padding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

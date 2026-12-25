@@ -664,7 +664,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             AuthorUser = users["desktop"],
             Title = "Radno vrijeme podrške za praznike",
             Content = "Tokom praznika podrška odgovara na upite od 09:00 do 15:00. Transferi, kartice i trajni nalozi rade kao i inače, bez prekida.",
-            Image = LoadImage("news-4.jpg"),
+            Image = LoadImage("news-7.jpg"),
             ImageContentType = "image/jpeg",
             PublishedAt = DaysAgo(-3),
             CreatedAt = _now,

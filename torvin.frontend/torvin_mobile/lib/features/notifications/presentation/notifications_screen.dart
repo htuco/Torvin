@@ -17,7 +17,7 @@ import 'notification_tile.dart';
 
 /// Tab Obavijesti: moje notifikacije, najnovija prva, s filterom Sve / Nepročitane i "Označi sve" u zaglavlju. Dodir
 /// označi notifikaciju pročitanom i otvori njen ekran. Broj na tabu osvježava polling (30 s), a kad poller javi
-/// novu, i otvorena lista se učita iznova. Segment News prikazuje obavijesti administracije.
+/// novu, i otvorena lista se učita iznova. Segment Novosti prikazuje obavijesti administracije.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -123,7 +123,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           children: [
             TabHeader(
               title: 'Obavijesti',
-              // Bez nepročitanih nema šta označiti, pa je dugme sivo. Na segmentu News je skriveno, ali drži mjesto,
+              // Bez nepročitanih nema šta označiti, pa je dugme sivo. Na segmentu Novosti je skriveno, ali drži mjesto,
               // da segment ne skoči
               action: Visibility(
                 visible: !_news,
@@ -137,7 +137,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
             ),
             TorvinSegmented<bool>(
-              options: const [('Notifikacije', false), ('News', true)],
+              options: const [('Notifikacije', false), ('Novosti', true)],
               selected: _news,
               onSelected: (news) => setState(() => _news = news),
             ),

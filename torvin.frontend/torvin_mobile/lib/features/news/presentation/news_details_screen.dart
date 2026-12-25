@@ -25,7 +25,7 @@ class NewsDetailsScreen extends ConsumerWidget {
     final news = ref.watch(newsDetailsProvider(newsId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('News')),
+      appBar: AppBar(title: const Text('Novosti')),
       body: SafeArea(
         bottom: false,
         child: news.when(

@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import 'category_icon.dart';
+
 /// Kako red pokazuje kad je transakcija bila.
 enum TransactionTileDate {
-  /// "05.05.2026 · 14:22": historija kartice (1g).
+  /// "05.05. · 14:22", a izvan tekuće godine s godinom: historija kartice (v3 §5).
   dateTime,
 
   /// "14:22 · •••• 4821": historija grupisana po danu, gdje je datum u zaglavlju dana (1o).
   time,
 
-  /// "Danas, 14:22", "Jučer, 09:15" ili datum: zadnje transakcije na Početnoj (1b).
+  /// "Danas, 14:22", "Jučer, 09:15" ili datum: transakcije u razgovoru s Vinom.
   recent,
+
+  /// "Primljeno · •••• 4821": Početna, gdje je datum u zaglavlju grupe (v3 §3).
+  direction,
 }
 
-/// Red historije: smjer kao ikona, druga strana, vrijeme i iznos s predznakom. Status se prikazuje samo kad
+/// Red historije: kategorija ili inicijali, druga strana, vrijeme i iznos s predznakom. Status se prikazuje samo kad
 /// transakcija nije izvršena, jer je izvršena uobičajen slučaj, i to u istom redu s vremenom (1o). Dodir otvara
 /// detalje. Prenos između mojih kartica nosi naziv tipa umjesto imena, a van historije kartice je neutralan (ikona
 /// prenosa, iznos bez predznaka), jer ukupan balans ne mijenja.
@@ -45,33 +50,36 @@ class TransactionTile extends StatelessWidget {
     final rowHeight = AppConstants.listRowLineHeight / theme.textTheme.bodyLarge!.fontSize!;
     final myCard = transaction.myCardLast4Digits;
     final subtitle = switch (date) {
-      TransactionTileDate.dateTime => DateFormatter.dateTime(transaction.createdAt),
+      TransactionTileDate.dateTime =>
+        '${_day(transaction.createdAt)} · ${DateFormatter.time(transaction.createdAt)}',
       TransactionTileDate.time =>
         [DateFormatter.time(transaction.createdAt), if (myCard != null) CardResponse.mask(myCard)].join(' · '),
       TransactionTileDate.recent => DateFormatter.recent(transaction.createdAt),
+      TransactionTileDate.direction => [
+        transaction.direction == TransactionDirection.sent ? 'Poslano' : 'Primljeno',
+        if (myCard != null) CardResponse.mask(myCard),
+      ].join(' · '),
     };
 
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.spacingRow),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppConstants.spacingMD,
+          vertical: AppConstants.transactionRowPadding,
+        ),
         child: Row(
           children: [
+            // Ikona kategorije, a bez nje inicijali druge strane. Smjer daju boja i predznak (v3 §1)
             Container(
-              width: AppConstants.listIconBox,
-              height: AppConstants.listIconBox,
+              width: AppConstants.transactionRowAvatar,
+              height: AppConstants.transactionRowAvatar,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                // Poslana je neutralna, a primljena zelena (1b, 1o)
                 color: sent || neutral ? scheme.surfaceContainerHigh : colors.successTint,
-                borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+                shape: BoxShape.circle,
               ),
-              child: Icon(
-                neutral
-                    ? LucideIcons.arrowLeftRight
-                    : (sent ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft),
-                size: AppConstants.listIconSize,
-                color: sent || neutral ? scheme.onSurface : colors.successText,
-              ),
+              child: _avatar(context, sent || neutral ? colors.neutralChip : colors.successChip),
             ),
             const SizedBox(width: AppConstants.spacingRow),
             Expanded(
@@ -90,7 +98,12 @@ class TransactionTile extends StatelessWidget {
                     runSpacing: AppConstants.statusRowGap,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      ),
                       if (!transaction.isCompleted)
                         StatusLabel(
                           label: transaction.transactionStatusName,
@@ -106,11 +119,40 @@ class TransactionTile extends StatelessWidget {
               neutral ? transaction.amount : transaction.signedAmount,
               currency: transaction.currencyCode,
               signed: !neutral,
-              style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600, height: rowHeight),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                height: rowHeight,
+                color: neutral ? scheme.onSurface : (sent ? colors.errorText : colors.successText),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  static String _day(DateTime value) => value.toLocal().year == DateTime.now().year
+      ? DateFormatter.shortDate(value)
+      : DateFormatter.date(value);
+
+  Widget _avatar(BuildContext context, Color color) {
+    final category = transaction.transactionCategoryName;
+    if (category != null || transaction.isOwnCardTransfer) {
+      return Icon(
+        transaction.isOwnCardTransfer ? LucideIcons.arrowLeftRight : categoryIcon(category!),
+        size: AppConstants.listIconSize,
+        color: color,
+      );
+    }
+    final initials = [transaction.counterpartyFirstName, transaction.counterpartyLastName]
+        .where((part) => part.isNotEmpty)
+        .map((part) => part[0])
+        .join()
+        .toUpperCase();
+    return Text(
+      initials,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color),
     );
   }
 }

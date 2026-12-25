@@ -1,25 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../cards/presentation/virtual_card_view.dart';
-import '../data/dashboard_providers.dart';
 import 'carousel_dots.dart';
 
-/// Moje otvorene kartice na Početnoj: horizontalna lista s tačkama ispod (1b). Nije `PageView`, jer on traži fiksnu
-/// visinu, a red ispod kartice (tip, status, balans) se na uskom ekranu prelama u dva reda.
-class CardCarousel extends ConsumerStatefulWidget {
+/// Moje otvorene kartice na Početnoj: horizontalna lista s tačkama ispod (v3 §3). Ispod kartica nema ničega: sve
+/// akcije i stanje su na detaljima, koje otvara dodir.
+class CardCarousel extends StatefulWidget {
   const CardCarousel({super.key, required this.cards});
 
   final List<CardResponse> cards;
 
   @override
-  ConsumerState<CardCarousel> createState() => _CardCarouselState();
+  State<CardCarousel> createState() => _CardCarouselState();
 }
 
-class _CardCarouselState extends ConsumerState<CardCarousel> {
+class _CardCarouselState extends State<CardCarousel> {
   static const double _step = AppConstants.carouselCardWidth + AppConstants.spacingRow;
 
   final ScrollController _controller = ScrollController();
@@ -50,7 +48,6 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final hidden = ref.watch(amountsHiddenProvider);
     final cards = widget.cards;
 
     return Column(
@@ -60,6 +57,8 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
         SingleChildScrollView(
           controller: _controller,
           scrollDirection: Axis.horizontal,
+          // Sjena kartice ide van okvira liste
+          clipBehavior: Clip.none,
           padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,7 +70,7 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
                   child: InkWell(
                     onTap: () => context.push(AppRoutes.cardDetails(cards[i].id)),
                     borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-                    child: VirtualCardView(card: cards[i], showName: true, hideBalance: hidden),
+                    child: VirtualCardView.face(cards[i]),
                   ),
                 ),
               ],

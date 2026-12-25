@@ -10,6 +10,7 @@ import '../../../app/widgets/filter_chips.dart';
 import '../../cards/data/card_providers.dart';
 import '../../recipients/data/recipient_models.dart';
 import '../../recipients/data/recipient_providers.dart';
+import '../../budget/data/budget_providers.dart';
 import '../data/transaction_providers.dart';
 import 'card_picker_field.dart';
 import 'confirm_transaction_dialog.dart';
@@ -98,6 +99,9 @@ class _NewTransactionFormState extends ConsumerState<_NewTransactionForm> with A
 
   late int _cardId;
   Recipient? _recipient;
+
+  /// Kategorija troška za budžet, neobavezna.
+  int? _categoryId;
 
   /// Greška skeniranog koda (`code`), ispod primaoca dok se primalac ne promijeni.
   String? _codeError;
@@ -195,12 +199,16 @@ class _NewTransactionFormState extends ConsumerState<_NewTransactionForm> with A
             toUserId: recipient.userId,
             amountCents: cents,
             note: note,
+            categoryId: _categoryId,
           );
       if (!mounted) {
         return;
       }
       // Balans kartice, njena historija i moja historija su se promijenili
       refreshTransactions(ref, cardId: card.id);
+      if (_categoryId != null) {
+        refreshBudgets(ref);
+      }
       context.pushReplacement(AppRoutes.transactionSent, extra: transaction);
     });
   }
@@ -294,6 +302,14 @@ class _NewTransactionFormState extends ConsumerState<_NewTransactionForm> with A
                     forceErrorText: serverError('note'),
                     validator: Validators.note,
                   ),
+                  const SizedBox(height: AppConstants.spacingMD),
+                  _CategoryDropdown(
+                    error: serverError('transactionCategoryId'),
+                    onChanged: (id) {
+                      _categoryId = id;
+                      clearServerError('transactionCategoryId');
+                    },
+                  ),
                   if (apiError != null) ...[
                     const SizedBox(height: AppConstants.spacingSM),
                     FormErrorText(apiError?.message),
@@ -317,6 +333,39 @@ class _NewTransactionFormState extends ConsumerState<_NewTransactionForm> with A
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Neobavezan izbor kategorije. Dok se šifarnik učitava ili ako se ne učita, slanje radi i bez njega.
+class _CategoryDropdown extends ConsumerWidget {
+  const _CategoryDropdown({required this.error, required this.onChanged});
+
+  final String? error;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final categories = ref.watch(transactionCategoriesProvider);
+    final list = categories.value;
+    if (list == null) {
+      return categories.hasError && !categories.isLoading
+          ? ErrorState(
+              title: 'Kategorije se nisu učitale',
+              message: ApiException.messageOf(categories.error!),
+              onRetry: () => ref.invalidate(transactionCategoriesProvider),
+            )
+          : const SizedBox.shrink();
+    }
+    return TorvinDropdownField<int?>(
+      label: 'Kategorija (opciono)',
+      helper: 'Trošak s kategorijom ulazi u mjesečni budžet.',
+      forceErrorText: error,
+      items: [
+        const DropdownMenuItem(value: null, child: Text('Bez kategorije')),
+        for (final category in list) DropdownMenuItem(value: category.id, child: Text(category.name)),
+      ],
+      onChanged: onChanged,
     );
   }
 }

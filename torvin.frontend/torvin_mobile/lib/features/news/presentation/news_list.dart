@@ -12,7 +12,7 @@ import '../../../app/widgets/search_field.dart';
 import '../data/news_providers.dart';
 import 'news_tile.dart';
 
-/// Segment News na ekranu Obavijesti: pretraga po naslovu i lista objavljenih obavijesti.
+/// Segment Novosti na ekranu Obavijesti: pretraga po naslovu i lista objavljenih obavijesti.
 class NewsList extends ConsumerStatefulWidget {
   const NewsList({super.key});
 

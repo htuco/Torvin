@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/router/app_router.dart';
 import 'package:torvin_mobile/features/cards/data/card_providers.dart';
-import 'package:torvin_mobile/features/cards/presentation/virtual_card_view.dart';
 import 'package:torvin_mobile/features/dashboard/presentation/dashboard_empty_states.dart';
 import 'package:torvin_mobile/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:torvin_mobile/features/dashboard/presentation/quick_actions.dart';
@@ -68,9 +67,9 @@ void main() {
     // Zaglavlje je visoko kao avatar (1b: 44), koji vodi na profil
     expect(tester.getSize(find.byTooltip('Profil')).height, AppConstants.greetingAvatarSize);
     expect(find.text('3.475,78 BAM'), findsOneWidget);
-    // EUR je u kartici balansa i ispod EUR kartice
-    expect(find.text('400,00 EUR'), findsNWidgets(2));
-    expect(find.byType(VirtualCardView), findsNWidgets(2));
+    // Stanje kartica nije na Početnoj, pa je EUR samo u kartici balansa
+    expect(find.text('400,00 EUR'), findsOneWidget);
+    expect(find.byType(TorvinCard), findsNWidgets(2));
     expect(actionEnabled(tester, 'Zatraži'), isTrue);
     // Kartice napretka su između karusela i zadnjih transakcija (1b), pa su transakcije niže
     await tester.scrollUntilVisible(find.text('Marko Petrović'), 200, scrollable: find.byType(Scrollable).first);
@@ -90,7 +89,12 @@ void main() {
       tester.getTopLeft(find.text('Zahtjevi za novac')).dy,
       lessThan(tester.getTopLeft(find.text('Omiljeni primaoci')).dy),
     );
-    expect(find.text(DateFormatter.recent(DateTime.parse('2026-11-20T09:15:00Z'))), findsOneWidget);
+    // Datum je u zaglavlju grupe, a u redu smjer
+    expect(
+      find.text(DateFormatter.dayHeader(DateTime.parse('2026-11-20T09:15:00Z')).toUpperCase(), skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Poslano', skipOffstage: false), findsOneWidget);
     // Privremena dugmad stare Početne su nestala, a moduli koji još ne rade se ne prikazuju. "Obavijesti" je tab u
     // donjoj traci, pa se traži samo u sadržaju Početne
     for (final missing in ['Pošalji novac', 'Obavijesti', 'Asistent']) {
@@ -102,24 +106,24 @@ void main() {
     }
   });
 
-  testWidgets('oko sakrije ukupan balans i balanse kartica, a drugi dodir ih vrati', (tester) async {
+  testWidgets('oko sakrije ukupan balans, a drugi dodir ga vrati', (tester) async {
     await pumpAt(
       tester,
       api(dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()], transactions: [transactionJson()])),
       '/dashboard',
     );
-    expect(find.text('1.245,00 BAM'), findsNWidgets(2));
+    expect(find.text('1.245,00 BAM'), findsOneWidget);
     // Oko je veliko kao u 1b, bez dodirne površine 48 koja bi povisila karticu balansa
     expect(tester.getSize(find.byTooltip('Sakrij iznose')), const Size.square(AppConstants.iconSize));
 
     await tester.tap(find.byTooltip('Sakrij iznose'));
     await tester.pumpAndSettle();
     expect(find.text('1.245,00 BAM'), findsNothing);
-    expect(find.text('${MoneyText.hiddenDigits} BAM'), findsNWidgets(2));
+    expect(find.text('${MoneyText.hiddenDigits} BAM'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Prikaži iznose'));
     await tester.pumpAndSettle();
-    expect(find.text('1.245,00 BAM'), findsNWidgets(2));
+    expect(find.text('1.245,00 BAM'), findsOneWidget);
   });
 
   testWidgets('bez aktivne kartice Pošalji, Zatraži i QR su onemogućeni uz jedan razlog', (tester) async {
@@ -326,11 +330,13 @@ void main() {
     fake.routes['GET /savings-goals'] = (_) => json(200, page([savingsGoalJson()]));
     await pumpAt(tester, fake, '/dashboard');
 
-    await tester.scrollUntilVisible(find.text('Štednja · Auto'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Auto'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('1.240,00 BAM'), findsOneWidget);
-    expect(find.text('62 % od 2.000,00 BAM'), findsOneWidget);
+    expect(find.text('62%'), findsOneWidget);
 
-    await tester.tap(find.text('Štednja · Auto'));
+    await tester.ensureVisible(find.text('Auto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Auto'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Štednja'), findsOneWidget);
   });
@@ -340,7 +346,7 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Nema aktivnog cilja'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Štednja'), findsOneWidget);
-    expect(find.text('Dodirnite da napravite cilj.'), findsOneWidget);
+    expect(find.text('Postavi cilj'), findsOneWidget);
   });
 
   testWidgets('kartica "Budžet" pokazuje potrošeno u mjesecu, traku i stanje, a dodir otvara Budžet', (tester) async {
@@ -360,14 +366,17 @@ void main() {
     fake.routes['GET /budgets'] = (_) => json(200, page([budgetJson()]));
     await pumpAt(tester, fake, '/dashboard');
 
-    await tester.scrollUntilVisible(find.text('Budžet · Maj'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('850,00 BAM'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('85%'), findsOneWidget);
     expect(find.text('850,00 BAM'), findsOneWidget);
     expect(find.text('Blizu limita'), findsOneWidget);
     // Tačka 8 i razmak 6 kao u 1b, a ne 7 i 4 iz reda liste
     final status = tester.widget<StatusLabel>(find.byType(StatusLabel));
     expect((status.dotSize, status.gap), (AppConstants.statusDotSize, AppConstants.chipGap));
 
-    await tester.tap(find.text('Budžet · Maj'));
+    await tester.ensureVisible(find.text('850,00 BAM'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('850,00 BAM'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Budžet'), findsOneWidget);
   });
@@ -375,8 +384,8 @@ void main() {
   testWidgets('bez budžeta kartica "Budžet" poziva da se postavi limit', (tester) async {
     await pumpAt(tester, api(dashboardJson(balances: [balanceJson('BAM', 1245)], cards: [cardJson()])), '/dashboard');
 
-    await tester.scrollUntilVisible(find.text('Nema budžeta'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Postavi budžet'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Budžet'), findsOneWidget);
-    expect(find.text('Dodirnite da postavite limit.'), findsOneWidget);
+    expect(find.text('${DateFormatter.monthName(DateTime.now().month)} nije postavljen'), findsOneWidget);
   });
 }
