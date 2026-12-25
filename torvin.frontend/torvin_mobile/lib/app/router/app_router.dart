@@ -13,6 +13,7 @@ import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/cards/presentation/activate_card_screen.dart';
 import '../../features/cards/presentation/add_card_screen.dart';
 import '../../features/cards/presentation/card_details_screen.dart';
+import '../../features/cards/presentation/card_opening.dart';
 import '../../features/cards/presentation/cards_screen.dart';
 import '../../features/cards/presentation/receive_code_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
@@ -173,7 +174,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(path: 'new', parentNavigatorKey: rootKey, builder: (_, _) => const AddCardScreen()),
                 GoRoute(
                   path: ':id',
-                  builder: (context, state) => _withId(context, state, (id) => CardDetailsScreen(cardId: id)),
+                  // Kartica otvorena iz snopa ili s Početne uleti u detalje, a ostali ulazi imaju običan prelaz
+                  pageBuilder: (context, state) {
+                    final opened = state.extra is OpenedCard ? state.extra! as OpenedCard : null;
+                    final screen = _withId(context, state, (id) => CardDetailsScreen(cardId: id, opened: opened));
+                    return opened?.from == null
+                        ? MaterialPage(key: state.pageKey, name: state.name, child: screen)
+                        : CardDetailsPage(key: state.pageKey, name: state.name, child: screen);
+                  },
                   routes: [
                     GoRoute(
                       path: 'activate',

@@ -129,7 +129,7 @@ Kartica ukupnog balansa je prva strana karusela, a iza nje su do tri najnovije n
 strane se same mijenjaju svakih 10 sekundi (dodir odgađa, a uz isključeno kretanje na uređaju stoje), a dodir na novost
 otvara detalje. Ako novosti nema ili se ne učitaju, ostaje samo balans.
 
-Kartice (tab Kartice): lista s filterom po statusu, detalji s historijom kartice (filter poslano/primljeno), dodavanje
+Kartice (tab Kartice): snop koji se raširi dugmetom ili povlačenjem i lista s filterom po statusu, detalji s historijom kartice (filter poslano/primljeno), dodavanje
 (tip, valuta, broj, mjesec i godina isteka, pa kod iz emaila), blokiranje uz potvrdu, deblokiranje, prijava gubitka
 ili krađe, QR kod za primanje i prebacivanje iznosa na svoju drugu karticu iste valute. Za prebacivanje korisnik `mobile`
 prvo deblokira karticu "Posao". Akcija koja za status kartice nije moguća je onemogućena, a ispod piše zašto. Za probu

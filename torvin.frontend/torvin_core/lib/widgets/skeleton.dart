@@ -32,13 +32,23 @@ class _Bar extends StatelessWidget {
 
 /// Blok sadržaja koji se učitava (npr. balans ili kartica): visina 88 iz DS-a ili visina tog sadržaja.
 class SkeletonBlock extends StatelessWidget {
-  const SkeletonBlock({super.key, this.height = AppConstants.skeletonBlockHeight, this.width});
+  const SkeletonBlock({
+    super.key,
+    this.height = AppConstants.skeletonBlockHeight,
+    this.width,
+    this.radius = AppConstants.radiusCard,
+    this.weak = false,
+  });
 
   final double height;
   final double? width;
+  final double radius;
+
+  /// Slabija nijansa, za blok iza drugog bloka (snop kartica).
+  final bool weak;
 
   @override
-  Widget build(BuildContext context) => _Bar(height: height, width: width, radius: AppConstants.radiusCard);
+  Widget build(BuildContext context) => _Bar(height: height, width: width, radius: radius, weak: weak);
 }
 
 /// Red liste koji se učitava: kvadrat ikone, dvije linije teksta i iznos desno. `index` smjenjuje širine iz DS-a, da
@@ -84,28 +94,22 @@ class SkeletonRow extends StatelessWidget {
   }
 }
 
-/// Lista koja se učitava: blokovi iznad (npr. balans ili kartice) i redovi, s razmakom 12. Ne skrola, pa se na niskom
-/// ekranu odreže, a ne prelije. Čitač ekrana čuje "Učitavanje".
+/// Lista koja se učitava: [top] ili blokovi 88 iznad i redovi, s razmakom 12. Ne skrola, pa se na niskom ekranu
+/// odreže, a ne prelije. Čitač ekrana čuje "Učitavanje".
 class SkeletonList extends StatelessWidget {
   const SkeletonList({
     super.key,
     this.rows = AppConstants.skeletonListRows,
     this.blocks = 0,
-    this.blockHeight = AppConstants.skeletonBlockHeight,
-    this.blockWidth,
-    this.gap = AppConstants.spacingRow,
+    this.top,
     this.padding = EdgeInsets.zero,
   });
 
   final int rows;
   final int blocks;
-  final double blockHeight;
 
-  /// Širina bloka (npr. kartica 300), a bez nje blok ide preko cijele širine.
-  final double? blockWidth;
-
-  /// Razmak između blokova i redova: 12 (DS), a između kartica 16 (1f).
-  final double gap;
+  /// Oblik sadržaja iznad redova kad nije običan blok (kartica, snop, karusel).
+  final Widget? top;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -119,15 +123,10 @@ class SkeletonList extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           padding: padding,
           children: [
+            ?top,
             for (var i = 0; i < blocks + rows; i++) ...[
-              if (i > 0) SizedBox(height: gap),
-              if (i < blocks)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: SkeletonBlock(height: blockHeight, width: blockWidth),
-                )
-              else
-                SkeletonRow(index: i - blocks),
+              if (i > 0 || top != null) const SizedBox(height: AppConstants.spacingRow),
+              if (i < blocks) const SkeletonBlock() else SkeletonRow(index: i - blocks),
             ],
           ],
         ),

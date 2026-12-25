@@ -333,13 +333,25 @@ class AppConstants {
   static const double statusRowGap = 2;
 
   /// Lice kartice (dizajn v3 §2): zaobljenje 18, sjena `0 14 30`; mala kartica 48×32 zaobljenja 7. U snopu svaka
-  /// viri 72. Skeleton je kartica širine 300 (omjer 1,586), a tri takve popune listu na telefonu iz dizajna.
+  /// viri 72, a raširene su jedna ispod druge s razmakom 16.
   static const double cardFaceRadius = 18;
   static const BoxShadow cardFaceShadow = BoxShadow(color: Color(0x2E0F172A), offset: Offset(0, 14), blurRadius: 30);
   static const double miniCardWidth = 48;
   static const double miniCardHeight = 32;
   static const double miniCardRadius = 7;
   static const double walletStep = 72;
+
+  /// Snop se pri otvaranju ekrana raširi s 40 na 72. Povlačenje nadolje razmiče kartice za trećinu povučenog.
+  static const double walletClosedStep = 40;
+  static const double walletPullFactor = 1 / 3;
+  static const double walletSummarySkeletonWidth = 200;
+  static const double balanceRowHeight = 52;
+  static const Duration walletSpreadDuration = Duration(milliseconds: 350);
+
+  /// Let kartice na njene detalje. Sekcije ispod nje priđu odozdo, svaka sljedeća 12 dalje od prethodne.
+  static const Duration cardOpenDuration = Duration(milliseconds: 350);
+  static const double cardSectionRise = 12;
+  static const int cardSectionRiseSteps = 8;
   static const BoxShadow walletShadow = BoxShadow(color: Color(0x1A0F172A), offset: Offset(0, -6), blurRadius: 16);
 
   /// Zaglavlje taba (v3 §1): naslov 30/38.
@@ -359,14 +371,14 @@ class AppConstants {
   static const double availableAmountSize = 30;
   static const double availableAmountLineHeight = 38;
   static const double availableCurrencySize = 16;
+  static const double availableHeight = 56;
+  static const double cardActionSkeletonWidth = 72;
 
   /// Na širokom ekranu kartica ne raste preko ovoga, da ne zauzme cijeli prikaz.
   static const double cardFaceMaxWidth = 400;
 
   /// Strane karusela na Početnoj (balans i novosti) imaju omjer slika novosti, pa se slika ne odsijeca.
   static const double homeSlideRatio = 16 / 9;
-  static const double cardSkeletonHeight = 189;
-  static const int skeletonCards = 3;
 
   /// Prazna lista kartica (1i): isprekidana kartica 240×148 s ikonom 32, naslov 24 ispod nje.
   static const double noCardsWidth = 240;

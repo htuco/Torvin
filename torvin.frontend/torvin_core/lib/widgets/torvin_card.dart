@@ -21,6 +21,7 @@ class TorvinCard extends StatelessWidget {
     required this.currency,
     this.network,
     this.blockedLabel,
+    this.digitsOnTop = false,
   });
 
   /// Širina na kojoj su zadane mjere i omjer ISO kartice.
@@ -41,6 +42,9 @@ class TorvinCard extends StatelessWidget {
 
   /// Status kartice koja se ne može koristiti ("Blokirana"), u oznaci s katancem preko sive kartice.
   final String? blockedLabel;
+
+  /// Zadnje četiri cifre i pri vrhu, dok ostatak kartice pokriva druga kartica u snopu.
+  final bool digitsOnTop;
 
   bool get _blocked => blockedLabel != null;
 
@@ -180,6 +184,19 @@ class TorvinCard extends StatelessWidget {
               ],
             ),
           ),
+          if (digitsOnTop)
+            Positioned(
+              top: 42,
+              right: 20,
+              child: Text(
+                CardResponse.mask(last4Digits),
+                style: small.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: CardSkin.ink,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
           if (blockedLabel case final label?)
             Positioned.fill(
               child: ColoredBox(

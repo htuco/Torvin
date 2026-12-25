@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-/// Kartica iz odgovora API-ja: lice `TorvinCard` i, uz [footer], naziv, status i balans ispod njega.
+/// Kartica iz odgovora API-ja: lice `TorvinCard`, a ispod njega naziv, status i balans.
 class VirtualCardView extends StatelessWidget {
   const VirtualCardView({
     super.key,
     required this.card,
     this.showName = false,
     this.hideBalance = false,
-    this.footer = true,
   });
 
   final CardResponse card;
@@ -19,11 +18,8 @@ class VirtualCardView extends StatelessWidget {
   /// Balans bez cifara, kad korisnik na Početnoj sakrije iznose.
   final bool hideBalance;
 
-  /// Bez njega se crta samo lice (snop kartica).
-  final bool footer;
-
   /// Lice kartice iz odgovora API-ja.
-  static Widget face(CardResponse card) => TorvinCard(
+  static Widget face(CardResponse card, {bool digitsOnTop = false}) => TorvinCard(
     last4Digits: card.last4Digits,
     holderName: card.holderName,
     expiresAt: card.expiresAt,
@@ -32,13 +28,11 @@ class VirtualCardView extends StatelessWidget {
     currency: card.currencyCode,
     network: card.network,
     blockedLabel: CardAppearance.isLocked(card.cardStatusCode) ? card.cardStatusName : null,
+    digitsOnTop: digitsOnTop,
   );
 
   @override
   Widget build(BuildContext context) {
-    if (!footer) {
-      return face(card);
-    }
     final theme = Theme.of(context);
     final name = card.name;
     return Column(

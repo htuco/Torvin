@@ -685,3 +685,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: karusel ne smije trositi bateriju ni listati kad ga niko ne gleda.
 - Rjesenje/odluke: listanje stoji na drugom tabu, u pozadini i kad je na uredjaju iskljuceno kretanje, a dodir ga odgadja.
 - Sljedece: ekran Kartice kao novcanik.
+
+### [2026-12-25] Kartice kao novcanik
+- Kontekst: Snop kartica je bio nepomican, dvije debitne kartice su izgledale isto, a otvaranje detalja je prvo pokazalo sivi skeleton.
+- Danas uradjeno: Snop se rasiri dugmetom ili povlacenjem, a na dijelu koji viri su zadnje cetiri cifre. Dodirnuta kartica odleti na vrh detalja, iz snopa i s Pocetne, i nazad istim putem. Skeletoni imaju oblik i velicinu pravog sadrzaja.
+- Problemi/blokade: Pri povratku je kartica prvo propala na dno ekrana, jer je i njeno mjesto u snopu klizilo s ostalima. Testovi pocetka i kraja to nisu uhvatili, nego tek slika usred animacije.
+- Rjesenje/odluke: Mjesto otvorene kartice stoji, a test sada prati cijeli povratak. Detalji dobiju karticu iz liste, pa je odmah osvjeze sa servera.
+- Sljedece: Ekran QR koda za primanje.

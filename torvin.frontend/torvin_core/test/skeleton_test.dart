@@ -75,14 +75,11 @@ void main() {
     expect(find.bySemanticsLabel('Učitavanje'), findsOneWidget);
   });
 
-  testWidgets('blokovi zadate veličine stoje lijevo, prije redova (npr. kartice 300 × 190)', (tester) async {
-    await pump(tester, const SkeletonList(rows: 1, blocks: 2, blockWidth: 300, blockHeight: 190, gap: 16));
+  testWidgets('sadržaj drugog oblika stoji iznad redova, s razmakom 12', (tester) async {
+    await pump(tester, const SkeletonList(rows: 1, top: SkeletonBlock(height: 190, radius: 18)));
 
-    final blocks = find.byType(SkeletonBlock);
-    expect(blocks, findsNWidgets(2));
-    expect(tester.getSize(blocks.first), const Size(300, 190));
-    expect(tester.getTopLeft(blocks.first).dx, 0);
-    expect(tester.getTopLeft(blocks.last).dy - tester.getBottomLeft(blocks.first).dy, 16);
-    expect(tester.getTopLeft(find.byType(SkeletonRow)).dy, greaterThan(tester.getBottomLeft(blocks.last).dy));
+    final block = find.byType(SkeletonBlock);
+    expect(tester.getSize(block).height, 190);
+    expect(tester.getTopLeft(find.byType(SkeletonRow)).dy - tester.getBottomLeft(block).dy, 12);
   });
 }
