@@ -402,7 +402,7 @@ vraća 404. Cijeli tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 
 ## Zahtjevi za novac
 
 Korisnik (podnosilac) traži iznos od drugog korisnika (platioca). Platilac zahtjev prihvata ili odbija s razlogom, a
-prihvaćen zahtjev plaća u posebnom koraku. Podnosilac može otkazati zahtjev dok nije plaćen ni odbijen. Tuđi zahtjev
+prihvaćen zahtjev plaća u posebnom koraku. Podnosilac može otkazati zahtjev dok nije plaćen ni odbijen, a isto može i administrator, uz razlog. Tuđi zahtjev
 vraća 404. Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci 45–52).
 
 | Ruta | Ko | Šta |
@@ -482,7 +482,8 @@ zakazuje, a izvršava ga Worker u 08:00 po sarajevskom vremenu.
 | `POST /standing-orders`, `PUT /standing-orders/{id}` | korisnik | kreiranje i izmjena (primalac se ne mijenja) |
 | `POST /standing-orders/{id}/pause`, `/resume`, `/cancel` | korisnik | pauza, nastavak, otkazivanje |
 | `GET /standing-orders/{id}/executions` | korisnik | historija pokušaja |
-| `GET /admin/standing-orders`, `/{id}`, `/{id}/executions` | admin | samo čitanje |
+| `GET /admin/standing-orders`, `/{id}`, `/{id}/executions` | admin | pregled naloga i pokušaja |
+| `POST /admin/standing-orders/{id}/cancel` | admin | otkazivanje aktivnog ili pauziranog naloga uz obavezan `reason`; vlasnik dobija notifikaciju s razlogom |
 
 - **Izvršenje ide preko reda.** Zakazivač u Workeru svakih `STANDING_ORDER_INTERVAL_SECONDS` sekundi (npr. 60) nađe
   dospjele aktivne naloge i za svaki objavi poruku `StandingOrderDue` na red `standing-order-due`. Consumer u Workeru
@@ -645,10 +646,12 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | | podnosilac, kad platilac prihvati | "Vaš zahtjev za 25,00 BAM je prihvaćen. Platilac: Emir Kovačević." |
 | | podnosilac, kad platilac odbije (s razlogom) | "Vaš zahtjev za 200,00 BAM je odbijen. Platilac: Emir Kovačević. Razlog: …" |
 | | platilac, kad podnosilac otkaže | "Zahtjev za 15,00 BAM je otkazan. Podnosilac: Kenan Ibrahimović." |
+| | obje strane, kad otkaže administrator | "Administrator je otkazao zahtjev za 15,00 BAM. Platilac: Amina Hadžić. Razlog: Prijava prevare" |
 | `StandingOrderDue` (`standing-order-due`) | vlasnik naloga, uspjeh | "Plaćeno 50,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik naloga, neuspjeh s razlogom | "Plaćanje 50,00 BAM nije izvršeno. Nedovoljno sredstava na kartici •••• 3020. Novi pokušaj je za sat. Primalac: Tarik Begić." |
 | `TransactionCompleted` (`transaction-completed.budget`) i `TransactionCategorized` (`transaction-categorized`) | vlasnik budžeta, pri prvom prelazu u blizu i preko limita | "Potrošili ste 82 % budžeta za kategoriju Hrana (05/2026): 410,00 BAM od 500,00 BAM." |
 | `TransactionCompleted` (`transaction-completed.anomalies`) | pošiljalac, kad je transakcija anomalija | "Neuobičajena transakcija: 2.500,00 BAM novom primaocu (Harun Zukić) u 03:09. Ako niste vi, blokirajte karticu." |
+| `StandingOrderCancelled` (`standing-order-cancelled`) | vlasnik naloga, kad otkaže administrator | "Administrator je otkazao trajni nalog za 50,00 BAM. Primalac: Tarik Begić. Razlog: Prijava prevare" |
 | `SavingsGoalReached` (`savings-goal-reached`) | vlasnik, kad cilj prvi put dostigne iznos | "Cilj "Auto" je dostignut: 8.000,00 BAM." |
 | `NewsPublished` (`news-published`) | svaki aktivan korisnik s potvrđenim emailom, kad obavijesti dođe vrijeme objave | "Nova obavijest: Planirano održavanje" |
 | `ReversalDecided` (`reversal-decided`) | podnosilac, kad admin odobri | "Transakcija TRV20261113107692 je poništena i 148,36 BAM je vraćeno na vašu karticu." |
@@ -665,14 +668,14 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
   2, 4 i 8 sekundi, a onda poruka ide u `*.dlq`. Neispravna poruka ili nepostojeća transakcija ili kartica idu u
   `*.dlq` odmah, kao i odluka o poništenju koja nije odobravanje ni odbijanje, ili odbijanje bez obrazloženja. Poruka
   se potvrđuje tek kad je notifikacija upisana.
-- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `savings-goal-reached`, `news-published`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
+- Svi consumeri Workera (`email`, `card-status`, `money-request-status`, `reversal-decided`, `transaction-completed.notifications`, `standing-order-due`, `standing-order-cancelled`, `savings-goal-reached`, `news-published`, `transaction-completed.budget`, `transaction-categorized`, `transaction-completed.anomalies`) dijele jednu konekciju
   prema RabbitMQ-u, a svaki ima svoj kanal i obrađuje jednu poruku odjednom.
 
 ## Audit trag
 
 Svaka ključna akcija ostavlja zapis: ko ju je uradio, šta, kad, nad kojim zapisom, stara i nova vrijednost i opis
 ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjela akcija ne ostavlja trag. Bilježe se promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju), svaki knjiženi prenos, s
-balansima obje kartice prije i poslije, svaki prelaz zahtjeva za novac (razlog odbijanja je u novoj vrijednosti) i
+balansima obje kartice prije i poslije, svaki prelaz zahtjeva za novac (razlog odbijanja ili otkazivanja je u novoj vrijednosti) i
 zahtjeva za poništenje: podnošenje i otkazivanje (korisnik), odobravanje i odbijanje (admin, obrazloženje je u novoj
 vrijednosti). Knjiženje korektivne transakcije ima admina kao aktera. Bilježe se i izmjene i statusi trajnih naloga, uplate i povlačenja
 štednje te blokiranje i aktivacija korisnika.
@@ -701,6 +704,7 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
 | `POST /admin/users/{id}/activate` | ponovna aktivacija; odgovor je osvježen detalj |
 | `GET /admin/transactions`, `/{id}` | sve transakcije s obje strane; filteri `dateFrom`–`dateTo`, `transactionTypeId`, `transactionStatusId`, `userId` i `cardId` (bilo koja strana), `amountFrom`–`amountTo`, `fts`; `anomalyScore` kad je transakcija anomalija |
 | `GET /admin/money-requests`, `/{id}` | nadzor zahtjeva za novac; filteri `status`, period, `userId` (podnosilac ili platilac), `fts` |
+| `POST /admin/money-requests/{id}/cancel` | otkazivanje zahtjeva na čekanju ili prihvaćenog uz obavezan `reason`; notifikaciju s razlogom dobijaju obje strane |
 
 - **Promet je samo u BAM.** Kursa nema, pa se valute ne sabiraju. Promet ostalih valuta stoji kao napomena
   (`otherCurrencyTurnover`). Promet su uspješne transakcije; poništena (`Reversed`), neuspjela,

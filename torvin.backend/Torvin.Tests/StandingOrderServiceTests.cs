@@ -39,9 +39,10 @@ public class StandingOrderServiceTests
         public Card BlockedCard { get; } = blockedCard;
         public Card OtherCard { get; } = otherCard;
         public TestCurrentUser CurrentUser { get; } = new() { UserId = owner.Id };
+        public FakeMessagePublisher Publisher { get; } = new();
 
         public StandingOrderService Service =>
-            new(Context, CurrentUser, new AuditService(Context, new HttpContextAccessor()),
+            new(Context, CurrentUser, Publisher, new AuditService(Context, new HttpContextAccessor()),
                 NullLogger<StandingOrderService>.Instance);
 
         public void ActAs(User user) => CurrentUser.UserId = user.Id;

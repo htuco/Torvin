@@ -25,6 +25,11 @@ public static class QueueNames
     public const string StandingOrderDue = "standing-order-due";
     public const string StandingOrderDueDeadLetter = "standing-order-due.dlq";
 
+    // Trajni nalozi koje je otkazao administrator. Worker iz njih piše notifikaciju vlasniku
+    // (StandingOrderCancelledConsumer)
+    public const string StandingOrderCancelled = "standing-order-cancelled";
+    public const string StandingOrderCancelledDeadLetter = "standing-order-cancelled.dlq";
+
     // Prvi put dostignut cilj štednje. Worker iz njih piše notifikaciju vlasniku (SavingsGoalReachedConsumer)
     public const string SavingsGoalReached = "savings-goal-reached";
     public const string SavingsGoalReachedDeadLetter = "savings-goal-reached.dlq";

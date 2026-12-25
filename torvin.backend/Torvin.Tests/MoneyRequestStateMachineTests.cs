@@ -13,6 +13,8 @@ public class MoneyRequestStateMachineTests
         { MoneyRequestStatus.Accepted, MoneyRequestStatus.Paid, MoneyRequestActor.Payer },
         { MoneyRequestStatus.Pending, MoneyRequestStatus.Cancelled, MoneyRequestActor.Requester },
         { MoneyRequestStatus.Accepted, MoneyRequestStatus.Cancelled, MoneyRequestActor.Requester },
+        { MoneyRequestStatus.Pending, MoneyRequestStatus.Cancelled, MoneyRequestActor.Admin },
+        { MoneyRequestStatus.Accepted, MoneyRequestStatus.Cancelled, MoneyRequestActor.Admin },
     };
 
     public static TheoryData<MoneyRequestStatus, MoneyRequestStatus, MoneyRequestActor, string> Forbidden => new()
@@ -34,6 +36,8 @@ public class MoneyRequestStateMachineTests
         { MoneyRequestStatus.Cancelled, MoneyRequestStatus.Cancelled, MoneyRequestActor.Requester, MoneyRequestStateMachine.SameStatus },
         { MoneyRequestStatus.Accepted, MoneyRequestStatus.Pending, MoneyRequestActor.Payer, MoneyRequestStateMachine.NotAllowed },
         { MoneyRequestStatus.Accepted, MoneyRequestStatus.Pending, MoneyRequestActor.Requester, MoneyRequestStateMachine.NotAllowed },
+        { MoneyRequestStatus.Paid, MoneyRequestStatus.Cancelled, MoneyRequestActor.Admin, MoneyRequestStateMachine.PaidIsFinal },
+        { MoneyRequestStatus.Pending, MoneyRequestStatus.Accepted, MoneyRequestActor.Admin, MoneyRequestStateMachine.NotAllowed },
     };
 
     [Theory]
@@ -55,7 +59,7 @@ public class MoneyRequestStateMachineTests
         Assert.Equal(message, exception.Message);
     }
 
-    // Tabela je tačno onih pet prelaza: svaki drugi par statusa i aktera je zabranjen
+    // Tabela je tačno onih sedam prelaza: svaki drugi par statusa i aktera je zabranjen
     [Fact]
     public void OnlyListedTransitions_AreAllowed()
     {
@@ -74,7 +78,7 @@ public class MoneyRequestStateMachineTests
         }
     }
 
-    // Plaćen, odbijen i otkazan zahtjev nemaju izlaz ni za jednu stranu
+    // Plaćen, odbijen i otkazan zahtjev nemaju izlaz ni za jednu stranu ni za admina
     [Theory]
     [InlineData(MoneyRequestStatus.Paid)]
     [InlineData(MoneyRequestStatus.Rejected)]
@@ -85,6 +89,7 @@ public class MoneyRequestStateMachineTests
         {
             Assert.False(MoneyRequestStateMachine.CanChange(final, target, MoneyRequestActor.Payer));
             Assert.False(MoneyRequestStateMachine.CanChange(final, target, MoneyRequestActor.Requester));
+            Assert.False(MoneyRequestStateMachine.CanChange(final, target, MoneyRequestActor.Admin));
         }
     }
 }

@@ -16,6 +16,7 @@ public sealed record AdminMoneyRequestResponse(
     string? Note,
     MoneyRequestStatus Status,
     string? RejectionReason,
+    string? CancellationReason,
     DateTime CreatedAt,
     DateTime? RespondedAt,
     int? TransactionId) : IHasId;

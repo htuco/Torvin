@@ -24,6 +24,11 @@ public static class RabbitMqTopology
         DeclareWithDeadLetterAsync(channel, QueueNames.StandingOrderDue, QueueNames.StandingOrderDueDeadLetter,
             cancellationToken);
 
+    public static Task DeclareStandingOrderCancelledQueuesAsync(IChannel channel,
+        CancellationToken cancellationToken = default) =>
+        DeclareWithDeadLetterAsync(channel, QueueNames.StandingOrderCancelled, QueueNames.StandingOrderCancelledDeadLetter,
+            cancellationToken);
+
     public static Task DeclareSavingsGoalReachedQueuesAsync(IChannel channel, CancellationToken cancellationToken = default) =>
         DeclareWithDeadLetterAsync(channel, QueueNames.SavingsGoalReached, QueueNames.SavingsGoalReachedDeadLetter,
             cancellationToken);

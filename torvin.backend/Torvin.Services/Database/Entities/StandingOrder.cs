@@ -22,5 +22,8 @@ public class StandingOrder : BaseEntity
     public DateTime? NextExecutionAt { get; set; }
     public StandingOrderStatus Status { get; set; } = StandingOrderStatus.Active;
 
+    // Postavljen samo kad je otkazao administrator
+    public string? CancellationReason { get; set; }
+
     public ICollection<StandingOrderExecution> Executions { get; set; } = [];
 }

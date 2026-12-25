@@ -664,3 +664,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: podaci su u dvije tabele, a stranica mora biti tacna preko obje.
 - Rjesenje/odluke: baza spoji i poreda samo kljuceve, pa se redovi stranice procitaju po njima. Obrisan cilj ostaje u historiji.
 - Sljedece: admin otkazuje zahtjev i trajni nalog.
+
+### [2026-12-25] Admin otkazuje zahtjev i trajni nalog
+- Kontekst: admin je otvoren zahtjev za novac i trajni nalog mogao samo gledati, a upute traze otkazivanje i za njega.
+- Danas uradjeno: oba se otkazuju s desktopa uz obavezan razlog, a korisnici dobijaju obavijest i vide razlog u detaljima.
+- Problemi/blokade: otkazivanje se moze poklopiti s placanjem ili s izvrsenjem naloga u Workeru.
+- Rjesenje/odluke: status je vec token istovremenosti, pa vazi ko prvi snimi. Razlog je nova kolona, odvojena od razloga odbijanja.
+- Sljedece: istek kartice.

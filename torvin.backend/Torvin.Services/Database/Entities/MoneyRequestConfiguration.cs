@@ -17,6 +17,7 @@ public class MoneyRequestConfiguration : IEntityTypeConfiguration<MoneyRequest>
         builder.Property(r => r.Amount).HasPrecision(19, 4);
         builder.Property(r => r.Note).HasMaxLength(200);
         builder.Property(r => r.RejectionReason).HasMaxLength(200);
+        builder.Property(r => r.CancellationReason).HasMaxLength(200);
 
         // Dva istovremena plaćanja istog zahtjeva s dvije različite kartice ne sudaraju se na RowVersion kartice. Upis
         // statusa uspijeva samo ako ga niko nije promijenio u međuvremenu, pa drugo plaćanje i otkazivanje dobiju konflikt
