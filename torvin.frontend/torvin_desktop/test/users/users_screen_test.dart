@@ -302,7 +302,7 @@ void main() {
     expect(find.textContaining('Korisnik je već blokiran.'), findsOneWidget);
     expect(_inDialog('Pokušaj ponovo'), findsOneWidget);
 
-    await tester.tap(_inDialog('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori').last);
     await tester.pumpAndSettle();
     expect(server.api.sent('GET', '$_path/$_id').length, detailLoads + 1);
   });

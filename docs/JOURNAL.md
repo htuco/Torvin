@@ -636,3 +636,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: dizajn crta pretragu i zvono za koje desktop nema funkciju.
 - Rjesenje/odluke: te kontrole su izostavljene.
 - Sljedece: pregled svih ekrana na uredjaju prije predaje.
+
+### [2026-12-25] Karusel na Pocetnoj i dugmad u dijalozima
+- Kontekst: slike novosti su bile odsjecene jer su pratile visinu kartice balansa, a potvrde su imale i X i Odustani.
+- Danas uradjeno: balans i novost su 16:9, a dijalozi imaju X i glavno dugme.
+- Problemi/blokade: balans u vise valuta mora stati u istu visinu, pa se tada sadrzaj smanji.
+- Rjesenje/odluke: Uredi u potvrdi transfera ostaje, jer vraca na formu.
+- Sljedece: nastavak pregleda ekrana na uredjaju.

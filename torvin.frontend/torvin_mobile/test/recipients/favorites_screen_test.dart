@@ -70,7 +70,7 @@ void main() {
     expect(find.text('Nadimak je sačuvan.'), findsNothing);
   });
 
-  testWidgets('uklanjanje traži potvrdu, a "Odustani" ne šalje zahtjev', (tester) async {
+  testWidgets('uklanjanje traži potvrdu, a X ne šalje zahtjev', (tester) async {
     final fake = api();
     await pumpAt(tester, fake, '/favorites');
 
@@ -79,7 +79,7 @@ void main() {
     await tester.tap(find.text('Ukloni iz omiljenih'));
     await tester.pumpAndSettle();
     expect(find.text('Ukloniti iz omiljenih?'), findsOneWidget);
-    await tester.tap(find.text('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori'));
     await tester.pumpAndSettle();
     expect(fake.sent('DELETE', '/favorite-recipients/3'), isEmpty);
 

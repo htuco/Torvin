@@ -97,7 +97,7 @@ void main() {
     expect(find.text('Sljedeće izvršenje'), findsNothing);
   });
 
-  testWidgets('otkazivanje traži potvrdu, a "Odustani" ne šalje ništa', (tester) async {
+  testWidgets('otkazivanje traži potvrdu, a X ne šalje ništa', (tester) async {
     final fake = api(standingOrderJson());
     await pumpAt(tester, fake, '/standing-orders/9');
 
@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.text('Otkaži nalog'));
     await tester.pumpAndSettle();
     expect(find.text('Otkazati nalog za 350,00 BAM?'), findsOneWidget);
-    await tester.tap(inDialog('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori').last);
     await tester.pumpAndSettle();
     expect(fake.sent('POST', '/standing-orders/9/cancel'), isEmpty);
 

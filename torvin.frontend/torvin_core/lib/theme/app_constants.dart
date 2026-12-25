@@ -347,6 +347,9 @@ class AppConstants {
 
   /// Na širokom ekranu kartica ne raste preko ovoga, da ne zauzme cijeli prikaz.
   static const double cardFaceMaxWidth = 400;
+
+  /// Strane karusela na Početnoj (balans i novosti) imaju omjer slika novosti, pa se slika ne odsijeca.
+  static const double homeSlideRatio = 16 / 9;
   static const double cardSkeletonHeight = 189;
   static const int skeletonCards = 3;
 

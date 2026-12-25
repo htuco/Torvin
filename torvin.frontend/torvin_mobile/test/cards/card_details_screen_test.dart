@@ -67,7 +67,7 @@ void main() {
     expect(fake.requests.where((r) => r.method == 'POST'), isEmpty);
   });
 
-  testWidgets('aktivna kartica: blokiranje traži potvrdu, a "Odustani" ne šalje zahtjev', (tester) async {
+  testWidgets('aktivna kartica: blokiranje traži potvrdu, a X ne šalje zahtjev', (tester) async {
     final fake = api(cardJson());
     await pumpAt(tester, fake, '/cards/7');
 
@@ -79,7 +79,7 @@ void main() {
     await tester.tap(find.text('Blokiraj'));
     await tester.pumpAndSettle();
     expect(find.text('Blokirati karticu •••• 4821?'), findsOneWidget);
-    await tester.tap(find.text('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori'));
     await tester.pumpAndSettle();
     expect(fake.sent('POST', '/cards/7/block'), isEmpty);
 
@@ -104,7 +104,7 @@ void main() {
     await tester.tap(cancel);
     await tester.pumpAndSettle();
     expect(find.text('Otkazati dodavanje kartice •••• 4821?'), findsOneWidget);
-    await tester.tap(find.text('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori'));
     await tester.pumpAndSettle();
     expect(fake.sent('POST', '/cards/7/cancel'), isEmpty);
 
@@ -263,7 +263,7 @@ void main() {
     expect(find.text('Plata •••• 2222'), findsOneWidget);
     expect(find.text('Dostupno 30,00 BAM'), findsOneWidget);
 
-    await tester.tap(find.text('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori'));
     await tester.pumpAndSettle();
     expect(fake.sent('POST', '/cards/7/move-balance'), isEmpty);
 

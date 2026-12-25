@@ -16,7 +16,7 @@ enum DecisionOutcome {
   failed,
 }
 
-/// Dijalog upiše u `outcome` je li server odbio odluku, jer X i "Odustani" zatvaraju dijalog bez vrijednosti.
+/// Dijalog upiše u `outcome` je li server odbio odluku, jer X i klik van zatvaraju dijalog bez vrijednosti.
 Future<DecisionOutcome> showDecisionDialog(
   BuildContext context,
   Widget Function(DecisionTracker outcome) dialog, {
