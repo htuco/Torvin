@@ -3,7 +3,8 @@ using Torvin.Model.Exceptions;
 
 namespace Torvin.Services.StateMachines;
 
-// Jedino mjesto koje odlučuje koji prelaz trajnog naloga je dozvoljen. Nalog mijenja samo vlasnik, a sistem ga pauzira
+// Jedino mjesto koje odlučuje koji prelaz trajnog naloga je dozvoljen. Nalog mijenja vlasnik, admin ga može samo
+// otkazati (uz razlog, istim prelazom kao vlasnik), a sistem ga pauzira
 // kad kartica prestane biti aktivna i završava ga ili obara pri izvršenju (Worker). Pravila koja traže bazu (kartica,
 // primalac, termini) provjerava servis poslije ove provjere
 public static class StandingOrderStateMachine

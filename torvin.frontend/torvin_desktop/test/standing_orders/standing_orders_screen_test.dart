@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -91,6 +93,39 @@ void main() {
 
     await _tap(tester, find.byTooltip('Sljedeći').last);
     expect(api.sent('GET', '$_path/31/executions').last.url.queryParameters, {'page': '2', 'pageSize': '5'});
+  });
+
+  testWidgets('otkazivanje naloga traži razlog, a otkazan nalog ga pokazuje i ne može se ponovo otkazati', (tester) async {
+    final api = _api();
+    api.routes['POST $_path/31/cancel'] = (request) {
+      final cancelled = {
+        ..._order,
+        'status': 'Cancelled',
+        'nextExecutionAt': null,
+        'cancellationReason': (jsonDecode(request.body) as Map)['reason'],
+      };
+      api.routes['GET $_path/31'] = (_) => json(200, cancelled);
+      return json(200, cancelled);
+    };
+    await pumpAdminAt(tester, api, '/standing-orders', session: adminSession(), size: const Size(1440, 1100));
+    await _tap(tester, find.text('Amra Hodžić'));
+    await _tap(tester, find.text('Otkaži nalog'));
+    final confirm = find.descendant(of: find.byType(TorvinDialog), matching: find.text('Otkaži nalog'));
+
+    await _tap(tester, confirm);
+    expect(find.text(Validators.reasonRequiredMessage), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(of: find.byType(TorvinDialog), matching: find.byType(TextField)),
+      'Prijava prevare',
+    );
+    await _tap(tester, confirm);
+
+    expect(jsonDecode(api.sent('POST', '$_path/31/cancel').single.body), {'reason': 'Prijava prevare'});
+    expect(find.text('Trajni nalog je otkazan.'), findsOneWidget);
+    expect(find.text('Prijava prevare'), findsOneWidget);
+    expect(find.byTooltip('Nalog je već otkazan.'), findsOneWidget);
+    expect(api.sent('GET', _path).where((r) => r.url.queryParameters['pageSize'] == '10'), hasLength(2));
   });
 
   testWidgets('nalog bez pokušaja to kaže', (tester) async {

@@ -53,6 +53,7 @@ abstract final class AuditLabels {
     'EndDate': 'Kraj',
     'Note': 'Napomena',
     'RejectionReason': 'Razlog odbijanja',
+    'CancellationReason': 'Razlog otkazivanja',
     'DecisionReason': 'Obrazloženje',
   };
 

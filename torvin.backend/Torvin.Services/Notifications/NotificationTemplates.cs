@@ -66,6 +66,12 @@ public static class NotificationTemplates
         new(payerUserId, NotificationType.MoneyRequest, "Zahtjev otkazan",
             $"Zahtjev za {amount} je otkazan. Podnosilac: {requesterName}.", moneyRequestId);
 
+    // Admin je otkazao zahtjev: javlja se objema stranama, svakoj s drugom stranom u tekstu. Razlog je obavezan
+    public static NotificationDraft MoneyRequestCancelledByAdmin(int userId, int moneyRequestId, string amount,
+        string counterparty, string reason) =>
+        new(userId, NotificationType.MoneyRequest, "Zahtjev otkazan",
+            $"Administrator je otkazao zahtjev za {amount}. {counterparty}. Razlog: {reason.Trim()}", moneyRequestId);
+
     // Odluka o zahtjevu za poništenje. Sve tri pokazuju na zahtjev (RelatedEntityId). Odobren ide podnosiocu, a primalac
     // originala saznaje da mu je iznos skinut; odbijen ide samo podnosiocu, uvijek s obrazloženjem (upute)
     public static NotificationDraft ReversalApproved(int requesterUserId, int reversalRequestId, string referenceNumber,
@@ -99,6 +105,12 @@ public static class NotificationTemplates
             $"Plaćanje {amount} nije izvršeno. {reason} " +
             (stopped ? "Nalog je zaustavljen poslije tri neuspjela pokušaja." : "Novi pokušaj je za sat.") +
             $" Primalac: {recipientName}.",
+            standingOrderId);
+
+    public static NotificationDraft StandingOrderCancelledByAdmin(int ownerUserId, int standingOrderId, string amount,
+        string recipientName, string reason) =>
+        new(ownerUserId, NotificationType.StandingOrderExecuted, "Trajni nalog otkazan",
+            $"Administrator je otkazao trajni nalog za {amount}. Primalac: {recipientName}. Razlog: {reason.Trim()}",
             standingOrderId);
 
     public static NotificationDraft SavingsGoalReached(int ownerUserId, int savingsGoalId, string goalName,

@@ -37,6 +37,9 @@ public interface IMoneyRequestService
         CancellationToken cancellationToken = default);
 
     Task<AdminMoneyRequestResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<AdminMoneyRequestResponse> CancelByAdminAsync(int id, AdminCancelRequest request,
+        CancellationToken cancellationToken = default);
 }
 
 // Zahtjevi za novac prijavljenog korisnika: slanje, liste i prelazi koji ne pomjeraju novac. Svaki prelaz ide kroz
@@ -184,6 +187,24 @@ public sealed class MoneyRequestService(
     public Task<MoneyRequestResponse> CancelAsync(int id, CancellationToken cancellationToken = default) =>
         ChangeAndSaveAsync(id, MoneyRequestStatus.Cancelled, null, "Zahtjev za novac otkazan.", cancellationToken);
 
+    // Admin zaustavlja otvoren zahtjev uz razlog koji vide obje strane. Računi strana se ne provjeravaju, jer se otkazuje i
+    // zahtjev blokiranog korisnika
+    public async Task<AdminMoneyRequestResponse> CancelByAdminAsync(int id, AdminCancelRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var reason = (request.Reason ?? "").Trim();
+        if (reason.Length is < AdminCancelRequest.ReasonMinLength or > AdminCancelRequest.ReasonMaxLength)
+        {
+            throw ValidationException.ForField("reason", AdminCancelRequest.ReasonLengthMessage);
+        }
+
+        var moneyRequest = await context.MoneyRequests.FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
+            ?? throw new NotFoundException(NotFound);
+        await ApplyAsync(moneyRequest, MoneyRequestStatus.Cancelled, MoneyRequestActor.Admin, currentUser.UserId, reason,
+            $"Administrator je otkazao zahtjev za novac. Razlog: {reason}", cancellationToken);
+        return await GetByIdAsync(id, cancellationToken);
+    }
+
     // Akter je strana na kojoj je prijavljeni korisnik u ovom zahtjevu. Ko smije koji prelaz, odlučuje state machine
     public static MoneyRequestActor ActorOf(MoneyRequest request, int userId) =>
         request.PayerUserId == userId ? MoneyRequestActor.Payer : MoneyRequestActor.Requester;
@@ -199,8 +220,16 @@ public sealed class MoneyRequestService(
             .FirstOrDefaultAsync(r => r.Id == id && (r.RequesterUserId == userId || r.PayerUserId == userId), cancellationToken)
             ?? throw new NotFoundException(NotFound);
 
+        await ApplyAsync(moneyRequest, toStatus, ActorOf(moneyRequest, userId), userId, reason, description, cancellationToken);
+        return await GetMineByIdAsync(moneyRequest.Id, cancellationToken);
+    }
+
+    // Prelaz zajednički korisniku i adminu: provjera, polja, audit, snimanje, pa poruka Workeru
+    private async Task ApplyAsync(MoneyRequest moneyRequest, MoneyRequestStatus toStatus, MoneyRequestActor actor, int userId,
+        string? reason, string description, CancellationToken cancellationToken)
+    {
         var oldStatus = moneyRequest.Status;
-        MoneyRequestStateMachine.EnsureCanChange(oldStatus, toStatus, ActorOf(moneyRequest, userId));
+        MoneyRequestStateMachine.EnsureCanChange(oldStatus, toStatus, actor);
 
         moneyRequest.Status = toStatus;
         if (toStatus is MoneyRequestStatus.Accepted or MoneyRequestStatus.Rejected)
@@ -208,15 +237,19 @@ public sealed class MoneyRequestService(
             moneyRequest.RespondedAt = DateTime.UtcNow;
         }
 
+        // U tragu su samo promijenjena polja: razlog kod odbijanja i kad otkaže admin
+        object newValues = new { Status = toStatus.ToString() };
         if (toStatus == MoneyRequestStatus.Rejected)
         {
             moneyRequest.RejectionReason = reason;
+            newValues = new { Status = toStatus.ToString(), RejectionReason = reason };
+        }
+        else if (actor == MoneyRequestActor.Admin)
+        {
+            moneyRequest.CancellationReason = reason;
+            newValues = new { Status = toStatus.ToString(), CancellationReason = reason };
         }
 
-        // U tragu su samo promijenjena polja: razlog samo kod odbijanja
-        object newValues = reason is null
-            ? new { Status = toStatus.ToString() }
-            : new { Status = toStatus.ToString(), RejectionReason = reason };
         audit.Add(AuditActions.MoneyRequestStatusChanged, nameof(MoneyRequest), moneyRequest.Id, userId,
             new { Status = oldStatus.ToString() }, newValues, description);
 
@@ -233,7 +266,6 @@ public sealed class MoneyRequestService(
         logger.LogInformation("Zahtjev za novac {MoneyRequestId}: {OldStatus} → {NewStatus}, promijenio korisnik {UserId}.",
             moneyRequest.Id, oldStatus, toStatus, userId);
         await PublishStatusChangedAsync(moneyRequest, oldStatus, cancellationToken);
-        return await GetMineByIdAsync(moneyRequest.Id, cancellationToken);
     }
 
     // Prelaz je već snimljen, pa greška reda ne smije korisniku javiti da prelaz nije uspio. Ostaje u logu
@@ -359,6 +391,7 @@ public sealed class MoneyRequestService(
             r.Note,
             r.Status,
             r.RejectionReason,
+            r.CancellationReason,
             r.CreatedAt,
             r.RespondedAt,
             r.TransactionId);
@@ -376,6 +409,7 @@ public sealed class MoneyRequestService(
         r.Note,
         r.Status,
         r.RejectionReason,
+        r.CancellationReason,
         r.CreatedAt,
         r.RespondedAt,
         r.TransactionId);

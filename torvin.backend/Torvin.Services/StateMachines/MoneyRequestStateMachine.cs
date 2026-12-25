@@ -7,6 +7,7 @@ public enum MoneyRequestActor
 {
     Requester = 1,
     Payer = 2,
+    Admin = 3,
 }
 
 // Jedino mjesto koje odlučuje koji prelaz zahtjeva za novac je dozvoljen i kome. Pravila koja traže bazu (balans,
@@ -39,8 +40,19 @@ public static class MoneyRequestStateMachine
         (MoneyRequestStatus.Accepted, MoneyRequestStatus.Cancelled),
     ];
 
-    public static bool CanChange(MoneyRequestStatus from, MoneyRequestStatus to, MoneyRequestActor actor) =>
-        (actor == MoneyRequestActor.Payer ? PayerTransitions : RequesterTransitions).Contains((from, to));
+    // Admin samo zaustavlja otvoren zahtjev, uz razlog. Ne prihvata ga, ne odbija i ne plaća umjesto korisnika
+    private static readonly HashSet<(MoneyRequestStatus From, MoneyRequestStatus To)> AdminTransitions =
+    [
+        (MoneyRequestStatus.Pending, MoneyRequestStatus.Cancelled),
+        (MoneyRequestStatus.Accepted, MoneyRequestStatus.Cancelled),
+    ];
+
+    public static bool CanChange(MoneyRequestStatus from, MoneyRequestStatus to, MoneyRequestActor actor) => (actor switch
+    {
+        MoneyRequestActor.Payer => PayerTransitions,
+        MoneyRequestActor.Admin => AdminTransitions,
+        _ => RequesterTransitions,
+    }).Contains((from, to));
 
     public static void EnsureCanChange(MoneyRequestStatus from, MoneyRequestStatus to, MoneyRequestActor actor)
     {

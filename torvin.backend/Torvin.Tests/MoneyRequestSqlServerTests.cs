@@ -119,6 +119,27 @@ public class MoneyRequestSqlServerTests(SqlServerFixture database)
         Assert.Equal(100m, await BalanceAsync(firstId));
     }
 
+    // Zahtjev je plaćen dok je admin držao staro stanje: otkazivanje ne prolazi i novac ostaje kod podnosioca
+    [Fact]
+    public async Task PaymentAndAdminCancellationAtSameTime_OnlyOneWins()
+    {
+        var (requesterId, payerId, firstId, _, requestId) = await SetupAsync(MoneyRequestStatus.Accepted);
+
+        var competing = new BeforeFirstSave(async () =>
+        {
+            await using var other = database.CreateContext();
+            await Transactions(other, payerId).PayMoneyRequestAsync(requestId, new MoneyRequestPayRequest { FromCardId = firstId });
+        });
+        await using var context = database.CreateContext(competing);
+        var exception = await Assert.ThrowsAsync<BusinessException>(() => Requests(context, requesterId)
+            .CancelByAdminAsync(requestId, new AdminCancelRequest { Reason = "Prijava prevare" }));
+
+        Assert.Equal(MoneyRequestService.Conflict, exception.Message);
+        var (status, transactionId, transactions) = await StateAsync(requestId, payerId);
+        Assert.Equal((MoneyRequestStatus.Paid, 1), (status, transactions));
+        Assert.NotNull(transactionId);
+    }
+
     [Fact]
     public async Task TwoRequestsToSamePersonAtSameTime_OnlyOneIsOpen()
     {

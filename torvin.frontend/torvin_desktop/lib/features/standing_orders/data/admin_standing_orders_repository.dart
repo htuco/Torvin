@@ -13,7 +13,8 @@ class AdminStandingOrderResponse {
   final String owner;
 }
 
-/// Nadzor trajnih naloga (`admin/standing-orders`), samo čitanje: nalogom upravlja vlasnik, a izvršava ga Worker.
+/// Nadzor trajnih naloga (`admin/standing-orders`): nalogom upravlja vlasnik, izvršava ga Worker, a administrator ga može
+/// samo otkazati uz razlog.
 class AdminStandingOrdersRepository {
   const AdminStandingOrdersRepository(this._api);
 
@@ -49,6 +50,9 @@ class AdminStandingOrdersRepository {
 
   Future<AdminStandingOrderResponse> getById(int id) async =>
       AdminStandingOrderResponse.fromJson((await _api.get('/admin/standing-orders/$id'))!);
+
+  Future<void> cancel(int id, {required String reason}) =>
+      _api.post('/admin/standing-orders/$id/cancel', body: {'reason': reason});
 
   /// Pokušaji izvršenja, najnoviji prvi.
   Future<PagedResult<StandingOrderExecutionResponse>> getExecutions(

@@ -51,6 +51,13 @@ class _StandingOrdersScreenState extends ConsumerState<StandingOrdersScreen> {
     final selected = ref.watch(selectedStandingOrderProvider);
     final select = ref.read(selectedStandingOrderProvider.notifier).select;
 
+    // Otkazan zapis ispadne iz filtera, pa zadnja stranica može ostati prazna
+    ref.listen(standingOrderListProvider, (_, next) {
+      if (lastPageWhenEmpty(next) case final page?) {
+        filters.goToPage(page);
+      }
+    });
+
     return AdminListPage<AdminStandingOrderResponse>(
       title: 'Trajni nalozi',
       subtitle: count == null ? null : '${CountFormatter.format(count)} ukupno',

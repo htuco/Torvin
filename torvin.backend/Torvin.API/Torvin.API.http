@@ -453,6 +453,13 @@ Authorization: Bearer {{desktop.response.body.token}}
 GET {{baseUrl}}/admin/standing-orders/{{failedOrders.response.body.$.items[0].id}}/executions
 Authorization: Bearer {{desktop.response.body.token}}
 
+### 75a. Admin otkazuje trajni nalog uz razlog (200 za aktivan ili pauziran, inače 400)
+POST {{baseUrl}}/admin/standing-orders/{{failedOrders.response.body.$.items[0].id}}/cancel
+Authorization: Bearer {{desktop.response.body.token}}
+Content-Type: application/json
+
+{ "reason": "Prijava prevare." }
+
 ### 76. Štednja: novi cilj u valuti moje kartice (201, percent 0)
 # @name savingsGoal
 POST {{baseUrl}}/savings-goals
@@ -578,6 +585,13 @@ Authorization: Bearer {{desktop.response.body.token}}
 ### 94. Nadzor zahtjeva za novac na čekanju (200)
 GET {{baseUrl}}/admin/money-requests?status=Pending
 Authorization: Bearer {{desktop.response.body.token}}
+
+### 94a. Admin otkazuje zahtjev za novac uz razlog (200 za zahtjev na čekanju ili prihvaćen, inače 400)
+POST {{baseUrl}}/admin/money-requests/1/cancel
+Authorization: Bearer {{desktop.response.body.token}}
+Content-Type: application/json
+
+{ "reason": "Prijava prevare." }
 
 ### 95. Pregled izvještaja transakcija za april (200: broj, zbirovi po tipu, statusu i valuti, maxRows)
 GET {{baseUrl}}/admin/reports/transactions/preview?dateFrom=2026-04-01T00:00:00%2B02:00&dateTo=2026-05-01T00:00:00%2B02:00

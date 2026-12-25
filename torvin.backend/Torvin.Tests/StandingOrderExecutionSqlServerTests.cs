@@ -5,6 +5,7 @@ using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
 using Torvin.Model.Messages;
+using Torvin.Model.Requests;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Security;
@@ -258,7 +259,7 @@ public class StandingOrderExecutionSqlServerTests(SqlServerFixture database)
 
         var workerRunsFirst = new BeforeFirstSave(async () => await ExecuteAsync(message));
         await using var context = database.CreateContext(workerRunsFirst);
-        var service = new StandingOrderService(context, new FixedCurrentUser(owner.Id),
+        var service = new StandingOrderService(context, new FixedCurrentUser(owner.Id), new FakeMessagePublisher(),
             new AuditService(context, new HttpContextAccessor()), NullLogger<StandingOrderService>.Instance);
         var exception = await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(order.Id, new()
         {
@@ -271,6 +272,39 @@ public class StandingOrderExecutionSqlServerTests(SqlServerFixture database)
         Assert.Equal(StandingOrderService.Conflict, exception.Message);
         var saved = await ReloadAsync(order);
         Assert.Equal(Run(Today.AddDays(1)), saved.NextExecutionAt);
+        Assert.Equal(30m, await BalanceAsync(to));
+    }
+
+    // Admin otkazuje dok Worker izvršava termin. Ko prvi snimi, taj važi: ili je termin plaćen i otkazivanje dobija konflikt,
+    // ili je nalog otkazan i Worker ga preskače
+    [Fact]
+    public async Task AdminCancellationAndExecution_AtSameTime_OnlyOneWins()
+    {
+        var (owner, from, recipient, to) = await PartiesAsync(100m);
+        var order = await OrderAsync(owner, from, recipient, 30m, StandingOrderFrequency.Daily, Today.AddDays(-1));
+        var message = Due(order);
+        StandingOrderService Orders(TorvinDbContext context) => new(context, new FixedCurrentUser(owner.Id),
+            new FakeMessagePublisher(), new AuditService(context, new HttpContextAccessor()), NullLogger<StandingOrderService>.Instance);
+        var cancel = new AdminCancelRequest { Reason = "Prijava prevare" };
+
+        await using (var context = database.CreateContext(new BeforeFirstSave(async () => await ExecuteAsync(message))))
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(() => Orders(context).CancelByAdminAsync(order.Id, cancel));
+            Assert.Equal(StandingOrderService.Conflict, exception.Message);
+        }
+
+        Assert.Equal(30m, await BalanceAsync(to));
+
+        // Obrnuto: dospio nalog je otkazan prije nego što je Worker stigao do poruke
+        var second = await OrderAsync(owner, from, recipient, 30m, StandingOrderFrequency.Daily, Today.AddDays(-1));
+        var dueMessage = Due(second);
+        await using (var context = database.CreateContext())
+        {
+            await Orders(context).CancelByAdminAsync(second.Id, cancel);
+        }
+
+        Assert.Null(await ExecuteAsync(dueMessage));
+        Assert.Equal(StandingOrderStatus.Cancelled, (await ReloadAsync(second)).Status);
         Assert.Equal(30m, await BalanceAsync(to));
     }
 

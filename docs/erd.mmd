@@ -119,6 +119,7 @@ erDiagram
         int Status "enum"
         datetime RespondedAt "null"
         string RejectionReason "200, null"
+        string CancellationReason "200, null"
         int TransactionId FK "null" }
     StandingOrders { int Id PK
         int UserId FK
@@ -130,7 +131,8 @@ erDiagram
         date StartDate
         date EndDate "null"
         datetime NextExecutionAt "null"
-        int Status "enum" }
+        int Status "enum"
+        string CancellationReason "200, null" }
     StandingOrderExecutions { int Id PK
         int StandingOrderId FK
         datetime ScheduledFor

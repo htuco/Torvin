@@ -98,6 +98,7 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
     final note = order.note;
     final end = order.endDate;
     final next = order.nextExecutionAt;
+    final cancellationReason = order.cancellationReason;
 
     return LoadMoreListener(
       onLoadMore: () => ref.read(standingOrderExecutionsProvider(order.id).notifier).loadMore(),
@@ -135,6 +136,8 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
                   text: DateFormatter.dateTimeComma(next),
                 ),
               if (note != null) DetailsRow.text(icon: LucideIcons.messageSquare, label: 'Napomena', text: note),
+              if (cancellationReason != null)
+                DetailsRow.text(icon: LucideIcons.circleX, label: 'Razlog otkazivanja', text: cancellationReason),
             ],
           ),
           ..._actions(order),

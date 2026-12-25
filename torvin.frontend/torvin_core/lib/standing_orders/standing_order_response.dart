@@ -72,6 +72,7 @@ class StandingOrderResponse {
     required this.endDate,
     required this.nextExecutionAt,
     required this.status,
+    this.cancellationReason,
   });
 
   factory StandingOrderResponse.fromJson(Map<String, dynamic> json) => StandingOrderResponse(
@@ -89,6 +90,7 @@ class StandingOrderResponse {
     endDate: json['endDate'] == null ? null : _date(json['endDate'] as String),
     nextExecutionAt: json['nextExecutionAt'] == null ? null : DateTime.parse(json['nextExecutionAt'] as String).toUtc(),
     status: StandingOrderStatus.fromApi(json['status'] as String),
+    cancellationReason: json['cancellationReason'] as String?,
   );
 
   final int id;
@@ -111,6 +113,9 @@ class StandingOrderResponse {
   /// UTC trenutak sljedećeg izvršenja (08:00 po lokalnom vremenu).
   final DateTime? nextExecutionAt;
   final StandingOrderStatus status;
+
+  /// Razlog administratora. Nalog koji je otkazao vlasnik ga nema.
+  final String? cancellationReason;
 
   String get recipientName => '$recipientFirstName $recipientLastName';
 
