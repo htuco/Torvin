@@ -82,11 +82,7 @@ class _ReversalRequestSheetState extends State<_ReversalRequestSheet> with ApiFo
                   ),
                 ),
                 // X kao u dijalozima (upute §6), čega 1q nema
-                IconButton(
-                  tooltip: 'Zatvori',
-                  icon: const Icon(LucideIcons.x),
-                  onPressed: busy ? null : () => Navigator.of(context).pop(false),
-                ),
+                TorvinCloseButton(onPressed: busy ? null : () => Navigator.of(context).pop(false)),
               ],
             ),
             gap,

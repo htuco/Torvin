@@ -92,6 +92,26 @@ class AppConstants {
   /// Najveća širina poruke praznog stanja.
   static const double emptyMessageWidth = 240;
 
+  /// Standard filtera (dizajn v3 §6): segmenti 36 sa zaobljenjem 10 u okviru s paddingom 4 i razmakom 2, bedž na
+  /// dugmetu "Filteri" 18, X u uključenom čipu u krugu 22 koji je 6 od ivice, a brzi izbor u sheetu visok 40.
+  static const double segmentInset = 4;
+  static const double segmentGap = 2;
+  static const double segmentHeight = 36;
+  static const double segmentRadius = 10;
+  static const BoxShadow segmentShadow = BoxShadow(color: Color(0x1F0F172A), offset: Offset(0, 1), blurRadius: 3);
+  static const double filterBadgeSize = 18;
+  static const double filterClearSize = 22;
+  static const double filterClearInset = 8;
+  static const double filterIconSize = 16;
+  static const double filterClearIconSize = 12;
+  static const double filterChipStart = 12;
+  static const double filterChipEnd = 10;
+  static const double searchIconStart = 14;
+  static const double searchIconGap = 6;
+  static const double filterSheetGap = 20;
+  static const double filterPillHeight = 40;
+  static const double closeButtonSize = 40;
+
   /// Filter čip iznad liste.
   static const double filterChipHeight = 36;
   static const double filterChipPadding = 14;
@@ -121,8 +141,8 @@ class AppConstants {
   /// sjena dijaloga okrenuta prema gore.
   static const double radiusSheet = 24;
   static const double sheetHandleWidth = 40;
-  static const double sheetHandleHeight = 4;
-  static const EdgeInsets sheetPadding = EdgeInsets.fromLTRB(spacingLG, 12, spacingLG, 32);
+  static const double sheetHandleHeight = 5;
+  static const EdgeInsets sheetPadding = EdgeInsets.fromLTRB(spacingLG, 12, spacingLG, 36);
   static const BoxShadow sheetShadow = BoxShadow(color: Color(0x1A000000), offset: Offset(0, -8), blurRadius: 24);
 
   /// Višeredno polje (obrazloženje u 1q) je visoko najmanje 72.
