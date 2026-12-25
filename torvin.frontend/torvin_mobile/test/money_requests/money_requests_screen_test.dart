@@ -54,13 +54,13 @@ void main() {
     expect(find.text('Nema primljenih zahtjeva'), findsOneWidget);
   });
 
-  testWidgets('"+" u zaglavlju je kvadrat 44 s ikonom 22, 12 od ivice (1g, 1p)', (tester) async {
+  testWidgets('"+" u zaglavlju je kvadrat 44 s ikonom 22, 24 od ivice (dizajn v3)', (tester) async {
     await pumpAt(tester, api(), '/money-requests');
 
     final button = find.byTooltip('Novi zahtjev');
     final rect = tester.getRect(button);
     expect(rect.size, const Size.square(44));
-    expect(tester.view.physicalSize.width / tester.view.devicePixelRatio - rect.right, 12);
+    expect(tester.view.physicalSize.width / tester.view.devicePixelRatio - rect.right, 24);
     expect(tester.getSize(find.descendant(of: button, matching: find.byType(Icon))), const Size.square(22));
     final style = tester.widget<IconButton>(find.ancestor(of: button, matching: find.byType(IconButton))).style!;
     expect(style.overlayColor!.resolve({WidgetState.pressed}), Colors.transparent);

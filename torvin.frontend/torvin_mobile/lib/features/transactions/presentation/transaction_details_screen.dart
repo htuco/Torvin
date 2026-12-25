@@ -216,7 +216,7 @@ class _AddFavoriteState extends ConsumerState<_AddFavorite> {
       // Server javlja razlog kao grešku polja ("Primalac nije pronađen."), a opšta poruka je samo
       // "Podaci nisu ispravni."
       if (mounted) {
-        showTorvinSnackBar(context, error.fieldError('recipientUserId') ?? error.message);
+        showTorvinSnackBar(context, error.fieldError('recipientUserId') ?? error.message, isError: true);
       }
     } finally {
       if (mounted) {

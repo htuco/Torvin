@@ -231,7 +231,7 @@ class AppTheme {
           side: BorderSide(color: scheme.outline),
         ),
       ),
-      // Mobilna: zaglavlje podekrana iz dizajna (naslov 17/600 u sredini, strelica 12 od ivice). Desktop ostaje Material
+      // Mobilna: zaglavlje podekrana iz dizajna (naslov 18/600 u sredini, dugme nazad 44×44 s ivicom). Desktop ostaje Material
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
@@ -244,14 +244,11 @@ class AppTheme {
         actionsIconTheme: mobile
             ? IconThemeData(color: scheme.onSurface, size: AppConstants.subpageActionIconSize)
             : null,
-        titleTextStyle: mobile
-            ? textTheme.titleLarge!.copyWith(fontSize: AppConstants.subpageTitleSize)
-            : textTheme.titleLarge,
+        titleTextStyle: textTheme.titleLarge,
       ),
       actionIconTheme: mobile
           ? ActionIconThemeData(
-              backButtonIconBuilder: (_) =>
-                  const Icon(LucideIcons.chevronLeft, size: AppConstants.subpageBackIconSize),
+              backButtonIconBuilder: (_) => _backIcon(scheme),
             )
           : null,
       listTileTheme: ListTileThemeData(
@@ -280,12 +277,12 @@ class AppTheme {
         pressElevation: 0,
         elevation: 0,
       ),
-      // DS nema toast, pa poruka uspjeha ili greške ide u snackbar istih boja kao tooltip
+      // Toast (dizajn v3 §1): tamna pločica je u `showTorvinSnackBar`, a snackbar oko nje je providan
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: scheme.inverseSurface,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w500),
-        shape: controlShape,
+        backgroundColor: Colors.transparent,
+        insetPadding: AppConstants.toastInset,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: colors.toastText, fontWeight: FontWeight.w500),
         elevation: 0,
       ),
       dividerTheme: DividerThemeData(color: scheme.outline, thickness: AppConstants.borderWidthThin, space: 0),
@@ -300,6 +297,27 @@ class AppTheme {
     );
   }
 
+  /// Kvadrat 44 s chevronom (dizajn v3 §1). `IconButton` u zaglavlju ostavlja ikoni najviše 40, pa je kvadrat crtan
+  /// preko tih granica, a mjesto u rasporedu mu je veličina chevrona.
+  static Widget _backIcon(ColorScheme scheme) => SizedBox.square(
+    dimension: AppConstants.subpageBackIconSize,
+    child: OverflowBox(
+      maxWidth: AppConstants.subpageActionSize,
+      maxHeight: AppConstants.subpageActionSize,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+          border: Border.all(color: scheme.outline),
+        ),
+        child: SizedBox.square(
+          dimension: AppConstants.subpageActionSize,
+          child: Icon(LucideIcons.chevronLeft, size: AppConstants.subpageBackIconSize, color: scheme.onSurface),
+        ),
+      ),
+    ),
+  );
+
   /// `gapPadding` je razmak oko Material labele u ivici, koje nemamo. Material 3 ga dodaje i na početak teksta, pa
   /// je 0, da tekst stoji 16 od ivice kao u dizajnu (DS polja).
   static OutlineInputBorder _inputBorder(Color color, double width) => OutlineInputBorder(
@@ -310,30 +328,30 @@ class AppTheme {
 
   /// Tipografska skala DS v2 (veličina/visina linije). `height` je visina linije podijeljena veličinom.
   static const TextTheme _textTheme = TextTheme(
-    displayLarge: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600),
-    displayMedium: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600),
+    displayLarge: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600, letterSpacing: 0),
+    displayMedium: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600, letterSpacing: 0),
     // Balans
-    displaySmall: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600),
-    headlineLarge: TextStyle(fontSize: 28, height: 36 / 28, fontWeight: FontWeight.w600),
+    displaySmall: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600, letterSpacing: 0),
+    headlineLarge: TextStyle(fontSize: 28, height: 36 / 28, fontWeight: FontWeight.w600, letterSpacing: 0),
     // H1
-    headlineMedium: TextStyle(fontSize: 28, height: 36 / 28, fontWeight: FontWeight.w600),
+    headlineMedium: TextStyle(fontSize: 28, height: 36 / 28, fontWeight: FontWeight.w600, letterSpacing: 0),
     // H2
-    headlineSmall: TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w600),
+    headlineSmall: TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w600, letterSpacing: 0),
     // H3
-    titleLarge: TextStyle(fontSize: 18, height: 24 / 18, fontWeight: FontWeight.w600),
+    titleLarge: TextStyle(fontSize: 18, height: 24 / 18, fontWeight: FontWeight.w600, letterSpacing: 0),
     // Iznos
-    titleMedium: TextStyle(fontSize: 16, height: 24 / 16, fontWeight: FontWeight.w600),
-    titleSmall: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600),
+    titleMedium: TextStyle(fontSize: 16, height: 24 / 16, fontWeight: FontWeight.w600, letterSpacing: 0),
+    titleSmall: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, letterSpacing: 0),
     // Tekst
-    bodyLarge: TextStyle(fontSize: 15, height: 22 / 15, fontWeight: FontWeight.w400),
+    bodyLarge: TextStyle(fontSize: 15, height: 22 / 15, fontWeight: FontWeight.w400, letterSpacing: 0),
     // Tabela
-    bodyMedium: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400),
+    bodyMedium: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, letterSpacing: 0),
     // Mali
-    bodySmall: TextStyle(fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w400),
+    bodySmall: TextStyle(fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w400, letterSpacing: 0),
     // Dugme
-    labelLarge: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600),
+    labelLarge: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, letterSpacing: 0),
     // Labela
-    labelMedium: TextStyle(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w500),
+    labelMedium: TextStyle(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w500, letterSpacing: 0),
     // Naslov grupe u sidebaru (velika slova, razmak 0,08 em)
     labelSmall: TextStyle(fontSize: 11, height: 16 / 11, fontWeight: FontWeight.w600, letterSpacing: 0.88),
   );

@@ -39,11 +39,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     required this.errorBorder,
     required this.chartBar,
     required this.dockBorder,
-    required this.dockShadow,
     required this.dockActive,
     required this.dockHighlight,
     required this.dockActiveIcon,
     required this.dockBadgeText,
+    required this.toast,
+    required this.toastBorder,
+    required this.toastText,
   });
 
   final Color successDot;
@@ -95,14 +97,18 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
   /// Stupac grafikona volumena na admin dashboardu (2a), svjetliji od primarne kojom je označen današnji dan.
   final Color chartBar;
 
-  /// Donja navigacija (dock): ivica trake, sjena, podloga i ikona aktivnog taba, gornji odsjaj podloge (u svijetloj
+  /// Donja navigacija (dock): ivica trake, podloga i ikona aktivnog taba, gornji odsjaj podloge (u svijetloj
   /// temi iste boje kao podloga, pa se ne vidi) i broj na bedžu.
   final Color dockBorder;
-  final Color dockShadow;
   final Color dockActive;
   final Color dockHighlight;
   final Color dockActiveIcon;
   final Color dockBadgeText;
+
+  /// Toast (dizajn v3 §1): taman u obje teme, a u tamnoj ga od pozadine odvaja ivica.
+  final Color toast;
+  final Color toastBorder;
+  final Color toastText;
 
   static const TorvinColors light = TorvinColors(
     successDot: Color(0xFF2E9E5B),
@@ -138,11 +144,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     errorBorder: Color(0xFFFFC9C9),
     chartBar: Color(0xFFFF6467),
     dockBorder: Color(0xFFE2E8F0),
-    dockShadow: Color(0x1F0F172A),
     dockActive: Color(0xFFFEF2F2),
     dockHighlight: Color(0xFFFEF2F2),
     dockActiveIcon: Color(0xFFE7000B),
     dockBadgeText: Color(0xFFFDFDFD),
+    toast: Color(0xFF0A0A0A),
+    toastBorder: Color(0xFF0A0A0A),
+    toastText: Color(0xFFFFFFFF),
   );
 
   static const TorvinColors dark = TorvinColors(
@@ -178,11 +186,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     errorBorder: Color(0xFF5C1A1D),
     chartBar: Color(0xFFFF6662),
     dockBorder: Color(0xFF2A2A2E),
-    dockShadow: Color(0xA6000000),
     dockActive: Color(0xFF2A2A2E),
     dockHighlight: Color(0xFF37373A),
     dockActiveIcon: Color(0xFFFF6467),
     dockBadgeText: Color(0xFF0A0A0A),
+    toast: Color(0xFF18181B),
+    toastBorder: Color(0xFF404040),
+    toastText: Color(0xFFFFFFFF),
   );
 
   @override
@@ -219,11 +229,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     Color? errorBorder,
     Color? chartBar,
     Color? dockBorder,
-    Color? dockShadow,
     Color? dockActive,
     Color? dockHighlight,
     Color? dockActiveIcon,
     Color? dockBadgeText,
+    Color? toast,
+    Color? toastBorder,
+    Color? toastText,
   }) {
     return TorvinColors(
       successDot: successDot ?? this.successDot,
@@ -258,11 +270,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       errorBorder: errorBorder ?? this.errorBorder,
       chartBar: chartBar ?? this.chartBar,
       dockBorder: dockBorder ?? this.dockBorder,
-      dockShadow: dockShadow ?? this.dockShadow,
       dockActive: dockActive ?? this.dockActive,
       dockHighlight: dockHighlight ?? this.dockHighlight,
       dockActiveIcon: dockActiveIcon ?? this.dockActiveIcon,
       dockBadgeText: dockBadgeText ?? this.dockBadgeText,
+      toast: toast ?? this.toast,
+      toastBorder: toastBorder ?? this.toastBorder,
+      toastText: toastText ?? this.toastText,
     );
   }
 
@@ -308,11 +322,13 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       errorBorder: mix(errorBorder, other.errorBorder),
       chartBar: mix(chartBar, other.chartBar),
       dockBorder: mix(dockBorder, other.dockBorder),
-      dockShadow: mix(dockShadow, other.dockShadow),
       dockActive: mix(dockActive, other.dockActive),
       dockHighlight: mix(dockHighlight, other.dockHighlight),
       dockActiveIcon: mix(dockActiveIcon, other.dockActiveIcon),
       dockBadgeText: mix(dockBadgeText, other.dockBadgeText),
+      toast: mix(toast, other.toast),
+      toastBorder: mix(toastBorder, other.toastBorder),
+      toastText: mix(toastText, other.toastText),
     );
   }
 }

@@ -60,7 +60,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       } on ApiException catch (error) {
         // Ekran se ipak otvara, a obavijest ostaje nepročitana dok se ne označi
         if (mounted) {
-          showTorvinSnackBar(context, error.message);
+          showTorvinSnackBar(context, error.message, isError: true);
         }
       }
     }
@@ -80,7 +80,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } finally {
       if (mounted) {

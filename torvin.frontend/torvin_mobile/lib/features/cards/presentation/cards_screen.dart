@@ -7,6 +7,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/dashed_border.dart';
 import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/tab_header.dart';
@@ -61,7 +62,9 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
           children: [
             TabHeader(
               title: 'Kartice',
-              action: controls ? _NewCardButton(onPressed: limitReached ? null : _addCard) : null,
+              action: controls
+                  ? HeaderAddButton(tooltip: 'Nova kartica', onPressed: limitReached ? null : _addCard)
+                  : null,
             ),
             if (controls) ...[
               if (limitReached)
@@ -156,49 +159,6 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
             title: 'Ostale kartice se nisu učitale',
             onRetry: () => ref.read(cardListProvider(_statusId).notifier).loadMore(),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Nova" (1f): visina 40, padding 14, plus 18 i razmak 6, tint primarne. Kad je granica kartica dostignuta, dugme je
-/// onemogućeno (muted s ivicom), a razlog stoji ispod zaglavlja.
-class _NewCardButton extends StatelessWidget {
-  const _NewCardButton({required this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return TextButton(
-      onPressed: onPressed,
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(0, AppConstants.compactButtonHeight)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.compactButtonPadding)),
-        // Bez dodirne površine 48, da zaglavlje bude visoko koliko dugme (40), kao u 1f
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        // Dugme 40 ima tekst 14 (1f), a tema daje 15 samo dugmetu 48
-        textStyle: WidgetStatePropertyAll(theme.textTheme.labelLarge),
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled) ? scheme.surfaceContainerHigh : scheme.primaryContainer,
-        ),
-        foregroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled) ? scheme.onSurfaceVariant : scheme.onPrimaryContainer,
-        ),
-        side: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled) ? BorderSide(color: scheme.outline) : BorderSide.none,
-        ),
-      ),
-      // Razmak ikone je 6 (1f), a dugme s ikonom iz Fluttera ima 8
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(LucideIcons.plus, size: AppConstants.buttonIconSize),
-          SizedBox(width: AppConstants.chipGap),
-          Text('Nova'),
         ],
       ),
     );

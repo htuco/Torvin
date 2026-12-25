@@ -107,12 +107,12 @@ class _StatementFormState extends ConsumerState<_StatementForm> {
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } on Object {
       // Dodaci za fajlove i ispis bacaju i obične tekstove, a ne samo `Exception`
       if (mounted) {
-        showTorvinSnackBar(context, 'Uređaj nije mogao obraditi PDF. Pokušajte ponovo.');
+        showTorvinSnackBar(context, 'Uređaj nije mogao obraditi PDF. Pokušajte ponovo.', isError: true);
       }
     } finally {
       if (mounted) {

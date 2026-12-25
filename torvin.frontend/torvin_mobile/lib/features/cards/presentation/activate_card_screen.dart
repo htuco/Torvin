@@ -46,7 +46,7 @@ class _ActivateCardScreenState extends ConsumerState<ActivateCardScreen> with Ap
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } finally {
       if (mounted) {

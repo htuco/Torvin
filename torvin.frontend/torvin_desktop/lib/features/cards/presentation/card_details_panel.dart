@@ -66,7 +66,7 @@ class _DetailsState extends ConsumerState<_Details> {
       // Sljedeći klik ponovo čita šifarnik
       ref.invalidate(cardStatusesProvider);
       if (mounted) {
-        showTorvinSnackBar(context, 'Statusi nisu učitani. ${error.message}');
+        showTorvinSnackBar(context, 'Statusi nisu učitani. ${error.message}', isError: true);
       }
       return;
     } finally {

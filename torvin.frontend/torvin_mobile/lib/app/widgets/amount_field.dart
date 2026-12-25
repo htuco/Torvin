@@ -47,13 +47,17 @@ class AmountField extends StatelessWidget {
       inputFormatters: [_allowed],
       suffix: currency == null
           ? null
-          : Padding(
-              padding: const EdgeInsets.only(right: AppConstants.spacingMD),
-              child: Text(
-                currency,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+          // `Center` drži valutu u sredini polja: sufiks dobija cijelu visinu polja
+          : Center(
+              widthFactor: 1,
+              child: Padding(
+                padding: const EdgeInsets.only(right: AppConstants.spacingMD),
+                child: Text(
+                  currency,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
               ),
             ),
       forceErrorText: forceErrorText,

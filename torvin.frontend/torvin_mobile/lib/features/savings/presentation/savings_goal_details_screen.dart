@@ -95,7 +95,7 @@ class _SavingsGoalDetailsScreenState extends ConsumerState<SavingsGoalDetailsScr
     } on ApiException catch (error) {
       if (mounted) {
         refreshSavings(ref);
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } finally {
       if (mounted) {

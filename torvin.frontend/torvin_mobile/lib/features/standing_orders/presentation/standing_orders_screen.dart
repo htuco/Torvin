@@ -7,6 +7,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../data/standing_order_providers.dart';
@@ -32,20 +33,11 @@ class _StandingOrdersScreenState extends ConsumerState<StandingOrdersScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        // Sjena crvenog "+" izlazi ispod zaglavlja
+        clipBehavior: Clip.none,
         title: const Text('Trajni nalozi'),
         actions: [
-          IconButton(
-            tooltip: 'Novi nalog',
-            // Kvadrat 44 kao strelica lijevo (1g, 1p); razmak od ivice i veličinu ikone daje tema
-            style: IconButton.styleFrom(
-              fixedSize: const Size.square(AppConstants.subpageActionSize),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              // Bez providnog sloja pri pritisku, kao strelica lijevo (tema akcija zaglavlja ga inače vraća)
-              overlayColor: Colors.transparent,
-            ),
-            icon: const Icon(LucideIcons.plus),
-            onPressed: _newOrder,
-          ),
+          HeaderAddButton(tooltip: 'Novi nalog', onPressed: _newOrder),
         ],
       ),
       body: Column(

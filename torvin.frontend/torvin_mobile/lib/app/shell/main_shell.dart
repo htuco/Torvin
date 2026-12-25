@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/notifications/data/notification_providers.dart';
-import '../router/app_routes.dart';
 import 'torvin_dock.dart';
 
 /// Okvir prijavljenog korisnika: tab u tijelu i dock ispod njega. Svaki tab je grana `StatefulShellRoute`, pa
@@ -38,8 +37,6 @@ class MainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unreadCount = ref.watch(notificationPollerProvider);
-    // Razgovor s Vinom ima polje nalijepljeno iznad docka, pa bi ga gradijent izblijedio
-    final fade = GoRouterState.of(context).uri.path != AppRoutes.assistant;
     // Android Nazad na prvom ekranu taba koji nije Početna vodi na Početnu, a na Početnoj izlazi iz aplikacije.
     // Ekran otvoren unutar taba se zatvara prije ovoga, jer Nazad prvo dobija navigator taba
     return PopScope(
@@ -52,13 +49,7 @@ class MainShell extends ConsumerWidget {
       child: Scaffold(
         // Sadržaj ide i iza docka, a razmak koliki je dock dobija kroz `MediaQuery.padding.bottom`
         extendBody: true,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            navigationShell,
-            if (fade) Positioned(left: 0, right: 0, bottom: 0, child: _hideWhileMenuOpen(const DockFade())),
-          ],
-        ),
+        body: navigationShell,
         bottomNavigationBar: _hideWhileMenuOpen(
           TorvinDock(currentIndex: navigationShell.currentIndex, onTap: _select, notificationsCount: unreadCount),
         ),

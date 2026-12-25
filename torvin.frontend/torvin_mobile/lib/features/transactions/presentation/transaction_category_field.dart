@@ -57,7 +57,7 @@ class _TransactionCategoryFieldState extends ConsumerState<TransactionCategoryFi
       );
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
         setState(() => _attempt++);
       }
     } finally {

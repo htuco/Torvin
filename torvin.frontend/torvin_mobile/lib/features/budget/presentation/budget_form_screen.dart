@@ -225,7 +225,7 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> with ApiFormState<_Bud
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } finally {
       if (mounted) {

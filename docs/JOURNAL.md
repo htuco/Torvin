@@ -587,3 +587,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: testovi su prolazili jer nisu provjeravali boju teksta ni font komponenata.
 - Rjesenje/odluke: dodani testovi koji citaju stvarnu boju i font nacrtanog teksta.
 - Sljedece: ostale primjedbe na izgled.
+
+### [2026-12-25] Zajednicke komponente izgleda
+- Kontekst: novi izgled ekrana trazi iste dijelove na vise mjesta, a dio primjedbi je bio vezan bas za njih.
+- Danas uradjeno: dugme nazad i naslov u temi, jedno dugme za dodavanje, nova poruka poslije akcije, dock bez blijedjenja i sjene, valuta u sredini polja iznosa, razmak slova 0.
+- Problemi/blokade: dugme u zaglavlju ostavlja ikoni najvise 40, a dizajn trazi kvadrat 44.
+- Rjesenje/odluke: kvadrat se crta preko tih granica, a mjesto u rasporedu mu ostaje velicina ikone.
+- Sljedece: isti filteri na svim listama.
