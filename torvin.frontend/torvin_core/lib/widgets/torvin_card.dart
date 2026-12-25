@@ -6,6 +6,7 @@ import '../formatting/date_formatter.dart';
 import '../theme/app_constants.dart';
 import '../theme/app_theme.dart';
 import '../theme/card_skin.dart';
+import 'card_network_logo.dart';
 
 /// Lice virtuelne kartice (dizajn v3 §2): jedna komponenta za karusel, snop u listi i detalje. Crta se na širini 320
 /// i srazmjerno skalira, pa je ista na svakoj širini. Pun broj kartice se nikad ne čuva ni ne prosljeđuje.
@@ -35,7 +36,7 @@ class TorvinCard extends StatelessWidget {
   final String typeName;
   final String currency;
 
-  /// Bez mreže kartica nema natpis mreže.
+  /// Bez mreže kartica nema njen logo.
   final CardNetwork? network;
 
   /// Status kartice koja se ne može koristiti ("Blokirana"), u oznaci s katancem preko sive kartice.
@@ -49,8 +50,8 @@ class TorvinCard extends StatelessWidget {
     return Semantics(
       container: true,
       label:
-          '$typeName kartica ${CardResponse.mask(last4Digits)}, $holderName, važi do '
-          '${DateFormatter.cardExpiry(expiresAt)}${_blocked ? ', $blockedLabel' : ''}',
+          '$typeName kartica${network == null ? '' : ' ${network!.apiName}'} ${CardResponse.mask(last4Digits)}, '
+          '$holderName, važi do ${DateFormatter.cardExpiry(expiresAt)}${_blocked ? ', $blockedLabel' : ''}',
       excludeSemantics: true,
       child: Center(
         heightFactor: 1,
@@ -168,17 +169,10 @@ class TorvinCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (network case final network?)
-                          Text(
-                            network.apiName.toUpperCase(),
-                            style: text.copyWith(
-                              fontSize: 22,
-                              height: 1,
-                              fontWeight: FontWeight.w700,
-                              fontStyle: FontStyle.italic,
-                              letterSpacing: -0.44,
-                            ),
-                          ),
+                        if (network case final network?) ...[
+                          const SizedBox(width: AppConstants.spacingMD),
+                          CardNetworkLogo(network, height: AppConstants.cardNetworkLogoHeight),
+                        ],
                       ],
                     ),
                   ],

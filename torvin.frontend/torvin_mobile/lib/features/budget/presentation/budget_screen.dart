@@ -41,8 +41,6 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        // Sjena crvenog "+" izlazi ispod zaglavlja
-        clipBehavior: Clip.none,
         title: const Text('Budžet'),
         actions: [
           HeaderAddButton(tooltip: 'Novi budžet', onPressed: _newBudget),

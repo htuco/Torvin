@@ -3,7 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, {String? blockedLabel, CardNetwork? network, double width = 342}) =>
+  Future<void> pump(WidgetTester tester, {
+    String? blockedLabel,
+    CardNetwork? network,
+    double width = 342,
+    String holderName = 'Amra Hodžić',
+  }) =>
       tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
@@ -13,7 +18,7 @@ void main() {
                 width: width,
                 child: TorvinCard(
                   last4Digits: '4821',
-                  holderName: 'Amra Hodžić',
+                  holderName: holderName,
                   expiresAt: DateTime(2028, 5, 31),
                   skin: CardSkin.red,
                   typeName: 'Debitna',
@@ -66,11 +71,25 @@ void main() {
     expect(base(tester), CardSkin.blocked.base);
   });
 
-  testWidgets('natpis mreže dolazi iz podataka, a bez mreže ga nema', (tester) async {
-    await pump(tester, network: CardNetwork.visa);
-    expect(find.text('VISA'), findsOneWidget);
+  testWidgets('logo mreže dolazi iz podataka, a čitač ekrana kaže mrežu; bez mreže ga nema', (tester) async {
+    for (final network in CardNetwork.values) {
+      await pump(tester, network: network);
+      expect(tester.widget<CardNetworkLogo>(find.byType(CardNetworkLogo)).network, network);
+      expect(find.bySemanticsLabel(RegExp('Debitna kartica ${network.apiName} •••• 4821')), findsOneWidget);
+    }
 
     await pump(tester);
-    expect(find.text('VISA'), findsNothing);
+    expect(find.byType(CardNetworkLogo), findsNothing);
+  });
+
+  testWidgets('uz dugo ime na uskoj kartici logo je odvojen od datuma', (tester) async {
+    for (final network in CardNetwork.values) {
+      await pump(tester, network: network, width: 280, holderName: 'Aleksandra-Anastasija Hadžiselimović');
+      await tester.pumpAndSettle();
+
+      final gap = tester.getTopLeft(find.byType(CardNetworkLogo)).dx - tester.getTopRight(find.text('05/28')).dx;
+      expect(gap, greaterThan(8));
+      expect(tester.takeException(), isNull);
+    }
   });
 }

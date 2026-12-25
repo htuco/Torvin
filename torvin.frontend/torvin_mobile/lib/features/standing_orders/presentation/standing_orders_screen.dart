@@ -53,8 +53,6 @@ class _StandingOrdersScreenState extends ConsumerState<StandingOrdersScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        // Sjena crvenog "+" izlazi ispod zaglavlja
-        clipBehavior: Clip.none,
         title: const Text('Trajni nalozi'),
         actions: [
           HeaderAddButton(tooltip: 'Novi nalog', onPressed: _newOrder),

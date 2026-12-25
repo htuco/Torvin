@@ -15,7 +15,10 @@ import '../data/money_request_providers.dart';
 /// Novi zahtjev za novac: od koga, koliko i u kojoj valuti. Novac stiže na moju aktivnu karticu u valuti zahtjeva,
 /// pa se valuta bira samo među valutama mojih aktivnih kartica, a bez aktivne kartice forma se ne otvara (upute §6).
 class NewMoneyRequestScreen extends ConsumerWidget {
-  const NewMoneyRequestScreen({super.key});
+  const NewMoneyRequestScreen({super.key, this.payer});
+
+  /// Osoba izabrana prije otvaranja forme (kontakt kartica omiljenog).
+  final Recipient? payer;
 
   /// Sadržaj 4 ispod zaglavlja, 24 sa strane i 16 do dna, kao forma slanja (1k).
   static const EdgeInsets padding = EdgeInsets.fromLTRB(
@@ -62,6 +65,7 @@ class NewMoneyRequestScreen extends ConsumerWidget {
           actionNote: limitReached ? tooManyCardsMessage : null,
         ),
         (AsyncData(value: final cardList), AsyncData(value: final currencyList)) => _NewMoneyRequestForm(
+          payer: payer,
           // Valute mojih aktivnih kartica, redom iz šifarnika
           currencies: [
             for (final currency in currencyList)
@@ -79,12 +83,14 @@ class NewMoneyRequestScreen extends ConsumerWidget {
 
 class _NewMoneyRequestForm extends ConsumerStatefulWidget {
   const _NewMoneyRequestForm({
+    required this.payer,
     required this.currencies,
     required this.defaultCurrencyCode,
     required this.favorites,
     required this.favoritesError,
   });
 
+  final Recipient? payer;
   final List<CurrencyResponse> currencies;
   final String defaultCurrencyCode;
   final List<FavoriteRecipientResponse> favorites;
@@ -99,7 +105,7 @@ class _NewMoneyRequestFormState extends ConsumerState<_NewMoneyRequestForm> with
   final _note = TextEditingController();
 
   late int _currencyId;
-  Recipient? _payer;
+  late Recipient? _payer = widget.payer;
 
   /// Greška skeniranog koda (`code`), ispod primaoca dok se primalac ne promijeni.
   String? _codeError;

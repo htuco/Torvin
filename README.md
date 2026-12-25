@@ -126,7 +126,8 @@ novca i svake promjene kartice. Bez ijedne kartice nudi samo dodavanje kartice. 
 bez aktivne kartice, dodavanje na pet otvorenih) je siva, a ispod piše zašto.
 
 Kartica ukupnog balansa je prva strana karusela, a iza nje su do tri najnovije novosti (`GET /news?pageSize=3`);
-dodir otvara detalje. Ako novosti nema ili se ne učitaju, ostaje samo balans.
+strane se same mijenjaju svakih 10 sekundi (dodir odgađa, a uz isključeno kretanje na uređaju stoje), a dodir na novost
+otvara detalje. Ako novosti nema ili se ne učitaju, ostaje samo balans.
 
 Kartice (tab Kartice): lista s filterom po statusu, detalji s historijom kartice (filter poslano/primljeno), dodavanje
 (tip, valuta, broj, mjesec i godina isteka, pa kod iz emaila), blokiranje uz potvrdu, deblokiranje, prijava gubitka
@@ -145,7 +146,8 @@ nje ekran objašnjava kako je dati.
 Historija (tab Transakcije) ima pretragu (ime, napomena, referenca), smjer, period, karticu i iznos od–do, grupisana
 je po danu i učitava sljedeću stranicu pri skrolanju. Dodir na transakciju (i u historiji kartice) otvara detalje:
 datum, tip, smjer, kartice (zadnje 4 cifre), napomenu, kategoriju i referencu, uz "Dodaj u omiljene". "Omiljeni
-primaoci" (Usluge na Početnoj) imaju pretragu, izmjenu nadimka, uklanjanje uz potvrdu i slanje novca jednim dodirom.
+primaoci" (Usluge na Početnoj) imaju pretragu, a dodir otvara kontakt karticu: slanje novca, zahtjev za novac toj osobi,
+izmjena nadimka i uklanjanje uz potvrdu.
 Materialovi tekstovi (izbor datuma, Nazad) su na bosanskom. Period prati lokalni dan, kao i grupisanje historije:
 transakcija iz 00:30 po našem vremenu je u tom danu, i u filteru i pod zaglavljem dana.
 

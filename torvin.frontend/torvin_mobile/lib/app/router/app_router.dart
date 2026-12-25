@@ -100,7 +100,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (_, _) => const MoneyRequestsScreen(),
               routes: [
                 // "new" je prije ":id", da se ne pročita kao ID zahtjeva
-                GoRoute(path: 'new', builder: (_, _) => const NewMoneyRequestScreen()),
+                GoRoute(
+                  path: 'new',
+                  builder: (_, state) => NewMoneyRequestScreen(payer: state.extra as Recipient?),
+                ),
                 GoRoute(
                   path: ':id',
                   builder: (context, state) =>

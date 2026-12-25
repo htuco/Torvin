@@ -8,16 +8,15 @@ import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/initials_avatar.dart';
-import '../../../app/widgets/photo_avatar.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/search_field.dart';
 import '../../transactions/presentation/recipient_picker.dart';
 import '../data/recipient_models.dart';
 import '../data/recipient_providers.dart';
-import 'nickname_dialog.dart';
+import 'favorite_contact.dart';
 
-/// Moji omiljeni primaoci s pretragom. "+" dodaje novog, a dodir na red nudi slanje novca, nadimak i uklanjanje.
+/// Moji omiljeni primaoci s pretragom. "+" dodaje novog, a dodir na red otvara kontakt karticu.
 class FavoritesScreen extends ConsumerStatefulWidget {
   const FavoritesScreen({super.key});
 
@@ -64,35 +63,44 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   }
 
   Future<void> _open(FavoriteRecipientResponse favorite) async {
-    final action = await showTorvinSheet<_Action>(context, builder: (_) => _Actions(favorite: favorite));
+    // Toast bi ispod zatamnjenja bio jedva vidljiv, pa se potvrda pokaže kad se kartica zatvori
+    String? renamed;
+    var nickname = favorite.nickname;
+    final action = await showFavoriteContact(
+      context,
+      favorite: favorite,
+      onRename: (value) async {
+        await _rename(favorite, value);
+        nickname = value;
+        renamed = value == null ? 'Nadimak je uklonjen.' : 'Nadimak je sačuvan.';
+      },
+    );
     if (!mounted) {
       return;
     }
     switch (action) {
-      case _Action.send:
-        await context.push(AppRoutes.newTransaction, extra: Recipient.fromFavorite(favorite));
-      case _Action.rename:
-        await _rename(favorite);
-      case _Action.remove:
+      case ContactAction.send:
+        await context.push(AppRoutes.newTransaction, extra: Recipient.withNickname(favorite, nickname));
+      case ContactAction.request:
+        await context.push(AppRoutes.newMoneyRequest, extra: Recipient.withNickname(favorite, nickname));
+      case ContactAction.remove:
         await _remove(favorite);
       case null:
-        break;
+        if (renamed case final message?) {
+          showTorvinSnackBar(context, message);
+        }
     }
   }
 
-  Future<void> _rename(FavoriteRecipientResponse favorite) async {
-    final nickname = await showNicknameDialog(context, favorite);
-    // Odustajanje ili isti nadimak kao prije: nema šta poslati
-    if (nickname == null || nickname == (favorite.nickname ?? '')) {
-      return;
+  /// Lista se osvježi i kad izmjena ne uspije, jer se zapis mogao promijeniti. Grešku pokazuje kontakt kartica.
+  Future<void> _rename(FavoriteRecipientResponse favorite, String? nickname) async {
+    try {
+      await ref.read(recipientsRepositoryProvider).updateFavorite(favorite.id, nickname: nickname);
+    } finally {
+      if (mounted) {
+        refreshFavorites(ref);
+      }
     }
-    await _run(
-      () => ref
-          .read(recipientsRepositoryProvider)
-          .updateFavorite(favorite.id, nickname: nickname.isEmpty ? null : nickname),
-      nickname.isEmpty ? 'Nadimak je uklonjen.' : 'Nadimak je sačuvan.',
-      field: 'nickname',
-    );
   }
 
   Future<void> _remove(FavoriteRecipientResponse favorite) async {
@@ -116,8 +124,6 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     final favorites = ref.watch(favoriteListProvider(_fts));
     return Scaffold(
       appBar: AppBar(
-        // Sjena crvenog "+" izlazi ispod zaglavlja
-        clipBehavior: Clip.none,
         title: const Text('Omiljeni primaoci'),
         actions: [HeaderAddButton(tooltip: 'Dodaj primaoca', onPressed: _busy ? null : _add)],
       ),
@@ -178,7 +184,14 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
           DetailsPanel.list(
             children: [
               for (final favorite in page.items)
-                _FavoriteRow(favorite: favorite, onTap: _busy ? null : () => _open(favorite)),
+                _PersonRow(
+                  avatar: FavoriteAvatar(favorite: favorite),
+                  title: favorite.displayName,
+                  subtitle: favorite.nickname == null
+                      ? '@${favorite.username}'
+                      : '${favorite.fullName} · @${favorite.username}',
+                  onTap: _busy ? null : () => _open(favorite),
+                ),
             ],
           ),
           PagedListFooter(
@@ -192,17 +205,18 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   }
 }
 
-class _FavoriteRow extends StatelessWidget {
-  const _FavoriteRow({required this.favorite, required this.onTap});
+/// Red osobe: avatar, ime i podnaslov. Isti je u listi omiljenih i u pretrazi za dodavanje.
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({required this.avatar, required this.title, required this.subtitle, required this.onTap});
 
-  final FavoriteRecipientResponse favorite;
+  final Widget avatar;
+  final String title;
+  final String subtitle;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final username = '@${favorite.username}';
-    final subtitle = favorite.nickname == null ? username : '${favorite.fullName} · $username';
 
     return InkWell(
       onTap: onTap,
@@ -210,13 +224,13 @@ class _FavoriteRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.spacingRow),
         child: Row(
           children: [
-            PhotoAvatar(photoUrl: favorite.photoUrl, firstName: favorite.firstName, lastName: favorite.lastName),
+            avatar,
             const SizedBox(width: AppConstants.spacingRow),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(favorite.displayName, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
+                  Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
                   Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ],
               ),
@@ -225,35 +239,6 @@ class _FavoriteRow extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-enum _Action { send, rename, remove }
-
-/// Radnje nad omiljenim, u sheetu.
-class _Actions extends StatelessWidget {
-  const _Actions({required this.favorite});
-
-  final FavoriteRecipientResponse favorite;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget action(_Action value, IconData icon, String label, [Color? color]) => ListTile(
-      leading: Icon(icon, color: color),
-      title: Text(label, style: TextStyle(color: color)),
-      onTap: () => Navigator.of(context).pop(value),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SheetHeader(title: favorite.displayName),
-        action(_Action.send, LucideIcons.send, 'Pošalji novac'),
-        action(_Action.rename, LucideIcons.pencil, 'Izmijeni nadimak'),
-        action(_Action.remove, LucideIcons.trash2, 'Ukloni iz omiljenih', scheme.error),
-      ],
     );
   }
 }
@@ -298,13 +283,13 @@ class _AddFavoriteState extends ConsumerState<_AddFavorite> {
         switch (results) {
           null => const InfoNote.plain('Unesite najmanje ${RecipientPicker.minQueryLength} znaka.'),
           AsyncData(:final value) when value.isEmpty => InfoNote.plain('Nema korisnika za „$_search”.'),
-          AsyncData(:final value) => Column(
+          AsyncData(:final value) => DetailsPanel.list(
             children: [
               for (final recipient in value)
-                ListTile(
-                  leading: InitialsAvatar(firstName: recipient.firstName, lastName: recipient.lastName),
-                  title: Text('${recipient.firstName} ${recipient.lastName}'),
-                  subtitle: Text('@${recipient.username}'),
+                _PersonRow(
+                  avatar: InitialsAvatar(firstName: recipient.firstName, lastName: recipient.lastName),
+                  title: '${recipient.firstName} ${recipient.lastName}',
+                  subtitle: '@${recipient.username}',
                   onTap: () => Navigator.of(context).pop(recipient),
                 ),
             ],

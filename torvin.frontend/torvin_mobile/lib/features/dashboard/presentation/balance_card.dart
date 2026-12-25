@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../app/widgets/filters.dart';
 import '../data/dashboard_providers.dart';
 
 /// Kartica ukupnog balansa (1b): zbir po valuti, a prvi red je valuta podrazumijevane kartice. Oko sakriva iznose
-/// na cijeloj Početnoj. Bez ijedne kartice pokazuje 0,00 i poziv da se doda kartica (1d).
+/// na cijeloj Početnoj. Sadržaj je raspoređen po visini: naslov i oko gore, iznos u sredini, a dole ostale valute i broj
+/// otvorenih kartica. Bez ijedne kartice pokazuje 0,00 i poziv da se doda kartica (1d).
 class BalanceCard extends ConsumerWidget {
-  const BalanceCard({super.key, required this.balances});
+  const BalanceCard({super.key, required this.balances, required this.cardCount});
 
   final List<CurrencyBalanceResponse> balances;
+
+  /// Broj otvorenih kartica. Nula se ne piše, jer Početna tada već kaže da otvorene kartice nema.
+  final int cardCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,11 +52,18 @@ class BalanceCard extends ConsumerWidget {
               builder: (context, constraints) => FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.topLeft,
-                child: SizedBox(
-                  width: constraints.maxWidth,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: constraints.maxWidth,
+                    maxWidth: constraints.maxWidth,
+                    minHeight: constraints.maxHeight,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    // Najmanji razmak, kad sadržaj ne stane pa nema šta da se rasporedi
+                    spacing: AppConstants.spacingXS,
                     children: [
                       Row(
                         children: [
@@ -80,10 +92,8 @@ class BalanceCard extends ConsumerWidget {
                             ),
                         ],
                       ),
-                      const SizedBox(height: AppConstants.spacingXS),
                       if (balances.isEmpty) ...[
                         MoneyText(0, style: theme.textTheme.displaySmall, currencySize: AppConstants.balanceCurrencySize),
-                        const SizedBox(height: AppConstants.spacingXS),
                         Text('Dodajte karticu da biste primali i slali novac.', style: theme.textTheme.bodySmall),
                       ] else ...[
                         MoneyText(
@@ -93,10 +103,28 @@ class BalanceCard extends ConsumerWidget {
                           style: theme.textTheme.displaySmall,
                           currencySize: AppConstants.balanceCurrencySize,
                         ),
-                        for (final balance in balances.skip(1)) ...[
-                          const SizedBox(height: AppConstants.spacingXS),
-                          MoneyText(balance.total, currency: balance.currencyCode, hidden: hidden),
-                        ],
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                spacing: AppConstants.spacingMD,
+                                runSpacing: AppConstants.spacingXS,
+                                children: [
+                                  for (final balance in balances.skip(1))
+                                    MoneyText(balance.total, currency: balance.currencyCode, hidden: hidden),
+                                ],
+                              ),
+                            ),
+                            if (cardCount > 0) ...[
+                              const SizedBox(width: AppConstants.spacingMD),
+                              Text(
+                                countText(cardCount, 'kartica', 'kartice', 'kartica'),
+                                style: theme.textTheme.bodySmall?.copyWith(color: secondary),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ],
                   ),

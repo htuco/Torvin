@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/app/router/app_router.dart';
 import 'package:torvin_mobile/features/dashboard/presentation/balance_card.dart';
 import 'package:torvin_mobile/features/dashboard/presentation/carousel_dots.dart';
 import 'package:torvin_mobile/features/news/presentation/news_details_screen.dart';
@@ -46,6 +47,93 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<CarouselDots>(find.byType(CarouselDots).first).current, 1);
     expect(slide(1).hitTestable(), findsOneWidget);
+  });
+
+  group('listanje samo od sebe', () {
+    int current(WidgetTester tester) => tester.widget<CarouselDots>(find.byType(CarouselDots).first).current;
+
+    // `flutter_test_config` isključuje kretanje, pa ga ovi testovi vraćaju. Poslije testa tajmer mora stati
+    void allowMotion(WidgetTester tester) => tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+
+    Future<void> openHome(WidgetTester tester, List<Map<String, dynamic>> news) async {
+      await pumpAt(tester, api(news), '/dashboard');
+      allowMotion(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    Future<void> wait(WidgetTester tester, Duration time) async {
+      await tester.pump(time);
+      await tester.pump(AppConstants.homeSlideDuration);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    Future<void> close(WidgetTester tester) => tester.pumpWidget(const SizedBox());
+
+    testWidgets('svakih 10 s sljedeća strana, a poslije zadnje balans', (tester) async {
+      await openHome(tester, [_news(1)]);
+      await tester.pump(const Duration(seconds: 9));
+      expect(current(tester), 0);
+
+      await wait(tester, const Duration(seconds: 1));
+      expect(current(tester), 1);
+      await wait(tester, AppConstants.homeSlideInterval);
+      expect(current(tester), 0);
+      await close(tester);
+    });
+
+    testWidgets('dodir počinje odbrojavanje ispočetka', (tester) async {
+      await openHome(tester, [_news(1)]);
+      await tester.pump(const Duration(seconds: 8));
+      await tester.tap(find.text('Ukupan balans'), warnIfMissed: false);
+      await wait(tester, const Duration(seconds: 8));
+      expect(current(tester), 0);
+
+      await wait(tester, const Duration(seconds: 2));
+      expect(current(tester), 1);
+      await close(tester);
+    });
+
+    testWidgets('stoji dok je otvoren drugi tab i dok je aplikacija u pozadini', (tester) async {
+      await openHome(tester, [_news(1)]);
+      final router = ProviderScope.containerOf(tester.element(find.byType(BalanceCard))).read(routerProvider);
+      router.go('/notifications');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 30));
+      router.go('/dashboard');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(current(tester), 0);
+
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump(const Duration(seconds: 30));
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(current(tester), 0);
+      await wait(tester, AppConstants.homeSlideInterval);
+      expect(current(tester), 1);
+      await close(tester);
+    });
+
+    testWidgets('uz isključeno kretanje se ne lista', (tester) async {
+      await pumpAt(tester, api([_news(1)]), '/dashboard');
+      await tester.pump(const Duration(seconds: 30));
+      expect(current(tester), 0);
+    });
+
+    testWidgets('sam balans nema šta listati', (tester) async {
+      await openHome(tester, []);
+      await tester.pump(const Duration(seconds: 30));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CarouselDots), findsNothing);
+      await close(tester);
+    });
   });
 
   testWidgets('na telefonu su balans i novost 16:9, pa se slika ne odsijeca', (tester) async {

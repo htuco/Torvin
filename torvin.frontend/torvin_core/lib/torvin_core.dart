@@ -47,6 +47,7 @@ export 'transactions/transaction_status_codes.dart';
 export 'transactions/transaction_type_codes.dart';
 export 'validation/validators.dart';
 export 'widgets/amount_field.dart';
+export 'widgets/card_network_logo.dart';
 export 'widgets/date_field.dart';
 export 'widgets/empty_state.dart';
 export 'widgets/error_state.dart';
