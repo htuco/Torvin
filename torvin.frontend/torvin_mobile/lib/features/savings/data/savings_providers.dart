@@ -24,6 +24,12 @@ final savingsGoalListProvider =
       retry: noRetry,
     );
 
+/// Svi ciljevi za sažetak na vrhu (do 100, koliko staje u jednu stranicu), ili `null` kad ih ima više.
+final savingsSummaryProvider = FutureProvider.autoDispose<List<SavingsGoalResponse>?>((ref) async {
+  final page = await ref.read(savingsRepositoryProvider).getPage(page: 1, pageSize: PagedResult.maxPageSize);
+  return page.items.length == page.totalCount ? page.items : null;
+}, retry: noRetry);
+
 final savingsGoalProvider = FutureProvider.autoDispose.family<SavingsGoalResponse, int>(
   (ref, id) => ref.read(savingsRepositoryProvider).getById(id),
   retry: noRetry,
@@ -49,6 +55,7 @@ final savingsMovementsProvider =
 /// Poslije svake promjene cilja: liste (svi filteri), detalji, historija i kartica "Štednja" na Početnoj.
 void refreshSavings(WidgetRef ref) {
   ref.invalidate(savingsGoalListProvider);
+  ref.invalidate(savingsSummaryProvider);
   ref.invalidate(savingsGoalProvider);
   ref.invalidate(savingsMovementsProvider);
   ref.invalidate(dashboardProvider);

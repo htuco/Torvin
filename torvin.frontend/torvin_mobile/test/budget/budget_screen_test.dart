@@ -25,10 +25,16 @@ void main() {
     expect(fake.sent('GET', '/budgets').single.url.queryParameters['month'],
         DateFormatter.apiMonth(now.year, now.month));
     expect(find.text('Hrana'), findsOneWidget);
-    expect(find.text('410,00 BAM'), findsOneWidget);
-    expect(find.text('82 % od 500,00 BAM'), findsOneWidget);
-    expect(find.text('Blizu limita'), findsOneWidget);
-    expect(find.text('Prekoračen limit'), findsOneWidget);
+    expect(find.text('410,00'), findsOneWidget);
+    expect(find.text('od 500,00 BAM'), findsWidgets);
+    // Stanje je u kartici kategorije, a legenda objašnjava boje
+    expect(find.text('Blizu limita', skipOffstage: false), findsOneWidget);
+    expect(find.text('Preko limita', skipOffstage: false), findsOneWidget);
+    expect(find.text('preko limita', skipOffstage: false), findsOneWidget);
+    // Pregled: 1.010,00 od 1.000,00 je preko limita, uz preostale dane tekućeg mjeseca
+    expect(find.text('101 %'), findsOneWidget);
+    expect(find.text('Preko limita ovaj mjesec'), findsOneWidget);
+    expect(find.textContaining('Potrošeno 1.010,00 od 1.000,00 BAM'), findsOneWidget);
   });
 
   testWidgets('strelica lijevo traži prethodni mjesec', (tester) async {

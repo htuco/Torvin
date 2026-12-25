@@ -32,6 +32,18 @@ abstract final class Validators {
 
   static String? email(String? value) => _matchesOrEmpty(_email, value) ? null : emailMessage;
 
+  /// Pozivni broj koji forme dodaju unesenom broju.
+  static const String dialCode = '+387';
+
+  /// Uneseni broj uz pozivni +387, bez vodeće nule, a `null` za prazan unos. Broj koji već počinje s + ostaje.
+  static String? fullPhone(String input) {
+    final phone = input.trim();
+    if (phone.isEmpty) {
+      return null;
+    }
+    return phone.startsWith('+') ? phone : '$dialCode ${phone.replaceFirst(RegExp('^0+'), '')}';
+  }
+
   /// Telefon nije obavezan, pa prazno polje prolazi.
   static String? phone(String? value) => _matchesOrEmpty(_phone, value) ? null : phoneMessage;
 

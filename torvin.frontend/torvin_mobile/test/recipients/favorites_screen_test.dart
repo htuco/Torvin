@@ -8,6 +8,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../support/fake_api.dart';
 
 void main() {
+  const rowTitle = 'Cimerka';
   FakeApi api({List<Map<String, dynamic>>? favorites}) => FakeApi({
         'GET /favorite-recipients': (_) => json(200, page(favorites ?? [favoriteJson()])),
         'PUT /favorite-recipients/3': (request) => json(200, {
@@ -26,7 +27,9 @@ void main() {
     expect(find.text('Cimerka'), findsOneWidget);
     expect(find.text('Selma Hadžić · @selma'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Izmijeni nadimak'));
+    await tester.tap(find.text(rowTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Izmijeni nadimak'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TorvinTextField, 'Nadimak (opciono)'), 'Selma');
     await tester.tap(find.text('Sačuvaj'));
@@ -40,7 +43,9 @@ void main() {
     final fake = api();
     await pumpAt(tester, fake, '/favorites');
 
-    await tester.tap(find.byTooltip('Izmijeni nadimak'));
+    await tester.tap(find.text(rowTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Izmijeni nadimak'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TorvinTextField, 'Nadimak (opciono)'), '');
     await tester.tap(find.text('Sačuvaj'));
@@ -54,7 +59,9 @@ void main() {
     final fake = api();
     await pumpAt(tester, fake, '/favorites');
 
-    await tester.tap(find.byTooltip('Izmijeni nadimak'));
+    await tester.tap(find.text(rowTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Izmijeni nadimak'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sačuvaj'));
     await tester.pumpAndSettle();
@@ -67,14 +74,18 @@ void main() {
     final fake = api();
     await pumpAt(tester, fake, '/favorites');
 
-    await tester.tap(find.byTooltip('Ukloni iz omiljenih'));
+    await tester.tap(find.text(rowTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ukloni iz omiljenih'));
     await tester.pumpAndSettle();
     expect(find.text('Ukloniti iz omiljenih?'), findsOneWidget);
     await tester.tap(find.text('Odustani'));
     await tester.pumpAndSettle();
     expect(fake.sent('DELETE', '/favorite-recipients/3'), isEmpty);
 
-    await tester.tap(find.byTooltip('Ukloni iz omiljenih'));
+    await tester.tap(find.text(rowTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ukloni iz omiljenih'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Ukloni'));
     await tester.pumpAndSettle();
@@ -87,6 +98,8 @@ void main() {
 
     await tester.tap(find.text('Cimerka'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Pošalji novac'));
+    await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Nova transakcija'), findsOneWidget);
     expect(find.text('@selma · Cimerka'), findsOneWidget);
     expect(find.byTooltip('Promijeni primaoca'), findsOneWidget);
@@ -96,6 +109,26 @@ void main() {
     await pumpAt(tester, api(favorites: []), '/favorites');
 
     expect(find.text('Nemate omiljenih primalaca'), findsOneWidget);
-    expect(find.text('Primaoca dodajete iz detalja transakcije.'), findsOneWidget);
+    expect(find.text('Dodajte ga dugmetom + ili iz detalja transakcije.'), findsOneWidget);
+  });
+
+  testWidgets('"+" traži korisnika i dodaje ga u omiljene', (tester) async {
+    final fake = api(favorites: []);
+    fake.routes['GET /recipients/search'] = (_) => json(200, page([
+          {'userId': 9, 'firstName': 'Dino', 'lastName': 'Kovač', 'username': 'dino'},
+        ]));
+    fake.routes['POST /favorite-recipients'] = (_) => json(200, favoriteJson());
+    await pumpAt(tester, fake, '/favorites');
+
+    await tester.tap(find.byTooltip('Dodaj primaoca'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'din');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dino Kovač'));
+    await tester.pumpAndSettle();
+
+    expect(jsonDecode(fake.sent('POST', '/favorite-recipients').single.body), {'recipientUserId': 9});
+    expect(find.text('Dodano u omiljene: Dino Kovač.'), findsOneWidget);
   });
 }

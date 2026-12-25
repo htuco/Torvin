@@ -8,7 +8,7 @@ extension BudgetStateText on BudgetState {
   String get label => switch (this) {
     BudgetState.ok => 'U okviru limita',
     BudgetState.near => 'Blizu limita',
-    BudgetState.over => 'Prekoračen limit',
+    BudgetState.over => 'Preko limita',
   };
 
   StatusTone get tone => switch (this) {
@@ -27,7 +27,3 @@ extension BudgetStateText on BudgetState {
     };
   }
 }
-
-/// "82 % od 500,00 BAM".
-String budgetProgressText(int percent, double limit, String currencyCode) =>
-    '$percent % od ${MoneyFormatter.format(limit, currency: currencyCode)}';

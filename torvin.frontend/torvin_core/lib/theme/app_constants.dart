@@ -236,6 +236,22 @@ class AppConstants {
 
   /// Razmak sekcija na Početnoj ispod "Moje kartice".
   static const double homeSectionGap = 48;
+
+  /// Profil (v3 §8): avatar 96 s prstenom 4 i inicijalima 32, rub dugmeta kamere 3, segment teme 44×34 i odjava 52.
+  static const double profileAvatarSize = 96;
+  static const double profileInitialsSize = 32;
+  static const double avatarRing = 4;
+  static const double cameraBorder = 3;
+  static const double themeSegmentWidth = 44;
+  static const double themeSegmentHeight = 34;
+  static const double signOutHeight = 52;
+
+  /// Pregled budžeta (v3 §10): prsten 96 debljine 10.
+  static const double overviewRingSize = 96;
+  static const double overviewRingWidth = 10;
+  static const double overviewAmountLineHeight = 32;
+  static const double summaryPadding = 20;
+  static const double dialCodeGap = 10;
   static const double serviceIconBox = 38;
   static const double servicePadding = 14;
 

@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/bottom_inset.dart';
+import '../../../app/widgets/details_panel.dart';
+import '../../../app/widgets/dial_code.dart';
 import '../../../app/widgets/header_action_button.dart';
 import '../../../app/widgets/profile_avatar.dart';
 import '../../auth/presentation/widgets/auth_parts.dart';
@@ -56,72 +58,92 @@ class _ProfileBody extends ConsumerStatefulWidget {
 class _ProfileBodyState extends ConsumerState<_ProfileBody> {
   bool _passwordOpen = false;
 
+  Future<void> _signOut() async {
+    final confirmed = await showConfirmDialog(
+      context,
+      icon: LucideIcons.logOut,
+      title: 'Odjaviti se?',
+      message: 'Za ponovni ulaz će trebati korisničko ime i lozinka.',
+      confirmLabel: 'Odjavi se',
+    );
+    if (confirmed && mounted) {
+      await ref.read(authControllerProvider.notifier).signOut();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final profile = widget.profile;
+    final version = ref.watch(appVersionProvider).value;
 
     // Obična kolona umjesto `ListView`, da polja forme ne nestanu (i izgube unos) kad izađu iz vidnog polja
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
         AppConstants.spacingLG,
-        AppConstants.detailsTopPadding,
+        AppConstants.cardDetailsTop,
         AppConstants.spacingLG,
         AppConstants.spacingLG,
       ).withBottomInset(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppConstants.filterSheetGap,
         children: [
-          _Photo(profile: profile),
-          const SizedBox(height: AppConstants.spacingLG),
-          Text('Korisničko ime: ${profile.username}', style: theme.textTheme.bodyMedium),
-          Text('Email: ${profile.email}', style: theme.textTheme.bodyMedium),
-          const SizedBox(height: AppConstants.spacingSM),
-          const InfoNote('Korisničko ime i email se ne mijenjaju.'),
-          const SizedBox(height: AppConstants.spacingMD),
+          _Identity(profile: profile),
+          _LockedData(profile: profile),
+          Text('Lični podaci', style: theme.textTheme.titleLarge),
           _DataForm(profile: profile),
-          const SizedBox(height: AppConstants.spacingLG),
-          const SectionHeader(title: 'Sigurnost'),
-          const SizedBox(height: AppConstants.spacingRow),
-          if (_passwordOpen)
-            _PasswordForm(onDone: () => setState(() => _passwordOpen = false))
-          else
-            OutlinedButton.icon(
-              onPressed: () => setState(() => _passwordOpen = true),
-              icon: const Icon(LucideIcons.keyRound),
-              label: const Text('Izmijeni lozinku'),
-            ),
-          const SizedBox(height: AppConstants.spacingLG),
-          Row(
+          Text('Sigurnost i izgled', style: theme.textTheme.titleLarge),
+          DetailsPanel(
             children: [
-              Expanded(child: Text('Tema', style: theme.textTheme.titleSmall)),
-              const ThemeModeButton(),
+              InkWell(
+                onTap: () => setState(() => _passwordOpen = !_passwordOpen),
+                child: _ActionRow(
+                  icon: LucideIcons.keyRound,
+                  title: 'Lozinka',
+                  subtitle: 'Izmijeni lozinku',
+                  trailing: Icon(LucideIcons.chevronRight, size: AppConstants.iconSize, color: scheme.onSurfaceVariant),
+                ),
+              ),
+              const _ActionRow(icon: LucideIcons.moon, title: 'Tema', trailing: _ThemeSwitch()),
             ],
           ),
-          const SizedBox(height: AppConstants.spacingRow),
+          if (_passwordOpen) _PasswordForm(onDone: () => setState(() => _passwordOpen = false)),
           OutlinedButton.icon(
-            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+            onPressed: _signOut,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(AppConstants.signOutHeight),
+              backgroundColor: scheme.surfaceContainerLowest,
+              foregroundColor: scheme.onPrimaryContainer,
+              side: BorderSide(color: context.torvinColors.errorBorder),
+            ),
             icon: const Icon(LucideIcons.logOut),
-            label: const Text('Odjava'),
+            label: const Text('Odjavi se'),
           ),
+          if (version != null)
+            Text(
+              'Torvin · verzija $version',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelMedium?.copyWith(color: context.torvinColors.subdued),
+            ),
         ],
       ),
     );
   }
 }
 
-class _Photo extends ConsumerStatefulWidget {
-  const _Photo({required this.profile});
+/// Kartica identiteta (v3 §8): avatar 96 s dugmetom kamere, ime, korisničko ime i potvrda emaila.
+class _Identity extends ConsumerStatefulWidget {
+  const _Identity({required this.profile});
 
   final Profile profile;
 
   @override
-  ConsumerState<_Photo> createState() => _PhotoState();
+  ConsumerState<_Identity> createState() => _IdentityState();
 }
 
-class _PhotoState extends ConsumerState<_Photo> {
-  static const double _size = 96;
-
+class _IdentityState extends ConsumerState<_Identity> {
   bool _busy = false;
   String? _error;
 
@@ -185,38 +207,263 @@ class _PhotoState extends ConsumerState<_Photo> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final profile = widget.profile;
-    return Column(
-      children: [
-        ProfileAvatar(firstName: profile.firstName, lastName: profile.lastName, size: _size, initialsSize: 28),
-        const SizedBox(height: AppConstants.spacingSM),
-        MenuAnchor(
-          menuChildren: [
-            MenuItemButton(
-              leadingIcon: const Icon(LucideIcons.camera, size: AppConstants.iconSize),
-              onPressed: () => _pick(ImageSource.camera),
-              child: const Text('Slikaj'),
-            ),
-            MenuItemButton(
-              leadingIcon: const Icon(LucideIcons.image, size: AppConstants.iconSize),
-              onPressed: () => _pick(ImageSource.gallery),
-              child: const Text('Izaberi iz galerije'),
-            ),
-            if (profile.photoUrl != null)
-              MenuItemButton(
-                leadingIcon: const Icon(LucideIcons.trash2, size: AppConstants.iconSize),
-                onPressed: _remove,
-                child: const Text('Ukloni sliku'),
+    final camera = MenuAnchor(
+      menuChildren: [
+        MenuItemButton(
+          leadingIcon: const Icon(LucideIcons.camera, size: AppConstants.iconSize),
+          onPressed: () => _pick(ImageSource.camera),
+          child: const Text('Slikaj'),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(LucideIcons.image, size: AppConstants.iconSize),
+          onPressed: () => _pick(ImageSource.gallery),
+          child: const Text('Izaberi iz galerije'),
+        ),
+        if (profile.photoUrl != null)
+          MenuItemButton(
+            leadingIcon: const Icon(LucideIcons.trash2, size: AppConstants.iconSize),
+            onPressed: _remove,
+            child: const Text('Ukloni sliku'),
+          ),
+      ],
+      builder: (context, controller, _) => IconButton(
+        tooltip: 'Promijeni sliku',
+        onPressed: _busy ? null : () => controller.isOpen ? controller.close() : controller.open(),
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(AppConstants.closeButtonSize),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor: scheme.primary,
+          disabledBackgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          disabledForegroundColor: scheme.onPrimary,
+          side: BorderSide(color: scheme.surfaceContainerLowest, width: AppConstants.cameraBorder),
+        ),
+        icon: _busy ? const ButtonLoader() : const Icon(LucideIcons.camera),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(AppConstants.spacingLG),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppConstants.radiusSheet),
+        border: Border.all(color: scheme.outline),
+      ),
+      child: Column(
+        spacing: AppConstants.spacingRow,
+        children: [
+          Stack(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppConstants.avatarRing),
+                decoration: BoxDecoration(color: scheme.surfaceContainer, shape: BoxShape.circle),
+                child: ProfileAvatar(
+                  firstName: profile.firstName,
+                  lastName: profile.lastName,
+                  size: AppConstants.profileAvatarSize,
+                  initialsSize: AppConstants.profileInitialsSize,
+                ),
               ),
+              Positioned(right: 0, bottom: 0, child: camera),
+            ],
+          ),
+          Column(
+            children: [
+              Text(
+                '${profile.firstName} ${profile.lastName}',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall,
+              ),
+              Text('@${profile.username}', style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+            ],
+          ),
+          // Prijava bez potvrđenog emaila nije moguća, pa je kod prijavljenog korisnika uvijek potvrđen
+          const StatusChip(label: 'Email potvrđen', tone: StatusTone.success, icon: LucideIcons.check),
+          if (_error != null) FormErrorText(_error),
+        ],
+      ),
+    );
+  }
+}
+
+/// Korisničko ime i email: samo za čitanje, s katancem (v3 §8).
+class _LockedData extends StatelessWidget {
+  const _LockedData({required this.profile});
+
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final lock = Icon(LucideIcons.lock, size: AppConstants.iconSize, color: context.torvinColors.subdued);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppConstants.spacingSM,
+      children: [
+        DetailsPanel(
+          children: [
+            _SettingRow(icon: LucideIcons.atSign, label: 'Korisničko ime', value: profile.username, trailing: lock),
+            _SettingRow(icon: LucideIcons.mail, label: 'Email', value: profile.email, trailing: lock),
           ],
-          builder: (context, controller, _) => TextButton.icon(
-            onPressed: _busy ? null : () => controller.isOpen ? controller.close() : controller.open(),
-            icon: _busy ? const ButtonLoader() : const Icon(LucideIcons.camera),
-            label: const Text('Promijeni sliku'),
+        ),
+        Row(
+          spacing: AppConstants.chipGap,
+          children: [
+            Icon(LucideIcons.lock, size: AppConstants.fieldNoteIconSize, color: context.torvinColors.subdued),
+            Expanded(
+              child: Text(
+                'Korisničko ime i email se ne mogu mijenjati.',
+                style: theme.textTheme.labelMedium?.copyWith(color: muted),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Red postavki: ikon-pločica, mala labela iznad vrijednosti i element desno.
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({required this.icon, required this.label, required this.value, required this.trailing});
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.spacingSM),
+      child: Row(
+        spacing: AppConstants.spacingRow,
+        children: [
+          Container(
+            width: AppConstants.listIconBox,
+            height: AppConstants.listIconBox,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(AppConstants.radiusIcon),
+            ),
+            child: Icon(icon, size: AppConstants.iconSize, color: context.torvinColors.neutralChip),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                Text(value, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
+              ],
+            ),
+          ),
+          trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// Red s radnjom (lozinka, tema): crvena ikon-pločica, naslov 15/600 i opcioni podnaslov.
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({required this.icon, required this.title, required this.trailing, this.subtitle});
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final subtitle = this.subtitle;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.servicePadding),
+      child: Row(
+        spacing: AppConstants.spacingRow,
+        children: [
+          Container(
+            width: AppConstants.listIconBox,
+            height: AppConstants.listIconBox,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+            ),
+            child: Icon(icon, size: AppConstants.iconSize, color: scheme.primary),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                if (subtitle != null)
+                  Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// Tema: dva segmenta sa suncem i mjesecom, aktivni je svijetliji sa sjenom.
+class _ThemeSwitch extends ConsumerWidget {
+  const _ThemeSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final brightness = theme.brightness;
+
+    Widget segment(Brightness value, IconData icon, String tooltip) {
+      final selected = brightness == value;
+      return Tooltip(
+        message: tooltip,
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: GestureDetector(
+            onTap: selected ? null : () => ref.read(themeModeControllerProvider.notifier).toggle(brightness),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              width: AppConstants.themeSegmentWidth,
+              height: AppConstants.themeSegmentHeight,
+              decoration: BoxDecoration(
+                color: selected ? scheme.surfaceContainerLowest : null,
+                borderRadius: BorderRadius.circular(AppConstants.segmentRadius),
+                boxShadow: selected ? const [AppConstants.segmentShadow] : null,
+              ),
+              child: Icon(icon, size: AppConstants.iconSize, color: selected ? scheme.onSurface : scheme.onSurfaceVariant),
+            ),
           ),
         ),
-        FormErrorText(_error),
-      ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppConstants.segmentInset),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppConstants.segmentGap,
+        children: [
+          segment(Brightness.light, LucideIcons.sun, 'Svijetla tema'),
+          segment(Brightness.dark, LucideIcons.moon, 'Tamna tema'),
+        ],
+      ),
     );
   }
 }
@@ -231,9 +478,52 @@ class _DataForm extends ConsumerStatefulWidget {
 }
 
 class _DataFormState extends ConsumerState<_DataForm> with ApiFormState {
-  late final _firstName = TextEditingController(text: widget.profile.firstName);
-  late final _lastName = TextEditingController(text: widget.profile.lastName);
-  late final _phone = TextEditingController(text: widget.profile.phoneNumber ?? '');
+  static const _prefix = '${Validators.dialCode} ';
+
+  final _firstName = TextEditingController();
+  final _lastName = TextEditingController();
+  final _phone = TextEditingController();
+
+  /// Zadnje sačuvane vrijednosti, na koje vraća "Poništi".
+  late Profile _saved = widget.profile;
+
+  /// Broj s domaćim pozivnim se uređuje bez njega (pozivni je u čipu), a strani broj ostaje cijeli u polju.
+  bool get _local => _saved.phoneNumber?.startsWith(_prefix) ?? true;
+
+  String get _savedPhone {
+    final phone = _saved.phoneNumber ?? '';
+    return phone.startsWith(_prefix) ? phone.substring(_prefix.length) : phone;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _fill();
+  }
+
+  void _fill() {
+    _firstName.text = _saved.firstName;
+    _lastName.text = _saved.lastName;
+    _phone.text = _savedPhone;
+  }
+
+  /// "Poništi" i "Sačuvaj" se vide tek kad se nešto promijeni (v3 §8).
+  bool get _changed =>
+      _firstName.text != _saved.firstName || _lastName.text != _saved.lastName || _phone.text != _savedPhone;
+
+  void _edited([String value = '']) {
+    clearServerError(value);
+    setState(() {});
+  }
+
+  void _reset() {
+    FocusScope.of(context).unfocus();
+    _fill();
+    _edited();
+    formKey.currentState!.validate();
+  }
+
+  String? _fullPhone() => _local ? Validators.fullPhone(_phone.text) : (_phone.text.trim().isEmpty ? null : _phone.text.trim());
 
   @override
   void dispose() {
@@ -246,13 +536,12 @@ class _DataFormState extends ConsumerState<_DataForm> with ApiFormState {
   Future<void> _save() => submit(() async {
     final container = ProviderScope.containerOf(context, listen: false);
     final auth = ref.read(authControllerProvider.notifier);
-    final phone = _phone.text.trim();
     final saved = await ref
         .read(profileRepositoryProvider)
         .update(
           firstName: _firstName.text.trim(),
           lastName: _lastName.text.trim(),
-          phoneNumber: phone.isEmpty ? null : phone,
+          phoneNumber: _fullPhone(),
         );
     // Ime u sesiji (zaglavlje Početne) prati profil
     final session = container.read(authControllerProvider).value;
@@ -270,7 +559,12 @@ class _DataFormState extends ConsumerState<_DataForm> with ApiFormState {
     container.invalidate(profileProvider);
     container.invalidate(dashboardProvider);
     if (mounted) {
-      showTorvinSnackBar(context, 'Podaci su sačuvani.');
+      // Forma pokazuje ono što je server sačuvao, pa "Poništi" i "Sačuvaj" nestaju
+      setState(() {
+        _saved = saved;
+        _fill();
+      });
+      showTorvinSnackBar(context, 'Profil je sačuvan.');
     }
   });
 
@@ -281,45 +575,52 @@ class _DataFormState extends ConsumerState<_DataForm> with ApiFormState {
 
   @override
   Widget build(BuildContext context) {
+    Widget name(TextEditingController controller, String label, String field) => Expanded(
+      child: TorvinTextField(
+        controller: controller,
+        label: label,
+        textInputAction: TextInputAction.next,
+        textCapitalization: TextCapitalization.words,
+        onChanged: _edited,
+        forceErrorText: serverError(field),
+        validator: _name(label),
+      ),
+    );
+
     return Form(
       key: formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppConstants.spacingMD,
         children: [
-          TorvinTextField(
-            controller: _firstName,
-            label: 'Ime',
-            textInputAction: TextInputAction.next,
-            textCapitalization: TextCapitalization.words,
-            onChanged: clearServerError,
-            forceErrorText: serverError('firstName'),
-            validator: _name('Ime'),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppConstants.spacingRow,
+            children: [name(_firstName, 'Ime', 'firstName'), name(_lastName, 'Prezime', 'lastName')],
           ),
-          const SizedBox(height: AppConstants.spacingMD),
-          TorvinTextField(
-            controller: _lastName,
-            label: 'Prezime',
-            textInputAction: TextInputAction.next,
-            textCapitalization: TextCapitalization.words,
-            onChanged: clearServerError,
-            forceErrorText: serverError('lastName'),
-            validator: _name('Prezime'),
-          ),
-          const SizedBox(height: AppConstants.spacingMD),
           TorvinTextField(
             controller: _phone,
             label: 'Telefon',
-            optional: true,
-            hint: '+387 61 234 567',
+            labelNote: '(nije obavezan)',
+            hint: '61 234 567',
+            prefix: _local ? const DialCode() : null,
+            prefixPadding: const EdgeInsets.only(left: AppConstants.spacingSM, right: AppConstants.dialCodeGap),
             keyboardType: TextInputType.phone,
-            onChanged: clearServerError,
+            onChanged: _edited,
             forceErrorText: serverError('phoneNumber'),
-            validator: Validators.phone,
+            validator: (value) => Validators.phone(_fullPhone()),
           ),
-          const SizedBox(height: AppConstants.spacingSM),
-          FormErrorText(apiError?.message),
-          const SizedBox(height: AppConstants.spacingSM),
-          SubmitButton(label: 'Sačuvaj', busy: busy, onPressed: _save),
+          if (apiError != null) FormErrorText(apiError?.message),
+          if (_changed || busy)
+            Row(
+              spacing: AppConstants.spacingRow,
+              children: [
+                Expanded(
+                  child: OutlinedButton(onPressed: busy ? null : _reset, child: const Text('Poništi')),
+                ),
+                Expanded(child: SubmitButton(label: 'Sačuvaj', busy: busy, onPressed: _save)),
+              ],
+            ),
         ],
       ),
     );
