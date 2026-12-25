@@ -46,6 +46,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapCamera(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Promijeni sliku'));
+    await tester.pumpAndSettle();
+  }
+
   Finder field(String label) => find.descendant(
     of: find.ancestor(of: find.text(label), matching: find.byType(TorvinTextField)),
     matching: find.byType(TextField),
@@ -55,14 +60,17 @@ void main() {
     final fake = FakeApi({'PUT /me': (_) => json(200, profileJson(firstName: 'Amina'))});
     await open(tester, fake);
 
-    expect(find.text('Email: amra@torvin.local'), findsOneWidget);
+    expect(find.text('amra@torvin.local'), findsOneWidget);
+    expect(find.text('Sačuvaj'), findsNothing);
 
     await tester.enterText(field('Ime'), '');
+    await tester.pumpAndSettle();
     await tapText(tester, 'Sačuvaj');
     expect(find.text('Ime je obavezno.'), findsOneWidget);
     expect(fake.sent('PUT', '/me'), isEmpty);
 
     await tester.enterText(field('Ime'), 'Amina');
+    await tester.pumpAndSettle();
     await tapText(tester, 'Sačuvaj');
 
     expect(jsonDecode(fake.sent('PUT', '/me').single.body), {
@@ -70,7 +78,35 @@ void main() {
       'lastName': 'Hodžić',
       'phoneNumber': null,
     });
-    expect(find.text('Podaci su sačuvani.'), findsOneWidget);
+    expect(find.text('Profil je sačuvan.'), findsOneWidget);
+  });
+
+  testWidgets('domaći broj se uređuje bez pozivnog, "Poništi" vraća, a snima se s pozivnim', (tester) async {
+    final fake = FakeApi({
+      'GET /me': (_) => json(200, profileJson()..['phoneNumber'] = '+387 61 111 222'),
+      'PUT /me': (_) => json(200, profileJson()),
+    });
+    await open(tester, fake);
+    // Labela ima dodatak "(opciono)", pa se traži po početku
+    final phone = find.descendant(
+      of: find.ancestor(of: find.textContaining('Telefon'), matching: find.byType(TorvinTextField)),
+      matching: find.byType(TextField),
+    );
+    expect(find.text('61 111 222'), findsOneWidget);
+
+    await tester.enterText(phone, '062 333 444');
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Poništi');
+    expect(find.text('61 111 222'), findsOneWidget);
+    expect(find.text('Sačuvaj'), findsNothing);
+
+    await tester.enterText(phone, '062 333 444');
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Sačuvaj');
+
+    expect((jsonDecode(fake.sent('PUT', '/me').single.body) as Map)['phoneNumber'], '+387 62 333 444');
+    // Forma prati ono što je server vratio, pa nema šta poništiti
+    expect(find.text('Sačuvaj'), findsNothing);
   });
 
   testWidgets('lozinka se otvara na zahtjev, greška servera je ispod polja, a uspjeh mijenja token', (tester) async {
@@ -151,7 +187,7 @@ void main() {
     final fake = FakeApi({'PUT /me/photo': (_) => json(200, profileJson())});
     await open(tester, fake, picker: picker);
 
-    await tapText(tester, 'Promijeni sliku');
+    await tapCamera(tester);
     await tapText(tester, 'Izaberi iz galerije');
 
     expect(picker.sources, [ImageSource.gallery]);
@@ -177,7 +213,7 @@ void main() {
     });
     await open(tester, fake, picker: FakePhotoPicker(png));
 
-    await tapText(tester, 'Promijeni sliku');
+    await tapCamera(tester);
     await tapText(tester, 'Izaberi iz galerije');
 
     expect(find.descendant(of: find.byType(FormErrorText), matching: find.text('Slika je prevelika.')), findsOneWidget);
@@ -204,7 +240,7 @@ void main() {
     });
     await open(tester, fake);
 
-    await tapText(tester, 'Promijeni sliku');
+    await tapCamera(tester);
     await tapText(tester, 'Ukloni sliku');
     expect(fake.sent('DELETE', '/me/photo'), isEmpty);
     await tapText(tester, 'Ukloni');
@@ -221,7 +257,10 @@ void main() {
 
     await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
-    await tapText(tester, 'Odjava');
+    await tapText(tester, 'Odjavi se');
+    expect(fake.sent('POST', '/auth/logout'), isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, 'Odjavi se'));
+    await tester.pumpAndSettle();
 
     expect(fake.sent('POST', '/auth/logout'), hasLength(1));
   });

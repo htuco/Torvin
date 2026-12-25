@@ -9,10 +9,14 @@ class SavingsRepository {
   final ApiClient _api;
 
   /// Najnoviji cilj je prvi. `achieved`: `false` aktivni, `true` dostignuti, `null` svi.
-  Future<PagedResult<SavingsGoalResponse>> getPage({required int page, bool? achieved}) async {
+  Future<PagedResult<SavingsGoalResponse>> getPage({
+    required int page,
+    bool? achieved,
+    int pageSize = PagedNotifier.pageSize,
+  }) async {
     final json = await _api.get(
       '/savings-goals',
-      query: {'page': page, 'pageSize': PagedNotifier.pageSize, 'achieved': achieved},
+      query: {'page': page, 'pageSize': pageSize, 'achieved': achieved},
     );
     return PagedResult.fromJson(json!, SavingsGoalResponse.fromJson);
   }

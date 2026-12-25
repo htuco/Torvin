@@ -2,7 +2,14 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:torvin_core/torvin_core.dart';
+
+/// Verzija aplikacije iz paketa, za dno Profila.
+final appVersionProvider = FutureProvider<String>(
+  (ref) async => (await PackageInfo.fromPlatform()).version,
+  retry: noRetry,
+);
 
 /// Moj profil (`ProfileResponse` na backendu).
 class Profile {

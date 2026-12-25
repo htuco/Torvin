@@ -38,7 +38,10 @@ enum StatusTone { success, warning, error, neutral }
 
 /// Status uvijek tačkom i riječju (DS v2): boja nikad nije jedini nosilac značenja.
 class StatusChip extends StatelessWidget {
-  const StatusChip({super.key, required this.label, required this.tone, this.compact = false});
+  const StatusChip({super.key, required this.label, required this.tone, this.compact = false, this.icon});
+
+  /// Ikona umjesto tačke ("Email potvrđen" s kvačicom).
+  final IconData? icon;
 
   final String label;
   final StatusTone tone;
@@ -57,11 +60,14 @@ class StatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: AppConstants.statusDotSize,
-            height: AppConstants.statusDotSize,
-            decoration: BoxDecoration(color: colors.dot, shape: BoxShape.circle),
-          ),
+          if (icon case final icon?)
+            Icon(icon, size: AppConstants.fieldNoteIconSize, color: colors.chipText)
+          else
+            Container(
+              width: AppConstants.statusDotSize,
+              height: AppConstants.statusDotSize,
+              decoration: BoxDecoration(color: colors.dot, shape: BoxShape.circle),
+            ),
           const SizedBox(width: AppConstants.chipGap),
           Text(
             label,

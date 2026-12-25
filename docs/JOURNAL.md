@@ -615,3 +615,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: zbir zadnjeg dana bi bio pogresan dok se lista ne ucita do kraja.
 - Rjesenje/odluke: zbir se pise tek kad je dan sigurno cijeli.
 - Sljedece: profil, stednja, budzet i omiljeni primaoci.
+
+### [2026-12-25] Profil, stednja, budzet i omiljeni
+- Kontekst: ova cetiri ekrana su ostala u starom izgledu, a omiljeni se mogli dodati samo iz transakcije.
+- Danas uradjeno: novi Profil, kartice ciljeva s uplatom, pregled budzeta po mjesecu i dodavanje primaoca s liste.
+- Problemi/blokade: zbir vise budzeta server ne racuna, pa se stanje zbira racuna istim pravilom na klijentu.
+- Rjesenje/odluke: valute se ne sabiraju.
+- Sljedece: Vin, FAQ i animacije.

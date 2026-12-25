@@ -6,16 +6,18 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
+import '../../../app/widgets/header_add_button.dart';
+import '../../../app/widgets/initials_avatar.dart';
 import '../../../app/widgets/photo_avatar.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/search_field.dart';
+import '../../transactions/presentation/recipient_picker.dart';
 import '../data/recipient_models.dart';
 import '../data/recipient_providers.dart';
 import 'nickname_dialog.dart';
 
-/// Moji omiljeni primaoci s pretragom: dodir šalje novac, a nadimak se mijenja i primalac uklanja iz reda.
-/// Novi omiljeni se dodaje iz detalja transakcije.
+/// Moji omiljeni primaoci s pretragom. "+" dodaje novog, a dodir na red nudi slanje novca, nadimak i uklanjanje.
 class FavoritesScreen extends ConsumerStatefulWidget {
   const FavoritesScreen({super.key});
 
@@ -47,6 +49,34 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
         refreshFavorites(ref);
         setState(() => _busy = false);
       }
+    }
+  }
+
+  Future<void> _add() async {
+    final recipient = await showTorvinSheet<RecipientResponse>(context, builder: (_) => const _AddFavorite());
+    if (recipient != null && mounted) {
+      await _run(
+        () => ref.read(recipientsRepositoryProvider).addFavorite(recipient.userId),
+        'Dodano u omiljene: ${recipient.firstName} ${recipient.lastName}.',
+        field: 'recipientUserId',
+      );
+    }
+  }
+
+  Future<void> _open(FavoriteRecipientResponse favorite) async {
+    final action = await showTorvinSheet<_Action>(context, builder: (_) => _Actions(favorite: favorite));
+    if (!mounted) {
+      return;
+    }
+    switch (action) {
+      case _Action.send:
+        await context.push(AppRoutes.newTransaction, extra: Recipient.fromFavorite(favorite));
+      case _Action.rename:
+        await _rename(favorite);
+      case _Action.remove:
+        await _remove(favorite);
+      case null:
+        break;
     }
   }
 
@@ -85,7 +115,12 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   Widget build(BuildContext context) {
     final favorites = ref.watch(favoriteListProvider(_fts));
     return Scaffold(
-      appBar: AppBar(title: const Text('Omiljeni primaoci')),
+      appBar: AppBar(
+        // Sjena crvenog "+" izlazi ispod zaglavlja
+        clipBehavior: Clip.none,
+        title: const Text('Omiljeni primaoci'),
+        actions: [HeaderAddButton(tooltip: 'Dodaj primaoca', onPressed: _busy ? null : _add)],
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -121,7 +156,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
       ? const EmptyState.screen(
           icon: LucideIcons.star,
           title: 'Nemate omiljenih primalaca',
-          message: 'Primaoca dodajete iz detalja transakcije.',
+          message: 'Dodajte ga dugmetom + ili iz detalja transakcije.',
         )
       : EmptyState.screen(
           icon: LucideIcons.searchX,
@@ -143,13 +178,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
           DetailsPanel.list(
             children: [
               for (final favorite in page.items)
-                _FavoriteRow(
-                  favorite: favorite,
-                  busy: _busy,
-                  onSend: () => context.push(AppRoutes.newTransaction, extra: Recipient.fromFavorite(favorite)),
-                  onRename: () => _rename(favorite),
-                  onRemove: () => _remove(favorite),
-                ),
+                _FavoriteRow(favorite: favorite, onTap: _busy ? null : () => _open(favorite)),
             ],
           ),
           PagedListFooter(
@@ -164,19 +193,10 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
 }
 
 class _FavoriteRow extends StatelessWidget {
-  const _FavoriteRow({
-    required this.favorite,
-    required this.busy,
-    required this.onSend,
-    required this.onRename,
-    required this.onRemove,
-  });
+  const _FavoriteRow({required this.favorite, required this.onTap});
 
   final FavoriteRecipientResponse favorite;
-  final bool busy;
-  final VoidCallback onSend;
-  final VoidCallback onRename;
-  final VoidCallback onRemove;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -185,14 +205,9 @@ class _FavoriteRow extends StatelessWidget {
     final subtitle = favorite.nickname == null ? username : '${favorite.fullName} · $username';
 
     return InkWell(
-      onTap: onSend,
+      onTap: onTap,
       child: Padding(
-        // Desno nema razmaka, jer dugmad ikona već imaju svoj
-        padding: const EdgeInsets.only(
-          left: AppConstants.spacingMD,
-          top: AppConstants.spacingSM,
-          bottom: AppConstants.spacingSM,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.spacingRow),
         child: Row(
           children: [
             PhotoAvatar(photoUrl: favorite.photoUrl, firstName: favorite.firstName, lastName: favorite.lastName),
@@ -206,19 +221,100 @@ class _FavoriteRow extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
-              tooltip: 'Izmijeni nadimak',
-              icon: const Icon(LucideIcons.pencil, size: AppConstants.iconSize),
-              onPressed: busy ? null : onRename,
-            ),
-            IconButton(
-              tooltip: 'Ukloni iz omiljenih',
-              icon: Icon(LucideIcons.trash2, size: AppConstants.iconSize, color: theme.colorScheme.error),
-              onPressed: busy ? null : onRemove,
-            ),
+            Icon(LucideIcons.chevronRight, size: AppConstants.iconSize, color: theme.colorScheme.onSurfaceVariant),
           ],
         ),
       ),
+    );
+  }
+}
+
+enum _Action { send, rename, remove }
+
+/// Radnje nad omiljenim, u sheetu.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.favorite});
+
+  final FavoriteRecipientResponse favorite;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget action(_Action value, IconData icon, String label, [Color? color]) => ListTile(
+      leading: Icon(icon, color: color),
+      title: Text(label, style: TextStyle(color: color)),
+      onTap: () => Navigator.of(context).pop(value),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SheetHeader(title: favorite.displayName),
+        action(_Action.send, LucideIcons.send, 'Pošalji novac'),
+        action(_Action.rename, LucideIcons.pencil, 'Izmijeni nadimak'),
+        action(_Action.remove, LucideIcons.trash2, 'Ukloni iz omiljenih', scheme.error),
+      ],
+    );
+  }
+}
+
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+      TorvinCloseButton(onPressed: () => Navigator.of(context).pop()),
+    ],
+  );
+}
+
+/// Pretraga korisnika za dodavanje u omiljene. Vraća izabranog.
+class _AddFavorite extends ConsumerStatefulWidget {
+  const _AddFavorite();
+
+  @override
+  ConsumerState<_AddFavorite> createState() => _AddFavoriteState();
+}
+
+class _AddFavoriteState extends ConsumerState<_AddFavorite> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final results = _search.length < RecipientPicker.minQueryLength ? null : ref.watch(recipientSearchProvider(_search));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppConstants.spacingRow,
+      children: [
+        const _SheetHeader(title: 'Dodaj primaoca'),
+        SearchField.list(
+          hint: 'Ime, korisničko ime ili email',
+          onSearch: (text) => setState(() => _search = text),
+        ),
+        switch (results) {
+          null => const InfoNote.plain('Unesite najmanje ${RecipientPicker.minQueryLength} znaka.'),
+          AsyncData(:final value) when value.isEmpty => InfoNote.plain('Nema korisnika za „$_search”.'),
+          AsyncData(:final value) => Column(
+            children: [
+              for (final recipient in value)
+                ListTile(
+                  leading: InitialsAvatar(firstName: recipient.firstName, lastName: recipient.lastName),
+                  title: Text('${recipient.firstName} ${recipient.lastName}'),
+                  subtitle: Text('@${recipient.username}'),
+                  onTap: () => Navigator.of(context).pop(recipient),
+                ),
+            ],
+          ),
+          AsyncError(:final error) => FieldNote(
+            error: error is ApiException ? error.fieldError('fts') ?? error.message : ApiException.messageOf(error),
+          ),
+          _ => const SkeletonRow(),
+        },
+      ],
     );
   }
 }
