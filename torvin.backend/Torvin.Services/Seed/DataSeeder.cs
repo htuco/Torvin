@@ -79,6 +79,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         var news = CreateNews(users);
         CreateFavoriteRecipients(users);
         CreateChatConversation(users);
+        CreateTopUps(cards);
         SetBalances();
         await context.SaveChangesAsync(cancellationToken);
 
@@ -268,6 +269,15 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         AddTransaction(cards["mobileEur"], cards["tarikEur"], 60m, TransactionTypeCodes.Transfer, DaysAgo(40), "Kupovina");
         AddTransaction(cards["tarikEur"], cards["mobileEur"], 85.5m, TransactionTypeCodes.Transfer, DaysAgo(25), "Ostalo");
         AddTransaction(cards["mobileEur"], cards["tarikEur"], 32m, TransactionTypeCodes.Transfer, DaysAgo(6), "Hrana");
+    }
+
+    // Dopuna administratora: vlasnik je i pošiljalac i primalac, a kartice pošiljaoca nema
+    private void CreateTopUps(Dictionary<string, Card> cards)
+    {
+        AddTransaction(cards["mobile"], cards["mobile"], 500m, TransactionTypeCodes.TopUp, DaysAgo(70), null,
+            "Početna dopuna po zahtjevu korisnika").SenderCard = null;
+        AddTransaction(cards["tarik"], cards["tarik"], 200m, TransactionTypeCodes.TopUp, DaysAgo(15), null,
+            "Nadoknada za prekid usluge").SenderCard = null;
     }
 
     private Transaction AddTransaction(Card sender, Card receiver, decimal amount, string typeCode, DateTime at,
@@ -999,7 +1009,12 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
 
         foreach (var transaction in _transactions.Where(t => t.TransactionStatus.Code != TransactionStatusCodes.Failed))
         {
-            transaction.SenderCard!.Balance -= transaction.Amount;
+            // Dopuna nema karticu pošiljaoca
+            if (transaction.SenderCard is not null)
+            {
+                transaction.SenderCard.Balance -= transaction.Amount;
+            }
+
             transaction.ReceiverCard!.Balance += transaction.Amount;
         }
 

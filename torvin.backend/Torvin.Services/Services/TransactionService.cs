@@ -43,6 +43,9 @@ public interface ITransactionService
     Task<StandingOrderExecutionStatus?> ExecuteStandingOrderAsync(StandingOrderDue message,
         CancellationToken cancellationToken = default);
 
+    Task<AdminTransactionResponse> TopUpAsync(int cardId, CardTopUpRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<TransactionResponse> SetCategoryAsync(int id, TransactionCategoryAssignRequest request,
         CancellationToken cancellationToken = default);
 
@@ -399,6 +402,54 @@ public sealed class TransactionService(
             order.Id, execution.ScheduledFor, execution.AttemptNumber, transaction.Id);
         await PublishCompletedAsync(transaction, fromCard.Currency.Code, cancellationToken);
         return StandingOrderExecutionStatus.Succeeded;
+    }
+
+    // Admin dodaje novac na aktivnu karticu. Kartice pošiljaoca nema, pa ne ide kroz BookAsync, ali pravila su ista:
+    // balans, transakcija i audit su jedna DB transakcija, a događaj ide poslije Commit. Blokiran korisnik nema aktivnih
+    // kartica, pa se račun ne provjerava posebno
+    public async Task<AdminTransactionResponse> TopUpAsync(int cardId, CardTopUpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Money.IsValidAmount(request.Amount))
+        {
+            throw ValidationException.ForField("amount", Money.InvalidAmount);
+        }
+
+        // Dužina se provjerava i poslije Trim, da razmaci ne prođu kao razlog
+        var reason = (request.Reason ?? "").Trim();
+        if (reason.Length < CardTopUpRequest.ReasonMinLength)
+        {
+            throw ValidationException.ForField("reason", CardTopUpRequest.ReasonLengthMessage);
+        }
+
+        await using var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        var card = await context.Cards.Include(c => c.CardStatus).Include(c => c.Currency)
+            .FirstOrDefaultAsync(c => c.Id == cardId, cancellationToken)
+            ?? throw new NotFoundException(CardService.NotFound);
+        if (card.CardStatus.Code != CardStatusCodes.Active)
+        {
+            throw new BusinessException(CardNotActive(card.Last4Digits));
+        }
+
+        var transaction = await NewTransactionAsync(card, card, request.Amount, TransactionTypeCodes.TopUp, cancellationToken);
+        transaction.SenderCardId = null;
+        transaction.Note = reason;
+
+        var oldValues = new { CardBalance = card.Balance.ToString("0.00", CultureInfo.InvariantCulture) };
+        card.Balance += request.Amount;
+        context.Transactions.Add(transaction);
+        await SaveAsync(CardService.Conflict, cancellationToken);
+
+        audit.Add(AuditActions.CardTopUp, nameof(Transaction), transaction.Id, currentUser.UserId, oldValues,
+            new { CardBalance = card.Balance.ToString("0.00", CultureInfo.InvariantCulture) },
+            string.Create(CultureInfo.InvariantCulture,
+                $"Dopuna {request.Amount:0.00} {card.Currency.Code} na karticu •••• {card.Last4Digits}. Razlog: {reason}"));
+        await SaveAsync(CardService.Conflict, cancellationToken);
+        await dbTransaction.CommitAsync(cancellationToken);
+
+        await PublishCompletedAsync(transaction, card.Currency.Code, cancellationToken);
+        return await GetByIdAsync(transaction.Id, cancellationToken);
     }
 
     public Task<PagedResult<TransactionResponse>> GetMineAsync(TransactionSearchObject search,
@@ -884,7 +935,7 @@ public sealed class TransactionService(
     // Transakcija i strana s koje je gledam. Prenos između mojih kartica ima mene i kao pošiljaoca i kao primaoca, pa
     // je moja strana pošiljalac kad sam poslao i (ako lista ima filter kartice) kad je ta kartica kartica pošiljaoca.
     // Na izvornoj kartici je tako poslano, a na ciljnoj primljeno. Kod prenosa drugom korisniku to je isto kao
-    // "ja sam pošiljalac"
+    // "ja sam pošiljalac". Dopuna je uvijek primljena, iako je vlasnik upisan i kao pošiljalac
     private sealed class MyTransaction
     {
         public Transaction Transaction { get; init; } = null!;
@@ -895,7 +946,8 @@ public sealed class TransactionService(
         query.Select(t => new MyTransaction
         {
             Transaction = t,
-            Sent = t.SenderUserId == userId && (cardId == null || t.SenderCardId == cardId),
+            Sent = t.SenderUserId == userId && t.TransactionType.Code != TransactionTypeCodes.TopUp
+                && (cardId == null || t.SenderCardId == cardId),
         });
 
     // Polja zavise od strane (smjer, moja kartica, druga strana), pa projekcija ide ručno, i dalje u jednom upitu

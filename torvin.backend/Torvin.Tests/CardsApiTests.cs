@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Responses;
+using Torvin.Model.Validation;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Services;
@@ -198,6 +199,30 @@ public class CardsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsy
         Assert.Equal(HttpStatusCode.Forbidden, adminOnUserRoute.StatusCode);
         Assert.Equal(HttpStatusCode.OK, closedByAdmin.StatusCode);
         Assert.Equal(CardStatusCodes.Closed, (await closedByAdmin.Content.ReadFromJsonAsync<CardResponse>(Json))!.CardStatusCode);
+    }
+
+    [Fact]
+    public async Task TopUp_Returns201ForAdmin_IsForbiddenForUser_AndInvalidRequestGetsFieldErrors()
+    {
+        var user = await UserAsync();
+        var admin = await AdminAsync();
+        var cardId = await AddUserCardAsync(CardStatusCodes.Active, 5m);
+        var url = $"/admin/cards/{cardId}/top-up";
+
+        var asUser = await user.PostAsJsonAsync(url, new { amount = 100m, reason = "Pokušaj korisnika." });
+        var empty = await admin.PostAsJsonAsync(url, new { });
+        var errors = (await empty.Content.ReadFromJsonAsync<ErrorResponse>())!.Errors!;
+        var created = await admin.PostAsJsonAsync(url, new { amount = 100m, reason = "Uplata na šalteru" });
+        var transaction = await created.Content.ReadFromJsonAsync<AdminTransactionResponse>(Json);
+        var card = await admin.GetFromJsonAsync<CardResponse>($"/admin/cards/{cardId}", Json);
+
+        Assert.Equal(HttpStatusCode.Forbidden, asUser.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal([Money.InvalidAmount], errors["amount"]);
+        Assert.Equal(["Razlog je obavezan."], errors["reason"]);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal((100m, TransactionTypeCodes.TopUp), (transaction!.Amount, transaction.TransactionTypeCode));
+        Assert.Equal(105m, card!.Balance);
     }
 
     [Fact]

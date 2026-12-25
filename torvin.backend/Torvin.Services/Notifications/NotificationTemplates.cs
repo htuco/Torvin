@@ -29,6 +29,12 @@ public static class NotificationTemplates
         new(senderUserId, NotificationType.TransactionSent, "Uplata poslana",
             $"Poslali ste {amount} s kartice •••• {senderCardLast4}. Primalac: {receiverName}.", transactionId);
 
+    // Admin je dodao novac na karticu. Razlog je obavezan, pa ga vlasnik vidi u samoj notifikaciji
+    public static NotificationDraft CardToppedUp(int ownerUserId, int transactionId, string amount, string cardLast4,
+        string? reason) =>
+        new(ownerUserId, NotificationType.TransactionReceived, "Dopuna kartice",
+            $"Administrator je dodao {amount} na karticu •••• {cardLast4}. Razlog: {reason?.Trim()}", transactionId);
+
     // Prenos između mojih kartica: jedna poruka vlasniku umjesto "Primili ste" i "Poslali ste" istoj osobi
     public static NotificationDraft BalanceMoved(int ownerUserId, int transactionId, string amount, string fromCardLast4,
         string toCardLast4) =>

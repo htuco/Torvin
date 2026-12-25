@@ -8,11 +8,11 @@ using Torvin.Services.Services;
 
 namespace Torvin.API.Controllers;
 
-// Pregled svih kartica i ručna promjena statusa uz obavezan razlog (prijava §4.1)
+// Pregled svih kartica, ručna promjena statusa i dodavanje sredstava, oboje uz obavezan razlog (prijava §4.1)
 [ApiController]
 [Route("admin/cards")]
 [Authorize(Roles = AppRoles.Admin)]
-public sealed class AdminCardsController(ICardService cardService) : ControllerBase
+public sealed class AdminCardsController(ICardService cardService, ITransactionService transactionService) : ControllerBase
 {
     [HttpGet]
     public Task<PagedResult<CardResponse>> Get([FromQuery] AdminCardSearchObject search, CancellationToken cancellationToken) =>
@@ -25,4 +25,8 @@ public sealed class AdminCardsController(ICardService cardService) : ControllerB
     [HttpPut("{id:int}/status")]
     public Task<CardResponse> ChangeStatus(int id, CardStatusChangeRequest request, CancellationToken cancellationToken) =>
         cardService.ChangeStatusAsync(id, request, cancellationToken);
+
+    [HttpPost("{id:int}/top-up")]
+    public async Task<IActionResult> TopUp(int id, CardTopUpRequest request, CancellationToken cancellationToken) =>
+        StatusCode(StatusCodes.Status201Created, await transactionService.TopUpAsync(id, request, cancellationToken));
 }

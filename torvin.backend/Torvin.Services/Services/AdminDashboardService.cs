@@ -71,7 +71,7 @@ public sealed class AdminDashboardService(TorvinDbContext context, ITransactionS
             .FirstOrDefaultAsync(cancellationToken);
 
         // Promet su uspješne transakcije. Poništena (Reversed) više nije promet, kao ni kod budžeta
-        var turnover = await Completed()
+        var turnover = await Turnover()
             .Where(t => t.CreatedAt >= previousStart && t.CreatedAt < periodEnd)
             .GroupBy(t => t.Currency.Code)
             .OrderBy(g => g.Key)
@@ -118,7 +118,7 @@ public sealed class AdminDashboardService(TorvinDbContext context, ITransactionS
     private async Task<IReadOnlyList<AdminDailyVolumeResponse>> VolumeAsync(DateOnly from, DateOnly to,
         DateTime periodStart, DateTime periodEnd, CancellationToken cancellationToken)
     {
-        var hours = await Completed()
+        var hours = await Turnover()
             .Where(t => t.Currency.Code == TurnoverCurrencyCode && t.CreatedAt >= periodStart && t.CreatedAt < periodEnd)
             .GroupBy(t => new { t.CreatedAt.Year, t.CreatedAt.Month, t.CreatedAt.Day, t.CreatedAt.Hour })
             .Select(g => new { g.Key, Amount = g.Sum(t => t.Amount), Count = g.Count() })
@@ -139,6 +139,8 @@ public sealed class AdminDashboardService(TorvinDbContext context, ITransactionS
         return volume;
     }
 
-    private IQueryable<Transaction> Completed() =>
-        context.Transactions.AsNoTracking().Where(t => t.TransactionStatus.Code == TransactionStatusCodes.Completed);
+    // Dopuna je ulaz novca u sistem, a ne promet između korisnika
+    private IQueryable<Transaction> Turnover() =>
+        context.Transactions.AsNoTracking().Where(t => t.TransactionStatus.Code == TransactionStatusCodes.Completed
+            && t.TransactionType.Code != TransactionTypeCodes.TopUp);
 }

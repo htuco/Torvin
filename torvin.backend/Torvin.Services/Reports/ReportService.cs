@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Torvin.Model.Constants;
 using Torvin.Model.Exceptions;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
@@ -39,6 +40,9 @@ public sealed partial class ReportService(TorvinDbContext context, ICurrentUserS
     : IReportService
 {
     public const int MaxRows = 10_000;
+
+    // Dopuna nema karticu ni korisnika koji šalje, pa u izvještaju i izvodu umjesto druge strane piše ko dodaje novac
+    public const string TopUpSource = "Administrator";
 
     public static string TooManyRows(int count) =>
         $"Izvještaj ima {ReportLayout.Count(count)} stavki, a najviše je {ReportLayout.Count(MaxRows)}. Suzite filtere.";
@@ -108,7 +112,9 @@ public sealed partial class ReportService(TorvinDbContext context, ICurrentUserS
             .Select(t => new TransactionReportRow(
                 t.CreatedAt,
                 t.ReferenceNumber,
-                t.SenderUser.FirstName + " " + t.SenderUser.LastName,
+                t.TransactionType.Code == TransactionTypeCodes.TopUp
+                    ? TopUpSource
+                    : t.SenderUser.FirstName + " " + t.SenderUser.LastName,
                 t.ReceiverUser.FirstName + " " + t.ReceiverUser.LastName,
                 t.TransactionType.Name,
                 t.TransactionStatus.Name,
