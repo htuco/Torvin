@@ -336,6 +336,16 @@ void main() {
     expect(fake.sent('GET', '/cards/7'), hasLength(2));
   });
 
+  testWidgets('istekla kartica je siva s oznakom, uz razlog, a balans se može prebaciti', (tester) async {
+    await pumpAt(tester, api(cardJson(status: 'Expired', statusName: 'Istekla')), '/cards/7');
+
+    expect(find.text(expiredReason), findsOneWidget);
+    expect(tileEnabled(tester, 'QR za primanje'), isFalse);
+    expect(tester.widget<FilledButton>(moveButton()).onPressed, isNotNull);
+    expect(tester.widget<TorvinCard>(find.byType(TorvinCard)).blockedLabel, 'Istekla');
+    expect(find.textContaining('Bila je primarna, ali je istekla.'), findsOneWidget);
+  });
+
   testWidgets('bez moje aktivne kartice iste valute: dugme je onemogućeno, uz razlog i put do nove kartice',
       (tester) async {
     final euro = cardJson(id: 8, name: 'Putovanja', last4: '2222', currency: 'EUR', isDefault: false);

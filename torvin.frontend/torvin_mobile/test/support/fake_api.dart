@@ -257,6 +257,7 @@ const List<Map<String, dynamic>> cardStatusesJson = [
   {'id': 4, 'code': 'Lost', 'name': 'Izgubljena'},
   {'id': 5, 'code': 'Stolen', 'name': 'Ukradena'},
   {'id': 6, 'code': 'Closed', 'name': 'Zatvorena'},
+  {'id': 7, 'code': 'Expired', 'name': 'Istekla'},
 ];
 
 /// Pokrene cijelu aplikaciju s prijavljenim korisnikom i otvori `location` kroz pravi router. `overrides` mijenja

@@ -199,11 +199,16 @@ class _NoCards extends StatelessWidget {
 }
 
 /// "2 kartice · ukupno 1.560,71 BAM + 906,50 EUR". Zbir se piše samo kad su sve kartice učitane, a zatvorene,
-/// izgubljene i ukradene u njega ne ulaze.
+/// izgubljene, ukradene i istekle u njega ne ulaze.
 class _Summary extends StatelessWidget {
   const _Summary({required this.page});
 
-  static const _gone = {CardStatusCodes.closed, CardStatusCodes.lost, CardStatusCodes.stolen};
+  static const _gone = {
+    CardStatusCodes.closed,
+    CardStatusCodes.lost,
+    CardStatusCodes.stolen,
+    CardStatusCodes.expired,
+  };
 
   final PagedList<CardResponse> page;
 

@@ -87,10 +87,10 @@ final activeCardsProvider = FutureProvider.autoDispose<List<CardResponse>>((ref)
   return page.items;
 }, retry: noRetry);
 
-/// Najviše kartica koje nisu zatvorene ni prijavljene. Isto kao `CardService.MaxOpenCards` na backendu, koji ovo i
+/// Najviše kartica koje nisu zatvorene, prijavljene ni istekle. Isto kao `CardService.MaxOpenCards` na backendu, koji ovo i
 /// provjerava.
 const int maxOpenCards = 5;
-const String tooManyCardsMessage = 'Možete imati najviše $maxOpenCards kartica koje nisu zatvorene ni prijavljene.';
+const String tooManyCardsMessage = 'Možete imati najviše $maxOpenCards kartica koje nisu zatvorene, prijavljene ni istekle.';
 
 /// Broj kartica na čekanju, aktivnih i blokiranih, iz tri paralelna poziva (`totalCount` svakog statusa).
 final openCardCountProvider = FutureProvider.autoDispose<int>((ref) async {

@@ -11,6 +11,11 @@ public static class QueueNames
     public const string CardStatus = "card-status";
     public const string CardStatusDeadLetter = "card-status.dlq";
 
+    // Kartice kojima je prošao datum isteka. Zakazivač Workera ih objavljuje jednom dnevno, a Worker im mijenja status
+    // (CardExpiryDueConsumer)
+    public const string CardExpiryDue = "card-expiry-due";
+    public const string CardExpiryDueDeadLetter = "card-expiry-due.dlq";
+
     // Novi zahtjevi za novac i njihovi prelazi. Worker iz njih piše notifikaciju drugoj strani
     // (MoneyRequestStatusChangedConsumer)
     public const string MoneyRequestStatus = "money-request-status";

@@ -6,6 +6,7 @@ using Torvin.Services.Security;
 using Torvin.Services.Services;
 using Torvin.Worker.Anomalies;
 using Torvin.Worker.Budgets;
+using Torvin.Worker.Cards;
 using Torvin.Worker.Consumers;
 using Torvin.Worker.Email;
 using Torvin.Worker.NewsScheduling;
@@ -67,6 +68,13 @@ builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<StandingOrderDueHandler>();
 builder.Services.AddHostedService<StandingOrderDueConsumer>();
 builder.Services.AddHostedService<StandingOrderScheduler>();
+
+// Istek kartice ide kroz isti prelaz kao API (CardService), samo što je akter sistem, a ne korisnik
+builder.Services.AddScoped<IEmailCodeService, EmailCodeService>();
+builder.Services.AddScoped<ICardService, CardService>();
+builder.Services.AddScoped<CardExpiryDueHandler>();
+builder.Services.AddHostedService<CardExpiryDueConsumer>();
+builder.Services.AddHostedService<CardExpiryScheduler>();
 
 using var host = builder.Build();
 

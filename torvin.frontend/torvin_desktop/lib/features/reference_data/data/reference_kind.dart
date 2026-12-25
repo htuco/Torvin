@@ -15,9 +15,9 @@ enum ReferenceKind {
     label: 'Statusi kartica',
     singular: 'Status kartice',
     accusative: 'status kartice',
-    nameExample: 'Istekla',
-    codeExample: 'Expired',
-    descriptionExample: 'Kartici je istekao rok važenja',
+    nameExample: 'Suspendovana',
+    codeExample: 'Suspended',
+    descriptionExample: 'Kartica ne radi dok traje provjera',
     systemCodes: {
       CardStatusCodes.pending,
       CardStatusCodes.active,
@@ -25,6 +25,7 @@ enum ReferenceKind {
       CardStatusCodes.lost,
       CardStatusCodes.stolen,
       CardStatusCodes.closed,
+      CardStatusCodes.expired,
     },
   ),
   currencies(

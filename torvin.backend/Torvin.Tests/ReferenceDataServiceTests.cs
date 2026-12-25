@@ -164,11 +164,11 @@ public class ReferenceDataServiceTests
     {
         await using var context = await NewContextAsync();
         var service = CardStatuses(context);
-        var created = await service.InsertAsync(new CardStatusInsertRequest { Code = "Expired", Name = "Istekla" });
+        var created = await service.InsertAsync(new CardStatusInsertRequest { Code = "Suspended", Name = "Suspendovana" });
 
         await service.DeleteAsync(created.Id);
 
-        Assert.False(await context.CardStatuses.AnyAsync(status => status.Code == "Expired"));
+        Assert.False(await context.CardStatuses.AnyAsync(status => status.Code == "Suspended"));
     }
 
     [Fact]

@@ -143,7 +143,7 @@ void main() {
     await pumpAt(tester, fake, '/cards');
 
     expect(tester.widget<HeaderAddButton>(find.byType(HeaderAddButton)).onPressed, isNull);
-    expect(find.text('Možete imati najviše 5 kartica koje nisu zatvorene ni prijavljene.'), findsOneWidget);
+    expect(find.text('Možete imati najviše 5 kartica koje nisu zatvorene, prijavljene ni istekle.'), findsOneWidget);
   });
 
   test('broj kartica s množinom: 1, 2–4, 5+ i 11–14 (1f)', () {

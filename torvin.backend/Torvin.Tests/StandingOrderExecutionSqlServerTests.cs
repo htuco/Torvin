@@ -275,6 +275,25 @@ public class StandingOrderExecutionSqlServerTests(SqlServerFixture database)
         Assert.Equal(30m, await BalanceAsync(to));
     }
 
+    // Istek kartice još nije obrađen (status je i dalje Active), a nalog je već dospio: novac ne smije otići
+    [Fact]
+    public async Task CardPastExpiry_DoesNotPay_EvenBeforeItsStatusChanges()
+    {
+        var (owner, from, recipient, to) = await PartiesAsync(100m);
+        var order = await OrderAsync(owner, from, recipient, 30m, StandingOrderFrequency.Daily, Today.AddDays(-1));
+        await using (var context = database.CreateContext())
+        {
+            var card = await context.Cards.SingleAsync(c => c.Id == from.Id);
+            card.ExpiresAt = Today.AddDays(-1);
+            await context.SaveChangesAsync();
+        }
+
+        Assert.Equal(StandingOrderExecutionStatus.Failed, await ExecuteAsync(Due(order)));
+        Assert.Equal(TransactionService.CardNotActive(from.Last4Digits),
+            Assert.Single((await ReloadAsync(order)).Executions).FailureReason);
+        Assert.Equal((100m, 0m), (await BalanceAsync(from), await BalanceAsync(to)));
+    }
+
     // Admin otkazuje dok Worker izvršava termin. Ko prvi snimi, taj važi: ili je termin plaćen i otkazivanje dobija konflikt,
     // ili je nalog otkazan i Worker ga preskače
     [Fact]

@@ -19,7 +19,8 @@ public class CardStatusConfiguration : IEntityTypeConfiguration<CardStatus>
             Create(3, CardStatusCodes.Blocked, "Blokirana", "Kartica je privremeno blokirana."),
             Create(4, CardStatusCodes.Lost, "Izgubljena", "Kartica je prijavljena kao izgubljena."),
             Create(5, CardStatusCodes.Stolen, "Ukradena", "Kartica je prijavljena kao ukradena."),
-            Create(6, CardStatusCodes.Closed, "Zatvorena", "Kartica je trajno zatvorena."));
+            Create(6, CardStatusCodes.Closed, "Zatvorena", "Kartica je trajno zatvorena."),
+            Create(7, CardStatusCodes.Expired, "Istekla", "Kartici je prošao datum isteka."));
     }
 
     private static CardStatus Create(int id, string code, string name, string description) => new()

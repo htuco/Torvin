@@ -102,7 +102,7 @@ class CardsRepository {
   Future<CardResponse> report(int id, {required CardReportReason reason, String? note}) async =>
       CardResponse.fromJson((await _api.post('/cards/$id/report', body: {'reason': reason.apiName, 'note': note}))!);
 
-  /// Cijeli balans izgubljene ili ukradene kartice ide na moju aktivnu karticu iste valute. Iznos ne šalje klijent.
+  /// Cijeli balans izgubljene, ukradene ili istekle kartice ide na moju aktivnu karticu iste valute. Iznos ne šalje klijent.
   Future<TransactionResponse> moveBalance(int id, {required int toCardId}) async =>
       TransactionResponse.fromJson((await _api.post('/cards/$id/move-balance', body: {'toCardId': toCardId}))!);
 

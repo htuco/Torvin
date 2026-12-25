@@ -45,7 +45,7 @@ public class CardStateMachineTests
         { CardStatusCodes.Active, CardStatusCodes.Active, CardActor.Owner, CardStateMachine.SameStatus },
         { CardStatusCodes.Lost, CardStatusCodes.Stolen, CardActor.Admin, CardStateMachine.NotAllowed },
         { CardStatusCodes.Active, CardStatusCodes.Pending, CardActor.Admin, CardStateMachine.NotAllowed },
-        { "Expired", CardStatusCodes.Active, CardActor.Admin, CardStateMachine.NotAllowed },
+        { "Suspended", CardStatusCodes.Active, CardActor.Admin, CardStateMachine.NotAllowed },
     };
 
     [Theory]
@@ -84,14 +84,15 @@ public class CardStateMachineTests
     [Theory]
     [InlineData(CardStatusCodes.Lost, true)]
     [InlineData(CardStatusCodes.Stolen, true)]
+    [InlineData(CardStatusCodes.Expired, true)]
     [InlineData(CardStatusCodes.Pending, false)]
     [InlineData(CardStatusCodes.Active, true)]
     [InlineData(CardStatusCodes.Blocked, false)]
     [InlineData(CardStatusCodes.Closed, false)]
-    public void MoveBalance_OnlyFromActiveLostOrStolen(string status, bool allowed)
+    public void MoveBalance_OnlyFromActiveOrCardWithoutWayBack(string status, bool allowed)
     {
         Assert.Equal(allowed, CardStateMachine.CanMoveBalance(status));
-        Assert.Equal(status is CardStatusCodes.Lost or CardStatusCodes.Stolen, CardStateMachine.MovesWholeBalance(status));
+        Assert.Equal(allowed && status != CardStatusCodes.Active, CardStateMachine.MovesWholeBalance(status));
         if (allowed)
         {
             CardStateMachine.EnsureCanMoveBalance(status);

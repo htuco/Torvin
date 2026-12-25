@@ -21,6 +21,7 @@ const Map<String, (int, String)> _statuses = {
   'Lost': (4, 'Izgubljena'),
   'Stolen': (5, 'Ukradena'),
   'Closed': (6, 'Zatvorena'),
+  'Expired': (7, 'Istekla'),
 };
 
 Map<String, dynamic> _card(String status, double balance) => {
@@ -222,6 +223,7 @@ void main() {
         'Lost': ['Closed'],
         'Stolen': ['Closed'],
         'Closed': <String>[],
+        'Expired': ['Closed'],
       },
     );
   });
@@ -326,6 +328,15 @@ void main() {
     server.balance = 0;
     await _tap(tester, find.byTooltip('Zatvori detalje'));
     await _tap(tester, find.text('Amra Hodžić'));
+    await _openDialog(tester);
+    await _choose(tester, 'Zatvorena');
+    expect(_inDialog(find.textContaining('ne može vratiti u upotrebu')), findsOneWidget);
+  });
+
+  testWidgets('istekla kartica se može samo zatvoriti, a sredstva se na nju ne dodaju', (tester) async {
+    await _open(tester, _Server(status: 'Expired', balance: 0));
+
+    expect(find.byTooltip('Sredstva se dodaju samo na aktivnu karticu.'), findsOneWidget);
     await _openDialog(tester);
     await _choose(tester, 'Zatvorena');
     expect(_inDialog(find.textContaining('ne može vratiti u upotrebu')), findsOneWidget);

@@ -201,7 +201,7 @@ void main() {
   testWidgets('sistemski zapis se ne može obrisati, a zapis s novim kodom može', (tester) async {
     final api = _api({
       'GET /card-statuses': (_) => page([
-        {'id': 7, 'code': 'Expired', 'name': 'Istekla', 'description': null},
+        {'id': 8, 'code': 'Suspended', 'name': 'Suspendovana', 'description': null},
         {'id': 1, 'code': 'Active', 'name': 'Aktivna', 'description': null},
       ]),
     });

@@ -306,6 +306,15 @@ namespace Torvin.Services.Migrations
                             Description = "Kartica je trajno zatvorena.",
                             ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "Zatvorena"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Code = "Expired",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Kartici je prošao datum isteka.",
+                            ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "Istekla"
                         });
                 });
 
