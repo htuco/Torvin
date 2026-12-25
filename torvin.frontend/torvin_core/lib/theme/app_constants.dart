@@ -252,6 +252,10 @@ class AppConstants {
   static const double overviewAmountLineHeight = 32;
   static const double summaryPadding = 20;
   static const double dialCodeGap = 10;
+
+  /// Pojavljivanje sekcije: 250 ms, priđe 12 odozdo.
+  static const Duration appearDuration = Duration(milliseconds: 250);
+  static const double appearOffset = 12;
   static const double serviceIconBox = 38;
   static const double servicePadding = 14;
 

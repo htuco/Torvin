@@ -1,7 +1,9 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'app_constants.dart';
+import 'page_transitions.dart';
 import 'torvin_colors.dart';
 
 /// Svijetla i tamna tema iz dizajn sistema v2 (tema „Crvena”).
@@ -127,6 +129,15 @@ class AppTheme {
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,
       splashFactory: NoSplash.splashFactory,
+      pageTransitionsTheme: mobile
+          ? const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: TorvinPageTransitionsBuilder(),
+                // Cupertino prelaz čuva povlačenje s ivice za nazad
+                TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+              },
+            )
+          : null,
       hoverColor: scheme.surfaceContainer,
       highlightColor: Colors.transparent,
       extensions: [colors],
