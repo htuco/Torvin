@@ -68,6 +68,16 @@ class AppConstants {
   static const double otpBoxHeightLarge = 60;
   static const double otpCursorHeight = 26;
 
+  /// Toast (dizajn v3 §1): pločica s paddingom 14/16 i zaobljenjem 16, krug 28 s ikonom 16, 12 do teksta. Na širokom
+  /// ekranu nije šira od 420.
+  static const double radiusToast = 16;
+  static const EdgeInsets toastPadding = EdgeInsets.symmetric(vertical: 14, horizontal: 16);
+  static const double toastIconBox = 28;
+  static const double toastIconSize = 16;
+  static const double toastMaxWidth = 420;
+  static const EdgeInsets toastInset = EdgeInsets.fromLTRB(16, 5, 16, 14);
+  static const BoxShadow toastShadow = BoxShadow(color: Color(0x400F172A), offset: Offset(0, 12), blurRadius: 28);
+
   /// Ikona uz grešku ispod polja.
   static const double fieldNoteIconSize = 14;
 
@@ -126,9 +136,8 @@ class AppConstants {
   static const double qrSize = 220;
   static const double qrFrameSize = qrSize + 2 * spacingMD + 2 * borderWidthThin;
 
-  /// Malo dugme u zaglavlju ekrana ("Nova" na listi kartica): visina 40, padding 14.
+  /// Visina malog dugmeta ("Pokušaj ponovo" u sekciji ekrana).
   static const double compactButtonHeight = 40;
-  static const double compactButtonPadding = 14;
 
   /// Ikona u malom dugmetu 40 ("Pokušaj ponovo" u sekciji ekrana, DS).
   static const double compactButtonIconSize = 14;
@@ -151,16 +160,6 @@ class AppConstants {
   static const double dockLabelSize = 11;
   static const double dockLabelLineHeight = 14;
   static const Duration dockSlideDuration = Duration(milliseconds: 250);
-
-  /// Gradijent iza docka počinje 54 iznad prostora koji dock zauzima, a punu boju pozadine dostiže na 55 % visine.
-  static const double dockFadeHeight = 54;
-  static const double dockFadeStop = 0.55;
-
-  /// Sjena docka: pomak i zamućenje za svijetlu i tamnu temu (boja je u `TorvinColors`).
-  static const double dockShadowOffsetLight = 14;
-  static const double dockShadowBlurLight = 30;
-  static const double dockShadowOffsetDark = 18;
-  static const double dockShadowBlurDark = 36;
 
   /// Broj nepročitanih na tabu Obavijesti: 18 s prstenom 2 u boji trake izvan njega, gornji desni ugao 6 iznad i 9
   /// desno od ikone, tekst 11/18 700. Iznad 99 piše "99+".
@@ -223,16 +222,15 @@ class AppConstants {
   static const double alertRowLineHeight = 20;
   static const double alertIconOffset = 2;
 
-  /// Zaglavlje podekrana mobilne (1g, 1k, 1p): naslov 17/600 u sredini i strelica 24 u kvadratu 44, 12 od ivice.
-  /// Mjesto za strelicu je široko 68 (12 + 44 + 12), da joj je centar 34 od ivice kao u dizajnu.
-  static const double subpageTitleSize = 17;
-  static const double subpageBackIconSize = 24;
-  static const double subpageLeadingWidth = 68;
+  /// Zaglavlje podekrana mobilne (dizajn v3 §1): naslov 18/600 u sredini i chevron 22 u kvadratu 44. Dugme nazad i
+  /// desna akcija su 24 od ivice, kao sadržaj, pa je mjesto za dugme nazad široko 92 (24 + 44 + 24).
+  static const double subpageBackIconSize = 22;
+  static const double subpageLeadingWidth = 92;
 
-  /// Desna akcija zaglavlja podekrana (1g, 1p): ikona 22 u kvadratu 44, 12 od ivice, kao strelica lijevo.
+  /// Desna akcija zaglavlja: ikona 22 u kvadratu 44.
   static const double subpageActionSize = 44;
   static const double subpageActionIconSize = 22;
-  static const double subpageActionInset = 12;
+  static const double subpageActionInset = spacingLG;
 
   /// Skeleton učitavanja (DS "Učitavanje", 1s): blok 88, a red ima kvadrat 40, linije 12 i 10 (zaobljenja 8 i 5)
   /// s razmakom 6 i iznos 12 desno. Širine se smjenjuju po redu: naslov i podnaslov kao dio širine, iznos u pikselima.
@@ -267,7 +265,7 @@ class AppConstants {
   static const double detailsTopPadding = 4;
   static const double detailsBlockGap = 20;
 
-  /// Dugme u zaglavlju historije (1o): kvadrat 44 s ikonom 20.
+  /// Dugme u zaglavlju taba: kvadrat 44.
   static const double headerButtonSize = 44;
   static const double headerButtonIconSize = 20;
 

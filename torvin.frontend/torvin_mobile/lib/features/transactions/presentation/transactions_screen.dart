@@ -7,6 +7,8 @@ import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/header_action_button.dart';
+import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/search_field.dart';
@@ -76,7 +78,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final cardsState = ref.watch(cardListProvider(null));
     final cards = cardsState.value?.items ?? const <CardResponse>[];
     final filter = _filter;
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       body: SafeArea(
@@ -89,37 +90,15 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               action: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton.outlined(
+                  HeaderActionButton(
                     tooltip: 'PDF izvod',
-                    icon: const Icon(LucideIcons.fileText),
+                    icon: LucideIcons.fileText,
                     onPressed: () => context.push(AppRoutes.statement),
-                    style: IconButton.styleFrom(
-                      fixedSize: const Size.square(AppConstants.headerButtonSize),
-                      iconSize: AppConstants.headerButtonIconSize,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      backgroundColor: scheme.surfaceContainerLowest,
-                      foregroundColor: scheme.onSurface,
-                      side: BorderSide(color: scheme.outline),
-                    ),
                   ),
                   const SizedBox(width: AppConstants.spacingSM),
-                  IconButton(
+                  HeaderAddButton(
                     tooltip: 'Pošalji novac',
-                    icon: const Icon(LucideIcons.plus),
                     onPressed: () => context.push(AppRoutes.newTransaction),
-                    // Primarno dugme ikone: pod mišem i pritisnuto je tamnija puna boja, bez providnog sloja (DS)
-                    style: ButtonStyle(
-                      fixedSize: const WidgetStatePropertyAll(Size.square(AppConstants.headerButtonSize)),
-                      iconSize: const WidgetStatePropertyAll(AppConstants.headerButtonIconSize),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-                      foregroundColor: WidgetStatePropertyAll(scheme.onPrimary),
-                      backgroundColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)
-                            ? AppTheme.primaryPressed(scheme)
-                            : scheme.primary,
-                      ),
-                    ),
                   ),
                 ],
               ),

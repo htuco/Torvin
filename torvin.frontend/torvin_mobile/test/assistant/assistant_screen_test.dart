@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
-import 'package:torvin_mobile/app/shell/torvin_dock.dart';
 import 'package:torvin_mobile/features/assistant/presentation/assistant_message.dart';
 import 'package:torvin_mobile/features/assistant/presentation/assistant_screen.dart';
 import 'package:torvin_mobile/features/assistant/presentation/vin_avatar.dart';
@@ -224,12 +223,6 @@ void main() {
 
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     expect(find.text('Pitanje je poslano, ali se razgovor nije učitao. Otvorite ekran ponovo.'), findsOneWidget);
-  });
-
-  testWidgets('gradijent docka ne prekriva polje razgovora', (tester) async {
-    await pumpAt(tester, api(), '/assistant');
-
-    expect(find.byType(DockFade), findsNothing);
   });
 
   for (final (entry, finder) in [

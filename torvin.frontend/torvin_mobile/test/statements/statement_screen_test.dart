@@ -1,6 +1,7 @@
-import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -95,6 +96,25 @@ void main() {
     expect(find.text('−980,00 BAM'), findsOneWidget);
     expect(find.text('+270,00 BAM'), findsOneWidget);
     expect(find.text('370,00 BAM'), findsOneWidget);
+  });
+
+  testWidgets('na 360 px iznos s valutom stoji u jednom redu (primjedba 15)', (tester) async {
+    // Pravi font, jer je testni (kvadratni znakovi) puno širi od Intera
+    final inter = FontLoader(AppTheme.fontFamily);
+    for (final weight in ['Regular', 'Medium', 'SemiBold']) {
+      final bytes = File('../torvin_core/assets/fonts/Inter-$weight.ttf').readAsBytesSync();
+      inter.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await inter.load();
+    final large = {...preview, 'incoming': 12345.67, 'closingBalance': 123456.78};
+    await open(tester, api(previewResponse: () => json(200, large)));
+    tester.view.physicalSize = const Size(360, 844);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Krajnje stanje'), 200, scrollable: find.byType(Scrollable).first);
+
+    for (final amount in ['+12.345,67 BAM', '123.456,78 BAM']) {
+      expect(tester.getSize(find.text(amount)).height, 20, reason: amount);
+    }
   });
 
   testWidgets('preuzimanje, dijeljenje i ispis dobijaju PDF s nazivom sa servera', (tester) async {

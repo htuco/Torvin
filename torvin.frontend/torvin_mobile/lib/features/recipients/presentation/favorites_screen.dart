@@ -40,7 +40,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, (field == null ? null : error.fieldError(field)) ?? error.message);
+        showTorvinSnackBar(context, (field == null ? null : error.fieldError(field)) ?? error.message, isError: true);
       }
     } finally {
       if (mounted) {

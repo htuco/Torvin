@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../app/widgets/header_action_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../data/assistant_models.dart';
@@ -146,7 +147,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } finally {
       if (mounted) {
@@ -166,16 +167,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       appBar: AppBar(
         title: const Text('Vin'),
         actions: [
-          IconButton(
+          HeaderActionButton(
             tooltip: hasMessages ? 'Nova konverzacija' : 'Nema razgovora za zatvaranje',
-            // Kvadrat 44 bez providnog sloja, kao akcije ostalih podekrana
-            style: IconButton.styleFrom(
-              fixedSize: const Size.square(AppConstants.subpageActionSize),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              overlayColor: Colors.transparent,
-              disabledForegroundColor: theme.colorScheme.onSurfaceVariant,
-            ),
-            icon: const Icon(LucideIcons.squarePen),
+            icon: LucideIcons.squarePen,
             onPressed: hasMessages && !_busy ? _newConversation : null,
           ),
         ],

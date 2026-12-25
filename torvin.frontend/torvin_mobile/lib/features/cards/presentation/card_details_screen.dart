@@ -58,7 +58,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } finally {
       if (mounted) {
@@ -106,7 +106,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
       context.pop();
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
         refreshCards(ref, cardId: widget.cardId);
         setState(() => _busy = false);
       }
@@ -145,7 +145,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.fieldError('toCardId') ?? error.message);
+        showTorvinSnackBar(context, error.fieldError('toCardId') ?? error.message, isError: true);
       }
     } finally {
       if (mounted) {

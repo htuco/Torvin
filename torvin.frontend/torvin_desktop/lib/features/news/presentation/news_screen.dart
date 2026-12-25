@@ -70,7 +70,7 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
       news = await ref.refresh(newsDetailProvider(id).future);
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, 'Obavijest nije učitana. ${error.message}');
+        showTorvinSnackBar(context, 'Obavijest nije učitana. ${error.message}', isError: true);
       }
       return;
     } finally {

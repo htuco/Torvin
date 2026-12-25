@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/app/widgets/header_add_button.dart';
 import 'package:torvin_mobile/app/router/app_router.dart';
 import 'package:torvin_mobile/app/widgets/dashed_border.dart';
 import 'package:torvin_mobile/features/cards/data/card_providers.dart';
@@ -35,13 +36,11 @@ void main() {
     expect(filtered.url.queryParameters['cardStatusId'], '3');
   });
 
-  testWidgets('dugme "Nova" je kompaktno: visina 40 i tekst 14 (1f)', (tester) async {
+  testWidgets('dodavanje kartice je crveno "+" 44, isto kao na ostalim ekranima (dizajn v3 §1)', (tester) async {
     await pumpAt(tester, api((_) => json(200, page([cardJson()]))), '/cards');
 
-    final button = find.ancestor(of: find.text('Nova'), matching: find.byType(TextButton));
-    final style = tester.widget<TextButton>(button).style!;
-    expect(style.minimumSize!.resolve({})!.height, AppConstants.compactButtonHeight);
-    expect(style.textStyle!.resolve({})!.fontSize, 14);
+    expect(find.byType(HeaderAddButton), findsOneWidget);
+    expect(tester.getSize(find.byType(HeaderAddButton)), const Size.square(AppConstants.headerButtonSize));
   });
 
   testWidgets('filter čip je visok 36', (tester) async {
@@ -63,7 +62,7 @@ void main() {
     expect(find.text('Kartice se nisu učitale'), findsOneWidget);
     expect(find.text('Server trenutno ne odgovara.'), findsOneWidget);
     // 1j: zaglavlje je samo naslov
-    expect(find.text('Nova'), findsNothing);
+    expect(find.byType(HeaderAddButton), findsNothing);
     expect(find.byType(ChoiceChip), findsNothing);
 
     fail = false;
@@ -118,8 +117,7 @@ void main() {
     });
     await pumpAt(tester, fake, '/cards');
 
-    final button = tester.widget<TextButton>(find.ancestor(of: find.text('Nova'), matching: find.byType(TextButton)));
-    expect(button.onPressed, isNull);
+    expect(tester.widget<HeaderAddButton>(find.byType(HeaderAddButton)).onPressed, isNull);
     expect(find.text('Možete imati najviše 5 kartica koje nisu zatvorene ni prijavljene.'), findsOneWidget);
   });
 
@@ -133,19 +131,14 @@ void main() {
     expect(CardsScreen.countLabel(22), '22 virtuelne kartice');
   });
 
-  testWidgets('tab nema AppBar, nego naslov 28/36 u sadržaju, a "Nova" je 24 od ivice (1f)', (tester) async {
+  testWidgets('tab nema AppBar, nego naslov 28/36 u sadržaju, a "+" je 24 od ivice (1f)', (tester) async {
     await pumpAt(tester, api((_) => json(200, page([cardJson()]))), '/cards');
 
     expect(find.descendant(of: find.byType(CardsScreen), matching: find.byType(AppBar)), findsNothing);
     final title = find.descendant(of: find.byType(CardsScreen), matching: find.text('Kartice'));
     expect(tester.widget<Text>(title).style!.fontSize, 28);
-    final nova = tester.getRect(find.ancestor(of: find.text('Nova'), matching: find.byType(TextButton)));
-    expect(tester.getSize(find.byType(CardsScreen)).width - nova.right, AppConstants.spacingLG);
-    expect(nova.height, AppConstants.compactButtonHeight);
-    expect(
-      tester.getRect(find.text('Nova')).left - tester.getRect(find.byIcon(LucideIcons.plus)).right,
-      AppConstants.chipGap,
-    );
+    final add = tester.getRect(find.byType(HeaderAddButton));
+    expect(tester.getSize(find.byType(CardsScreen)).width - add.right, AppConstants.spacingLG);
   });
 
   testWidgets('prazna lista je 1i: isprekidana kartica, poruka iz dizajna i "+" u dugmetu', (tester) async {
@@ -163,7 +156,7 @@ void main() {
     final message =
         tester.getRect(find.textContaining('Otvorite virtuelnu karticu za plaćanja i primanje novca.'));
     expect(message.top - title.bottom, AppConstants.spacingMD);
-    expect(find.text('Nova'), findsNothing);
+    expect(find.byType(HeaderAddButton), findsNothing);
     expect(find.byType(ChoiceChip), findsNothing);
     // Ikona kartice je i u donjoj traci, pa se traži samo na ekranu kartica
     final icon = find.descendant(of: find.byType(CardsScreen), matching: find.byIcon(LucideIcons.creditCard));
@@ -211,7 +204,7 @@ void main() {
     await tester.tap(find.text('Pokušaj ponovo'));
     await tester.pump();
     expect(find.text('Kartice se nisu učitale'), findsOneWidget);
-    expect(find.text('Nova'), findsNothing);
+    expect(find.byType(HeaderAddButton), findsNothing);
     expect(find.byType(ChoiceChip), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 2));
   });

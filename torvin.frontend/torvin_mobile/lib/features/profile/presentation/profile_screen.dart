@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/bottom_inset.dart';
+import '../../../app/widgets/header_action_button.dart';
 import '../../../app/widgets/profile_avatar.dart';
 import '../../auth/presentation/widgets/auth_parts.dart';
 import '../../dashboard/data/dashboard_providers.dart';
@@ -23,15 +24,10 @@ class ProfileScreen extends ConsumerWidget {
         actions: [
           // Odjava mora biti dostupna i kad se profil ne učita
           if (profile.hasError && !profile.hasValue)
-            IconButton(
-              style: IconButton.styleFrom(
-                fixedSize: const Size.square(AppConstants.subpageActionSize),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                overlayColor: Colors.transparent,
-              ),
+            HeaderActionButton(
               tooltip: 'Odjava',
+              icon: LucideIcons.logOut,
               onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-              icon: const Icon(LucideIcons.logOut),
             ),
         ],
       ),

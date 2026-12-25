@@ -47,7 +47,7 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } finally {
       if (mounted) {

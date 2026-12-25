@@ -37,7 +37,6 @@ class TorvinDock extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = context.torvinColors;
-    final dark = theme.brightness == Brightness.dark;
     final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppConstants.dockSlideDuration;
     final bottom = MediaQuery.viewPaddingOf(context).bottom + AppConstants.dockBottomGap;
 
@@ -48,13 +47,6 @@ class TorvinDock extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(AppConstants.dockRadius),
-          boxShadow: [
-            BoxShadow(
-              color: colors.dockShadow,
-              offset: Offset(0, dark ? AppConstants.dockShadowOffsetDark : AppConstants.dockShadowOffsetLight),
-              blurRadius: dark ? AppConstants.dockShadowBlurDark : AppConstants.dockShadowBlurLight,
-            ),
-          ],
         ),
         // Ivica je iznad sadržaja, da ne umanji unutrašnji prostor trake
         foregroundDecoration: BoxDecoration(
@@ -104,37 +96,6 @@ class TorvinDock extends StatelessWidget {
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-/// Gradijent iza docka, da se sadržaj lijepo gubi. Stoji u tijelu okvira, a ne uz dock, da snackbar ostane iznad njega.
-class DockFade extends StatelessWidget {
-  const DockFade({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
-    // U tijelu s `extendBody` je donji razmak visina docka, a uz otvorenu tastaturu je nula: tada docka nema, pa ni
-    // gradijenta, da ne blijedi polje u koje se kuca
-    final dockHeight = MediaQuery.paddingOf(context).bottom;
-    if (dockHeight == 0) {
-      return const SizedBox.shrink();
-    }
-    return IgnorePointer(
-      child: SizedBox(
-        height: dockHeight + AppConstants.dockFadeHeight,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [surface.withAlpha(0), surface],
-              stops: const [0, AppConstants.dockFadeStop],
-            ),
-          ),
         ),
       ),
     );
