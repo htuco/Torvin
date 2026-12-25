@@ -122,6 +122,12 @@ admin vidi i granične slučajeve (`GET /admin/anomalies?isAnomaly=false&minScor
 od dvostruke obrade iste poruke. Za anomaliju pošiljalac u istom snimanju dobija notifikaciju, npr.
 "Neuobičajena transakcija: 2.500,00 BAM novom primaocu (Harun Zukić) u 03:09. Ako niste vi, blokirajte karticu."
 
+### Pregled admina
+
+Admin označenu transakciju pregleda i upiše ishod: "U redu" ili "Sumnjivo", uz napomenu (`ReviewOutcome`, `ReviewNote`, `ReviewedAt`,
+`ReviewedByUserId`). Ishod **ne mijenja skor ni oznaku** i ne ulazi u sljedeće računanje: detektor uči samo iz troškova korisnika, pa
+greška admina ne može pokvariti obrazac. Transakcija ispod praga se ne pregleda, a pregledana se ne pregleda drugi put.
+
 ### Primjer iz seeda
 
 Seed računa anomalije istim detektorom za sve ocijenjene seed transakcije. Pet namjerno sumnjivih noćnih prenosa korisniku

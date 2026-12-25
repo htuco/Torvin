@@ -87,6 +87,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         CreateAuditLogs(users, cards, reversals, moneyRequests);
         CreateNotifications(users, cards, reversals, moneyRequests, standingOrders, goals, budgets, news);
         await CreateAnomaliesAsync(cancellationToken);
+        await ReviewAnomaliesAsync(users["desktop"], cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("Demo podaci su upisani: {Users} korisnika, {Cards} kartica, {Transactions} transakcija.",
@@ -1014,6 +1015,36 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
                 Notify(transaction.SenderUser, AnomalyDetector.NotificationFor(transaction, anomaly), anomaly.CreatedAt,
                     isRead: false);
             }
+        }
+    }
+
+    // Dvije najstarije su pregledane, s oba ishoda, a ostale čekaju. Audit pokazuje na ID anomalije, pa ide poslije snimanja
+    private async Task ReviewAnomaliesAsync(User admin, CancellationToken cancellationToken)
+    {
+        await context.SaveChangesAsync(cancellationToken);
+        var oldest = context.TransactionAnomalies.Local.Where(a => a.IsAnomaly).OrderBy(a => a.CreatedAt).Take(2).ToList();
+        (AnomalyReviewOutcome Outcome, string? Note)[] reviews =
+        [
+            (AnomalyReviewOutcome.Cleared, "Korisnik je telefonom potvrdio prenos."),
+            (AnomalyReviewOutcome.Suspicious, "Korisnik se ne javlja, a primalac je nov. Provjeriti karticu."),
+        ];
+
+        foreach (var (anomaly, (outcome, note)) in oldest.Zip(reviews))
+        {
+            anomaly.ReviewOutcome = outcome;
+            anomaly.ReviewNote = note;
+            anomaly.ReviewedAt = anomaly.CreatedAt.AddHours(6);
+            anomaly.ReviewedByUser = admin;
+            context.AuditLogs.Add(new AuditLog
+            {
+                ActorUser = admin,
+                Action = AuditActions.AnomalyReviewed,
+                EntityType = nameof(TransactionAnomaly),
+                EntityId = anomaly.Id,
+                NewValues = JsonSerializer.Serialize(new { ReviewOutcome = outcome.ToString(), ReviewNote = note }),
+                Description = "Administrator je pregledao označenu transakciju.",
+                CreatedAt = anomaly.ReviewedAt.Value,
+            });
         }
     }
 

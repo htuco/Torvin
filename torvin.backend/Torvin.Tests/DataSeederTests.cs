@@ -50,6 +50,23 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
             && n.Message.Contains("Harun Zukić")));
     }
 
+    // Desktop ima šta pokazati u oba filtera: dvije pregledane, s oba ishoda i audit zapisom, i tri koje čekaju
+    [Fact]
+    public async Task Anomalies_HaveReviewedAndWaiting()
+    {
+        await using var context = NewContext();
+
+        var flagged = await context.TransactionAnomalies.AsNoTracking().Where(a => a.IsAnomaly).ToListAsync();
+        var reviewed = flagged.Where(a => a.ReviewOutcome is not null).ToList();
+
+        Assert.Equal((5, 2), (flagged.Count, reviewed.Count));
+        Assert.Equal(new AnomalyReviewOutcome?[] { AnomalyReviewOutcome.Cleared, AnomalyReviewOutcome.Suspicious },
+            reviewed.OrderBy(a => a.ReviewOutcome).Select(a => a.ReviewOutcome));
+        Assert.All(reviewed, a => Assert.True(a.ReviewedByUserId is not null && a.ReviewedAt > a.CreatedAt && a.ReviewedAt < DateTime.UtcNow));
+        var audited = await context.AuditLogs.Where(a => a.Action == AuditActions.AnomalyReviewed).Select(a => a.EntityId).ToListAsync();
+        Assert.Equal(reviewed.Select(a => a.Id).Order(), audited.Order());
+    }
+
     [Fact]
     public async Task DemoUsers_ExistWithRolesAndPassword()
     {

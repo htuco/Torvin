@@ -37,4 +37,7 @@ public static class AuditActions
     // Admin blokira i aktivira korisnika: stara i nova vrijednost IsActive, razlog blokade u opisu
     public const string UserDeactivated = "UserDeactivated";
     public const string UserActivated = "UserActivated";
+
+    // Admin je pregledao označenu transakciju: ishod i napomena
+    public const string AnomalyReviewed = "AnomalyReviewed";
 }

@@ -1,19 +1,45 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Torvin.Model.Constants;
+using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
+using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
+using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 
 namespace Torvin.Services.Services;
 
 public interface IAnomalyService
 {
     Task<PagedResult<AnomalyResponse>> GetAllAsync(AnomalySearchObject search, CancellationToken cancellationToken = default);
+
+    Task<AnomalyResponse> ReviewAsync(int id, AnomalyReviewRequest request, CancellationToken cancellationToken = default);
 }
 
-// Admin pregled anomalija koje je izračunao Worker. Samo čitanje, najviši skor prvi
-public sealed class AnomalyService(TorvinDbContext context) : IAnomalyService
+// Admin pregled anomalija koje je izračunao Worker, najviši skor prvi. Ishod pregleda ne mijenja skor ni oznaku i ne
+// blokira ništa: sumnjivu karticu admin blokira sam, na njenim detaljima
+public sealed class AnomalyService(
+    TorvinDbContext context,
+    ICurrentUserService currentUser,
+    IAuditService audit,
+    ILogger<AnomalyService> logger) : IAnomalyService
 {
+    public const string NotFound = "Anomalija nije pronađena.";
+    public const string NotFlagged = "Pregledaju se samo transakcije označene kao anomalija.";
+    public const string AlreadyReviewed = "Transakcija je već pregledana. Osvježite podatke.";
+
+    private static readonly Expression<Func<TransactionAnomaly, AnomalyResponse>> ToResponse = a => new AnomalyResponse(
+        a.Id, a.TransactionId, a.Transaction.ReferenceNumber, a.Transaction.SenderUserId, a.Transaction.SenderCardId,
+        a.Transaction.SenderUser.FirstName, a.Transaction.SenderUser.LastName, a.Transaction.ReceiverUser.FirstName,
+        a.Transaction.ReceiverUser.LastName, a.Transaction.Amount, a.Transaction.Currency.Code, a.Transaction.CreatedAt,
+        a.Score, a.AmountScore, a.FrequencyScore, a.TimeScore, a.RecipientScore, a.IsAnomaly, a.CreatedAt, a.ReviewOutcome,
+        a.ReviewNote, a.ReviewedAt, a.ReviewedByUser == null ? null : a.ReviewedByUser.FirstName,
+        a.ReviewedByUser == null ? null : a.ReviewedByUser.LastName);
+
     public Task<PagedResult<AnomalyResponse>> GetAllAsync(AnomalySearchObject search,
         CancellationToken cancellationToken = default)
     {
@@ -26,6 +52,14 @@ public sealed class AnomalyService(TorvinDbContext context) : IAnomalyService
         if (search.IsAnomaly)
         {
             query = query.Where(a => a.IsAnomaly);
+        }
+
+        // Ispod praga se ne pregleda, pa takva transakcija ni ne čeka
+        if (search.Reviewed is not null)
+        {
+            query = search.Reviewed.Value
+                ? query.Where(a => a.ReviewOutcome != null)
+                : query.Where(a => a.IsAnomaly && a.ReviewOutcome == null);
         }
 
         if (search.MinScore is not null)
@@ -59,11 +93,57 @@ public sealed class AnomalyService(TorvinDbContext context) : IAnomalyService
         }
 
         return query.OrderByDescending(a => a.Score).ThenByDescending(a => a.Id)
-            .Select(a => new AnomalyResponse(a.Id, a.TransactionId, a.Transaction.ReferenceNumber,
-                a.Transaction.SenderUserId, a.Transaction.SenderUser.FirstName, a.Transaction.SenderUser.LastName,
-                a.Transaction.ReceiverUser.FirstName, a.Transaction.ReceiverUser.LastName, a.Transaction.Amount,
-                a.Transaction.Currency.Code, a.Transaction.CreatedAt, a.Score, a.AmountScore, a.FrequencyScore, a.TimeScore,
-                a.RecipientScore, a.IsAnomaly, a.CreatedAt))
+            .Select(ToResponse)
             .ToPagedResultAsync(search, cancellationToken);
+    }
+
+    public async Task<AnomalyResponse> ReviewAsync(int id, AnomalyReviewRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var outcome = request.Outcome ?? throw ValidationException.ForField("outcome", AnomalyReviewRequest.OutcomeRequired);
+        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        if (note is null && outcome == AnomalyReviewOutcome.Suspicious)
+        {
+            throw ValidationException.ForField("note", AnomalyReviewRequest.NoteRequiredMessage);
+        }
+
+        if (note is not null && note.Length is < AnomalyReviewRequest.NoteMinLength or > AnomalyReviewRequest.NoteMaxLength)
+        {
+            throw ValidationException.ForField("note", AnomalyReviewRequest.NoteLengthMessage);
+        }
+
+        var anomaly = await context.TransactionAnomalies.FirstOrDefaultAsync(a => a.Id == id, cancellationToken)
+            ?? throw new NotFoundException(NotFound);
+        if (!anomaly.IsAnomaly)
+        {
+            throw new BusinessException(NotFlagged);
+        }
+
+        if (anomaly.ReviewOutcome is not null)
+        {
+            throw new BusinessException(AlreadyReviewed);
+        }
+
+        var userId = currentUser.UserId;
+        anomaly.ReviewOutcome = outcome;
+        anomaly.ReviewNote = note;
+        anomaly.ReviewedAt = DateTime.UtcNow;
+        anomaly.ReviewedByUserId = userId;
+        audit.Add(AuditActions.AnomalyReviewed, nameof(TransactionAnomaly), anomaly.Id, userId, null,
+            new { ReviewOutcome = outcome.ToString(), ReviewNote = note }, "Administrator je pregledao označenu transakciju.");
+
+        // Dva istovremena pregleda: ReviewOutcome je concurrency token, pa drugi upis ne uspijeva
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new BusinessException(AlreadyReviewed);
+        }
+
+        logger.LogInformation("Anomalija {AnomalyId} je pregledana: {Outcome}, admin {UserId}.", id, outcome, userId);
+        return await context.TransactionAnomalies.AsNoTracking().Where(a => a.Id == id).Select(ToResponse)
+            .FirstAsync(cancellationToken);
     }
 }
