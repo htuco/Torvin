@@ -24,7 +24,7 @@ class PendingQueueItem {
   final VoidCallback? onTap;
 }
 
-/// "Čeka na obradu" (2a): kartica 320 desno od grafikona, red po modulu s ikonom u kućici 36.
+/// "Čeka na obradu" (v3 §5): kartica 320 desno od grafikona, red po modulu sa sivom ikonom i stanjem u boji tona.
 class PendingQueueCard extends StatelessWidget {
   const PendingQueueCard({super.key, required this.items});
 
@@ -37,14 +37,13 @@ class PendingQueueCard extends StatelessWidget {
 
     return PanelCard(
       child: Padding(
-        padding: const EdgeInsets.all(AppConstants.detailsPanelPadding),
+        padding: AppConstants.pendingQueuePadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Čeka na obradu', style: theme.textTheme.titleMedium),
+            Text('Čeka na obradu', style: theme.textTheme.titleSmall),
             const SizedBox(height: AppConstants.pendingQueueTitleGap),
-            for (final (index, item) in items.indexed) ...[
-              if (index > 0) const SizedBox(height: AppConstants.spacingXS),
+            for (final item in items) ...[
               InkWell(
                 onTap: item.onTap,
                 child: Container(
@@ -54,22 +53,21 @@ class PendingQueueCard extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        width: AppConstants.pendingQueueIconBox,
-                        height: AppConstants.pendingQueueIconBox,
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(AppConstants.radiusIcon),
-                        ),
-                        child: Icon(item.icon, size: AppConstants.iconSize, color: scheme.onSurface),
-                      ),
+                      Icon(item.icon, size: AppConstants.navIconSize, color: scheme.onSurfaceVariant),
                       const SizedBox(width: AppConstants.spacingRow),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(item.label, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
-                            StatusLabel(label: item.state, tone: item.tone, gap: AppConstants.chipGap),
+                            Text(
+                              item.state,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: item.tone == StatusTone.error
+                                    ? context.torvinColors.errorText
+                                    : context.torvinColors.warningText,
+                              ),
+                            ),
                           ],
                         ),
                       ),

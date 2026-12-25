@@ -73,6 +73,7 @@ void main() {
     await _tap(tester, find.text('Otvori korisnika'));
     expect(container.read(selectedUserProvider), 5);
 
+    await _tap(tester, find.byTooltip('Korisnički meni'));
     await _tap(tester, find.text('Odjava'));
     expect(container.read(selectedUserProvider), isNull);
   });

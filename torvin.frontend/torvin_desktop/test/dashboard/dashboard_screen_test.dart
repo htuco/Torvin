@@ -83,7 +83,7 @@ void main() {
     expect(find.text('Promet · 30 dana'), findsOneWidget);
     expect(find.textContaining('1,28 mil.'), findsOneWidget);
     expect(find.text('−3,1 % u odnosu na prethodnih 30 dana'), findsOneWidget);
-    expect(find.text('Volumen transakcija · posljednjih 30 dana'), findsOneWidget);
+    expect(find.text('Volumen transakcija'), findsOneWidget);
     expect(find.text('Zahtjevi za poništenje'), findsOneWidget);
     expect(find.text('23'), findsOneWidget);
     expect(find.text('Izgubljene ili ukradene'), findsOneWidget);
@@ -114,7 +114,8 @@ void main() {
     );
     await pumpAdminAt(tester, api, '/dashboard', session: adminSession(), size: const Size(1440, 900));
 
-    expect(find.text('Promet u ostalim valutama (30 dana): 120,00 EUR'), findsOneWidget);
+    // Ostale valute su u napomeni KPI kartice prometa
+    expect(find.textContaining('+ 120,00 EUR'), findsOneWidget);
   });
 
   testWidgets('prekidač perioda šalje novi period', (tester) async {
@@ -125,7 +126,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.sent('GET', _path).last.url.queryParameters, {'range': 'Last7Days'});
-    expect(find.text('Volumen transakcija · posljednjih 7 dana'), findsOneWidget);
+    expect(find.text('Volumen transakcija'), findsOneWidget);
     expect(find.text('Promet · 7 dana'), findsOneWidget);
   });
 

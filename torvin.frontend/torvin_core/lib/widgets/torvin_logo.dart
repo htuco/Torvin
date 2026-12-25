@@ -21,15 +21,19 @@ class TorvinLogo extends StatelessWidget {
 
 /// Bijeli znak "T" za crvenu ili tamnu podlogu. Dekoracija je, jer ime uvijek stoji uz njega.
 class TorvinMark extends StatelessWidget {
-  const TorvinMark({super.key, required this.height});
+  const TorvinMark({super.key, required this.height, this.color});
 
   final double height;
+
+  /// Bez boje je znak bijel.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
         'assets/logo/torvin_mark_white.svg',
         package: 'torvin_core',
         height: height,
+        colorFilter: color == null ? null : ColorFilter.mode(color!, BlendMode.srcIn),
         excludeFromSemantics: true,
       );
 }

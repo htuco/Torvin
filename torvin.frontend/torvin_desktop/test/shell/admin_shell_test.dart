@@ -5,51 +5,48 @@ import 'package:torvin_core/torvin_core.dart';
 import '../support/fake_api.dart';
 
 void main() {
-  testWidgets('sidebar ima sve grupe modula, a aktivna stavka je puna primarna', (tester) async {
+  testWidgets('sidebar ima sve grupe modula, a aktivna stavka ima tihu podlogu i crvenu ikonu', (tester) async {
     await pumpAdminAt(tester, FakeApi({}), '/dashboard', session: adminSession());
 
-    expect(find.text('PREGLED'), findsOneWidget);
-    expect(find.text('KORISNICI I KARTICE'), findsOneWidget);
-    expect(find.text('PROMET'), findsOneWidget);
-    expect(find.text('SISTEM'), findsOneWidget);
-
-    final active = tester.widget<Material>(
-      find.ancestor(of: find.text('Dashboard').first, matching: find.byType(Material)).first,
-    );
-    final theme = Theme.of(tester.element(find.text('PREGLED')));
-    expect(active.color, theme.colorScheme.primary);
+    for (final group in ['Pregled', 'Korisnici i kartice', 'Promet', 'Sistem']) {
+      expect(find.text(group), findsOneWidget);
+    }
+    final item = find.ancestor(of: find.text('Dashboard').first, matching: find.byType(Material)).first;
+    final theme = Theme.of(tester.element(find.text('Pregled')));
+    expect(tester.widget<Material>(item).color, theme.colorScheme.surfaceContainerHigh);
+    final icon = find.descendant(of: item, matching: find.byType(Icon));
+    expect(tester.widget<Icon>(icon).color, theme.colorScheme.primary);
   });
 
-  testWidgets('top bar pokazuje modul u breadcrumbu, administratora i odjavu', (tester) async {
+  testWidgets('korisnički blok pokazuje administratora, a iz njegovog menija se odjavljuje', (tester) async {
     final api = FakeApi({'POST /auth/logout': (_) => json(204, {})});
     await pumpAdminAt(tester, api, '/dashboard', session: adminSession());
 
-    // Naziv uz logo u sidebaru i početak breadcrumba
-    expect(find.text('Torvin Admin'), findsNWidgets(2));
-    // Stavka u sidebaru, breadcrumb i naslov ekrana
-    expect(find.text('Dashboard'), findsNWidgets(3));
+    // Stavka u meniju i naslov ekrana; breadcrumba nema
+    expect(find.text('Dashboard'), findsNWidgets(2));
     expect(find.text('Admin Torvin'), findsOneWidget);
+    expect(find.text('Administrator'), findsOneWidget);
     expect(find.text('AT'), findsOneWidget);
+    expect(find.text('Odjava'), findsNothing);
 
+    await tester.tap(find.byTooltip('Korisnički meni'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Odjava'));
     await tester.pumpAndSettle();
 
     expect(find.text('Prijava za administratore'), findsOneWidget);
   });
 
-  testWidgets('okvir na najužem prozoru (1280) i u tamnoj temi nema overflowa', (tester) async {
+  testWidgets('okvir na najužem prozoru (1280) i u tamnoj temi nema overflowa, s tamnim tokenima v3', (tester) async {
     await pumpAdminAt(tester, FakeApi({}), '/dashboard', session: adminSession());
     await tester.tap(find.byType(ThemeModeButton));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    final scheme = Theme.of(tester.element(find.text('PREGLED'))).colorScheme;
+    final scheme = Theme.of(tester.element(find.text('Pregled'))).colorScheme;
     expect(scheme.brightness, Brightness.dark);
-
-    // Avatar u tamnoj temi je krug u boji ivice sa svijetlim inicijalima (AdminTopBar2Dark)
-    final avatar = tester.widget<Container>(find.ancestor(of: find.text('AT'), matching: find.byType(Container)).first);
-    expect((avatar.decoration! as BoxDecoration).color, scheme.outline);
-    expect(tester.widget<Text>(find.text('AT')).style!.color, scheme.onSurface);
+    expect(scheme.surface, const Color(0xFF0B0B0D));
+    expect(scheme.outline, const Color(0xFF232327));
   });
 
   testWidgets('na visini 720 se do zadnje stavke menija dolazi skrolom, a logo ostaje', (tester) async {
@@ -61,8 +58,8 @@ void main() {
     await tester.tap(find.text('Audit trag'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Audit trag'), findsNWidgets(3)); // stavka, breadcrumb i naslov
-    expect(tester.getTopLeft(find.text('Torvin Admin').first).dy, greaterThan(0));
+    expect(find.text('Audit trag'), findsNWidgets(2)); // stavka i naslov
+    expect(tester.getTopLeft(find.text('Torvin')).dy, greaterThan(0));
   });
 
   testWidgets('Poništenja imaju badge broja zahtjeva na čekanju', (tester) async {

@@ -21,7 +21,22 @@ class AppTheme {
 
   /// Desktop: dugmad i inputi visine 40.
   static ThemeData get desktopLightTheme => theme(lightScheme(), TorvinColors.light, AppConstants.buttonHeightDesktop);
-  static ThemeData get desktopDarkTheme => theme(darkScheme(), TorvinColors.dark, AppConstants.buttonHeightDesktop);
+  static ThemeData get desktopDarkTheme =>
+      theme(adminDarkScheme(), TorvinColors.adminDark, AppConstants.buttonHeightDesktop);
+
+  /// Tamna tema desktopa (dizajn v3, `ADMIN-SHELL.md`): skoro crna pozadina, površine i ivice u neutralnim sivim.
+  static ColorScheme adminDarkScheme() => darkScheme().copyWith(
+    surface: const Color(0xFF0B0B0D),
+    onSurface: const Color(0xFFF4F4F5),
+    onSurfaceVariant: const Color(0xFF8B8B93),
+    surfaceContainerLowest: const Color(0xFF141417),
+    surfaceContainerLow: const Color(0xFF141417),
+    surfaceContainer: const Color(0xFF16161A),
+    surfaceContainerHigh: const Color(0xFF1E1E22),
+    surfaceContainerHighest: const Color(0xFF2A2A2F),
+    outline: const Color(0xFF232327),
+    outlineVariant: const Color(0xFF232327),
+  );
 
   static ColorScheme lightScheme() {
     return const ColorScheme(
@@ -104,8 +119,12 @@ class AppTheme {
   static ThemeData theme(ColorScheme scheme, TorvinColors colors, double controlHeight) {
     // Font ide u samu skalu: teme komponenata (zaglavlje, dugmad, čipovi, snackbar) uzimaju stil odavde i zamjenjuju
     // podrazumijevani, pa bi bez njega taj tekst bio u fontu uređaja
-    final textTheme =
+    final base =
         _textTheme.apply(fontFamily: fontFamily, bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+    // Naslov stranice na desktopu je 24/32, a na mobilnoj ostaje 28/36
+    final textTheme = controlHeight == AppConstants.buttonHeight
+        ? base
+        : base.copyWith(headlineMedium: base.headlineMedium!.copyWith(fontSize: 24, height: 32 / 24));
     final controlShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.radiusControl));
     final controlSize = WidgetStatePropertyAll(Size(controlHeight, controlHeight));
     const controlPadding = WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.spacingLG));

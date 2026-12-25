@@ -4,7 +4,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../shared/admin_transaction_response.dart';
 import '../../../shared/details_panel.dart';
 
-/// "Posljednje transakcije" (2a): kartica s naslovom i tabelom od 6 kolona, red 44 sa zebrom, a prva i zadnja
+/// "Posljednje transakcije" (v3 §5): kartica s naslovom i tabelom od 6 kolona, red 44 s razdjelnikom, a prva i zadnja
 /// ćelija 24 od ivice. "Sve transakcije ›" vodi na ekran Transakcije, gdje se otvaraju detalji.
 class RecentTransactionsCard extends StatelessWidget {
   const RecentTransactionsCard({super.key, required this.transactions, required this.onShowAll});
@@ -20,7 +20,7 @@ class RecentTransactionsCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = context.torvinColors;
     final scheme = theme.colorScheme;
-    final header = theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: colors.neutralChip);
+    final header = theme.textTheme.labelMedium?.copyWith(color: colors.subdued);
 
     return PanelCard(
       child: Column(
@@ -33,16 +33,16 @@ class RecentTransactionsCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Expanded(child: Text('Posljednje transakcije', style: theme.textTheme.titleMedium)),
+                Expanded(child: Text('Posljednje transakcije', style: theme.textTheme.titleSmall)),
                 InkWell(
                   onTap: onShowAll,
                   borderRadius: BorderRadius.circular(AppConstants.radiusGrid),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Sve transakcije', style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary)),
+                      Text('Sve transakcije', style: theme.textTheme.bodySmall?.copyWith(color: colors.sidebarText)),
                       const SizedBox(width: AppConstants.spacingXS),
-                      Icon(LucideIcons.arrowRight, size: AppConstants.filterTrailingIconSize, color: scheme.primary),
+                      Icon(LucideIcons.arrowRight, size: AppConstants.filterTrailingIconSize, color: colors.sidebarText),
                     ],
                   ),
                 ),
@@ -51,10 +51,7 @@ class RecentTransactionsCard extends StatelessWidget {
           ),
           Container(
             height: AppConstants.tableHeaderHeight,
-            decoration: BoxDecoration(
-              color: colors.tableHeader,
-              border: Border.symmetric(horizontal: BorderSide(color: scheme.outline)),
-            ),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outline))),
             child: _Row(
               children: [
                 Text('Datum i vrijeme', style: header),
@@ -70,8 +67,9 @@ class RecentTransactionsCard extends StatelessWidget {
             Container(
               height: AppConstants.recentTableRowHeight,
               decoration: BoxDecoration(
-                color: index.isOdd ? colors.tableZebra : scheme.surfaceContainerLowest,
-                border: Border(bottom: BorderSide(color: colors.tableHeader)),
+                border: index == transactions.length - 1
+                    ? null
+                    : Border(bottom: BorderSide(color: colors.tableHeader)),
               ),
               child: DefaultTextStyle.merge(
                 style: theme.textTheme.bodyMedium,
@@ -80,10 +78,16 @@ class RecentTransactionsCard extends StatelessWidget {
                 child: _Row(
                   children: [
                     // "05.05.2026 14:22" kao u 2a, bez tačke između datuma i vremena
-                    Text('${DateFormatter.date(transaction.createdAt)} ${DateFormatter.time(transaction.createdAt)}'),
+                    Text(
+                      '${DateFormatter.date(transaction.createdAt)} ${DateFormatter.time(transaction.createdAt)}',
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                     Text(transaction.sender),
                     Text(transaction.receiver),
-                    Text(transaction.transactionTypeName, style: TextStyle(color: colors.neutralChip)),
+                    Text(transaction.transactionTypeName, style: TextStyle(color: scheme.onSurfaceVariant)),
                     Align(
                       alignment: Alignment.centerRight,
                       child: FittedBox(
@@ -91,14 +95,16 @@ class RecentTransactionsCard extends StatelessWidget {
                         child: MoneyText(
                           transaction.amount,
                           currency: transaction.currencyCode,
-                          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: StatusChip(
-                        compact: true,
+                      child: StatusLabel(
                         label: transaction.transactionStatusName,
                         tone: TransactionAppearance.tone(transaction.transactionStatusCode),
                       ),
