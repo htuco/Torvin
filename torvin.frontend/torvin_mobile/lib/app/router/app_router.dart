@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../features/assistant/presentation/assistant_screen.dart';
+import '../../features/assistant/presentation/faq_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
@@ -91,6 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
             GoRoute(path: AppRoutes.favorites, builder: (_, _) => const FavoritesScreen()),
             GoRoute(path: AppRoutes.assistant, builder: (_, _) => const AssistantScreen()),
+            GoRoute(path: AppRoutes.faq, builder: (_, _) => const FaqScreen()),
             GoRoute(path: AppRoutes.statement, builder: (_, _) => const StatementScreen()),
             GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfileScreen()),
             GoRoute(

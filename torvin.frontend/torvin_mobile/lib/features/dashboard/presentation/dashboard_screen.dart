@@ -6,6 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../assistant/presentation/vin_avatar.dart';
 import '../../assistant/presentation/vin_pose.dart';
+import '../../../app/widgets/appear.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/profile_avatar.dart';
@@ -88,7 +89,7 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
-                data: (data) => _sections(context, data),
+                data: (data) => [for (final section in _sections(context, data)) Appear(child: section)],
               ),
             ],
           ),

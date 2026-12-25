@@ -622,3 +622,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: zbir vise budzeta server ne racuna, pa se stanje zbira racuna istim pravilom na klijentu.
 - Rjesenje/odluke: valute se ne sabiraju.
 - Sljedece: Vin, FAQ i animacije.
+
+### [2026-12-25] Cesta pitanja i animacije
+- Kontekst: Vin je uvijek nudio ista tri pitanja, a ekrani su se mijenjali bez prelaza.
+- Danas uradjeno: rotacija pitanja, stranica cestih pitanja s pretragom, blagi prelazi i pojavljivanje sekcija.
+- Problemi/blokade: animacije ne smiju smetati kad su iskljucene na uredjaju.
+- Rjesenje/odluke: pitanja i odgovori su fiksni u aplikaciji, a animacije prate postavku uredjaja.
+- Sljedece: novi okvir desktop aplikacije.

@@ -25,6 +25,7 @@ abstract final class AppRoutes {
   static const String budget = '/budget';
   static const String notifications = '/notifications';
   static const String assistant = '/assistant';
+  static const String faq = '/assistant/faq';
   static const String statement = '/statement';
   static const String profile = '/profile';
 
