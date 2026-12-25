@@ -34,11 +34,18 @@ class CardsRepository {
   final ApiClient _api;
 
   /// Najnovija kartica je prva (sort na serveru).
-  Future<PagedResult<CardResponse>> getPage({required int page, int? cardStatusId}) async {
+  Future<PagedResult<CardResponse>> getPage({
+    required int page,
+    int? cardStatusId,
+    int? cardTypeId,
+    int? currencyId,
+  }) async {
     final json = await _api.get('/cards', query: {
       'page': page,
       'pageSize': PagedNotifier.pageSize,
       'cardStatusId': cardStatusId,
+      'cardTypeId': cardTypeId,
+      'currencyId': currencyId,
     });
     return PagedResult.fromJson(json!, CardResponse.fromJson);
   }

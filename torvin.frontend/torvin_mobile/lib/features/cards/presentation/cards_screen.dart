@@ -6,7 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/dashed_border.dart';
-import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/filters.dart';
 import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
@@ -21,36 +21,30 @@ class CardsScreen extends ConsumerStatefulWidget {
 
   /// "1 virtuelna kartica", "3 virtuelne kartice", "5 virtuelnih kartica" (i 11–14 virtuelnih kartica), kao 1f.
   @visibleForTesting
-  static String countLabel(int count) {
-    final lastTwo = count % 100;
-    final last = count % 10;
-    if (last == 1 && lastTwo != 11) {
-      return '$count virtuelna kartica';
-    }
-    final few = last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14);
-    return '$count ${few ? 'virtuelne kartice' : 'virtuelnih kartica'}';
-  }
+  static String countLabel(int count) =>
+      countText(count, 'virtuelna kartica', 'virtuelne kartice', 'virtuelnih kartica');
 
   @override
   ConsumerState<CardsScreen> createState() => _CardsScreenState();
 }
 
 class _CardsScreenState extends ConsumerState<CardsScreen> {
-  /// ID statusa iz filtera, a `null` je "Sve".
-  int? _statusId;
+  CardFilter _filter = noCardFilter;
+
+  void _update(CardFilter filter) => setState(() => _filter = filter);
 
   void _addCard() => context.push(AppRoutes.newCard);
 
   @override
   Widget build(BuildContext context) {
-    final cards = ref.watch(cardListProvider(_statusId));
+    final cards = ref.watch(cardListProvider(_filter));
     // Dok broj otvorenih kartica nije poznat, dugme je dostupno, a granicu i dalje čuva server
     final limitReached = (ref.watch(openCardCountProvider).value ?? 0) >= maxOpenCards;
     // Bez ijedne kartice (1i) i kod greške (1j) zaglavlje je samo naslov, kao u dizajnu: "Dodaj" je u samom stanju, a
     // filter nema šta da filtrira. Greška ostaje i dok traje "Pokušaj ponovo", pa i zaglavlje ostaje isto
     final controls = switch (cards) {
       AsyncError() => false,
-      AsyncData(:final value) when value.items.isEmpty && _statusId == null => false,
+      AsyncData(:final value) when value.items.isEmpty && _filter == noCardFilter => false,
       _ => true,
     };
 
@@ -77,8 +71,13 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                   ),
                   child: InfoNote(tooManyCardsMessage),
                 ),
-              _StatusFilter(selected: _statusId, onSelected: (id) => setState(() => _statusId = id)),
-              const SizedBox(height: AppConstants.spacingMD),
+              _CardFilters(filter: _filter, onChanged: _update),
+              if (_filter != noCardFilter && cards.value != null)
+                TorvinFilterSummary(
+                  text: CardsScreen.countLabel(cards.value!.totalCount),
+                  onClear: () => _update(noCardFilter),
+                ),
+              const SizedBox(height: AppConstants.filterSheetGap),
             ],
             Expanded(
               child: cards.when(
@@ -95,7 +94,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                   ErrorState.screen(
                     title: 'Kartice se nisu učitale',
                     message: ApiException.messageOf(error),
-                    onRetry: () => ref.invalidate(cardListProvider(_statusId)),
+                    onRetry: () => ref.invalidate(cardListProvider(_filter)),
                   ),
                 ),
                 data: (page) => page.items.isEmpty ? _state(_empty()) : _list(page),
@@ -114,14 +113,14 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
   );
 
   Widget _empty() {
-    if (_statusId != null) {
+    if (_filter != noCardFilter) {
       return EmptyState.screen(
         icon: LucideIcons.searchX,
-        title: 'Nema kartica s ovim statusom',
-        message: 'Izaberite drugi status ili prikažite sve kartice.',
+        title: 'Nema kartica za ove filtere',
+        message: 'Uklonite neki filter ili prikažite sve kartice.',
         actionLabel: 'Prikaži sve',
         actionStyle: EmptyStateAction.outlined,
-        onAction: () => setState(() => _statusId = null),
+        onAction: () => _update(noCardFilter),
         bottomInset: AppConstants.screenStateBottomInset,
       );
     }
@@ -133,7 +132,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
     final theme = Theme.of(context);
 
     return LoadMoreListener(
-      onLoadMore: () => ref.read(cardListProvider(_statusId).notifier).loadMore(),
+      onLoadMore: () => ref.read(cardListProvider(_filter).notifier).loadMore(),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppConstants.spacingLG,
@@ -142,10 +141,12 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
           AppConstants.spacingLG,
         ).withBottomInset(context),
         children: [
-          Text(
-            CardsScreen.countLabel(page.totalCount),
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
+          // Uz uključen filter broj je već u sažetku
+          if (_filter == noCardFilter)
+            Text(
+              CardsScreen.countLabel(page.totalCount),
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
           for (final card in page.items) ...[
             const SizedBox(height: AppConstants.spacingMD),
             InkWell(
@@ -157,7 +158,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
           PagedListFooter(
             page: page,
             title: 'Ostale kartice se nisu učitale',
-            onRetry: () => ref.read(cardListProvider(_statusId).notifier).loadMore(),
+            onRetry: () => ref.read(cardListProvider(_filter).notifier).loadMore(),
           ),
         ],
       ),
@@ -203,37 +204,119 @@ class _NoCards extends StatelessWidget {
   }
 }
 
-/// Čipovi "Sve" i statusi iz baze. Dok statusi stižu (ili ako ne stignu) stoji samo "Sve", a lista radi i
-/// bez filtera.
-class _StatusFilter extends ConsumerWidget {
-  const _StatusFilter({required this.selected, required this.onSelected});
+/// Segmenti za najčešće statuse i čipovi za status, valutu i tip. Segment i čip statusa dijele istu vrijednost.
+/// Dok šifarnici stižu (ili ako ne stignu) lista radi i bez filtera.
+class _CardFilters extends ConsumerWidget {
+  const _CardFilters({required this.filter, required this.onChanged});
 
-  final int? selected;
-  final ValueChanged<int?> onSelected;
+  final CardFilter filter;
+  final ValueChanged<CardFilter> onChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statuses = ref.watch(cardStatusesProvider);
-    final loaded = statuses.value ?? const <CardStatusResponse>[];
-    final chips = FilterChips<int?>(
-      options: [('Sve', null), for (final status in loaded) (status.name, status.id)],
-      selected: selected,
-      onSelected: onSelected,
-      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
-    );
-    if (!statuses.hasError) {
-      return chips;
+    final loadedStatuses = statuses.value ?? const <CardStatusResponse>[];
+    final typesState = ref.watch(cardTypesProvider);
+    final currenciesState = ref.watch(currenciesProvider);
+    final types = typesState.value ?? const <CardTypeResponse>[];
+    final currencies = currenciesState.value ?? const <CurrencyResponse>[];
+    final failed = [statuses, typesState, currenciesState].where((state) => state.hasError).firstOrNull;
+    int? idOf(String code) => loadedStatuses.where((s) => s.code == code).firstOrNull?.id;
+
+    Future<void> open({bool status = false, bool currency = false, bool type = false}) async {
+      final single = [status, currency, type].where((shown) => shown).length == 1;
+      final chosen = await showFilterSheet<CardFilter>(
+        context,
+        title: !single ? 'Filteri' : (status ? 'Status' : (currency ? 'Valuta' : 'Tip')),
+        initial: filter,
+        cleared: (
+          statusId: status ? null : filter.statusId,
+          typeId: type ? null : filter.typeId,
+          currencyId: currency ? null : filter.currencyId,
+        ),
+        builder: (_, value, change) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppConstants.filterSheetGap,
+          children: [
+            if (status)
+              FilterPills<int?>(
+                title: single ? null : 'Status',
+                options: [('Svi', null), for (final s in loadedStatuses) (s.name, s.id)],
+                selected: value.statusId,
+                onSelected: (id) => change((statusId: id, typeId: value.typeId, currencyId: value.currencyId)),
+              ),
+            if (currency)
+              FilterPills<int?>(
+                title: single ? null : 'Valuta',
+                options: [('Sve', null), for (final c in currencies) (c.code, c.id)],
+                selected: value.currencyId,
+                onSelected: (id) => change((statusId: value.statusId, typeId: value.typeId, currencyId: id)),
+              ),
+            if (type)
+              FilterPills<int?>(
+                title: single ? null : 'Tip',
+                options: [('Svi', null), for (final t in types) (t.name, t.id)],
+                selected: value.typeId,
+                onSelected: (id) => change((statusId: value.statusId, typeId: id, currencyId: value.currencyId)),
+              ),
+          ],
+        ),
+      );
+      if (chosen != null && context.mounted) {
+        onChanged(chosen);
+      }
     }
 
-    // Bez statusa filter nudi samo "Sve", pa ekran kaže zašto
+    void setStatus(int? id) => onChanged((statusId: id, typeId: filter.typeId, currencyId: filter.currencyId));
+    final count = [filter.statusId, filter.typeId, filter.currencyId].nonNulls.length;
+    final activeId = idOf(CardStatusCodes.active);
+    final blockedId = idOf(CardStatusCodes.blocked);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppConstants.spacingMD,
       children: [
-        chips,
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, AppConstants.spacingSM, AppConstants.spacingLG, 0),
-          child: InfoNote('Statusi za filter se nisu učitali. ${ApiException.messageOf(statuses.error!)}'),
+        TorvinSegmented<int?>(
+          options: [
+            ('Sve', null),
+            if (activeId != null) ('Aktivne', activeId),
+            if (blockedId != null) ('Blokirane', blockedId),
+          ],
+          selected: filter.statusId,
+          onSelected: setStatus,
         ),
+        TorvinFilterRow(
+          children: [
+            TorvinFilterButton(count: count, onPressed: () => open(status: true, currency: true, type: true)),
+            TorvinFilterChip(
+              label: 'Status',
+              value: loadedStatuses.where((s) => s.id == filter.statusId).firstOrNull?.name,
+              icon: LucideIcons.circleDot,
+              onPressed: () => open(status: true),
+              onClear: () => setStatus(null),
+            ),
+            TorvinFilterChip(
+              label: 'Valuta',
+              value: currencies.where((c) => c.id == filter.currencyId).firstOrNull?.code,
+              icon: LucideIcons.banknote,
+              onPressed: () => open(currency: true),
+              onClear: () => onChanged((statusId: filter.statusId, typeId: filter.typeId, currencyId: null)),
+            ),
+            TorvinFilterChip(
+              label: 'Tip',
+              value: types.where((t) => t.id == filter.typeId).firstOrNull?.name,
+              icon: LucideIcons.creditCard,
+              onPressed: () => open(type: true),
+              onClear: () => onChanged((statusId: filter.statusId, typeId: null, currencyId: filter.currencyId)),
+            ),
+          ],
+        ),
+        // Bez šifarnika filter nema šta ponuditi, pa ekran kaže zašto
+        if (failed != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+            child: InfoNote('Filteri se nisu učitali. ${ApiException.messageOf(failed.error!)}'),
+          ),
       ],
     );
   }

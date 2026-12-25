@@ -5,7 +5,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
-import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/filters.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/tab_header.dart';
@@ -136,33 +136,21 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppConstants.spacingLG,
-                0,
-                AppConstants.spacingLG,
-                AppConstants.spacingMD,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SegmentedToggle<bool>(
-                  values: const [false, true],
-                  label: (news) => news ? 'News' : 'Notifikacije',
-                  selected: _news,
-                  onSelected: (news) => setState(() => _news = news),
-                ),
-              ),
+            TorvinSegmented<bool>(
+              options: const [('Notifikacije', false), ('News', true)],
+              selected: _news,
+              onSelected: (news) => setState(() => _news = news),
             ),
+            const SizedBox(height: AppConstants.spacingMD),
             if (_news)
               const Expanded(child: NewsList())
             else ...[
-              FilterChips<bool>(
-                padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+              TorvinSegmented<bool>(
                 options: const [('Sve', false), ('Nepročitane', true)],
                 selected: _unreadOnly,
                 onSelected: (unreadOnly) => setState(() => _unreadOnly = unreadOnly),
               ),
-              const SizedBox(height: AppConstants.spacingMD),
+              const SizedBox(height: AppConstants.filterSheetGap),
               Expanded(
                 child: notifications.when(
                   loading: () => const SkeletonList(padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG)),

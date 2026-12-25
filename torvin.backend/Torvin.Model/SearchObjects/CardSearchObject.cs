@@ -6,4 +6,6 @@ public class CardSearchObject : BaseSearchObject
     public int? CardStatusId { get; set; }
 
     public int? CardTypeId { get; set; }
+
+    public int? CurrencyId { get; set; }
 }

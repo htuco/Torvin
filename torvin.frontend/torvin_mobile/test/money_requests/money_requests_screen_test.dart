@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/app/widgets/filters.dart';
 
 import '../support/fake_api.dart';
 import 'money_request_details_screen_test.dart' show moneyRequestJson;
@@ -11,6 +13,14 @@ void main() {
         'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
         'GET /cards': (_) => json(200, page([cardJson()])),
       });
+
+  Future<void> chooseStatus(WidgetTester tester, String status) async {
+    await tester.tap(find.widgetWithText(TorvinFilterChip, 'Status'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(FilterPills<MoneyRequestStatus?>), matching: find.text(status)));
+    await tester.tap(find.text('Primijeni'));
+    await tester.pumpAndSettle();
+  }
 
   testWidgets('lista prvo pokazuje primljene, a čipovi mijenjaju smjer i status u upitu', (tester) async {
     final fake = api(items: [moneyRequestJson()]);
@@ -24,8 +34,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.sent('GET', '/money-requests').last.url.queryParameters['direction'], 'Sent');
 
-    await tester.tap(find.text('Plaćen'));
-    await tester.pumpAndSettle();
+    await chooseStatus(tester, 'Plaćen');
     final query = fake.sent('GET', '/money-requests').last.url.queryParameters;
     expect(query['direction'], 'Sent');
     expect(query['status'], 'Paid');
@@ -46,8 +55,7 @@ void main() {
     expect(find.text('Nema primljenih zahtjeva'), findsOneWidget);
     expect(find.text('Novi zahtjev'), findsOneWidget);
 
-    await tester.tap(find.text('Odbijen'));
-    await tester.pumpAndSettle();
+    await chooseStatus(tester, 'Odbijen');
     expect(find.text('Nema rezultata'), findsOneWidget);
     await tester.tap(find.text('Ukloni filter'));
     await tester.pumpAndSettle();

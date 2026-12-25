@@ -32,7 +32,7 @@ class _NewsListState extends ConsumerState<NewsList> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
-          child: SearchField(label: 'Pretraga', hint: 'Naslov', onSearch: (text) => setState(() => _fts = text)),
+          child: SearchField.list(hint: 'Naslov', onSearch: (text) => setState(() => _fts = text)),
         ),
         const SizedBox(height: AppConstants.spacingMD),
         Expanded(

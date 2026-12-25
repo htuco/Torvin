@@ -531,6 +531,11 @@ public sealed class CardService(
             query = query.Where(c => c.CardTypeId == search.CardTypeId);
         }
 
+        if (search.CurrencyId is not null)
+        {
+            query = query.Where(c => c.CurrencyId == search.CurrencyId);
+        }
+
         // Admin pretraga ima i vlasnika, pa je njena pretraga posebno u GetAllAsync
         if (search is not AdminCardSearchObject && !string.IsNullOrWhiteSpace(search.Fts))
         {

@@ -265,6 +265,12 @@ public sealed partial class ReportService(TorvinDbContext context, ICurrentUserS
                 : "svi")}",
         ];
 
+        if (search.CurrencyId is { } currencyId)
+        {
+            parameters.Add($"Valuta: {await context.Currencies.AsNoTracking().Where(c => c.Id == currencyId)
+                .Select(c => c.Code).FirstOrDefaultAsync(cancellationToken) ?? "nepoznata"}");
+        }
+
         if (search.IsReported is { } reported)
         {
             parameters.Add($"Prijavljene (izgubljene i ukradene): {(reported ? "da" : "ne")}");

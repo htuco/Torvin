@@ -46,6 +46,7 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     required this.toast,
     required this.toastBorder,
     required this.toastText,
+    required this.filterClear,
   });
 
   final Color successDot;
@@ -110,6 +111,9 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
   final Color toastBorder;
   final Color toastText;
 
+  /// Krug oko X u uključenom čipu filtera (12 % primarne preko tinta, kao puna boja).
+  final Color filterClear;
+
   static const TorvinColors light = TorvinColors(
     successDot: Color(0xFF2E9E5B),
     successText: Color(0xFF23824A),
@@ -148,6 +152,7 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     dockHighlight: Color(0xFFFEF2F2),
     dockActiveIcon: Color(0xFFE7000B),
     dockBadgeText: Color(0xFFFDFDFD),
+    filterClear: Color(0xFFF7D5D6),
     toast: Color(0xFF0A0A0A),
     toastBorder: Color(0xFF0A0A0A),
     toastText: Color(0xFFFFFFFF),
@@ -190,6 +195,7 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     dockHighlight: Color(0xFF37373A),
     dockActiveIcon: Color(0xFFFF6467),
     dockBadgeText: Color(0xFF0A0A0A),
+    filterClear: Color(0xFF47161A),
     toast: Color(0xFF18181B),
     toastBorder: Color(0xFF404040),
     toastText: Color(0xFFFFFFFF),
@@ -236,6 +242,7 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     Color? toast,
     Color? toastBorder,
     Color? toastText,
+    Color? filterClear,
   }) {
     return TorvinColors(
       successDot: successDot ?? this.successDot,
@@ -277,6 +284,7 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       toast: toast ?? this.toast,
       toastBorder: toastBorder ?? this.toastBorder,
       toastText: toastText ?? this.toastText,
+      filterClear: filterClear ?? this.filterClear,
     );
   }
 
@@ -329,6 +337,7 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       toast: mix(toast, other.toast),
       toastBorder: mix(toastBorder, other.toastBorder),
       toastText: mix(toastText, other.toastText),
+      filterClear: mix(filterClear, other.filterClear),
     );
   }
 }

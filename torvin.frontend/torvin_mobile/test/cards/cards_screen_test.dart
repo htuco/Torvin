@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/app/widgets/filters.dart';
 import 'package:torvin_mobile/app/widgets/header_add_button.dart';
 import 'package:torvin_mobile/app/router/app_router.dart';
 import 'package:torvin_mobile/app/widgets/dashed_border.dart';
@@ -30,7 +31,7 @@ void main() {
     expect(find.text('2 virtuelne kartice'), findsOneWidget);
     expect(find.text('Glavna · Debitna'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Blokirana'));
+    await tester.tap(find.text('Blokirane'));
     await tester.pumpAndSettle();
     final filtered = fake.sent('GET', '/cards').where((r) => r.url.queryParameters['page'] == '1').last;
     expect(filtered.url.queryParameters['cardStatusId'], '3');
@@ -43,10 +44,34 @@ void main() {
     expect(tester.getSize(find.byType(HeaderAddButton)), const Size.square(AppConstants.headerButtonSize));
   });
 
-  testWidgets('filter čip je visok 36', (tester) async {
-    await pumpAt(tester, api((_) => json(200, page([cardJson()]))), '/cards');
+  testWidgets('filteri valute i tipa idu u upit, a sažetak ih briše (dizajn v3 §6)', (tester) async {
+    final fake = FakeApi({
+      'GET /cards': (_) => json(200, page([cardJson()])),
+      'GET /card-statuses': (_) => json(200, page(cardStatusesJson)),
+      'GET /card-types': (_) => json(200, page([{'id': 4, 'name': 'Kreditna'}])),
+      'GET /currencies': (_) => json(200, page([{'id': 2, 'code': 'EUR', 'name': 'Euro'}])),
+    });
+    await pumpAt(tester, fake, '/cards');
+    Map<String, String> query() =>
+        fake.sent('GET', '/cards').where((r) => r.url.queryParameters['page'] == '1').last.url.queryParameters;
+    expect(find.byType(TorvinFilterSummary), findsNothing);
 
-    expect(tester.getSize(find.widgetWithText(ChoiceChip, 'Sve')).height, AppConstants.filterChipHeight);
+    await tester.tap(find.widgetWithText(TorvinFilterButton, 'Filteri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('EUR'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kreditna'));
+    await tester.tap(find.text('Primijeni'));
+    await tester.pumpAndSettle();
+
+    expect(query()['currencyId'], '2');
+    expect(query()['cardTypeId'], '4');
+    expect(find.descendant(of: find.byType(TorvinFilterButton), matching: find.text('2')), findsOneWidget);
+    expect(find.byType(TorvinFilterSummary), findsOneWidget);
+
+    await tester.tap(find.text('Očisti filtere'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TorvinFilterSummary), findsNothing);
   });
 
   testWidgets('greška servera pokazuje poruku backenda, a "Pokušaj ponovo" traži listu opet', (tester) async {
@@ -63,7 +88,7 @@ void main() {
     expect(find.text('Server trenutno ne odgovara.'), findsOneWidget);
     // 1j: zaglavlje je samo naslov
     expect(find.byType(HeaderAddButton), findsNothing);
-    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byType(TorvinFilterRow), findsNothing);
 
     fail = false;
     await tester.tap(find.text('Pokušaj ponovo'));
@@ -157,7 +182,7 @@ void main() {
         tester.getRect(find.textContaining('Otvorite virtuelnu karticu za plaćanja i primanje novca.'));
     expect(message.top - title.bottom, AppConstants.spacingMD);
     expect(find.byType(HeaderAddButton), findsNothing);
-    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byType(TorvinFilterRow), findsNothing);
     // Ikona kartice je i u donjoj traci, pa se traži samo na ekranu kartica
     final icon = find.descendant(of: find.byType(CardsScreen), matching: find.byIcon(LucideIcons.creditCard));
     expect(tester.widget<Icon>(icon).size, 32);
@@ -169,9 +194,9 @@ void main() {
         json(200, page([if (request.url.queryParameters['cardStatusId'] == null) cardJson()])));
     await pumpAt(tester, fake, '/cards');
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Blokirana'));
+    await tester.tap(find.text('Blokirane'));
     await tester.pumpAndSettle();
-    expect(find.text('Nema kartica s ovim statusom'), findsOneWidget);
+    expect(find.text('Nema kartica za ove filtere'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Prikaži sve'), findsOneWidget);
 
     await tester.tap(find.text('Prikaži sve'));
@@ -205,7 +230,7 @@ void main() {
     await tester.pump();
     expect(find.text('Kartice se nisu učitale'), findsOneWidget);
     expect(find.byType(HeaderAddButton), findsNothing);
-    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byType(TorvinFilterRow), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 2));
   });
 }
