@@ -258,4 +258,12 @@ void main() {
     expect(find.byType(TorvinDialog), findsNothing);
     expect(find.text('Zahtjev je odbijen.'), findsOneWidget);
   });
+
+  testWidgets('zahtjev koji je otkazao administrator pokazuje njegov razlog', (tester) async {
+    final cancelled = {...moneyRequestJson(status: 'Cancelled'), 'cancellationReason': 'Prijava prevare'};
+    await pumpAt(tester, api(cancelled), '/money-requests/4');
+
+    expect(find.text('Razlog otkazivanja'), findsOneWidget);
+    expect(find.text('Prijava prevare'), findsOneWidget);
+  });
 }

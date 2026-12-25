@@ -177,4 +177,12 @@ void main() {
     expect(find.text('Datum'), findsOneWidget);
     expect(find.text('Kraj'), findsNothing);
   });
+
+  testWidgets('nalog koji je otkazao administrator pokazuje njegov razlog', (tester) async {
+    final cancelled = {...standingOrderJson(status: 'Cancelled'), 'cancellationReason': 'Prijava prevare'};
+    await pumpAt(tester, api(cancelled), '/standing-orders/9');
+
+    expect(find.text('Razlog otkazivanja'), findsOneWidget);
+    expect(find.text('Prijava prevare'), findsOneWidget);
+  });
 }

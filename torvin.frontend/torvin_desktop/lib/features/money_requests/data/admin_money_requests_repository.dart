@@ -4,7 +4,8 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../shared/period_query.dart';
 import 'admin_money_request_response.dart';
 
-/// Nadzor zahtjeva za novac (`admin/money-requests`), samo čitanje: zahtjevom upravljaju podnosilac i platilac.
+/// Nadzor zahtjeva za novac (`admin/money-requests`): zahtjevom upravljaju podnosilac i platilac, a administrator ga može
+/// samo otkazati uz razlog.
 class AdminMoneyRequestsRepository {
   const AdminMoneyRequestsRepository(this._api);
 
@@ -40,4 +41,7 @@ class AdminMoneyRequestsRepository {
 
   Future<AdminMoneyRequestResponse> getById(int id) async =>
       AdminMoneyRequestResponse.fromJson((await _api.get('/admin/money-requests/$id'))!);
+
+  Future<void> cancel(int id, {required String reason}) =>
+      _api.post('/admin/money-requests/$id/cancel', body: {'reason': reason});
 }

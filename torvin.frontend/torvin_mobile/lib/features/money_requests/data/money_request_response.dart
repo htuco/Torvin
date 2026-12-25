@@ -15,6 +15,7 @@ class MoneyRequestResponse {
     required this.note,
     required this.status,
     required this.rejectionReason,
+    this.cancellationReason,
     required this.createdAt,
     required this.respondedAt,
     required this.transactionId,
@@ -32,6 +33,7 @@ class MoneyRequestResponse {
     note: json['note'] as String?,
     status: MoneyRequestStatus.fromApi(json['status'] as String),
     rejectionReason: json['rejectionReason'] as String?,
+    cancellationReason: json['cancellationReason'] as String?,
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
     respondedAt: json['respondedAt'] == null ? null : DateTime.parse(json['respondedAt'] as String).toUtc(),
     transactionId: json['transactionId'] as int?,
@@ -52,6 +54,9 @@ class MoneyRequestResponse {
 
   /// Razlog koji je platilac upisao kad je odbio zahtjev.
   final String? rejectionReason;
+
+  /// Razlog administratora. Zahtjev koji je otkazao podnosilac ga nema.
+  final String? cancellationReason;
   final DateTime createdAt;
   final DateTime? respondedAt;
 

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../shared/admin_cancel_dialog.dart';
+import '../../../shared/decision_dialog.dart';
 import '../../../shared/details_panel.dart';
 import '../../../shared/panel_paged_list.dart';
 import '../data/admin_standing_orders_repository.dart';
 import '../data/standing_order_providers.dart';
 
-/// Detalji odabranog naloga desno od tabele: uslovi naloga i historija pokušaja izvršenja.
+/// Detalji odabranog naloga desno od tabele: uslovi naloga, otkazivanje i historija pokušaja izvršenja.
 class StandingOrderDetailsPanel extends ConsumerWidget {
   const StandingOrderDetailsPanel({super.key, required this.id, required this.onClose});
 
@@ -32,14 +34,45 @@ class StandingOrderDetailsPanel extends ConsumerWidget {
   }
 }
 
-class _Details extends StatelessWidget {
+class _Details extends ConsumerWidget {
   const _Details({required this.detail, required this.onClose});
 
   final AdminStandingOrderResponse detail;
   final VoidCallback onClose;
 
+  /// Zašto se nalog više ne može otkazati (`StandingOrderStateMachine`), a `null` dok može biti izvršen.
+  String? get _cancelBlockedReason => switch (detail.order.status) {
+    StandingOrderStatus.active || StandingOrderStatus.paused => null,
+    StandingOrderStatus.cancelled => 'Nalog je već otkazan.',
+    StandingOrderStatus.completed => 'Završen nalog se ne može otkazati.',
+    StandingOrderStatus.failed => 'Nalog je već zaustavljen poslije neuspjelih pokušaja.',
+  };
+
+  Future<void> _cancel(BuildContext context, WidgetRef ref) async {
+    final order = detail.order;
+    final outcome = await showAdminCancelDialog(
+      context,
+      title: 'Otkazati trajni nalog?',
+      message:
+          '${MoneyFormatter.format(order.amount, currency: order.currencyCode)}. Vlasnik: ${detail.owner}. '
+          'Primalac: ${order.recipientName}. Nalog se više ne izvršava, a vlasnik dobija notifikaciju s razlogom.',
+      confirmLabel: 'Otkaži nalog',
+      onCancel: (reason) => ref.read(adminStandingOrdersRepositoryProvider).cancel(order.id, reason: reason),
+    );
+    if (outcome == DecisionOutcome.cancelled || !context.mounted) {
+      return;
+    }
+    // I poslije greške, jer je Worker možda izvršio termin u međuvremenu
+    ref.invalidate(standingOrderDetailProvider);
+    ref.invalidate(standingOrderListProvider);
+    ref.invalidate(standingOrderExecutionsProvider);
+    if (outcome == DecisionOutcome.decided) {
+      showTorvinSnackBar(context, 'Trajni nalog je otkazan.');
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final order = detail.order;
 
     return Column(
@@ -66,6 +99,16 @@ class _Details extends StatelessWidget {
             if (order.nextExecutionAt case final next?)
               InfoItem('Sljedeće izvršenje', DateFormatter.dateTimeComma(next), wide: true),
             if (order.note case final note?) InfoItem('Napomena', note, wide: true),
+            if (order.cancellationReason case final reason?) InfoItem('Razlog otkazivanja', reason, wide: true),
+          ],
+        ),
+        PanelLinks(
+          children: [
+            AdminCancelButton(
+              label: 'Otkaži nalog',
+              disabledReason: _cancelBlockedReason,
+              onPressed: () => _cancel(context, ref),
+            ),
           ],
         ),
         PanelContentSection(

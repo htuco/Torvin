@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -85,6 +87,89 @@ void main() {
 
     expect(find.text('Nisam bio tamo.'), findsOneWidget);
     expect(find.text('Otvori transakciju'), findsNothing);
+  });
+
+  Finder inDialog(Finder finder) => find.descendant(of: find.byType(TorvinDialog), matching: finder);
+
+  testWidgets('otkazivanje otvorenog zahtjeva traži razlog, pa osvježi panel i listu', (tester) async {
+    final api = _api(status: 'Pending');
+    api.routes['POST $_path/41/cancel'] = (request) {
+      final cancelled = {
+        ..._request(status: 'Cancelled'),
+        'cancellationReason': (jsonDecode(request.body) as Map)['reason'],
+      };
+      api.routes['GET $_path/41'] = (_) => json(200, cancelled);
+      return json(200, cancelled);
+    };
+    await pumpAdminAt(tester, api, '/money-requests', session: adminSession());
+    await _tap(tester, find.text('Amra Hodžić'));
+    await _tap(tester, find.text('Otkaži zahtjev'));
+
+    await _tap(tester, inDialog(find.text('Otkaži zahtjev')));
+    expect(find.text(Validators.reasonRequiredMessage), findsOneWidget);
+    expect(api.sent('POST', '$_path/41/cancel'), isEmpty);
+
+    await tester.enterText(inDialog(find.byType(TextField)), '  Prijava prevare ');
+    await _tap(tester, inDialog(find.text('Otkaži zahtjev')));
+
+    expect(jsonDecode(api.sent('POST', '$_path/41/cancel').single.body), {'reason': 'Prijava prevare'});
+    expect(find.text('Zahtjev za novac je otkazan.'), findsOneWidget);
+    expect(find.text('Razlog otkazivanja'), findsOneWidget);
+    expect(find.text('Prijava prevare'), findsOneWidget);
+    expect(find.byTooltip('Zahtjev je već otkazan.'), findsOneWidget);
+    expect(_lists(api), hasLength(2));
+  });
+
+  testWidgets('otkazan zadnji red zadnje stranice vraća na stranicu koja postoji', (tester) async {
+    var cancelled = false;
+    final api = _api(status: 'Pending');
+    api.routes['GET $_path'] = (request) {
+      final number = int.parse(request.url.queryParameters['page']!);
+      return page(
+        [if (number == 1 || !cancelled) _request(status: 'Pending')],
+        totalCount: cancelled ? 10 : 11,
+        page: number,
+      );
+    };
+    api.routes['POST $_path/41/cancel'] = (_) {
+      cancelled = true;
+      return json(200, _request(status: 'Cancelled'));
+    };
+    await pumpAdminAt(tester, api, '/money-requests', session: adminSession());
+    await _tap(tester, find.text('2'));
+    await _tap(tester, find.text('Amra Hodžić'));
+    await _tap(tester, find.text('Otkaži zahtjev'));
+    await tester.enterText(inDialog(find.byType(TextField)), 'Prijava prevare');
+    await _tap(tester, inDialog(find.text('Otkaži zahtjev')));
+
+    expect(_lists(api).map((query) => query['page']), ['1', '2', '2', '1']);
+    expect(find.text('Nema zahtjeva za ove filtere'), findsNothing);
+  });
+
+  testWidgets('plaćen zahtjev se ne može otkazati, uz razlog', (tester) async {
+    await pumpAdminAt(tester, _api(), '/money-requests', session: adminSession());
+    await _tap(tester, find.text('Amra Hodžić'));
+
+    expect(find.byTooltip('Plaćen zahtjev se ne može otkazati. Povrat ide kroz poništenje transakcije.'), findsOneWidget);
+    await _tap(tester, find.text('Otkaži zahtjev'));
+    expect(find.byType(TorvinDialog), findsNothing);
+  });
+
+  testWidgets('zahtjev plaćen u međuvremenu: poruka u dijalogu, a zatvaranje učita novo stanje', (tester) async {
+    final api = _api(status: 'Accepted');
+    api.routes['POST $_path/41/cancel'] = (_) {
+      api.routes['GET $_path/41'] = (_) => json(200, _request());
+      return json(400, {'message': 'Zahtjev je u međuvremenu promijenjen.'});
+    };
+    await pumpAdminAt(tester, api, '/money-requests', session: adminSession());
+    await _tap(tester, find.text('Amra Hodžić'));
+    await _tap(tester, find.text('Otkaži zahtjev'));
+    await tester.enterText(inDialog(find.byType(TextField)), 'Prijava prevare');
+    await _tap(tester, inDialog(find.text('Otkaži zahtjev')));
+    expect(find.textContaining('u međuvremenu promijenjen', findRichText: true), findsOneWidget);
+
+    await _tap(tester, inDialog(find.byTooltip('Zatvori')));
+    expect(find.text('Otvori transakciju'), findsOneWidget);
   });
 
   testWidgets('prazna lista bez filtera i s filterom imaju svoj tekst', (tester) async {

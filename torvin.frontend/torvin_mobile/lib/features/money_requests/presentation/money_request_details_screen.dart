@@ -149,6 +149,7 @@ class _MoneyRequestDetailsScreenState extends ConsumerState<MoneyRequestDetailsS
   Widget _details(MoneyRequestResponse request) {
     final note = request.note;
     final reason = request.rejectionReason;
+    final cancellationReason = request.cancellationReason;
     final respondedAt = request.respondedAt;
 
     return ListView(
@@ -188,6 +189,8 @@ class _MoneyRequestDetailsScreenState extends ConsumerState<MoneyRequestDetailsS
                 text: DateFormatter.dateTimeComma(respondedAt),
               ),
             if (reason != null) DetailsRow.text(icon: LucideIcons.circleX, label: 'Razlog odbijanja', text: reason),
+            if (cancellationReason != null)
+              DetailsRow.text(icon: LucideIcons.circleX, label: 'Razlog otkazivanja', text: cancellationReason),
           ],
         ),
         ..._actions(request),

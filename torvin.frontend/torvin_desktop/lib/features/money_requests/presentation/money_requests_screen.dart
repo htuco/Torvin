@@ -49,6 +49,13 @@ class _MoneyRequestsScreenState extends ConsumerState<MoneyRequestsScreen> {
     final selected = ref.watch(selectedMoneyRequestProvider);
     final select = ref.read(selectedMoneyRequestProvider.notifier).select;
 
+    // Otkazan zapis ispadne iz filtera, pa zadnja stranica može ostati prazna
+    ref.listen(moneyRequestListProvider, (_, next) {
+      if (lastPageWhenEmpty(next) case final page?) {
+        filters.goToPage(page);
+      }
+    });
+
     return AdminListPage<AdminMoneyRequestResponse>(
       title: 'Zahtjevi za novac',
       subtitle: count == null ? null : '${CountFormatter.format(count)} ukupno',

@@ -12,6 +12,7 @@ class AdminMoneyRequestResponse {
     required this.note,
     required this.status,
     required this.rejectionReason,
+    required this.cancellationReason,
     required this.createdAt,
     required this.respondedAt,
     required this.transactionId,
@@ -26,6 +27,7 @@ class AdminMoneyRequestResponse {
     note: json['note'] as String?,
     status: MoneyRequestStatus.fromApi(json['status'] as String),
     rejectionReason: json['rejectionReason'] as String?,
+    cancellationReason: json['cancellationReason'] as String?,
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
     respondedAt: json['respondedAt'] == null ? null : DateTime.parse(json['respondedAt'] as String).toUtc(),
     transactionId: json['transactionId'] as int?,
@@ -39,6 +41,9 @@ class AdminMoneyRequestResponse {
   final String? note;
   final MoneyRequestStatus status;
   final String? rejectionReason;
+
+  /// Razlog administratora. Zahtjev koji je otkazao podnosilac ga nema.
+  final String? cancellationReason;
   final DateTime createdAt;
   final DateTime? respondedAt;
 
