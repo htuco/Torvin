@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/header_action_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../data/assistant_models.dart';
+import '../data/assistant_suggestions.dart';
 import '../data/assistant_providers.dart';
 import 'assistant_message.dart';
 import 'vin_avatar.dart';
@@ -18,17 +21,13 @@ class AssistantScreen extends ConsumerStatefulWidget {
   /// Isto ograničenje kao na serveru.
   static const int maxQuestionLength = 500;
 
-  static const List<String> suggestions = [
-    'Zašto je transakcija na čekanju?',
-    'Kako da blokiram karticu?',
-    'Kako da resetujem lozinku?',
-  ];
-
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
 }
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
+  late List<String> _suggestions = ref.read(assistantSuggestionsProvider).next();
+
   final TextEditingController _question = TextEditingController();
   final ValueNotifier<Offset> _look = ValueNotifier(Offset.zero);
 
@@ -151,7 +150,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() => _closing = false);
+        setState(() {
+          _closing = false;
+          _suggestions = ref.read(assistantSuggestionsProvider).next();
+        });
       }
     }
   }
@@ -167,6 +169,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       appBar: AppBar(
         title: const Text('Vin'),
         actions: [
+          HeaderActionButton(
+            tooltip: 'Česta pitanja',
+            icon: LucideIcons.circleQuestionMark,
+            onPressed: () => context.push(AppRoutes.faq),
+          ),
+          const SizedBox(width: AppConstants.spacingSM),
           HeaderActionButton(
             tooltip: hasMessages ? 'Nova konverzacija' : 'Nema razgovora za zatvaranje',
             icon: LucideIcons.squarePen,
@@ -228,7 +236,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 ),
               ),
               const SizedBox(height: AppConstants.spacingLG),
-              for (final suggestion in AssistantScreen.suggestions)
+              for (final suggestion in _suggestions)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppConstants.spacingSM),
                   child: OutlinedButton(onPressed: _busy ? null : () => _send(suggestion), child: Text(suggestion)),

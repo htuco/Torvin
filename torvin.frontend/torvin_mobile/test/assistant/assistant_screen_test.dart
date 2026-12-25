@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/features/assistant/data/assistant_suggestions.dart';
 import 'package:torvin_mobile/features/assistant/presentation/assistant_message.dart';
 import 'package:torvin_mobile/features/assistant/presentation/assistant_screen.dart';
 import 'package:torvin_mobile/features/assistant/presentation/vin_avatar.dart';
@@ -306,5 +307,31 @@ void main() {
     await tester.tap(find.text('Cimerka'));
     await tester.pumpAndSettle();
     expect(find.byType(NewTransactionScreen), findsOneWidget);
+  });
+
+  test('pitanja se rotiraju po tri, a poslije zadnjeg kreću iznova', () {
+    final suggestions = AssistantSuggestions();
+    final seen = [for (var i = 0; i < 3; i++) suggestions.next()];
+
+    expect(seen.every((page) => page.length == 3), isTrue);
+    expect(seen.expand((page) => page).toSet(), AssistantSuggestions.all.toSet());
+    expect(suggestions.next(), seen.first);
+  });
+
+  testWidgets('iz zaglavlja se otvaraju česta pitanja, pretraga ih suzi, a dodir pokaže odgovor', (tester) async {
+    await pumpAt(tester, api(), '/assistant');
+
+    await tester.tap(find.byTooltip('Česta pitanja'));
+    await tester.pumpAndSettle();
+    expect(find.text('Šta je primarna kartica?'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'lozink');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Šta je primarna kartica?'), findsNothing);
+
+    await tester.tap(find.text('Zaboravio sam lozinku.'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('važi 30 minuta'), findsOneWidget);
   });
 }

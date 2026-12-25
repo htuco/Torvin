@@ -2,7 +2,7 @@
 
 Torvin je platforma za upravljanje digitalnim novčanikom: virtualne kartice, interni transferi
 između korisnika, zahtjevi za novac, trajni nalozi, štednja, budžet po kategorijama i AI asistent
-za korisničku podršku (asistent Vin u mobilnoj aplikaciji). Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
+za korisničku podršku (asistent Vin u mobilnoj aplikaciji, uz stranicu čestih pitanja). Platforma ne radi stvarno plaćanje. Balans postoji samo unutar sistema.
 
 Seminarski rad iz predmeta Razvoj softvera II, FIT.
 Autor: Hamza Tuco, IB230181.
