@@ -8,7 +8,9 @@ import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../transactions/data/transaction_providers.dart';
+import '../../transactions/presentation/history_row.dart';
 import '../../transactions/presentation/transaction_tile.dart';
+import '../data/card_movement.dart';
 import '../data/card_providers.dart';
 import '../data/cards_repository.dart';
 import 'card_actions.dart';
@@ -197,7 +199,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
   Widget build(BuildContext context) {
     // Kartica i historija se traže paralelno, jer obje zavise samo od ID-a iz rute
     final card = ref.watch(cardProvider(widget.cardId));
-    final history = ref.watch(cardTransactionsProvider(widget.cardId));
+    final history = ref.watch(cardMovementsProvider(widget.cardId));
     final type = card.value?.cardTypeName;
     return Scaffold(
       appBar: AppBar(title: Text(type == null ? 'Kartica' : '$type kartica')),
@@ -219,7 +221,7 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
     );
   }
 
-  Widget _details(CardResponse card, AsyncValue<List<TransactionResponse>> history) {
+  Widget _details(CardResponse card, AsyncValue<List<CardMovement>> history) {
     // Ciljne kartice se traže samo kad se novac može prebaciti: moje druge aktivne kartice iste valute
     final canTransfer = card.cardStatusCode == CardStatusCodes.active && card.balance > 0;
     final activeCards = canTransfer || canMoveBalance(card.cardStatusCode, card.balance)
@@ -365,9 +367,9 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
           error: (error, _) => ErrorState(
             title: 'Transakcije se nisu učitale',
             message: ApiException.messageOf(error),
-            onRetry: () => ref.invalidate(cardTransactionsProvider(widget.cardId)),
+            onRetry: () => ref.invalidate(cardMovementsProvider(widget.cardId)),
           ),
-          data: (transactions) => transactions.isEmpty
+          data: (movements) => movements.isEmpty
               ? const EmptyState(
                   icon: LucideIcons.inbox,
                   title: 'Još nema transakcija',
@@ -375,16 +377,39 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
                 )
               : DetailsPanel.list(
                   children: [
-                    for (final transaction in transactions)
-                      TransactionTile(
-                        transaction: transaction,
-                        inCardHistory: true,
-                        onTap: () => context.push(AppRoutes.transactionDetails(transaction.id)),
-                      ),
+                    for (final movement in movements)
+                      switch (movement) {
+                        CardTransaction(:final transaction) => TransactionTile(
+                          transaction: transaction,
+                          inCardHistory: true,
+                          onTap: () => context.push(AppRoutes.transactionDetails(transaction.id)),
+                        ),
+                        CardSavings() => _SavingsRow(savings: movement),
+                      },
                   ],
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Uplata na cilj štednje ili povlačenje s njega, među transakcijama kartice. Obrisan cilj se ne otvara.
+class _SavingsRow extends StatelessWidget {
+  const _SavingsRow({required this.savings});
+
+  final CardSavings savings;
+
+  @override
+  Widget build(BuildContext context) {
+    final goalId = savings.savingsGoalId;
+    return HistoryRow(
+      title: 'Štednja: ${savings.goalName}',
+      subtitle: HistoryRow.dateTime(savings.createdAt),
+      amount: savings.signedAmount,
+      currency: savings.currencyCode,
+      avatar: (color) => Icon(LucideIcons.piggyBank, size: AppConstants.listIconSize, color: color),
+      onTap: goalId == null ? null : () => context.push(AppRoutes.savingsGoalDetails(goalId)),
     );
   }
 }

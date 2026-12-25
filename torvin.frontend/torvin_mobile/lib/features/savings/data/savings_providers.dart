@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../cards/data/card_providers.dart';
 import '../../dashboard/data/dashboard_providers.dart';
 import 'savings_goal_response.dart';
 import 'savings_repository.dart';
@@ -52,11 +53,13 @@ final savingsMovementsProvider =
       retry: noRetry,
     );
 
-/// Poslije svake promjene cilja: liste (svi filteri), detalji, historija i kartica "Štednja" na Početnoj.
+/// Poslije svake promjene cilja: liste (svi filteri), detalji, historija, kartica "Štednja" na Početnoj i historija
+/// kartica, u kojoj stoji naziv cilja.
 void refreshSavings(WidgetRef ref) {
   ref.invalidate(savingsGoalListProvider);
   ref.invalidate(savingsSummaryProvider);
   ref.invalidate(savingsGoalProvider);
   ref.invalidate(savingsMovementsProvider);
   ref.invalidate(dashboardProvider);
+  ref.invalidate(cardMovementsProvider);
 }

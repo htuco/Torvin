@@ -88,9 +88,11 @@ class _SavingsGoalDetailsScreenState extends ConsumerState<SavingsGoalDetailsScr
       if (mounted) {
         showTorvinSnackBar(context, 'Cilj „${goal.name}” je obrisan.');
         context.pop();
-        // Obrisan cilj se ne traži ponovo (404 dok ekran odlazi), nego samo lista i Početna
+        // Obrisan cilj se ne traži ponovo (404 dok ekran odlazi), nego samo lista, Početna i
+        // historija kartica, iz koje se više ne otvara
         ref.invalidate(savingsGoalListProvider);
         ref.invalidate(dashboardProvider);
+        ref.invalidate(cardMovementsProvider);
       }
     } on ApiException catch (error) {
       if (mounted) {

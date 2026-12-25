@@ -1,5 +1,7 @@
 import 'package:torvin_core/torvin_core.dart';
 
+import 'card_movement.dart';
+
 /// Razlog prijave kartice, isto kao `CardReportReason` na backendu.
 enum CardReportReason {
   lost('Lost'),
@@ -87,6 +89,12 @@ class CardsRepository {
   Future<CardResponse> block(int id) async => CardResponse.fromJson((await _api.post('/cards/$id/block'))!);
 
   Future<CardResponse> unblock(int id) async => CardResponse.fromJson((await _api.post('/cards/$id/unblock'))!);
+
+  /// Najnovije promjene balansa kartice: transakcije i štednja.
+  Future<List<CardMovement>> latestMovements(int id, {required int count}) async => PagedResult.fromJson(
+    (await _api.get('/cards/$id/movements', query: {'page': 1, 'pageSize': count}))!,
+    CardMovement.fromJson,
+  ).items;
 
   /// Otkazuje karticu na čekanju: server je zatvara, pa više ne zauzima mjesto u granici otvorenih kartica.
   Future<CardResponse> cancel(int id) async => CardResponse.fromJson((await _api.post('/cards/$id/cancel'))!);
