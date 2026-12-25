@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:torvin_mobile/features/transactions/presentation/transactions_screen.dart';
 import 'package:torvin_mobile/features/cards/data/card_providers.dart';
 import 'package:torvin_mobile/features/cards/presentation/card_actions.dart';
 import 'package:torvin_core/torvin_core.dart';
-import 'package:torvin_mobile/features/cards/presentation/virtual_card_view.dart';
 
 import '../support/fake_api.dart';
 
@@ -55,7 +55,7 @@ void main() {
     await pumpAt(tester, fake, '/cards/7');
 
     expect(tileEnabled(tester, 'Blokiraj'), isFalse);
-    expect(tileEnabled(tester, 'Prijavi'), isFalse);
+    expect(tileEnabled(tester, 'Prijavi gubitak'), isFalse);
     expect(tileEnabled(tester, 'QR za primanje'), isFalse);
     expect(find.text(stolenReason), findsOneWidget);
     expect(find.text('Deblokiraj'), findsNothing);
@@ -144,7 +144,7 @@ void main() {
     await pumpAt(tester, fake, '/cards/7');
 
     expect(tileEnabled(tester, 'Deblokiraj'), isFalse);
-    expect(tileEnabled(tester, 'Prijavi'), isTrue);
+    expect(tileEnabled(tester, 'Prijavi gubitak'), isTrue);
     expect(find.text(blockedByAdminReason), findsOneWidget);
 
     await tester.tap(find.text('Deblokiraj'));
@@ -152,26 +152,61 @@ void main() {
     expect(fake.sent('POST', '/cards/7/unblock'), isEmpty);
   });
 
-  testWidgets('historija je historija te kartice, a filter smjera šalje direction', (tester) async {
+  testWidgets('pokazuje zadnje 3 transakcije te kartice, a "Sve" otvara historiju filtriranu po njoj', (tester) async {
     final fake = api(cardJson());
     await pumpAt(tester, fake, '/cards/7');
 
     expect(fake.sent('GET', '/transactions').first.url.queryParameters['cardId'], '7');
-
-    final received = find.widgetWithText(ChoiceChip, 'Primljeno');
-    await tester.scrollUntilVisible(received, 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(received);
+    await tester.scrollUntilVisible(find.text('Sve'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Sve'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sve'));
     await tester.pumpAndSettle();
 
-    expect(fake.sent('GET', '/transactions').last.url.queryParameters['direction'], 'Received');
-    expect(find.text('Nema primljenih transakcija'), findsOneWidget);
+    expect(find.byType(TransactionsScreen), findsOneWidget);
+    expect(fake.sent('GET', '/transactions').last.url.queryParameters['cardId'], '7');
+  });
+
+  Future<void> showSwitch(WidgetTester tester) async {
+    await tester.scrollUntilVisible(find.byType(Switch), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('prekidač "Primarna za primanje" šalje zahtjev i javlja uspjeh', (tester) async {
+    final fake = FakeApi({
+      'GET /cards/7': (_) => json(200, cardJson(isDefault: false)),
+      'GET /transactions': (_) => json(200, page([])),
+      'POST /cards/7/default': (_) => json(200, cardJson()),
+    });
+    await pumpAt(tester, fake, '/cards/7');
+    await showSwitch(tester);
+    expect(find.text('Uplate u BAM idu na ovu karticu'), findsOneWidget);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(fake.sent('POST', '/cards/7/default'), hasLength(1));
+    expect(find.textContaining('je sada primarna za primanje'), findsOneWidget);
+  });
+
+  testWidgets('na primarnoj kartici je prekidač uključen, a dodir ga ne gasi i ne šalje zahtjev', (tester) async {
+    final fake = api(cardJson());
+    await pumpAt(tester, fake, '/cards/7');
+    await showSwitch(tester);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(fake.sent('POST', '/cards/7/default'), isEmpty);
   });
 
   testWidgets('prijava bez izabranog razloga ne zatvara dijalog ni ne šalje zahtjev', (tester) async {
     final fake = api(cardJson());
     await pumpAt(tester, fake, '/cards/7');
 
-    await tester.tap(find.text('Prijavi'));
+    await tester.tap(find.text('Prijavi gubitak'));
     await tester.pumpAndSettle();
     expect(find.text('Prijaviti karticu •••• 4821?'), findsOneWidget);
     expect(find.text('Ako ste je samo zagubili, možete je privremeno blokirati.'), findsOneWidget);
@@ -185,32 +220,23 @@ void main() {
   testWidgets('dodir na red historije otvara detalje transakcije', (tester) async {
     await pumpAt(tester, api(cardJson()), '/cards/7');
     await tester.scrollUntilVisible(find.text('Marko Petrović'), 200, scrollable: find.byType(Scrollable).first);
-
+    // Red može ostati ispod docka, pa se prvo doskrola na vrh
+    await tester.ensureVisible(find.text('Marko Petrović'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Marko Petrović'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Detalji transakcije'), findsOneWidget);
     expect(find.text('TRV-261120-0001'), findsOneWidget);
   });
 
-  testWidgets('onemogućena pločica ima sivu ikonu kao brze akcije, a labela je 13/16 (1g)', (tester) async {
+  testWidgets('onemogućena pločica ima sivu ikonu kao brze akcije, a labela je 13/16', (tester) async {
     await pumpAt(tester, api(cardJson(status: 'Stolen', statusName: 'Ukradena')), '/cards/7');
+    await tester.scrollUntilVisible(find.text('QR za primanje'), 200, scrollable: find.byType(Scrollable).first);
 
     final icon = tester.widget<Icon>(find.byIcon(LucideIcons.qrCode));
     expect(icon.color, TorvinColors.light.subdued);
     final label = tester.widget<Text>(find.text('QR za primanje')).style!;
     expect((label.fontSize, label.fontSize! * label.height!, label.fontWeight), (13, 16, FontWeight.w500));
-  });
-
-  testWidgets('sadržaj je 4 ispod zaglavlja, a pločice 20 ispod kartice (1g)', (tester) async {
-    await pumpAt(tester, api(cardJson()), '/cards/7');
-
-    final appBar = tester.getRect(find.byType(AppBar));
-    final card = tester.getRect(find.byType(VirtualCardView));
-    expect(card.top - appBar.bottom, AppConstants.detailsTopPadding);
-    final tile = tester.getRect(
-      find.ancestor(of: find.text('Blokiraj'), matching: find.byType(DecoratedBox)).first,
-    );
-    expect(tile.top - card.bottom, AppConstants.detailsBlockGap);
   });
 
   testWidgets('prazna historija kartice ima tekst iz DS-a i ikonu inbox', (tester) async {
@@ -222,19 +248,6 @@ void main() {
     await tester.scrollUntilVisible(find.text('Kada pošaljete ili primite novac, pojaviće se ovdje.'), 200);
 
     expect(find.byIcon(LucideIcons.inbox), findsOneWidget);
-  });
-
-  testWidgets('pločice su iste visine i kad se labela prelomi na užem ekranu (mreža iz 1g)', (tester) async {
-    await pumpAt(tester, api(cardJson()), '/cards/7');
-    // Na 600 testni font (kvadratni znakovi) prelomi "QR za primanje", a ostali redovi ekrana i dalje stanu
-    tester.view.physicalSize = const Size(600, 844);
-    await tester.pumpAndSettle();
-    expect(tester.getSize(find.text('QR za primanje')).height, greaterThan(16));
-
-    double height(String label) =>
-        tester.getSize(find.ancestor(of: find.text(label), matching: find.byType(DecoratedBox)).first).height;
-    expect(height('Blokiraj'), height('QR za primanje'));
-    expect(height('Prijavi'), height('QR za primanje'));
   });
 
   Finder moveButton() => find.widgetWithText(FilledButton, 'Prebaci balans');

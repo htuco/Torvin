@@ -15,15 +15,13 @@ class CardThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.torvinColors;
+    final skin = CardAppearance.isLocked(card.cardStatusCode) ? CardSkin.blocked : CardAppearance.skin(card.cardTypeId);
 
     return Container(
       width: AppConstants.cardThumbWidth,
       height: AppConstants.cardThumbHeight,
       decoration: BoxDecoration(
-        color: CardAppearance.isLocked(card.cardStatusCode)
-            ? colors.cardBlocked
-            : CardAppearance.color(colors, card.cardTypeId),
+        color: skin.base,
         borderRadius: BorderRadius.circular(AppConstants.radiusGrid),
       ),
     );

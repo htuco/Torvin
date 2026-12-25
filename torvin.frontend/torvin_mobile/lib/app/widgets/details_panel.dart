@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-/// Bijeli panel s ivicom, sjenom kartice i razdjelnicima između redova. Boja je na `Material`, pa se vidi talas
-/// dodira na redu. Redovi podataka (1g, 1l, 1p) imaju svjetliji razdjelnik od liste zapisa.
+/// Bijeli panel s ivicom, sjenom kartice i uvučenim razdjelnicima između redova. Boja je na `Material`, pa se vidi
+/// talas dodira na redu.
 class DetailsPanel extends StatelessWidget {
-  const DetailsPanel({super.key, required this.children}) : list = false;
+  const DetailsPanel({super.key, required this.children});
 
-  /// Lista zapisa (transakcije, omiljeni): razdjelnik liste iz 1b i 1o.
-  const DetailsPanel.list({super.key, required this.children}) : list = true;
+  /// Lista zapisa (transakcije, omiljeni).
+  const DetailsPanel.list({super.key, required this.children});
 
   final List<Widget> children;
-  final bool list;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final divider = list ? context.torvinColors.listDivider : scheme.surfaceContainerHigh;
     return DecoratedBox(
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.all(Radius.circular(AppConstants.radiusCard)),
@@ -28,14 +26,23 @@ class DetailsPanel extends StatelessWidget {
           side: BorderSide(color: scheme.outline),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) Divider(color: divider),
-              children[i],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppConstants.panelInset),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                // Razdjelnik je uvučen 16 s obje strane (v3 §1)
+                if (i > 0)
+                  Divider(
+                    color: scheme.surfaceContainerHigh,
+                    indent: AppConstants.spacingMD,
+                    endIndent: AppConstants.spacingMD,
+                  ),
+                children[i],
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -62,8 +69,8 @@ class DetailsRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, size: AppConstants.iconSize, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: AppConstants.spacingSM),
-          Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(width: AppConstants.spacingRow),
+          Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: context.torvinColors.neutralChip)),
           const SizedBox(width: AppConstants.spacingMD),
           // Duga vrijednost (npr. napomena) se prelama desno, a labela ostaje u jednom redu
           Expanded(child: Align(alignment: Alignment.centerRight, child: value)),
@@ -83,6 +90,6 @@ class _ValueText extends StatelessWidget {
       Text(
         text,
         textAlign: TextAlign.end,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
       );
 }

@@ -46,26 +46,11 @@ final cardProvider = FutureProvider.autoDispose.family<CardResponse, int>(
   retry: noRetry,
 );
 
-/// Koja historija: kartica i smjer iz filtera (`null` je sve).
-typedef CardHistory = ({int cardId, TransactionDirection? direction});
-
-/// Historija jedne kartice: transakcije u kojima je ta kartica moja strana.
-class CardTransactions extends PagedNotifier<TransactionResponse> {
-  CardTransactions(this.history);
-
-  final CardHistory history;
-
-  @override
-  Future<PagedResult<TransactionResponse>> fetchPage(int page) => ref
-      .read(transactionsRepositoryProvider)
-      .getPage(page: page, cardId: history.cardId, direction: history.direction);
-}
-
-final cardTransactionsProvider =
-    AsyncNotifierProvider.autoDispose.family<CardTransactions, PagedList<TransactionResponse>, CardHistory>(
-  CardTransactions.new,
-  retry: noRetry,
-);
+/// Zadnje tri transakcije u kojima je ta kartica moja strana, za detalje kartice.
+final cardTransactionsProvider = FutureProvider.autoDispose.family<List<TransactionResponse>, int>((ref, cardId) async {
+  final page = await ref.read(transactionsRepositoryProvider).getPage(page: 1, cardId: cardId);
+  return page.items.take(3).toList();
+}, retry: noRetry);
 
 final cardStatusesProvider = FutureProvider<List<CardStatusResponse>>(
   (ref) => ref.read(referenceRepositoryProvider).cardStatuses(),
@@ -131,7 +116,6 @@ void refreshCards(WidgetRef ref, {int? cardId}) {
   ref.invalidate(statementPreviewProvider);
   if (cardId != null) {
     ref.invalidate(cardProvider(cardId));
-    // Historija se osvježi za svaki filter smjera
     ref.invalidate(cardTransactionsProvider);
   }
 }

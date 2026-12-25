@@ -32,6 +32,22 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   TransactionFilter _filter = TransactionFilter.none;
 
   @override
+  void initState() {
+    super.initState();
+    // Tab se prvi put gradi tek kad se otvori, pa zahtjev za filter može već čekati
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applyRequestedCard());
+  }
+
+  void _applyRequestedCard() {
+    final cardId = mounted ? ref.read(requestedCardFilterProvider) : null;
+    if (cardId != null) {
+      ref.read(requestedCardFilterProvider.notifier).clear();
+      _search.clear();
+      _update(TransactionFilter(cardId: cardId));
+    }
+  }
+
+  @override
   void dispose() {
     _search.dispose();
     super.dispose();
@@ -57,6 +73,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final history = ref.watch(transactionHistoryProvider(_filter));
     final cardsState = ref.watch(cardListProvider(noCardFilter));
     final cards = cardsState.value?.items ?? const <CardResponse>[];
+    ref.listen(requestedCardFilterProvider, (_, _) => _applyRequestedCard());
     final filter = _filter;
 
     return Scaffold(

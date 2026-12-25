@@ -63,7 +63,7 @@ class CardPickerField extends FormField<int> {
                               width: AppConstants.cardThumbnailWidth,
                               height: AppConstants.cardThumbnailHeight,
                               decoration: BoxDecoration(
-                                color: CardAppearance.color(context.torvinColors, card.cardTypeId),
+                                color: CardAppearance.skin(card.cardTypeId).base,
                                 borderRadius: BorderRadius.circular(AppConstants.radiusGrid),
                               ),
                             ),

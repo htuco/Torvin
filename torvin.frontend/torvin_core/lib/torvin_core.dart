@@ -37,6 +37,7 @@ export 'state/no_retry.dart';
 export 'state/paged_notifier.dart';
 export 'theme/app_constants.dart';
 export 'theme/app_theme.dart';
+export 'theme/card_skin.dart';
 export 'theme/theme_mode_controller.dart';
 export 'theme/theme_mode_storage.dart';
 export 'theme/torvin_colors.dart';
