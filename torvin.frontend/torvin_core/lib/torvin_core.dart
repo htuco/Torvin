@@ -14,6 +14,7 @@ export 'auth/auth_repository.dart';
 export 'auth/auth_session.dart';
 export 'auth/client_app.dart';
 export 'auth/presentation/login_form.dart';
+export 'auth/presentation/password_change_fields.dart';
 export 'auth/session_storage.dart';
 export 'auth/user_photo.dart';
 export 'balances/currency_balance_response.dart';

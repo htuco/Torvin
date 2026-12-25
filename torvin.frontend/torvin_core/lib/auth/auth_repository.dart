@@ -2,7 +2,7 @@ import '../api/api_client.dart';
 import 'auth_session.dart';
 import 'client_app.dart';
 
-/// Pozivi `/auth/*` ruta. Polja odgovaraju requestima iz `Torvin.Model/Requests`.
+/// Pozivi `/auth/*` ruta i promjena vlastite lozinke. Polja odgovaraju requestima iz `Torvin.Model/Requests`.
 class AuthRepository {
   const AuthRepository(this._api);
 
@@ -18,6 +18,19 @@ class AuthRepository {
   }
 
   Future<void> logout() => _api.post('/auth/logout');
+
+  /// Vraća novu sesiju: server promjenom lozinke poništava stari token.
+  Future<AuthSession> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final json = await _api.put(
+      '/me/password',
+      body: {'currentPassword': currentPassword, 'newPassword': newPassword, 'confirmPassword': confirmPassword},
+    );
+    return AuthSession.fromJson(json!);
+  }
 
   /// Vraća poruku uspjeha s backenda.
   Future<String> register({

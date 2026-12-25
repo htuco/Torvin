@@ -240,7 +240,7 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
 | Ruta | Šta |
 |---|---|
 | `GET /me`, `PUT /me` | moji podaci; mijenjaju se ime, prezime i telefon, a korisničko ime i email ne |
-| `PUT /me/password` | trenutna, nova i potvrda; nova ne smije biti jedna od zadnje tri, a odgovor je novi token |
+| `PUT /me/password` | trenutna, nova i potvrda; nova ne smije biti jedna od zadnje tri, a odgovor je novi token. Admin je mijenja iz korisničkog menija na desktopu |
 | `GET/PUT/DELETE /me/photo` | profilna slika: JPEG, PNG ili WebP do `NEWS_IMAGE_MAX_BYTES`, sadržaj se provjerava po prvim bajtovima |
 | `GET /admin/users/{id}/photo` | slika korisnika za admin listu |
 
@@ -569,7 +569,8 @@ Kartica se ne blokira automatski. Algoritam (formula, signali, težine, prag i p
 
 | Ruta | Ko | Šta |
 |---|---|---|
-| `GET /admin/anomalies` | admin | ocijenjene transakcije, najviši skor prvi, s doprinosom svakog signala; podrazumijevano samo anomalije (`isAnomaly=false` vraća sve), filteri `minScore`, `userId`, `dateFrom`, `dateTo`, `fts` |
+| `GET /admin/anomalies` | admin | ocijenjene transakcije, najviši skor prvi, s doprinosom svakog signala; podrazumijevano samo anomalije (`isAnomaly=false` vraća sve), filteri `reviewed` (pregledane ili one koje čekaju), `minScore`, `userId`, `dateFrom`, `dateTo`, `fts` |
+| `POST /admin/anomalies/{id}/review` | admin | ishod pregleda označene transakcije: `outcome` (`Cleared` "U redu" ili `Suspicious` "Sumnjivo") i `note` (5–500 znakova, za sumnjivu obavezna) |
 
 - **Četiri signala** (svaki od 0 do 1): iznos prema korisnikovom prosjeku i devijaciji, broj troškova u zadnjem satu prema
   dnevnom prosjeku, sat u kojem korisnik rijetko šalje i prvi novac tom primaocu. Obrazac su troškovi iz zadnjih 90 dana,
@@ -578,7 +579,9 @@ Kartica se ne blokira automatski. Algoritam (formula, signali, težine, prag i p
 - **Skor** je ponderisani prosjek signala, a težine i prag su u `.env` (`ANOMALY_WEIGHT_*`, `ANOMALY_THRESHOLD`). Čuva se i
   doprinos svakog signala, pa se vidi zašto je transakcija označena.
 - Seed za svoje transakcije računa anomalije istim detektorom: pet noćnih prenosa korisniku Harunu Zukiću (1.200–2.500 BAM)
-  su označeni, a obične transakcije nisu.
+  su označeni, a obične transakcije nisu. Dvije su već pregledane, s oba ishoda, a tri čekaju.
+- **Pregled:** ishod je konačan, ostaje u audit tragu i ne mijenja skor. Sumnjiva transakcija ne blokira karticu sama, nego
+  desktop nudi "Otvori karticu pošiljaoca". Kad dva admina pregledaju istu transakciju, važi prvi ishod.
 
 ## Omiljeni primaoci i QR kod
 

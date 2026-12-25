@@ -9,7 +9,6 @@ import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/dial_code.dart';
 import '../../../app/widgets/header_action_button.dart';
 import '../../../app/widgets/profile_avatar.dart';
-import '../../auth/presentation/widgets/auth_parts.dart';
 import '../../dashboard/data/dashboard_providers.dart';
 import '../data/profile_providers.dart';
 
@@ -641,7 +640,6 @@ class _PasswordFormState extends ConsumerState<_PasswordForm> with ApiFormState 
   final _current = TextEditingController();
   final _next = TextEditingController();
   final _confirm = TextEditingController();
-  bool _obscure = true;
 
   @override
   void dispose() {
@@ -652,34 +650,15 @@ class _PasswordFormState extends ConsumerState<_PasswordForm> with ApiFormState 
   }
 
   Future<void> _change() => submit(() async {
-    // Server je poslije ovog zahtjeva poništio stari token, pa se novi snima i kad korisnik ode s ekrana
-    final auth = ref.read(authControllerProvider.notifier);
-    final session = await ref
-        .read(profileRepositoryProvider)
+    // Kontroler snimi novi token i kad korisnik u međuvremenu ode s ekrana
+    await ref
+        .read(authControllerProvider.notifier)
         .changePassword(currentPassword: _current.text, newPassword: _next.text, confirmPassword: _confirm.text);
-    await auth.replaceSession(session);
     if (mounted) {
       showTorvinSnackBar(context, 'Lozinka je promijenjena.');
       widget.onDone();
     }
   });
-
-  Widget _field(
-    TextEditingController controller,
-    String label,
-    String name,
-    FormFieldValidator<String> validator, {
-    String? helper,
-  }) => TorvinTextField(
-    controller: controller,
-    label: label,
-    helper: helper,
-    obscureText: _obscure,
-    suffix: AuthEyeButton(obscured: _obscure, onPressed: () => setState(() => _obscure = !_obscure)),
-    onChanged: clearServerError,
-    forceErrorText: serverError(name),
-    validator: validator,
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -688,24 +667,12 @@ class _PasswordFormState extends ConsumerState<_PasswordForm> with ApiFormState 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _field(_current, 'Trenutna lozinka', 'currentPassword', Validators.required('Trenutna lozinka je obavezna.')),
-          const SizedBox(height: AppConstants.spacingMD),
-          _field(
-            _next,
-            'Nova lozinka',
-            'newPassword',
-            Validators.combine([Validators.required('Nova lozinka je obavezna.'), Validators.strongPassword]),
-            helper: '8–100 znakova, veliko i malo slovo, broj i specijalni znak',
-          ),
-          const SizedBox(height: AppConstants.spacingMD),
-          _field(
-            _confirm,
-            'Potvrda lozinke',
-            'confirmPassword',
-            Validators.combine([
-              Validators.required('Potvrda lozinke je obavezna.'),
-              Validators.matches(() => _next.text),
-            ]),
+          PasswordChangeFields(
+            current: _current,
+            next: _next,
+            confirm: _confirm,
+            serverError: serverError,
+            onChanged: clearServerError,
           ),
           const SizedBox(height: AppConstants.spacingSM),
           FormErrorText(apiError?.message),

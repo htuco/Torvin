@@ -171,6 +171,20 @@ abstract final class Validators {
 
   static String? nickname(String? value) => maxLength(nicknameMaxLength, nicknameMessage)(value);
 
+  /// Napomena uz ishod pregleda anomalije, isto kao `AnomalyReviewRequest` na backendu.
+  static const int reviewNoteMinLength = 5;
+  static const int reviewNoteMaxLength = 500;
+  static const String reviewNoteMessage = 'Napomena mora imati 5–500 znakova.';
+  static const String reviewNoteRequiredMessage = 'Za sumnjivu transakciju napomena je obavezna.';
+
+  static String? reviewNote(String? value, {required bool required}) {
+    final length = (value ?? '').trim().length;
+    if (length == 0) {
+      return required ? reviewNoteRequiredMessage : null;
+    }
+    return length < reviewNoteMinLength || length > reviewNoteMaxLength ? reviewNoteMessage : null;
+  }
+
   static const String reasonRequiredMessage = 'Razlog je obavezan.';
 
   /// Razlog odbijanja zahtjeva za novac, isto kao `MoneyRequestRejectRequest` na backendu.

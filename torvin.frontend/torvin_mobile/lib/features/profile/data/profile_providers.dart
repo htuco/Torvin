@@ -54,18 +54,6 @@ class ProfileRepository {
         (await _api.put('/me', body: {'firstName': firstName, 'lastName': lastName, 'phoneNumber': phoneNumber}))!,
       );
 
-  /// Vraća novu sesiju: server promjenom lozinke poništava stari token.
-  Future<AuthSession> changePassword({
-    required String currentPassword,
-    required String newPassword,
-    required String confirmPassword,
-  }) async => AuthSession.fromJson(
-    (await _api.put(
-      '/me/password',
-      body: {'currentPassword': currentPassword, 'newPassword': newPassword, 'confirmPassword': confirmPassword},
-    ))!,
-  );
-
   Future<Profile> setPhoto(UploadFile photo) async =>
       Profile.fromJson((await _api.putForm('/me/photo', fields: const {}, file: photo))!);
 
