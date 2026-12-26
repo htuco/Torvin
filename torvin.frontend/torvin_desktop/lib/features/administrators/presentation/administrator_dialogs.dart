@@ -51,7 +51,7 @@ class _AddDialog extends StatefulWidget {
   State<_AddDialog> createState() => _AddDialogState();
 }
 
-class _AddDialogState extends State<_AddDialog> with ApiFormState, DecisionState {
+class _AddDialogState extends State<_AddDialog> with ApiFormState, DecisionState, UnsavedInput {
   final _firstName = TextEditingController();
   final _lastName = TextEditingController();
   final _username = TextEditingController();
@@ -88,7 +88,12 @@ class _AddDialogState extends State<_AddDialog> with ApiFormState, DecisionState
       );
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_firstName.text, _lastName.text, _username.text, _email.text);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     return TorvinDialog(
       icon: LucideIcons.userPlus,
       title: 'Novi administrator',
@@ -251,6 +256,7 @@ class _TemporaryPasswordDialogState extends State<_TemporaryPasswordDialog> {
       note: 'Predajte je lično. Poslije zatvaranja se više ne može vidjeti, a ako se izgubi, postavlja se nova.',
       confirmLabel: 'Gotovo',
       onConfirm: () => Navigator.of(context).pop(),
+      onClose: () => Navigator.of(context).pop(),
       child: Container(
         padding: const EdgeInsets.only(left: AppConstants.spacingMD, right: AppConstants.spacingXS),
         decoration: BoxDecoration(

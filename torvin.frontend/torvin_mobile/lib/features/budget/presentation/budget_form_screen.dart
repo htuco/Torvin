@@ -132,7 +132,7 @@ class _BudgetForm extends ConsumerStatefulWidget {
   ConsumerState<_BudgetForm> createState() => _BudgetFormState();
 }
 
-class _BudgetFormState extends ConsumerState<_BudgetForm> with ApiFormState<_BudgetForm> {
+class _BudgetFormState extends ConsumerState<_BudgetForm> with ApiFormState<_BudgetForm>, UnsavedInput {
   final _limit = TextEditingController();
   final _month = TextEditingController();
   final _category = TextEditingController();
@@ -235,7 +235,15 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> with ApiFormState<_Bud
   }
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_limit.text, _categoryId, _currencyId);
+
+  @override
+  bool get exitBlocked => busy || _deleting;
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     const padding = BudgetFormScreen.padding;
     final budget = widget.budget;
     const gap = SizedBox(height: AppConstants.spacingMD);

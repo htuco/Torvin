@@ -45,7 +45,7 @@ class _ReferenceFormDialog extends StatefulWidget {
   State<_ReferenceFormDialog> createState() => _ReferenceFormDialogState();
 }
 
-class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiFormState, DecisionState {
+class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiFormState, DecisionState, UnsavedInput {
   late final _code = TextEditingController(text: widget.item?.code);
   late final _name = TextEditingController(text: widget.item?.name);
   late final _symbol = TextEditingController(text: widget.item?.symbol);
@@ -73,7 +73,12 @@ class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiForm
   );
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_code.text, _name.text, _symbol.text, _description.text);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     final kind = widget.kind;
     final adding = widget.item == null;
     final fields = [

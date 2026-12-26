@@ -100,7 +100,7 @@ class _NewMoneyRequestForm extends ConsumerStatefulWidget {
   ConsumerState<_NewMoneyRequestForm> createState() => _NewMoneyRequestFormState();
 }
 
-class _NewMoneyRequestFormState extends ConsumerState<_NewMoneyRequestForm> with ApiFormState<_NewMoneyRequestForm> {
+class _NewMoneyRequestFormState extends ConsumerState<_NewMoneyRequestForm> with ApiFormState<_NewMoneyRequestForm>, UnsavedInput {
   final _amount = TextEditingController();
   final _note = TextEditingController();
 
@@ -179,7 +179,12 @@ class _NewMoneyRequestFormState extends ConsumerState<_NewMoneyRequestForm> with
   });
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_payer?.userId, _amount.text, _currencyId, _note.text);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     const padding = NewMoneyRequestScreen.padding;
     // "Pošalji zahtjev" je na dnu ekrana kad forma ne puni ekran, kao "Nastavi" u formi slanja (1k)
     return CustomScrollView(

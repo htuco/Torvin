@@ -171,7 +171,7 @@ class TorvinCloseButton extends StatelessWidget {
 }
 
 /// Okvir dijaloga: ikona, naslov, poruka, opciona polja, savjet i dugmad. X gore desno zatvara dijalog bez
-/// potvrde (upute §6).
+/// potvrde (upute §6), osim forme s nesačuvanim unosom (`UnsavedInput`).
 class TorvinDialog extends StatelessWidget {
   const TorvinDialog({
     super.key,
@@ -187,6 +187,7 @@ class TorvinDialog extends StatelessWidget {
     this.cancelLabel,
     this.stackedActions = false,
     this.busy = false,
+    this.onClose,
   });
 
   final IconData icon;
@@ -219,6 +220,9 @@ class TorvinDialog extends StatelessWidget {
   /// u svojoj boji, a X, Nazad i klik van dijaloga ga ne zatvaraju, da se ishod ne izgubi.
   final bool busy;
 
+  /// Šta radi X. Bez njega X radi isto što i Nazad, pa forma s nesačuvanim unosom prvo pita (`UnsavedInput`).
+  final VoidCallback? onClose;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -250,7 +254,7 @@ class TorvinDialog extends StatelessWidget {
       icon: busy ? const ButtonLoader() : (confirmIcon == null ? null : Icon(confirmIcon)),
       label: Text(confirmLabel),
     );
-    final VoidCallback? close = busy ? null : () => Navigator.of(context).pop();
+    final VoidCallback? close = busy ? null : onClose ?? () => Navigator.of(context).maybePop();
     final cancel = cancelLabel;
 
     // Nazad i klik van dijaloga (`maybePop`) ne zatvaraju dijalog dok zahtjev traje

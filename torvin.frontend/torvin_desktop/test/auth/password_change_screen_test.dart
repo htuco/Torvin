@@ -86,6 +86,8 @@ void main() {
 
     await tester.tap(find.text('Odjava'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Odjavi se'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Prijavi se'), findsOneWidget);
   });

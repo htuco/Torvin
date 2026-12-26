@@ -355,7 +355,7 @@ class _UserMenu extends ConsumerWidget {
         MenuItemButton(
           style: itemStyle,
           leadingIcon: Icon(LucideIcons.logOut, size: AppConstants.iconSize, color: scheme.error),
-          onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+          onPressed: () => confirmSignOut(context, ref),
           child: Text('Odjava', style: TextStyle(color: scheme.error)),
         ),
       ],

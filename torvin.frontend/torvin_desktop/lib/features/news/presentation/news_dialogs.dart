@@ -41,7 +41,7 @@ class _NewsFormDialog extends ConsumerStatefulWidget {
   ConsumerState<_NewsFormDialog> createState() => _NewsFormDialogState();
 }
 
-class _NewsFormDialogState extends ConsumerState<_NewsFormDialog> with ApiFormState, DecisionState {
+class _NewsFormDialogState extends ConsumerState<_NewsFormDialog> with ApiFormState, DecisionState, UnsavedInput {
   late final _title = TextEditingController(text: widget.news?.title);
   late final _content = TextEditingController(text: widget.news?.content);
 
@@ -140,7 +140,12 @@ class _NewsFormDialogState extends ConsumerState<_NewsFormDialog> with ApiFormSt
   };
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_title.text, _content.text, _image, _scheduled, _date, _time);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     return TorvinDialog(
       icon: LucideIcons.newspaper,
       title: _news == null ? 'Nova obavijest' : 'Uredi obavijest',

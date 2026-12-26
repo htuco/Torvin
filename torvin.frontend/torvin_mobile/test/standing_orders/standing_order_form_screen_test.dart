@@ -97,6 +97,15 @@ void main() {
     expect(fake.sent('POST', '/standing-orders'), isEmpty);
   });
 
+  testWidgets('izlaz s unesenim podacima pita', (tester) async {
+    await pumpAt(tester, api(), '/standing-orders/new');
+    await enterAmount(tester, '50');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Odbaciti izmjene?'), findsOneWidget);
+  });
+
   testWidgets('ispravan nalog šalje karticu, iznos, učestalost i datume, pa otvara detalje', (tester) async {
     final fake = api();
     await pumpAt(tester, fake, '/standing-orders/new');

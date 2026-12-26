@@ -89,7 +89,7 @@ class _NewTransactionForm extends ConsumerStatefulWidget {
   ConsumerState<_NewTransactionForm> createState() => _NewTransactionFormState();
 }
 
-class _NewTransactionFormState extends ConsumerState<_NewTransactionForm> with ApiFormState<_NewTransactionForm> {
+class _NewTransactionFormState extends ConsumerState<_NewTransactionForm> with ApiFormState<_NewTransactionForm>, UnsavedInput {
   /// Brze sume iz dizajna (1k), u valuti izabrane kartice.
   static const List<int> _quickAmounts = [20, 50, 100, 200];
 
@@ -214,7 +214,12 @@ class _NewTransactionFormState extends ConsumerState<_NewTransactionForm> with A
   }
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_cardId, _amount.text, _recipient?.userId, _note.text, _categoryId);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     final card = _card;
     final recipient = _recipient;
     final currencyDiffers =

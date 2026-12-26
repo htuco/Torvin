@@ -59,6 +59,15 @@ void main() {
     expect(fake.sent('POST', '/savings-goals'), isEmpty);
   });
 
+  testWidgets('izlaz s unesenim podacima pita', (tester) async {
+    await pumpAt(tester, api(), '/savings/new');
+    await tester.enterText(find.widgetWithText(TorvinTextField, 'Naziv'), 'Auto');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Odbaciti izmjene?'), findsOneWidget);
+  });
+
   testWidgets('novi cilj šalje naziv, iznos, valutu i rok bez roka, pa otvara detalje', (tester) async {
     final fake = api();
     await pumpAt(tester, fake, '/savings/new');

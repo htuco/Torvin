@@ -65,7 +65,7 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> wit
                 foregroundColor: AdminAuthStyle.label,
                 overlayColor: Colors.transparent,
               ),
-              onPressed: busy ? null : () => ref.read(authControllerProvider.notifier).signOut(),
+              onPressed: busy ? null : () => confirmSignOut(context, ref),
               child: const Text('Odjava'),
             ),
           ],
