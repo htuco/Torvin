@@ -80,7 +80,7 @@ nekoliko minuta jer se povlače imagei. API čeka da baza i RabbitMQ budu spremn
 Zaustavljanje: `docker compose down`. Baza ostaje sačuvana u volumeu `sqlserver-data`, a briše je
 tek `docker compose down -v`.
 
-API se na bazu spaja kao `sa`, jer SQL Server kontejner ima samo tog korisnika, pa je lozinka zapisana samo
+API se na bazu spaja kao `sa` (`DB_USER`), jer SQL Server kontejner ima samo tog korisnika, pa je lozinka zapisana samo
 jednom (`SQL_SA_PASSWORD`). Kontejner ima samopotpisan certifikat, pa veza koristi `TrustServerCertificate`.
 
 ### Backend (lokalno, bez Dockera)
@@ -133,7 +133,7 @@ ostalih tabova vodi na Početnu.
 
 Početna jednim pozivom (`GET /dashboard`) pokazuje pozdrav, ukupan balans po valuti (oko sakriva iznose), brze akcije
 (Pošalji, Dodaj karticu, QR za primanje na aktivnoj kartici, glavnoj kad je aktivna), otvorene kartice, zadnjih 5
-transakcija i "Usluge" (zahtjevi za novac, trajni nalozi i omiljeni primaoci). Povlačenje nadolje je osvježava, a osvježi se i sama poslije slanja
+transakcija i "Usluge" (zahtjevi za novac, trajni nalozi, omiljeni primaoci i PDF izvod). Povlačenje nadolje je osvježava, a osvježi se i sama poslije slanja
 novca i svake promjene kartice. Bez ijedne kartice nudi samo dodavanje kartice. Akcija koja nije moguća (slanje i QR
 bez aktivne kartice, dodavanje na pet otvorenih) je siva, a ispod piše zašto.
 
@@ -141,7 +141,7 @@ Kartica ukupnog balansa je prva strana karusela, a iza nje su do tri najnovije n
 strane se same mijenjaju svakih 10 sekundi (dodir odgađa, a uz isključeno kretanje na uređaju stoje), a dodir na novost
 otvara detalje. Ako novosti nema ili se ne učitaju, ostaje samo balans.
 
-Kartice (tab Kartice): snop koji se raširi dugmetom ili povlačenjem i lista s filterom po statusu, detalji s historijom kartice (filter poslano/primljeno), dodavanje
+Kartice (tab Kartice): snop koji se raširi dugmetom ili povlačenjem i lista s filterom po statusu, detalji sa zadnje tri promjene na kartici ("Sve" otvara Transakcije s filterom te kartice), dodavanje
 (tip, valuta, broj, mjesec i godina isteka, pa kod iz emaila), blokiranje uz potvrdu, deblokiranje, prijava gubitka
 ili krađe, QR kod za primanje i prebacivanje iznosa na svoju drugu karticu iste valute. Za prebacivanje korisnik `mobile`
 prvo deblokira karticu "Posao". Akcija koja za status kartice nije moguća je onemogućena, a ispod piše zašto. Za probu
@@ -324,12 +324,12 @@ je redoslijed stalan, za padajuće liste.
   mijenja, jer se na njega veže logika. Sistemski statusi i tipovi (npr. `Active`, `Transfer`) se ne mogu
   obrisati. Administrator može dodati novi status ili tip, ali on nema ponašanje dok ga kod (prelazi statusa)
   ne uvede.
+- Naziv je jedinstven u svakom šifarniku, a kod tamo gdje postoji.
 - Zapis koji se koristi ne može se obrisati, a poruka kaže gdje se koristi, npr. "Valuta EUR se koristi i ne
   može se obrisati (kartice: 2, transakcije: 3)." Broje se i mekano obrisani budžeti i ciljevi štednje, jer
   red u bazi i dalje postoji.
 - **Role se samo čitaju.** Prava u kodu su vezana za tri role (`User`, `Admin` i `SystemAdmin`), pa nova rola ne bi
-  imala nikakvo dejstvo, a brisanje postojeće bi zaključalo sve njene korisnike. Lista služi za izbor role pri
-  upravljanju korisnicima.
+  imala nikakvo dejstvo, a brisanje postojeće bi zaključalo sve njene korisnike. Desktop ih prikazuje u tabu Uloge.
 - Prva stranica bez pretrage i filtera (ono što puni dropdown) je keširana 10 minuta, a svaka izmjena preko
   API-ja odmah poništi keš tog šifarnika. Pretraga i `newestFirst=true` uvijek idu u bazu.
 

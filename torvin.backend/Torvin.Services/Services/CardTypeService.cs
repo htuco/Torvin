@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Torvin.Model.Exceptions;
 using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
@@ -23,6 +22,8 @@ public sealed class CardTypeService(
 {
     protected override string NotFoundMessage => "Tip kartice nije pronađen.";
 
+    protected override string Title => "Tip kartice";
+
     protected override IQueryable<CardType> AddFilter(IQueryable<CardType> query, CardTypeSearchObject search)
     {
         if (!string.IsNullOrWhiteSpace(search.Fts))
@@ -34,21 +35,7 @@ public sealed class CardTypeService(
         return query;
     }
 
-    protected override Task BeforeInsertAsync(CardTypeRequest request, CancellationToken cancellationToken) =>
-        EnsureNameIsFreeAsync(request.Name, 0, cancellationToken);
-
-    protected override Task BeforeUpdateAsync(int id, CardTypeRequest request, CancellationToken cancellationToken) =>
-        EnsureNameIsFreeAsync(request.Name, id, cancellationToken);
-
     protected override async Task BeforeDeleteAsync(CardType type, CancellationToken cancellationToken) =>
         ThrowIfInUse($"Tip kartice {type.Name}",
             ("kartice", await Context.Cards.CountAsync(card => card.CardTypeId == type.Id, cancellationToken)));
-
-    private async Task EnsureNameIsFreeAsync(string name, int ownId, CancellationToken cancellationToken)
-    {
-        if (await Context.CardTypes.AnyAsync(type => type.Name == name && type.Id != ownId, cancellationToken))
-        {
-            throw new BusinessException($"Tip kartice s nazivom {name} već postoji.");
-        }
-    }
 }

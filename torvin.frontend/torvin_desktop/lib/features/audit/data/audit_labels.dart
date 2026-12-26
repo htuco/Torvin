@@ -125,7 +125,7 @@ abstract final class AuditLabels {
     return switch (field) {
           'Status' => _status(entityType, '$value', cardStatuses),
           'ReviewOutcome' => AnomalyOutcome.values.where((item) => item.apiName == value).firstOrNull?.label,
-          'Role' => value == 'Admin' ? 'Administrator' : null,
+          'Role' => value == AppRoles.admin ? 'Administrator' : null,
           'IsActive' => value == true ? 'Aktivan' : 'Blokiran',
           'Frequency' => StandingOrderFrequency.values.where((item) => item.apiName == value).firstOrNull?.label,
           'PublishedAt' => switch (DateTime.tryParse('$value')) {

@@ -102,7 +102,7 @@ class _Details extends ConsumerWidget {
                 style: PanelLinks.pairStyle,
                 onPressed: () {
                   ref.read(selectedTransactionProvider.notifier).select(transactionId);
-                  context.go(AppRoutes.transactions);
+                  context.push(AppRoutes.transactions);
                 },
                 icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.detailsActionIconSize),
                 label: const Text('Otvori transakciju'),

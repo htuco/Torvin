@@ -71,6 +71,18 @@ enum ReferenceKind {
     feminine: true,
     nameExample: 'Putovanja',
     descriptionExample: 'Karte, hoteli i izleti',
+  ),
+
+  /// Prava su vezana za uloge u kodu, pa se samo čitaju: nova ne bi imala nikakvo dejstvo.
+  roles(
+    path: '/roles',
+    label: 'Uloge',
+    singular: 'Uloga',
+    accusative: 'ulogu',
+    feminine: true,
+    nameExample: AppRoles.admin,
+    descriptionExample: 'Vodi korisnike i kartice',
+    readOnly: true,
   );
 
   const ReferenceKind({
@@ -84,6 +96,7 @@ enum ReferenceKind {
     this.descriptionExample,
     this.systemCodes = const {},
     this.hasSymbol = false,
+    this.readOnly = false,
   });
 
   final String path;
@@ -106,6 +119,9 @@ enum ReferenceKind {
   /// Kodovi na koje se veže logika, isto kao `*Codes.All` na backendu. Server ih nikad ne briše.
   final Set<String> systemCodes;
   final bool hasSymbol;
+
+  /// Bez dodavanja, izmjene i brisanja.
+  final bool readOnly;
 
   bool get hasCode => codeExample != null;
 

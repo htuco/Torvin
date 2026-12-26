@@ -23,7 +23,17 @@ final dashboardRangeProvider = NotifierProvider.autoDispose<DashboardRangeNotifi
 /// Dashboard za izabrani period i lokalno vrijeme kad je učitan ("podaci osvježeni u 14:30").
 typedef DashboardData = ({AdminDashboardResponse data, DateTime loadedAt});
 
+/// Ekran otvoren s Dashboarda ga prekrije i brojevi tada zastare, jer administrator tamo može riješiti zahtjev. Učitaju
+/// se ponovo tek kad se Dashboard opet vidi, preko "Nazad" ili menija.
 final dashboardProvider = FutureProvider.autoDispose<DashboardData>((ref) async {
+  // Riverpod ne prima izmjenu stanja usred samog nastavka, pa ide odmah poslije njega
+  ref.onResume(
+    () => Future.microtask(() {
+      if (ref.mounted) {
+        ref.invalidateSelf();
+      }
+    }),
+  );
   final range = ref.watch(dashboardRangeProvider);
   final data = await ref.read(adminDashboardRepositoryProvider).get(range);
   return (data: data, loadedAt: DateTime.now());

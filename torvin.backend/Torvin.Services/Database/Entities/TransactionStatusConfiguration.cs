@@ -11,6 +11,7 @@ public class TransactionStatusConfiguration : IEntityTypeConfiguration<Transacti
         builder.Property(s => s.Code).IsRequired().HasMaxLength(30);
         builder.Property(s => s.Name).IsRequired().HasMaxLength(50);
         builder.HasIndex(s => s.Code).IsUnique();
+        builder.HasIndex(s => s.Name).IsUnique();
 
         builder.HasData(
             Create(1, TransactionStatusCodes.Completed, "Izvršena"),

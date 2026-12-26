@@ -43,7 +43,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
       GoRoute(path: AppRoutes.passwordChange, builder: (_, _) => const PasswordChangeScreen()),
       ShellRoute(
-        builder: (_, state, child) => AdminShell(location: state.matchedLocation, child: child),
+        // `uri` prati i ekran otvoren s drugog ekrana (`push`), pa je u meniju označen onaj koji se vidi
+        builder: (context, state, child) {
+          final shell = GoRouter.of(context).routerDelegate.currentConfiguration.matches.last;
+          return AdminShell(
+            location: state.uri.path,
+            canGoBack: shell is ShellRouteMatch && shell.matches.length > 1,
+            child: child,
+          );
+        },
         routes: [
           GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
           GoRoute(path: AppRoutes.users, builder: (_, _) => const UsersScreen()),

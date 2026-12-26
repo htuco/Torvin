@@ -33,6 +33,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         [EnvVars.DbHost] = "sqlserver-test",
         [EnvVars.DbPort] = "1433",
         [EnvVars.DbName] = "test",
+        [EnvVars.DbUser] = "test",
         [EnvVars.SqlSaPassword] = "test",
         [EnvVars.JwtKey] = "0123456789abcdef0123456789abcdef",
         [EnvVars.JwtIssuer] = "torvin-test",

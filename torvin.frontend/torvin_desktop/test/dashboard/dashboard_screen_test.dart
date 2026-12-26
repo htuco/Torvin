@@ -194,6 +194,26 @@ void main() {
     expect(find.text('Neverifikovani'), findsOneWidget); // izabran u padajućoj listi statusa
   });
 
+  for (final (how, back) in [
+    ('"Nazad"', find.text('Nazad')),
+    ('meni', find.descendant(of: find.byType(InkWell), matching: find.text('Dashboard'))),
+  ]) {
+    testWidgets('povratak na Dashboard ($how) ponovo učita brojeve', (tester) async {
+      final api = _api((_) => json(200, _dashboard()));
+      await pumpAdminAt(tester, api, '/dashboard', session: adminSession());
+      expect(api.sent('GET', _path), hasLength(1));
+
+      await tester.tap(find.text('PDF izvještaj'));
+      await tester.pumpAndSettle();
+      expect(api.sent('GET', _path), hasLength(1));
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+
+      expect(api.sent('GET', _path), hasLength(2));
+      expect(find.text('Nazad'), findsNothing);
+    });
+  }
+
   testWidgets('"Sve transakcije" otvara ekran Transakcije', (tester) async {
     final api = _api((_) => json(200, _dashboard()));
     await pumpAdminAt(tester, api, '/dashboard', session: adminSession(), size: const Size(1440, 900));

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:torvin_core/torvin_core.dart';
+
 /// Zapis audit traga (`AuditLogResponse` na backendu). Stare i nove vrijednosti su JSON samo s poljima koja je akcija
 /// promijenila. Čitaju se polja koja ekrani prikazuju.
 class AuditLogResponse {
@@ -28,7 +30,7 @@ class AuditLogResponse {
     newValues: _values(json['newValues'] as String?),
     description: json['description'] as String?,
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
-    isActorSystemAdmin: json['actorUserRoleName'] == 'SystemAdmin',
+    isActorSystemAdmin: json['actorUserRoleName'] == AppRoles.systemAdmin,
   );
 
   /// Označava odabran red. Ne prikazuje se.

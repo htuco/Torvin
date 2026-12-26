@@ -769,3 +769,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: ocekivao sam da ce liste traziti indekse. Najsporija je pretraga transakcija po imenu (134 ms s 10.000 zapisa), a PDF izvjestaj traje 229 ms.
 - Rjesenje/odluke: sve je ispod granica (300 ms, PDF 2 s), pa kod nije mijenjan. README sada kaze koliko jak racunar treba.
 - Sljedece: provjera cijelog projekta prema uputama.
+
+### [2026-12-26] Provjera cijelog projekta
+- Kontekst: prije predaje sam projekat prosao stavku po stavku prema uputama.
+- Danas uradjeno: korisnik baze je u `.env` (`DB_USER`), uloge se vide u sifarnicima, nazivi u sifarnicima su jedinstveni, a desktop ima "Nazad" kad se s jednog ekrana skoci na drugi.
+- Problemi/blokade: dugme "Nazad" se nije pojavljivalo, jer ruter u trenutku crtanja okvira jos ne zna za novi ekran.
+- Rjesenje/odluke: okvir cita spisak otvorenih ekrana iz rutera, a ne iz navigatora. Provjera naziva je na jednom mjestu, u zajednickom servisu.
+- Sljedece: zadnja verzija Fluttera i paketa.

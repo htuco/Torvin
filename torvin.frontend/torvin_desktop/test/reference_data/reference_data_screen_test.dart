@@ -71,6 +71,7 @@ void main() {
       'Tipovi transakcija': ('/transaction-types', ['Naziv', 'Kod', 'Akcije']),
       'Statusi transakcija': ('/transaction-statuses', ['Naziv', 'Kod', 'Akcije']),
       'Kategorije': ('/transaction-categories', ['Naziv', 'Opis', 'Akcije']),
+      'Uloge': ('/roles', ['Naziv', 'Opis']),
     };
     for (final MapEntry(key: tab, value: (path, columns)) in tabs.entries) {
       await _tap(tester, find.text(tab));
@@ -80,6 +81,21 @@ void main() {
       expect([for (final column in table.columns) column.label], columns, reason: tab);
       expect(tester.takeException(), isNull, reason: tab);
     }
+  });
+
+  testWidgets('uloge se samo čitaju', (tester) async {
+    final api = _api({
+      'GET /roles': (_) => page([
+        {'id': 1, 'name': 'Admin'},
+      ]),
+    });
+    await _open(tester, api, tab: 'Uloge');
+
+    expect(find.text('Admin'), findsWidgets);
+    expect(find.text(AppRoles.description(AppRoles.admin)!), findsOneWidget);
+    expect(find.byTooltip('Uredi'), findsNothing);
+    expect(find.byTooltip('Obriši'), findsNothing);
+    expect(find.text('Dodaj ulogu'), findsNothing);
   });
 
   testWidgets('promjena taba briše pretragu, i onu koja još čeka', (tester) async {

@@ -250,6 +250,9 @@ namespace Torvin.Services.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("CardStatuses");
 
                     b.HasData(
@@ -475,6 +478,9 @@ namespace Torvin.Services.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("Name")
                         .IsUnique();
 
                     b.ToTable("Currencies");
@@ -1427,6 +1433,9 @@ namespace Torvin.Services.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("TransactionStatuses");
 
                     b.HasData(
@@ -1483,6 +1492,9 @@ namespace Torvin.Services.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("Name")
                         .IsUnique();
 
                     b.ToTable("TransactionTypes");

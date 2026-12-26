@@ -91,18 +91,8 @@ final profilePhotoPickerProvider = Provider<ProfilePhotoPicker>((ref) => const P
 
 /// Fajl za slanje, s tipom prema sadržaju (server ga ionako provjerava po prvim bajtovima). `null` za ostale formate.
 UploadFile? photoUpload(Uint8List bytes) {
-  bool starts(List<int> signature, [int offset = 0]) =>
-      bytes.length >= offset + signature.length &&
-      Iterable<int>.generate(signature.length).every((i) => bytes[offset + i] == signature[i]);
-
-  final (type, extension) = starts([0xFF, 0xD8, 0xFF])
-      ? ('image/jpeg', 'jpg')
-      : starts([0x89, 0x50, 0x4E, 0x47])
-      ? ('image/png', 'png')
-      : starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8)
-      ? ('image/webp', 'webp')
-      : (null, null);
+  final type = imageContentType(bytes);
   return type == null
       ? null
-      : UploadFile(field: 'image', bytes: bytes, fileName: 'slika.$extension', contentType: type);
+      : UploadFile(field: 'image', bytes: bytes, fileName: 'slika.${type.split('/').last}', contentType: type);
 }

@@ -76,6 +76,10 @@ void main() {
     await _tap(tester, find.text('Otvori transakciju'));
     expect(container.read(selectedTransactionProvider), 977);
     expect(find.text('Neuobičajen iznos'), findsNothing);
+
+    await _tap(tester, find.text('Nazad'));
+    expect(find.text('Neuobičajen iznos'), findsOneWidget);
+    expect(find.text('Nazad'), findsNothing);
   });
 
   testWidgets('panel otvara pošiljaoca, a nova prijava ne nasljeđuje izbor', (tester) async {

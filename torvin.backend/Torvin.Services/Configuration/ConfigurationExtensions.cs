@@ -11,6 +11,7 @@ public static class ConfigurationExtensions
             o.Host = c[EnvVars.DbHost] ?? "";
             o.Port = ReadInt(c, EnvVars.DbPort);
             o.Name = c[EnvVars.DbName] ?? "";
+            o.User = c[EnvVars.DbUser] ?? "";
             o.Password = c[EnvVars.SqlSaPassword] ?? "";
         });
 

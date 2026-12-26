@@ -67,7 +67,7 @@ class DashboardScreen extends ConsumerWidget {
               textStyle: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
               iconColor: context.torvinColors.sidebarText,
             ),
-            onPressed: () => context.go(AppRoutes.reports),
+            onPressed: () => context.push(AppRoutes.reports),
             icon: const Icon(LucideIcons.fileDown, size: AppConstants.iconSize),
             label: const Text('PDF izvještaj'),
           ),
@@ -135,7 +135,7 @@ class _Content extends ConsumerWidget {
                       state: 'Na čekanju',
                       tone: StatusTone.warning,
                       count: data.pendingReversalCount,
-                      onTap: () => context.go(AppRoutes.reversals),
+                      onTap: () => context.push(AppRoutes.reversals),
                     ),
                     PendingQueueItem(
                       label: 'Neverifikovani korisnici',
@@ -145,7 +145,7 @@ class _Content extends ConsumerWidget {
                       count: data.unverifiedUserCount,
                       onTap: () {
                         ref.read(userFilterProvider.notifier).show(UserStatus.unverified);
-                        context.go(AppRoutes.users);
+                        context.push(AppRoutes.users);
                       },
                     ),
                     PendingQueueItem(
@@ -156,7 +156,7 @@ class _Content extends ConsumerWidget {
                       count: data.reportedCardCount,
                       onTap: () {
                         ref.read(cardFilterProvider.notifier).showReported();
-                        context.go(AppRoutes.cards);
+                        context.push(AppRoutes.cards);
                       },
                     ),
                   ],
@@ -168,7 +168,7 @@ class _Content extends ConsumerWidget {
         const SizedBox(height: AppConstants.dashboardGap),
         RecentTransactionsCard(
           transactions: data.recentTransactions.take(DashboardScreen.recentTransactionRows).toList(),
-          onShowAll: () => context.go(AppRoutes.transactions),
+          onShowAll: () => context.push(AppRoutes.transactions),
         ),
       ],
     );
@@ -297,10 +297,10 @@ class _EmptyDashboard extends StatelessWidget {
               actionStyle: EmptyStateAction.adminPrimary,
               messageWidth: AppConstants.adminStateMessageWidth,
               actionIcon: LucideIcons.users,
-              onAction: () => context.go(AppRoutes.users),
+              onAction: () => context.push(AppRoutes.users),
               secondaryLabel: 'Podesi ref. podatke',
               secondaryIcon: LucideIcons.database,
-              onSecondary: () => context.go(AppRoutes.referenceData),
+              onSecondary: () => context.push(AppRoutes.referenceData),
               bottomInset: 0,
             ),
           ),

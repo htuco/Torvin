@@ -25,6 +25,8 @@ public sealed class TransactionTypeService(
 {
     protected override string NotFoundMessage => "Tip transakcije nije pronađen.";
 
+    protected override string Title => "Tip transakcije";
+
     protected override IQueryable<TransactionType> AddFilter(IQueryable<TransactionType> query, TransactionTypeSearchObject search)
     {
         if (!string.IsNullOrWhiteSpace(search.Fts))

@@ -349,10 +349,10 @@ void main() {
 
   test('tip slike je iz bajtova', () {
     Uint8List bytes(List<int> values) => Uint8List.fromList(values);
-    expect(ImageFile.contentTypeOf(_png), 'image/png');
-    expect(ImageFile.contentTypeOf(bytes([0xFF, 0xD8, 0xFF, 0xE0])), 'image/jpeg');
-    expect(ImageFile.contentTypeOf(bytes([...'RIFF'.codeUnits, 1, 2, 3, 4, ...'WEBP'.codeUnits])), 'image/webp');
-    expect(ImageFile.contentTypeOf(bytes([...'RIFF'.codeUnits, 1, 2, 3, 4, ...'WAVE'.codeUnits])), isNull);
-    expect(ImageFile.contentTypeOf(bytes([])), isNull);
+    expect(imageContentType(_png), 'image/png');
+    expect(imageContentType(bytes([0xFF, 0xD8, 0xFF, 0xE0])), 'image/jpeg');
+    expect(imageContentType(bytes([...'RIFF'.codeUnits, 1, 2, 3, 4, ...'WEBP'.codeUnits])), 'image/webp');
+    expect(imageContentType(bytes([...'RIFF'.codeUnits, 1, 2, 3, 4, ...'WAVE'.codeUnits])), isNull);
+    expect(imageContentType(bytes([])), isNull);
   });
 }
