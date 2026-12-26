@@ -501,8 +501,8 @@ zakazuje, a izvršava ga Worker u 08:00 po sarajevskom vremenu.
 | `GET /standing-orders`, `GET /standing-orders/{id}` | korisnik | moji nalozi; filteri `status`, `frequency` |
 | `POST /standing-orders`, `PUT /standing-orders/{id}` | korisnik | kreiranje i izmjena (primalac se ne mijenja) |
 | `POST /standing-orders/{id}/pause`, `/resume`, `/cancel` | korisnik | pauza, nastavak, otkazivanje |
-| `GET /standing-orders/{id}/executions` | korisnik | historija pokušaja |
-| `GET /admin/standing-orders`, `/{id}`, `/{id}/executions` | admin | pregled naloga i pokušaja |
+| `GET /standing-orders/{id}/executions` | korisnik | historija pokušaja; filter `status` (`Succeeded`, `Failed`), `fts` po razlogu neuspjeha |
+| `GET /admin/standing-orders`, `/{id}`, `/{id}/executions` | admin | pregled naloga i pokušaja (isti filteri pokušaja) |
 | `POST /admin/standing-orders/{id}/cancel` | admin | otkazivanje aktivnog ili pauziranog naloga uz obavezan `reason`; vlasnik dobija notifikaciju s razlogom |
 
 - **Izvršenje ide preko reda.** Zakazivač u Workeru svakih `STANDING_ORDER_INTERVAL_SECONDS` sekundi (npr. 60) nađe
@@ -535,7 +535,7 @@ povlači nazad. Tuđi cilj vraća 404. Tok je u `torvin.backend/Torvin.API/Torvi
 | `POST /savings-goals`, `PUT /savings-goals/{id}` | kreiranje (`name`, `targetAmount`, `currencyId`, `deadline`) i izmjena (valuta se ne mijenja) |
 | `DELETE /savings-goals/{id}` | brisanje praznog cilja (204); cilj s novcem vraća 400 "Prvo povucite 1.240,00 BAM s cilja." |
 | `POST /savings-goals/{id}/deposit`, `/withdraw` | uplata s kartice i povlačenje na karticu (`cardId`, `amount`) |
-| `GET /savings-goals/{id}/movements` | historija uplata i povlačenja |
+| `GET /savings-goals/{id}/movements` | historija uplata i povlačenja; filter `type` (`Deposit`, `Withdrawal`), `fts` po kartici |
 
 - **Napredak računa server:** `currentAmount`, `remainingAmount`, `percent` (cijeli broj zaokružen nadolje i najviše
   100, pa 99,99 % piše 99 dok cilj nije dostignut) i `daysLeft` (null bez roka, negativno kad je rok prošao).
@@ -646,7 +646,7 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 
 | Ruta | Šta |
 |---|---|
-| `GET /notifications` | moje notifikacije, najnovije prve; filter `unreadOnly=true` |
+| `GET /notifications` | moje notifikacije, najnovije prve; filter `unreadOnly=true`, `fts` po naslovu i tekstu |
 | `GET /notifications/unread-count` | `{ "count": n }` za badge, jedan `COUNT` po indeksu `(UserId, IsRead)` |
 | `POST /notifications/{id}/read` | označi pročitanom; već pročitana ostaje s vremenom prvog čitanja, odgovor je notifikacija |
 | `POST /notifications/read-all` | sve moje nepročitane jednim `UPDATE`-om nad bazom (204) |

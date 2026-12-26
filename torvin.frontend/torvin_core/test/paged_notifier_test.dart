@@ -1,17 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Lista brojeva po stranicama od dva reda, ukupno pet. `failPage` glumi stranicu koja ne stigne.
 class _Numbers extends PagedNotifier<int> {
-  _Numbers(this.requested, {this.failPage});
+  _Numbers(this.requested, {this.failPage, this.gate});
 
   final List<int> requested;
   final int? failPage;
 
+  /// Druga stranica čeka dok se ne otvori.
+  final Completer<void>? gate;
+
   @override
   Future<PagedResult<int>> fetchPage(int page) async {
     requested.add(page);
+    if (page > 1) {
+      await gate?.future;
+    }
     if (page == failPage) {
       throw const ApiException(statusCode: 0, message: ApiClient.unreachableMessage);
     }
@@ -36,6 +44,19 @@ void main() {
     expect(list.items, [1, 2, 3, 4, 5]);
     expect(list.hasMore, isFalse);
     expect(requested, [1, 2, 3]);
+  });
+
+  test('stranica koja stigne poslije zatvaranja liste se odbaci bez greške', () async {
+    final gate = Completer<void>();
+    final provider = AsyncNotifierProvider<_Numbers, PagedList<int>>(() => _Numbers([], gate: gate));
+    final container = ProviderContainer();
+
+    await container.read(provider.future);
+    final more = container.read(provider.notifier).loadMore();
+    container.dispose();
+    gate.complete();
+
+    await expectLater(more, completes);
   });
 
   test('greška sljedeće stranice čuva već učitane redove, a ponovni pokušaj nastavlja', () async {

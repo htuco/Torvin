@@ -59,8 +59,12 @@ class AdminStandingOrdersRepository {
     int id, {
     required int page,
     required int pageSize,
+    StandingOrderExecutionStatus? status,
   }) async {
-    final json = await _api.get('/admin/standing-orders/$id/executions', query: {'page': page, 'pageSize': pageSize});
+    final json = await _api.get(
+      '/admin/standing-orders/$id/executions',
+      query: {'page': page, 'pageSize': pageSize, 'status': status?.apiName},
+    );
     return PagedResult.fromJson(json!, StandingOrderExecutionResponse.fromJson);
   }
 }

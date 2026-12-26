@@ -55,6 +55,10 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedList<T>> {
     state = AsyncData(current.copyWith(loadingMore: true));
     try {
       final result = await fetchPage(current.page + 1);
+      // Filter je u međuvremenu promijenjen, pa ovu listu više niko ne gleda
+      if (!ref.mounted) {
+        return;
+      }
       state = AsyncData(PagedList(
         items: [...current.items, ...result.items],
         totalCount: result.totalCount,
@@ -62,7 +66,9 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedList<T>> {
         hasMore: result.hasMore,
       ));
     } on ApiException catch (error) {
-      state = AsyncData(current.copyWith(loadingMore: false, loadMoreError: error));
+      if (ref.mounted) {
+        state = AsyncData(current.copyWith(loadingMore: false, loadMoreError: error));
+      }
     }
   }
 }

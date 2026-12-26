@@ -47,7 +47,7 @@ public sealed class SavingsGoalsController(ISavingsGoalService savingsGoalServic
         savingsGoalService.WithdrawAsync(id, request, cancellationToken);
 
     [HttpGet("{id:int}/movements")]
-    public Task<PagedResult<SavingsMovementResponse>> GetMovements(int id, [FromQuery] BaseSearchObject search,
+    public Task<PagedResult<SavingsMovementResponse>> GetMovements(int id, [FromQuery] SavingsMovementSearchObject search,
         CancellationToken cancellationToken) =>
         savingsGoalService.GetMovementsAsync(id, search, cancellationToken);
 }

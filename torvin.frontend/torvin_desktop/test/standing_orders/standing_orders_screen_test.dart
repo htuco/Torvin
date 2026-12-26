@@ -128,6 +128,21 @@ void main() {
     expect(api.sent('GET', _path).where((r) => r.url.queryParameters['pageSize'] == '10'), hasLength(2));
   });
 
+  testWidgets('filter ishoda ide na server i kreće od prve stranice', (tester) async {
+    final api = _api();
+    await pumpAdminAt(tester, api, '/standing-orders', session: adminSession(), size: const Size(1440, 1100));
+    await _tap(tester, find.text('Amra Hodžić'));
+    await _tap(tester, find.byTooltip('Sljedeći').last);
+
+    await _tap(tester, find.text('Neuspješni'));
+
+    expect(api.sent('GET', '$_path/31/executions').last.url.queryParameters, {
+      'page': '1',
+      'pageSize': '5',
+      'status': 'Failed',
+    });
+  });
+
   testWidgets('nalog bez pokušaja to kaže', (tester) async {
     await pumpAdminAt(tester, _api(noExecutions: true), '/standing-orders', session: adminSession());
     await _tap(tester, find.text('Amra Hodžić'));

@@ -78,10 +78,10 @@ class SavingsRepository {
       );
 
   /// Uplate i povlačenja, najnovija prva.
-  Future<PagedResult<SavingsMovementResponse>> movements(int id, {required int page}) async {
+  Future<PagedResult<SavingsMovementResponse>> movements(int id, {required int page, SavingsMovementType? type}) async {
     final json = await _api.get(
       '/savings-goals/$id/movements',
-      query: {'page': page, 'pageSize': PagedNotifier.pageSize},
+      query: {'page': page, 'pageSize': PagedNotifier.pageSize, 'type': type?.apiName},
     );
     return PagedResult.fromJson(json!, SavingsMovementResponse.fromJson);
   }

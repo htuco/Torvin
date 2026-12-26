@@ -16,11 +16,20 @@ String countText(int count, String one, String few, String many) {
 
 /// Segmenti za 2–4 međusobno isključive opcije, preko cijele širine.
 class TorvinSegmented<T> extends StatelessWidget {
-  const TorvinSegmented({super.key, required this.options, required this.selected, required this.onSelected});
+  const TorvinSegmented({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+    this.padding = const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+  });
 
   final List<(String label, T value)> options;
   final T selected;
   final ValueChanged<T> onSelected;
+
+  /// Nula unutar sadržaja koji već ima bočni razmak ekrana (historija na detaljima).
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +37,7 @@ class TorvinSegmented<T> extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+      padding: padding,
       child: Container(
         padding: const EdgeInsets.all(AppConstants.segmentInset),
         decoration: BoxDecoration(

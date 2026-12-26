@@ -734,3 +734,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: obavezna promjena samo na ekranu bi se zaobisla direktnim pozivom API-ja.
 - Rjesenje/odluke: oznaka je u tokenu, a middleware do promjene pusta samo novu lozinku i odjavu. Odluke administratora sistema (blokada kartice i korisnika, obavijest) mijenja samo on, sto se cita iz audit traga.
 - Sljedece: pretraga na listama koje je nemaju.
+
+### [2026-12-26] Pretraga i filteri na preostalim listama
+- Kontekst: obavijesti, kretanja stednje i pokusaji trajnog naloga su se mogli samo listati.
+- Danas uradjeno: obavijesti imaju pretragu po naslovu i tekstu, stednja filter uplata i povlacenja, a pokusaji filter po ishodu, na mobilnoj i na desktopu.
+- Problemi/blokade: prazna lista poslije filtera ne znaci da podataka nema.
+- Rjesenje/odluke: filter radi server, a prazan rezultat ima svoj tekst, na mobilnoj i dugme za povratak na sve. Tekst upisan neposredno prije prelaska na Novosti se ne gubi.
+- Sljedece: audit zapisi koji nedostaju.

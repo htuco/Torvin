@@ -74,6 +74,10 @@ class _SearchFieldState extends State<SearchField> {
   }
 
   void _syncClear() {
+    // Ekran je obrisao tekst, pa ni pretraga koja još čeka više ne važi. Brisanje tastaturom poslije ovoga zakaže novu
+    if (_controller.text.isEmpty) {
+      _debounce?.cancel();
+    }
     if (_hasText != _controller.text.isNotEmpty) {
       setState(() => _hasText = _controller.text.isNotEmpty);
     }
