@@ -11,6 +11,7 @@ public class TransactionTypeConfiguration : IEntityTypeConfiguration<Transaction
         builder.Property(t => t.Code).IsRequired().HasMaxLength(30);
         builder.Property(t => t.Name).IsRequired().HasMaxLength(50);
         builder.HasIndex(t => t.Code).IsUnique();
+        builder.HasIndex(t => t.Name).IsUnique();
 
         builder.HasData(
             Create(1, TransactionTypeCodes.Transfer, "Interni transfer"),

@@ -14,9 +14,12 @@ import 'password_dialog.dart';
 /// Okvir admin aplikacije (dizajn v3, `ADMIN-SHELL.md`): meni s grupama modula i korisničkim blokom lijevo, gornja
 /// traka i sadržaj rute desno.
 class AdminShell extends ConsumerWidget {
-  const AdminShell({super.key, required this.location, required this.child});
+  const AdminShell({super.key, required this.location, required this.canGoBack, required this.child});
 
   final String location;
+
+  /// Ekran je otvoren s drugog ekrana (npr. transakcija s Anomalija), pa gornja traka ima povratak na njega.
+  final bool canGoBack;
   final Widget child;
 
   static const List<_NavGroup> _groups = [
@@ -73,7 +76,7 @@ class AdminShell extends ConsumerWidget {
           Expanded(
             child: Column(
               children: [
-                const _TopBar(),
+                _TopBar(canGoBack: canGoBack),
                 Expanded(child: child),
               ],
             ),
@@ -440,9 +443,12 @@ class _ThemeToggle extends StatelessWidget {
   }
 }
 
-/// Gornja traka: samo brzi prekidač teme. Naslov stranice je u sadržaju, pa breadcrumba nema.
+/// Gornja traka: povratak na prethodni ekran, kad postoji, i brzi prekidač teme. Naslov stranice je u sadržaju, pa
+/// breadcrumba nema.
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  const _TopBar({required this.canGoBack});
+
+  final bool canGoBack;
 
   @override
   Widget build(BuildContext context) {
@@ -454,7 +460,18 @@ class _TopBar extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: scheme.outline)),
       ),
-      child: const Row(mainAxisAlignment: MainAxisAlignment.end, children: [_ThemeToggle()]),
+      child: Row(
+        children: [
+          if (canGoBack)
+            TextButton.icon(
+              onPressed: context.pop,
+              icon: const Icon(LucideIcons.arrowLeft, size: AppConstants.iconSize),
+              label: const Text('Nazad'),
+            ),
+          const Spacer(),
+          const _ThemeToggle(),
+        ],
+      ),
     );
   }
 }

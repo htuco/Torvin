@@ -24,6 +24,8 @@ public sealed class CurrencyService(
 {
     protected override string NotFoundMessage => "Valuta nije pronađena.";
 
+    protected override string Title => "Valuta";
+
     protected override IQueryable<Currency> AddFilter(IQueryable<Currency> query, CurrencySearchObject search)
     {
         if (!string.IsNullOrWhiteSpace(search.Fts))

@@ -260,7 +260,7 @@ class _AnomalyPanel extends ConsumerWidget {
                     style: PanelLinks.pairStyle,
                     onPressed: () {
                       ref.read(selectedCardProvider.notifier).select(cardId);
-                      context.go(AppRoutes.cards);
+                      context.push(AppRoutes.cards);
                     },
                     icon: const Icon(LucideIcons.creditCard, size: AppConstants.detailsActionIconSize),
                     label: const Text('Otvori karticu pošiljaoca'),
@@ -273,7 +273,7 @@ class _AnomalyPanel extends ConsumerWidget {
                   style: PanelLinks.pairStyle,
                   onPressed: () {
                     ref.read(selectedTransactionProvider.notifier).select(anomaly.transactionId);
-                    context.go(AppRoutes.transactions);
+                    context.push(AppRoutes.transactions);
                   },
                   icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.detailsActionIconSize),
                   label: const Text('Otvori transakciju'),
@@ -282,7 +282,7 @@ class _AnomalyPanel extends ConsumerWidget {
                   style: PanelLinks.pairStyle,
                   onPressed: () {
                     ref.read(selectedUserProvider.notifier).select(anomaly.senderUserId);
-                    context.go(AppRoutes.users);
+                    context.push(AppRoutes.users);
                   },
                   icon: const Icon(LucideIcons.user, size: AppConstants.detailsActionIconSize),
                   label: const Text('Otvori korisnika'),

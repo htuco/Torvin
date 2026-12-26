@@ -12,6 +12,7 @@ public class CardStatusConfiguration : IEntityTypeConfiguration<CardStatus>
         builder.Property(s => s.Name).IsRequired().HasMaxLength(50);
         builder.Property(s => s.Description).HasMaxLength(200);
         builder.HasIndex(s => s.Code).IsUnique();
+        builder.HasIndex(s => s.Name).IsUnique();
 
         builder.HasData(
             Create(1, CardStatusCodes.Pending, "Na čekanju", "Kartica čeka potvrdu kodom iz emaila."),

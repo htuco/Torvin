@@ -25,6 +25,8 @@ public sealed class TransactionStatusService(
 {
     protected override string NotFoundMessage => "Status transakcije nije pronađen.";
 
+    protected override string Title => "Status transakcije";
+
     protected override IQueryable<TransactionStatus> AddFilter(IQueryable<TransactionStatus> query, TransactionStatusSearchObject search)
     {
         if (!string.IsNullOrWhiteSpace(search.Fts))

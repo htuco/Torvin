@@ -25,6 +25,8 @@ public sealed class CardStatusService(
 {
     protected override string NotFoundMessage => "Status kartice nije pronađen.";
 
+    protected override string Title => "Status kartice";
+
     protected override IQueryable<CardStatus> AddFilter(IQueryable<CardStatus> query, CardStatusSearchObject search)
     {
         if (!string.IsNullOrWhiteSpace(search.Fts))

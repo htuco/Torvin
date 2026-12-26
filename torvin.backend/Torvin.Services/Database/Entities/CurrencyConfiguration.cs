@@ -12,6 +12,7 @@ public class CurrencyConfiguration : IEntityTypeConfiguration<Currency>
         builder.Property(c => c.Name).IsRequired().HasMaxLength(50);
         builder.Property(c => c.Symbol).IsRequired().HasMaxLength(5);
         builder.HasIndex(c => c.Code).IsUnique();
+        builder.HasIndex(c => c.Name).IsUnique();
 
         builder.HasData(
             Create(1, CurrencyCodes.BAM, "Konvertibilna marka", "KM"),

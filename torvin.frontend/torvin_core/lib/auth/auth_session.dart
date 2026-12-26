@@ -1,3 +1,5 @@
+import 'app_roles.dart';
+
 /// Prijavljen korisnik: odgovor `POST /auth/login`, isti oblik kao `LoginResponse` na backendu.
 class AuthSession {
   const AuthSession({
@@ -29,7 +31,7 @@ class AuthSession {
   final bool mustChangePassword;
 
   /// Administrator sistema (`AppRoles.SystemAdmin`): upravlja administratorima, a njegove odluke drugi ne mijenjaju.
-  bool get isSystemAdmin => role == 'SystemAdmin';
+  bool get isSystemAdmin => role == AppRoles.systemAdmin;
 
   bool get isExpired => !DateTime.now().toUtc().isBefore(expiresAt);
 

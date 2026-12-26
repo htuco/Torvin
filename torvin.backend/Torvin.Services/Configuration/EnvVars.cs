@@ -6,6 +6,7 @@ public static class EnvVars
     public const string DbHost = "DB_HOST";
     public const string DbPort = "DB_PORT";
     public const string DbName = "DB_NAME";
+    public const string DbUser = "DB_USER";
     public const string SqlSaPassword = "SQL_SA_PASSWORD";
 
     public const string JwtKey = "JWT_KEY";

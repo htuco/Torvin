@@ -40,6 +40,7 @@ public class OptionsValidationTests
         Assert.Contains("DB_HOST nije zadan.", exception.Message);
         Assert.Contains("DB_PORT", exception.Message);
         Assert.Contains("DB_NAME nije zadan.", exception.Message);
+        Assert.Contains("DB_USER nije zadan.", exception.Message);
         Assert.Contains("SQL_SA_PASSWORD nije zadan.", exception.Message);
     }
 

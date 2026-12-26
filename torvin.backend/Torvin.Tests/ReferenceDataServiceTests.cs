@@ -195,6 +195,23 @@ public class ReferenceDataServiceTests
     }
 
     [Fact]
+    public async Task InsertAndUpdate_DuplicateNameWithNewCode_Throws()
+    {
+        await using var context = await NewContextAsync();
+        var service = Currencies(context);
+
+        var insert = await Assert.ThrowsAsync<BusinessException>(() => service.InsertAsync(
+            new CurrencyInsertRequest { Code = "CHF", Name = " Euro ", Symbol = "Fr" }));
+        var created = await service.InsertAsync(new CurrencyInsertRequest { Code = "CHF", Name = " Franak", Symbol = "Fr" });
+        var update = await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(created.Id,
+            new CurrencyUpdateRequest { Name = "Euro", Symbol = "Fr" }));
+
+        Assert.Equal("Valuta s nazivom Euro već postoji.", insert.Message);
+        Assert.Equal(insert.Message, update.Message);
+        Assert.Equal("Franak", created.Name);
+    }
+
+    [Fact]
     public async Task InsertAndUpdate_DuplicateCategoryName_ThrowsButOwnNameIsAllowed()
     {
         await using var context = await NewContextAsync();
