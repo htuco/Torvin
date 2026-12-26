@@ -230,7 +230,7 @@ class _AnomalyPanel extends ConsumerWidget {
                 title: 'Pregled',
                 first: false,
                 items: [
-                  InfoItem('Pregledao', anomaly.reviewedBy ?? '—'),
+                  InfoItem('Pregledao', anomaly.reviewedBy ?? '—', starred: anomaly.isReviewerSystemAdmin),
                   InfoItem('Vrijeme', DateFormatter.dateTimeComma(anomaly.reviewedAt!)),
                   InfoItem('Napomena', anomaly.reviewNote ?? '—', wide: true),
                 ],

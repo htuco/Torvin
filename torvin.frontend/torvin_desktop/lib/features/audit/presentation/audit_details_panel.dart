@@ -25,7 +25,7 @@ class AuditDetailsPanel extends StatelessWidget {
             PanelSection(
               title: 'Detalji',
               items: [
-                InfoItem('Akter', log.actor),
+                InfoItem('Akter', log.actor, starred: log.isActorSystemAdmin),
                 InfoItem('Vrijeme', DateFormatter.dateTimeComma(log.createdAt)),
                 InfoItem('Zapis', AuditLabels.entityType(log.entityType)),
                 if (log.description case final description?) InfoItem('Opis', description, wide: true),

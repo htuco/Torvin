@@ -79,6 +79,7 @@ app.UseCors(policy => policy.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyM
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<PasswordChangeMiddleware>();
 
 app.MapControllers();
 

@@ -727,3 +727,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: forma je zajednicka s mobilnom, pa izmjena nije smjela promijeniti njen izgled.
 - Rjesenje/odluke: razlike su parametri forme, a mobilna zadrzava stare vrijednosti. Blokiran racun i dalje pokazuje svoj razlog, ne "pogresni podaci".
 - Sljedece: administrator sistema koji dodaje administratore.
+
+### [2026-12-26] Administrator sistema
+- Kontekst: jedini administrator je bio onaj iz seeda, a novi se nije mogao dodati.
+- Danas uradjeno: nova rola Administrator sistema. Dodaje administratore bez registracije, postavlja im novu lozinku i deaktivira ih. Server napravi privremenu lozinku, prikaze je jednom, a administrator je mora promijeniti pri prvoj prijavi.
+- Problemi/blokade: obavezna promjena samo na ekranu bi se zaobisla direktnim pozivom API-ja.
+- Rjesenje/odluke: oznaka je u tokenu, a middleware do promjene pusta samo novu lozinku i odjavu. Odluke administratora sistema (blokada kartice i korisnika, obavijest) mijenja samo on, sto se cita iz audit traga.
+- Sljedece: pretraga na listama koje je nemaju.

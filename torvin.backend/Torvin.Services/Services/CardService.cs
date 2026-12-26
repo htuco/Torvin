@@ -82,6 +82,7 @@ public sealed class CardService(
     public static readonly string ResendTooSoon =
         $"Novi kod možete tražiti {EmailCodeService.ResendInterval.TotalSeconds:0} sekundi poslije prethodnog.";
     public const string BlockedByAdmin = "Karticu je blokirao administrator. Obratite se podršci.";
+    public const string BlockedBySystemAdmin = "Karticu je blokirao administrator sistema, pa njen status mijenja samo on.";
     public const string CloseNeedsZeroBalance = "Kartica s balansom većim od 0 ne može se zatvoriti.";
     public const string OnlyActiveDefault = "Samo aktivna kartica može biti primarna.";
     public const string Conflict = "Kartica je u međuvremenu promijenjena. Osvježite podatke i pokušajte ponovo.";
@@ -317,9 +318,18 @@ public sealed class CardService(
             ?? throw ValidationException.ForField("cardStatusId", StatusMissing);
 
         CardStateMachine.EnsureCanChange(card.CardStatus.Code, target.Code, CardActor.Admin);
-        if (card.CardStatus.Code == target.Code && (await BlockedByAdminAsync([card.Id], cancellationToken)).Contains(card.Id))
+        if (card.CardStatus.Code == CardStatusCodes.Blocked
+            && (await BlockedByAdminAsync([card.Id], cancellationToken)).TryGetValue(card.Id, out var blockedBy))
         {
-            throw new BusinessException(CardStateMachine.SameStatus);
+            if (blockedBy == AppRoles.SystemAdmin && currentUser.Role != AppRoles.SystemAdmin)
+            {
+                throw new ForbiddenException(BlockedBySystemAdmin);
+            }
+
+            if (target.Code == CardStatusCodes.Blocked)
+            {
+                throw new BusinessException(CardStateMachine.SameStatus);
+            }
         }
 
         if (target.Code == CardStatusCodes.Closed && card.Balance > 0)
@@ -366,7 +376,7 @@ public sealed class CardService(
         }
 
         if (card.CardStatus.Code == CardStatusCodes.Blocked
-            && (await BlockedByAdminAsync([card.Id], cancellationToken)).Contains(card.Id))
+            && (await BlockedByAdminAsync([card.Id], cancellationToken)).ContainsKey(card.Id))
         {
             logger.LogInformation("Karticu {CardId} je blokirao administrator, pa ističe tek poslije deblokade.", card.Id);
             return false;
@@ -396,7 +406,7 @@ public sealed class CardService(
             .ToListAsync(cancellationToken);
         var byAdmin = await BlockedByAdminAsync(
             [.. cards.Where(c => c.CardStatus.Code == CardStatusCodes.Blocked).Select(c => c.Id)], cancellationToken);
-        cards.RemoveAll(c => c.CardStatus.Code == CardStatusCodes.Blocked && byAdmin.Contains(c.Id));
+        cards.RemoveAll(c => c.CardStatus.Code == CardStatusCodes.Blocked && byAdmin.ContainsKey(c.Id));
         if (cards.Count == 0)
         {
             return;
@@ -553,15 +563,16 @@ public sealed class CardService(
     // Korisnik ne može sam poništiti blokadu koju je postavio administrator
     private async Task EnsureNotBlockedByAdminAsync(int cardId, CancellationToken cancellationToken)
     {
-        if ((await BlockedByAdminAsync([cardId], cancellationToken)).Contains(cardId))
+        if ((await BlockedByAdminAsync([cardId], cancellationToken)).ContainsKey(cardId))
         {
             throw new BusinessException(BlockedByAdmin);
         }
     }
 
     // Ko je karticu blokirao zna samo audit trag, a odlučuje posljednje blokiranje svake kartice. Jedan upit
-    // vrati sva blokiranja traženih kartica (ima ih malo po kartici), a posljednje po kartici se bira u memoriji
-    private async Task<HashSet<int>> BlockedByAdminAsync(IReadOnlyCollection<int> cardIds,
+    // vrati sva blokiranja traženih kartica (ima ih malo po kartici), a posljednje po kartici se bira u memoriji.
+    // Vraća samo kartice koje je blokirao administrator, s njegovom rolom
+    private async Task<Dictionary<int, string>> BlockedByAdminAsync(IReadOnlyCollection<int> cardIds,
         CancellationToken cancellationToken)
     {
         var blocks = await context.AuditLogs.AsNoTracking()
@@ -578,10 +589,9 @@ public sealed class CardService(
 
         return blocks
             .GroupBy(b => b.EntityId)
-            .Where(g => g.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id).First().Role
-                == AppRoles.Admin)
-            .Select(g => g.Key)
-            .ToHashSet();
+            .Select(g => g.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id).First())
+            .Where(b => AppRoles.IsAdministrator(b.Role))
+            .ToDictionary(b => b.EntityId, b => b.Role!);
     }
 
     // Oznaka blokade administratora za karticu i listu. Audit se čita samo za blokirane kartice, jednim upitom
@@ -597,7 +607,9 @@ public sealed class CardService(
         }
 
         var byAdmin = await BlockedByAdminAsync(blockedIds, cancellationToken);
-        return [.. cards.Select(c => byAdmin.Contains(c.Id) ? c with { IsBlockedByAdmin = true } : c)];
+        return [.. cards.Select(c => byAdmin.TryGetValue(c.Id, out var role)
+            ? c with { IsBlockedByAdmin = true, IsBlockedBySystemAdmin = role == AppRoles.SystemAdmin }
+            : c)];
     }
 
     private Task<CardStatus> StatusAsync(string code, CancellationToken cancellationToken) =>

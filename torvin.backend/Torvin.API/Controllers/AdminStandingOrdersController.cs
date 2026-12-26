@@ -12,7 +12,7 @@ namespace Torvin.API.Controllers;
 // njegov vlasnik, a admin ga može samo otkazati uz razlog (upute §7)
 [ApiController]
 [Route("admin/standing-orders")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminStandingOrdersController(IStandingOrderService standingOrderService) : ControllerBase
 {
     [HttpGet]

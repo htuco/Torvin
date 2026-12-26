@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Torvin.API.Middleware;
 using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Services.Services;
@@ -18,6 +19,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         authService.LoginAsync(request, cancellationToken);
 
     [HttpPost("logout")]
+    [AllowTemporaryPassword]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
         await authService.LogoutAsync(cancellationToken);

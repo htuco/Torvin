@@ -10,4 +10,7 @@ public static class TorvinClaims
     public const string ExpiresAt = JwtRegisteredClaimNames.Exp;
     public const string Role = "role";
     public const string TokenVersion = "ver";
+
+    // Postoji samo u tokenu izdatom na privremenu lozinku
+    public const string PasswordChangeRequired = "pwd_change";
 }

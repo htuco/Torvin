@@ -17,6 +17,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         // Istovremeni pogrešni pokušaji prijave: upis brojača uspijeva samo ako ga niko nije promijenio u međuvremenu
         builder.Property(u => u.FailedLoginCount).IsConcurrencyToken();
 
+        // Upis započet prije nove lozinke ne smije proći poslije nje, jer bi izdao token nove verzije
+        builder.Property(u => u.TokenVersion).IsConcurrencyToken();
+
         builder.HasIndex(u => u.Username).IsUnique();
         builder.HasIndex(u => u.Email).IsUnique();
 

@@ -11,18 +11,30 @@ public sealed record IssuedToken(string Token, string TokenId, DateTime ExpiresA
 
 public interface IJwtTokenService
 {
-    IssuedToken Issue(int userId, string role, int tokenVersion);
+    IssuedToken Issue(int userId, string role, int tokenVersion, bool mustChangePassword = false);
 }
 
 // Token potpisan ključem iz JWT_KEY. Jti je jedinstven po tokenu, da se pri odjavi može opozvati baš taj token
 public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 {
-    public IssuedToken Issue(int userId, string role, int tokenVersion)
+    public IssuedToken Issue(int userId, string role, int tokenVersion, bool mustChangePassword = false)
     {
         var jwt = options.Value;
         var now = DateTime.UtcNow;
         var tokenId = Guid.NewGuid().ToString("N");
         var expiresAt = now.AddMinutes(jwt.ExpiresMinutes);
+
+        var claims = new Dictionary<string, object>
+        {
+            [TorvinClaims.UserId] = userId.ToString(CultureInfo.InvariantCulture),
+            [TorvinClaims.Role] = role,
+            [TorvinClaims.TokenId] = tokenId,
+            [TorvinClaims.TokenVersion] = tokenVersion,
+        };
+        if (mustChangePassword)
+        {
+            claims[TorvinClaims.PasswordChangeRequired] = true;
+        }
 
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
@@ -31,13 +43,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             IssuedAt = now,
             NotBefore = now,
             Expires = expiresAt,
-            Claims = new Dictionary<string, object>
-            {
-                [TorvinClaims.UserId] = userId.ToString(CultureInfo.InvariantCulture),
-                [TorvinClaims.Role] = role,
-                [TorvinClaims.TokenId] = tokenId,
-                [TorvinClaims.TokenVersion] = tokenVersion,
-            },
+            Claims = claims,
             SigningCredentials = new SigningCredentials(SigningKey(jwt.Key), SecurityAlgorithms.HmacSha256),
         });
 

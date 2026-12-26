@@ -609,6 +609,39 @@ Authorization: Bearer {{desktop.response.body.token}}
 GET {{baseUrl}}/admin/reports/cards/pdf
 Authorization: Bearer {{desktop.response.body.token}}
 
+### 98. Prijava administratora sistema (200)
+# @name system
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "login": "system", "password": "test", "app": "Desktop" }
+
+### 99. Novi administrator (201, temporaryPassword samo u ovom odgovoru; s tokenom "desktop" 403)
+# @name administrator
+POST {{baseUrl}}/system/administrators
+Authorization: Bearer {{system.response.body.token}}
+Content-Type: application/json
+
+{ "firstName": "Ana", "lastName": "Anić", "username": "ana.anic", "email": "ana.anic@torvin.local" }
+
+### 100. Prva prijava s privremenom lozinkom (200, mustChangePassword true)
+# @name temporary
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "login": "ana.anic", "password": "{{administrator.response.body.temporaryPassword}}", "app": "Desktop" }
+
+### 101. S tim tokenom ništa drugo nije dostupno (403, "Prvo promijenite privremenu lozinku.")
+GET {{baseUrl}}/admin/users
+Authorization: Bearer {{temporary.response.body.token}}
+
+### 102. Promjena privremene lozinke (200, novi token bez oznake)
+PUT {{baseUrl}}/me/password
+Authorization: Bearer {{temporary.response.body.token}}
+Content-Type: application/json
+
+{ "currentPassword": "{{administrator.response.body.temporaryPassword}}", "newPassword": "{{password}}", "confirmPassword": "{{password}}" }
+
 ### 8. Novi kod za potvrdu emaila (uvijek 204, kod stiže samo za nepotvrđen aktivan račun)
 POST {{baseUrl}}/auth/resend-verification
 Content-Type: application/json

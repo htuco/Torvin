@@ -38,6 +38,11 @@ public static class AuditActions
     public const string UserDeactivated = "UserDeactivated";
     public const string UserActivated = "UserActivated";
 
+    // Administrator sistema dodaje administratora i postavlja mu novu privremenu lozinku. Deaktivacija i aktivacija
+    // administratora imaju iste akcije kao kod korisnika. Lozinke nema u zapisu
+    public const string AdministratorCreated = "AdministratorCreated";
+    public const string AdministratorPasswordReset = "AdministratorPasswordReset";
+
     // Admin je pregledao označenu transakciju: ishod i napomena
     public const string AnomalyReviewed = "AnomalyReviewed";
 }

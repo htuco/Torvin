@@ -35,6 +35,7 @@ class AnomalyResponse {
     required this.reviewNote,
     required this.reviewedAt,
     required this.reviewedBy,
+    this.isReviewerSystemAdmin = false,
   });
 
   factory AnomalyResponse.fromJson(Map<String, dynamic> json) => AnomalyResponse(
@@ -63,6 +64,7 @@ class AnomalyResponse {
     reviewedBy: json['reviewedByFirstName'] == null
         ? null
         : '${json['reviewedByFirstName']} ${json['reviewedByLastName']}',
+    isReviewerSystemAdmin: json['isReviewerSystemAdmin'] as bool? ?? false,
   );
 
   /// Šalje se uz ishod pregleda. Ne prikazuje se.
@@ -98,6 +100,7 @@ class AnomalyResponse {
   final String? reviewNote;
   final DateTime? reviewedAt;
   final String? reviewedBy;
+  final bool isReviewerSystemAdmin;
 
   /// Šta pregled kaže o transakciji. Ispod praga se ne pregleda.
   (String, StatusTone) get review => switch (outcome) {

@@ -180,6 +180,7 @@ class CardStatusChange {
     required this.description,
     required this.actor,
     required this.createdAt,
+    this.isActorSystemAdmin = false,
   });
 
   /// `null` kad zapis nema stari status.
@@ -188,6 +189,7 @@ class CardStatusChange {
   final String? description;
   final String actor;
   final DateTime createdAt;
+  final bool isActorSystemAdmin;
 }
 
 /// Historija statusa je u audit tragu, u kojem su kodovi statusa.
@@ -208,6 +210,7 @@ final cardHistoryProvider = FutureProvider.autoDispose.family<PagedResult<CardSt
           description: log.description,
           actor: log.actor,
           createdAt: log.createdAt,
+          isActorSystemAdmin: log.isActorSystemAdmin,
         ),
     ],
     totalCount: logs.totalCount,

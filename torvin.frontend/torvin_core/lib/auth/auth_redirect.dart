@@ -10,17 +10,24 @@ String? authRedirect({
   required String splash,
   required String login,
   required String home,
+  // Ekran obavezne promjene lozinke; dok je lozinka privremena, drugi se ne otvara
+  String? passwordChange,
 }) {
   // Dok se sesija čita iz skladišta, ne prikazuje se ni prijava ni zaštićeni ekran
   if (auth.isLoading && !auth.hasValue) {
     return location == splash ? null : splash;
   }
 
-  if (auth.value == null) {
+  final session = auth.value;
+  if (session == null) {
     return publicRoutes.contains(location) ? null : login;
   }
 
-  if (location == splash || publicRoutes.contains(location)) {
+  if (session.mustChangePassword && passwordChange != null) {
+    return location == passwordChange ? null : passwordChange;
+  }
+
+  if (location == splash || location == passwordChange || publicRoutes.contains(location)) {
     return home;
   }
 

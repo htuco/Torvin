@@ -11,7 +11,7 @@ namespace Torvin.API.Controllers;
 // odobravanjem poništenja
 [ApiController]
 [Route("admin/transactions")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminTransactionsController(ITransactionService transactionService) : ControllerBase
 {
     [HttpGet]

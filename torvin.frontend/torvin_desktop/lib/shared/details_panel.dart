@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import 'system_admin.dart';
+
 // Dijelovi panela detalja desno od tabele (2d), zajednički za sve ekrane s detaljima
 
 /// Kartica sadržaja i panela (v3): zaobljenje 12, ivica i bez sjene. Sadržaj je unutar ivice i odsječen po
@@ -58,12 +60,22 @@ class PanelError extends StatelessWidget {
 
 /// Zaglavlje panela koji samo čita: ikona u krugu tinta primarne, naslov 18/24 sa statusom ispod i X (2d).
 class PanelHeader extends StatelessWidget {
-  const PanelHeader({super.key, required this.icon, required this.title, required this.onClose, this.status});
+  const PanelHeader({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onClose,
+    this.status,
+    this.starred = false,
+  });
 
   final IconData icon;
   final String title;
   final Widget? status;
   final VoidCallback onClose;
+
+  /// Naslov je ime administratora sistema.
+  final bool starred;
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +100,7 @@ class PanelHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.titleLarge),
+                StarredName(name: Text(title, style: theme.textTheme.titleLarge), starred: starred),
                 if (status case final status?) ...[const SizedBox(height: AppConstants.spacingXS), status],
               ],
             ),
@@ -263,7 +275,7 @@ class PanelContentSection extends StatelessWidget {
 }
 
 class InfoItem {
-  const InfoItem(this.label, this.value, {this.wide = false, this.strong = false});
+  const InfoItem(this.label, this.value, {this.wide = false, this.strong = false, this.starred = false});
 
   final String label;
   final String value;
@@ -273,6 +285,9 @@ class InfoItem {
 
   /// Iznos: 14/600 kao "Ukupan balans" u 2d.
   final bool strong;
+
+  /// Vrijednost je ime administratora sistema.
+  final bool starred;
 }
 
 /// Mreža dvije kolone iz 2d: labela 13/18 sekundarna iznad vrijednosti 13/18 500, razmak 12 između redova i 16
@@ -329,7 +344,13 @@ class _InfoCell extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(info.label, style: text?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        Text(info.value, style: info.strong ? theme.textTheme.titleSmall : text?.copyWith(fontWeight: FontWeight.w500)),
+        StarredName(
+          name: Text(
+            info.value,
+            style: info.strong ? theme.textTheme.titleSmall : text?.copyWith(fontWeight: FontWeight.w500),
+          ),
+          starred: info.starred,
+        ),
       ],
     );
   }

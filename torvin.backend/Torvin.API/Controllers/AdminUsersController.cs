@@ -12,7 +12,7 @@ namespace Torvin.API.Controllers;
 // Obje akcije vraćaju osvježen detalj
 [ApiController]
 [Route("admin/users")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminUsersController(IUserService userService) : ControllerBase
 {
     [HttpGet]

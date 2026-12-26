@@ -21,6 +21,7 @@ namespace Torvin.Services.Seed;
 public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyDetector, ILogger<DataSeeder> logger)
 {
     public const string DemoPassword = "test";
+    public const string SystemAdministratorUsername = "system";
     internal const decimal MobileMainInitialBalance = 6000m;
     private const string BamCode = CurrencyCodes.BAM;
 
@@ -55,6 +56,54 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
     private Dictionary<string, TransactionCategory> _categories = [];
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
+    {
+        await SeedDemoDataAsync(cancellationToken);
+        await EnsureSystemAdministratorAsync(cancellationToken);
+    }
+
+    // Administrator sistema se ne može dodati kroz aplikaciju, pa ga dobije i baza koja već ima podatke. Zauzeto ime se ne
+    // dira, da start API-ja ne padne
+    private async Task EnsureSystemAdministratorAsync(CancellationToken cancellationToken)
+    {
+        if (await context.Users.AnyAsync(u => u.Role.Name == AppRoles.SystemAdmin, cancellationToken))
+        {
+            return;
+        }
+
+        var email = $"{SystemAdministratorUsername}@torvin.local";
+        if (await context.Users.AnyAsync(u => u.Username == SystemAdministratorUsername || u.Email == email, cancellationToken))
+        {
+            logger.LogWarning("Administrator sistema nije dodan: korisničko ime {Username} je zauzeto.",
+                SystemAdministratorUsername);
+            return;
+        }
+
+        var user = new User
+        {
+            Username = SystemAdministratorUsername,
+            FirstName = "Mirza",
+            LastName = "Hadžić",
+            Email = email,
+            Role = await context.Roles.SingleAsync(r => r.Name == AppRoles.SystemAdmin, cancellationToken),
+            EmailConfirmed = true,
+        };
+        context.Users.Add(user);
+        context.UserPasswords.Add(new UserPassword { User = user, PasswordHash = PasswordHasher.Hash(DemoPassword) });
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            // Dva API-ja su krenula u isto vrijeme, pa ga je drugi već dodao
+            logger.LogWarning(ex, "Administrator sistema nije dodan, jer ga je već dodao drugi proces.");
+            return;
+        }
+
+        logger.LogInformation("Dodan je administrator sistema {UserId}.", user.Id);
+    }
+
+    private async Task SeedDemoDataAsync(CancellationToken cancellationToken)
     {
         if (await context.Users.AnyAsync(cancellationToken))
         {

@@ -26,8 +26,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         loginHint: 'npr. admin@torvin.ba',
         passwordHint: 'Vaša lozinka',
         fieldGap: AdminAuthStyle.fieldGap,
-        // Dugme je 6 dalje od polja nego polja međusobno
-        submitGap: AdminAuthStyle.fieldGap + 6,
+        submitGap: AdminAuthStyle.submitGap,
         topGap: 0,
         passwordIconSize: AdminAuthStyle.eyeIconSize,
         submitIcon: LucideIcons.arrowRight,

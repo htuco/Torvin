@@ -12,7 +12,7 @@ namespace Torvin.API.Controllers;
 // odbijanje traži obrazloženje. Obje akcije vraćaju osvježen detalj
 [ApiController]
 [Route("admin/reversal-requests")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminReversalRequestsController(IReversalRequestService reversalRequestService,
     ITransactionService transactionService) : ControllerBase
 {

@@ -13,6 +13,7 @@ class AuditLogResponse {
     required this.newValues,
     required this.description,
     required this.createdAt,
+    this.isActorSystemAdmin = false,
   });
 
   factory AuditLogResponse.fromJson(Map<String, dynamic> json) => AuditLogResponse(
@@ -25,6 +26,7 @@ class AuditLogResponse {
     newValues: _values(json['newValues'] as String?),
     description: json['description'] as String?,
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
+    isActorSystemAdmin: json['actorUserRoleName'] == 'SystemAdmin',
   );
 
   /// Označava odabran red. Ne prikazuje se.
@@ -39,6 +41,7 @@ class AuditLogResponse {
   final Map<String, dynamic> newValues;
   final String? description;
   final DateTime createdAt;
+  final bool isActorSystemAdmin;
 
   /// Zapis bez korisnika je akcija sistema (npr. izvršenje trajnog naloga).
   String get actor => actorFirstName == null ? 'Sistem' : '$actorFirstName $actorLastName';

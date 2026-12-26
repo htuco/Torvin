@@ -12,7 +12,7 @@ namespace Torvin.API.Controllers;
 // otkazati uz razlog (upute §7)
 [ApiController]
 [Route("admin/money-requests")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminMoneyRequestsController(IMoneyRequestService moneyRequestService) : ControllerBase
 {
     [HttpGet]

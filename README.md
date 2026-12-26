@@ -190,6 +190,10 @@ Testni korisnici nastaju seedom baze pri prvom startu API-ja:
 |---|---|---|
 | Desktop | `desktop` | `test` |
 | Mobilna | `mobile` | `test` |
+| Desktop, administrator sistema | `system` | `test` |
+
+Administrator sistema radi sve što i administrator (`desktop`), a uz to dodaje i deaktivira administratore. Ako ga baza nema,
+dobije ga pri startu API-ja i kad već ima druge podatke (osim ako je ime `system` već zauzeto; tada start upiše upozorenje u log).
 
 Seed upisuje i još sedam korisnika (lozinka `test`, jedan blokiran), kartice u svim statusima, oko 100
 transakcija kroz zadnjih 100 dana (i nekoliko današnjih), zahtjeve za novac i poništenja u svim stanjima, trajne naloge, štednju,
@@ -220,6 +224,9 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
   ("Račun je blokiran"). Uz svaki zahtjev server provjerava da li je račun aktivan; odgovor drži u kešu minut, a
   blokiranje i aktivacija ga brišu. Keš je u procesu API-ja, a API radi kao jedna instanca.
 - Promjena i reset lozinke poništavaju sve ranije tokene računa (token nosi verziju koju server poredi).
+- Novi administrator dobija privremenu lozinku. Dok je ne promijeni, njegov token smije pozvati samo `PUT /me/password` i
+  `POST /auth/logout`, a sve ostalo vraća 403. To provjerava server (`PasswordChangeMiddleware`), a desktop dotle prikazuje samo
+  ekran za novu lozinku.
 - Registracija ne prima rolu: svaki novi račun je `User`, s nepotvrđenim emailom. Na email stiže šestocifreni
   kod koji važi 15 minuta. Prijava prije potvrde vraća 403 i šalje novi kod (najviše jednom u minuti).
 - Zaboravljena lozinka uvijek vraća isti odgovor, i za email koji ne postoji. Kod za reset važi 30 minuta, a
@@ -303,7 +310,7 @@ je redoslijed stalan, za padajuće liste.
 - Zapis koji se koristi ne može se obrisati, a poruka kaže gdje se koristi, npr. "Valuta EUR se koristi i ne
   može se obrisati (kartice: 2, transakcije: 3)." Broje se i mekano obrisani budžeti i ciljevi štednje, jer
   red u bazi i dalje postoji.
-- **Role se samo čitaju.** Prava u kodu su vezana za tačno dvije role (`Admin` i `User`), pa nova rola ne bi
+- **Role se samo čitaju.** Prava u kodu su vezana za tri role (`User`, `Admin` i `SystemAdmin`), pa nova rola ne bi
   imala nikakvo dejstvo, a brisanje postojeće bi zaključalo sve njene korisnike. Lista služi za izbor role pri
   upravljanju korisnicima.
 - Prva stranica bez pretrage i filtera (ono što puni dropdown) je keširana 10 minuta, a svaka izmjena preko
@@ -376,7 +383,8 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 - Odgovor kartice ima `isBlockedByAdmin`: `true` kad je kartica blokirana, a posljednju blokadu je postavio
   administrator. Vlasnik je tada ne može sam deblokirati ni prijaviti (s prijavljene kartice bi prebacio balans i zaobišao
   blokadu), pa mobilna ta dugmad unaprijed onemogući. Admin je može deblokirati ili sam označiti kao izgubljenu. Oznaka se čita iz
-  audit traga jednim upitom po stranici, i to samo za blokirane kartice.
+  audit traga jednim upitom po stranici, i to samo za blokirane kartice. `isBlockedBySystemAdmin` kaže da je to bio administrator
+  sistema, pa njen status ne mijenja ni običan administrator.
 - Svaka promjena statusa ostaje u audit tragu (ko, kad, stari i novi status, razlog) i šalje poruku u red
   `card-status`, iz koje Worker pravi notifikaciju vlasniku (vidi Notifikacije).
 
@@ -709,7 +717,7 @@ vrijednosti). Knjiženje korektivne transakcije ima admina kao aktera. Bilježe 
 
 ## Administracija
 
-Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
+Rute desktop aplikacije, za role `Admin` i `SystemAdmin` (korisnik dobija 403).
 
 | Ruta | Šta |
 |---|---|
@@ -733,6 +741,25 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
 - **Aktivacija** vraća pristup i šalje email, ali ne vraća kartice: ne zna se koje je admin blokirao ranije, pa ih
   vraća ručno (`PUT /admin/cards/{id}/status`). Korisnik ih ne može sam deblokirati ni prijaviti.
 - Status korisnika nije kolona: `Blocked` je račun koji nije aktivan, `Unverified` aktivan bez potvrđenog emaila.
+
+### Administratori
+
+Upravljanje administratorima je samo za administratora sistema (`SystemAdmin`); administrator i korisnik dobijaju 403.
+
+| Ruta | Šta |
+|---|---|
+| `GET /system/administrators` | administratori, zadnji dodan prvi; filter `isActive`, `fts` po imenu, korisničkom imenu i emailu |
+| `POST /system/administrators` | novi administrator: `firstName`, `lastName`, `username`, `email`; odgovor (201) jedini put sadrži privremenu lozinku |
+| `POST /system/administrators/{id}/password` | nova privremena lozinka; stara i svi tokeni odmah prestaju važiti |
+| `POST /system/administrators/{id}/deactivate` | deaktivacija uz `reason` (5–200 znakova) |
+| `POST /system/administrators/{id}/activate` | ponovna aktivacija |
+
+- **Privremenu lozinku** pravi server (`RandomNumberGenerator`, 16 znakova). U bazi je samo hash, a u email, log i audit ne ide:
+  administrator sistema je prepiše ili kopira dok je dijalog otvoren i preda je lično. Email javlja samo da je račun otvoren.
+- **Odluke administratora sistema običan administrator ne mijenja** (403 s razlogom, a na desktopu je dugme onemogućeno): karticu
+  koju je on blokirao, korisnika kojeg je on blokirao i obavijest koju je on objavio. Obrnuto smije. Uz njegovo ime svuda stoji zvjezdica.
+- Račun administratora sistema se ne mijenja ni preko ovih ruta i ne može se dodati kroz aplikaciju.
+- Administratori se ne brišu, nego deaktiviraju, da audit trag zadrži ko je šta uradio.
 
 ### Obavijesti (News)
 

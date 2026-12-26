@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Torvin.API.Middleware;
 using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Services.Services;
@@ -21,6 +22,7 @@ public sealed class MeController(IProfileService profileService, IAuthService au
 
     // Vraća novi token: promjena lozinke poništava sve ranije izdane, i onaj kojim je zahtjev poslan
     [HttpPut("password")]
+    [AllowTemporaryPassword]
     public Task<LoginResponse> ChangePassword(PasswordChangeRequest request, CancellationToken cancellationToken) =>
         authService.ChangePasswordAsync(request, cancellationToken);
 

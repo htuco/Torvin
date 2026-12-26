@@ -47,6 +47,7 @@ public sealed class UserService(
     public const string NotFound = "Korisnik nije pronađen.";
     public const string PhotoNotFound = "Korisnik nema sliku.";
     public const string AdminCannotBeBlocked = "Administratorski račun se ne može blokirati.";
+    public const string BlockedBySystemAdmin = "Korisnika je blokirao administrator sistema, pa ga aktivira samo on.";
     public const string Conflict = "Stanje korisnika se upravo promijenilo. Osvježite podatke i pokušajte ponovo.";
 
     public Task<PagedResult<UserResponse>> GetAllAsync(UserSearchObject search,
@@ -92,7 +93,8 @@ public sealed class UserService(
             new AdminCardSearchObject { UserId = id, PageSize = BaseSearchObject.MaxPageSize }, cancellationToken);
         var transactions = await transactionService.GetAllAsync(
             new AdminTransactionSearchObject { UserId = id, PageSize = RecentTransactionCount }, cancellationToken);
-        return new UserDetailResponse(user, balances, cards.Items, transactions.Items);
+        var blockedBySystemAdmin = user.Status == UserStatus.Blocked && await BlockedBySystemAdminAsync(id, cancellationToken);
+        return new UserDetailResponse(user, balances, cards.Items, transactions.Items, blockedBySystemAdmin);
     }
 
     public async Task<UserDetailResponse> BlockAsync(int id, UserBlockRequest request,
@@ -134,6 +136,12 @@ public sealed class UserService(
         await using (var transaction = await context.Database.BeginTransactionAsync(cancellationToken))
         {
             await SetActiveAsync(id, true, UserStateMachine.NotBlocked, cancellationToken);
+            // Poslije upisa, koji drži red korisnika, pa se nova blokada ne može provući između provjere i aktivacije
+            if (currentUser.Role != AppRoles.SystemAdmin && await BlockedBySystemAdminAsync(id, cancellationToken))
+            {
+                throw new ForbiddenException(BlockedBySystemAdmin);
+            }
+
             audit.Add(AuditActions.UserActivated, nameof(User), id, currentUser.UserId,
                 new { IsActive = false }, new { IsActive = true }, null);
             await SaveAsync(cancellationToken);
@@ -174,6 +182,15 @@ public sealed class UserService(
 
         return new UserForChange(user.FirstName, user.Email, user.Status);
     }
+
+    // Ko je blokirao račun zna samo audit trag, a odlučuje posljednja blokada
+    private async Task<bool> BlockedBySystemAdminAsync(int id, CancellationToken cancellationToken) =>
+        await context.AuditLogs.AsNoTracking()
+            .Where(a => a.EntityType == nameof(User) && a.EntityId == id && a.Action == AuditActions.UserDeactivated)
+            .OrderByDescending(a => a.CreatedAt)
+            .ThenByDescending(a => a.Id)
+            .Select(a => a.ActorUser!.Role.Name)
+            .FirstOrDefaultAsync(cancellationToken) == AppRoles.SystemAdmin;
 
     // Upis ide samo ako je račun još u očekivanom stanju. Interceptor ne vidi ExecuteUpdate, pa se ModifiedAt postavlja ovdje
     private async Task SetActiveAsync(int id, bool isActive, string conflictMessage, CancellationToken cancellationToken)

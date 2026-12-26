@@ -11,6 +11,7 @@ public sealed record AuditLogResponse(
     string? ActorUserFirstName,
     string? ActorUserLastName,
     string? ActorUserUsername,
+    string? ActorUserRoleName,
     string? OldValues,
     string? NewValues,
     string? Description,

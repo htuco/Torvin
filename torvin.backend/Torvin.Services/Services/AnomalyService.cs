@@ -38,7 +38,8 @@ public sealed class AnomalyService(
         a.Transaction.ReceiverUser.LastName, a.Transaction.Amount, a.Transaction.Currency.Code, a.Transaction.CreatedAt,
         a.Score, a.AmountScore, a.FrequencyScore, a.TimeScore, a.RecipientScore, a.IsAnomaly, a.CreatedAt, a.ReviewOutcome,
         a.ReviewNote, a.ReviewedAt, a.ReviewedByUser == null ? null : a.ReviewedByUser.FirstName,
-        a.ReviewedByUser == null ? null : a.ReviewedByUser.LastName);
+        a.ReviewedByUser == null ? null : a.ReviewedByUser.LastName,
+        a.ReviewedByUser != null && a.ReviewedByUser.Role.Name == AppRoles.SystemAdmin);
 
     public Task<PagedResult<AnomalyResponse>> GetAllAsync(AnomalySearchObject search,
         CancellationToken cancellationToken = default)

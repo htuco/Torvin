@@ -23,6 +23,9 @@ public class User : BaseEntity
     // Token nosi broj s kojim je izdan. Promjena lozinke ga poveća, pa svi raniji tokeni prestaju važiti
     public int TokenVersion { get; set; }
 
+    // Privremena lozinka koju je dao administrator sistema. Dok je korisnik ne zamijeni, token ne otvara ništa drugo
+    public bool MustChangePassword { get; set; }
+
     public byte[]? ProfileImage { get; set; }
     public string? ProfileImageContentType { get; set; }
 
