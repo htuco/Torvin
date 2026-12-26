@@ -28,3 +28,16 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
+    # Licenca traži da ide uz svaku kopiju fonta
+    - assets/fonts/OFL-Outfit.txt
+
+  # Logotip i naslov na prijavi (OFL)
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Outfit-Bold.ttf
+          weight: 700

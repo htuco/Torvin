@@ -41,7 +41,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             compact: true,
             onPressed: () => context.push(AppRoutes.forgotPassword),
           ),
-          errorBuilder: AuthErrorBox.new,
+          errorBuilder: (error) => AuthErrorBox(error.message),
           pinActions: true,
           links: [
             AuthTonalButton(

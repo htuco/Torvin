@@ -38,7 +38,7 @@ void main() {
     await tester.tap(find.text('Odjava'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Prijava za administratore'), findsOneWidget);
+    expect(find.text('Unesite podatke administratorskog računa.'), findsOneWidget);
   });
 
   testWidgets('okvir na najužem prozoru (1280) i u tamnoj temi nema overflowa, s tamnim tokenima v3', (tester) async {
