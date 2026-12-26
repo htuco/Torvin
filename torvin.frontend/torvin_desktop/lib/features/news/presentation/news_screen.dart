@@ -146,7 +146,7 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
       cells: (row) => [
         NewsImage(row.imageUrl, width: AppConstants.newsThumbWidth, height: AppConstants.newsThumbHeight),
         CellText(row.title, strong: true, selected: row.id == selected),
-        if (selected == null) ...[CellText(DateFormatter.dateTime(row.publishedAt)), CellText(row.authorName)],
+        if (selected == null) ...[CellText(DateFormatter.dateTime(row.publishedAt)), CellText(row.authorName, starred: row.isAuthorSystemAdmin)],
         NewsStatusChip(row),
       ],
       filters: FilterBar(

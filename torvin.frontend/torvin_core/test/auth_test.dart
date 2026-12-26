@@ -131,6 +131,7 @@ void main() {
           splash: '/',
           login: '/login',
           home: '/dashboard',
+          passwordChange: '/change-password',
         );
 
     final signedIn = AsyncData<AuthSession?>(sessionExpiringIn(const Duration(minutes: 30)));
@@ -155,6 +156,26 @@ void main() {
       expect(redirect(signedIn, '/login'), '/dashboard');
       expect(redirect(signedIn, '/'), '/dashboard');
       expect(redirect(signedIn, '/dashboard'), isNull);
+    });
+
+    test('s privremenom lozinkom je dostupna samo njena promjena, a poslije nje taj ekran više ne postoji', () {
+      final session = AuthSession.fromJson({
+        ...sessionExpiringIn(const Duration(minutes: 30)).toJson(),
+        'mustChangePassword': true,
+      });
+      final temporary = AsyncData<AuthSession?>(AuthSession.fromJson(session.toJson()));
+
+      for (final location in ['/', '/login', '/dashboard']) {
+        expect(redirect(temporary, location), '/change-password');
+      }
+      expect(redirect(temporary, '/change-password'), isNull);
+      expect(redirect(signedIn, '/change-password'), '/dashboard');
+      expect(redirect(signedOut, '/change-password'), '/login');
+    });
+
+    test('sesija sačuvana prije uvođenja oznake se i dalje čita', () {
+      final old = sessionExpiringIn(const Duration(minutes: 30)).toJson()..remove('mustChangePassword');
+      expect(AuthSession.fromJson(old).mustChangePassword, isFalse);
     });
   });
 }

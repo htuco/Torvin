@@ -95,6 +95,7 @@ class UserDetailResponse {
     required this.balances,
     required this.cards,
     required this.recentTransactions,
+    this.isBlockedBySystemAdmin = false,
   });
 
   factory UserDetailResponse.fromJson(Map<String, dynamic> json) => UserDetailResponse(
@@ -107,10 +108,14 @@ class UserDetailResponse {
       for (final item in json['recentTransactions'] as List)
         AdminTransactionResponse.fromJson(item as Map<String, dynamic>),
     ],
+    isBlockedBySystemAdmin: json['isBlockedBySystemAdmin'] as bool? ?? false,
   );
 
   final UserResponse user;
   final List<CurrencyBalanceResponse> balances;
   final List<CardResponse> cards;
   final List<AdminTransactionResponse> recentTransactions;
+
+  /// Korisnika je blokirao administrator sistema, pa ga običan administrator ne aktivira.
+  final bool isBlockedBySystemAdmin;
 }

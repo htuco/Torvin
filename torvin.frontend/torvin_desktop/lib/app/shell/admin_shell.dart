@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../features/reversals/data/reversal_providers.dart';
+import '../../shared/system_admin.dart';
 import '../router/app_routes.dart';
 import 'password_dialog.dart';
 
@@ -48,6 +49,11 @@ class AdminShell extends ConsumerWidget {
     ),
   ];
 
+  static const _NavGroup _administration = _NavGroup(
+    label: 'Administracija',
+    items: [_NavItem(label: 'Administratori', icon: LucideIcons.shieldCheck, route: AppRoutes.administrators)],
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Polling broja na čekanju radi na svakom ekranu admina, ne samo na Poništenjima
@@ -56,7 +62,7 @@ class AdminShell extends ConsumerWidget {
     return Scaffold(
       body: Row(
         children: [
-          _Sidebar(location: location, groups: _groups, pendingReversals: pendingReversals),
+          _Sidebar(location: location, groups: [..._groups, if (ref.watch(isSystemAdminProvider)) _administration], pendingReversals: pendingReversals),
           Expanded(
             child: Column(
               children: [
@@ -366,14 +372,17 @@ class _UserMenu extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${session.firstName} ${session.lastName}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+                      StarredName(
+                        name: Text(
+                          '${session.firstName} ${session.lastName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+                        ),
+                        starred: session.isSystemAdmin,
                       ),
                       Text(
-                        'Administrator',
+                        session.isSystemAdmin ? SystemAdminStar.label : 'Administrator',
                         style: theme.textTheme.labelMedium?.copyWith(color: context.torvinColors.subdued),
                       ),
                     ],

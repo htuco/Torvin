@@ -219,6 +219,7 @@ class _DecisionSection extends StatelessWidget {
         InfoItem(
           request.status == ReversalRequestStatus.cancelled ? 'Otkazao' : 'Odlučio',
           detail.decidedBy ?? 'Podnosilac',
+          starred: detail.isDeciderSystemAdmin,
         ),
         if (decidedAt != null) InfoItem('Datum', DateFormatter.dateTimeComma(decidedAt)),
         if (detail.correctiveTransactionReferenceNumber case final reference?)

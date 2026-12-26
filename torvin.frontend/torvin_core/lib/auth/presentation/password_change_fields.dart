@@ -15,6 +15,7 @@ class PasswordChangeFields extends StatefulWidget {
     required this.confirm,
     required this.serverError,
     required this.onChanged,
+    this.currentLabel = 'Trenutna lozinka',
   });
 
   final TextEditingController current;
@@ -24,6 +25,9 @@ class PasswordChangeFields extends StatefulWidget {
   /// Greška polja sa servera (`ApiFormState.serverError`).
   final String? Function(String field) serverError;
   final ValueChanged<String> onChanged;
+
+  /// "Privremena lozinka" pri prvoj prijavi administratora.
+  final String currentLabel;
 
   @override
   State<PasswordChangeFields> createState() => _PasswordChangeFieldsState();
@@ -60,9 +64,9 @@ class _PasswordChangeFieldsState extends State<PasswordChangeFields> {
     children: [
       _field(
         widget.current,
-        'Trenutna lozinka',
+        widget.currentLabel,
         'currentPassword',
-        Validators.required('Trenutna lozinka je obavezna.'),
+        Validators.required('${widget.currentLabel} je obavezna.'),
       ),
       _field(
         widget.next,

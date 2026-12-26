@@ -6,6 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import 'data_table_card.dart';
 import 'master_detail_layout.dart';
+import 'system_admin.dart';
 
 /// Tekst praznog stanja: ikona, naslov i objašnjenje.
 typedef EmptyText = ({IconData icon, String title, String message});
@@ -175,7 +176,7 @@ class AdminListPage<T> extends StatelessWidget {
 
 /// Tekst ćelije u jednom redu, skraćen kad ne stane.
 class CellText extends StatelessWidget {
-  const CellText(this.text, {super.key, this.strong = false, this.selected = false});
+  const CellText(this.text, {super.key, this.strong = false, this.selected = false, this.starred = false});
 
   final String text;
 
@@ -183,17 +184,23 @@ class CellText extends StatelessWidget {
   final bool strong;
   final bool selected;
 
+  /// Tekst je ime administratora sistema.
+  final bool starred;
+
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium;
 
-    return Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: strong
-          ? style?.copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w500)
-          : style?.copyWith(color: context.torvinColors.neutralChip),
+    return StarredName(
+      starred: starred,
+      name: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: strong
+            ? style?.copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w500)
+            : style?.copyWith(color: context.torvinColors.neutralChip),
+      ),
     );
   }
 }

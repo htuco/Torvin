@@ -70,6 +70,7 @@ class ReversalRequestDetailResponse {
     required this.correctiveTransactionReferenceNumber,
     required this.decidedByFirstName,
     required this.decidedByLastName,
+    this.isDeciderSystemAdmin = false,
   });
 
   factory ReversalRequestDetailResponse.fromJson(Map<String, dynamic> json) => ReversalRequestDetailResponse(
@@ -78,6 +79,7 @@ class ReversalRequestDetailResponse {
     correctiveTransactionReferenceNumber: json['correctiveTransactionReferenceNumber'] as String?,
     decidedByFirstName: json['decidedByFirstName'] as String?,
     decidedByLastName: json['decidedByLastName'] as String?,
+    isDeciderSystemAdmin: json['isDeciderSystemAdmin'] as bool? ?? false,
   );
 
   final ReversalRequestResponse request;
@@ -87,6 +89,7 @@ class ReversalRequestDetailResponse {
   final String? correctiveTransactionReferenceNumber;
   final String? decidedByFirstName;
   final String? decidedByLastName;
+  final bool isDeciderSystemAdmin;
 
   /// Ime administratora koji je odlučio; `null` dok zahtjev čeka ili kad ga je podnosilac otkazao.
   String? get decidedBy => decidedByFirstName == null ? null : '$decidedByFirstName $decidedByLastName';

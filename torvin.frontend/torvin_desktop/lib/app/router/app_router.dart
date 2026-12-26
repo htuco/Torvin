@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../features/administrators/presentation/administrators_screen.dart';
 import '../../features/anomalies/presentation/anomalies_screen.dart';
 import '../../features/audit/presentation/audit_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/password_change_screen.dart';
 import '../../features/cards/presentation/cards_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/money_requests/presentation/money_requests_screen.dart';
@@ -15,23 +17,31 @@ import '../../features/reversals/presentation/reversals_screen.dart';
 import '../../features/standing_orders/presentation/standing_orders_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../../features/users/presentation/users_screen.dart';
+import '../../shared/system_admin.dart';
 import '../shell/admin_shell.dart';
 import 'app_routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.root,
-    redirect: (_, state) => authRedirect(
-      auth: ref.read(authControllerProvider),
-      location: state.matchedLocation,
-      publicRoutes: AppRoutes.publicRoutes,
-      splash: AppRoutes.root,
-      login: AppRoutes.login,
-      home: AppRoutes.dashboard,
-    ),
+    redirect: (_, state) =>
+        authRedirect(
+          auth: ref.read(authControllerProvider),
+          location: state.matchedLocation,
+          publicRoutes: AppRoutes.publicRoutes,
+          splash: AppRoutes.root,
+          login: AppRoutes.login,
+          home: AppRoutes.dashboard,
+          passwordChange: AppRoutes.passwordChange,
+        ) ??
+        // Server bi običnom administratoru ionako vratio 403
+        (state.matchedLocation == AppRoutes.administrators && !ref.read(isSystemAdminProvider)
+            ? AppRoutes.dashboard
+            : null),
     routes: [
       GoRoute(path: AppRoutes.root, builder: (_, _) => const SplashPage()),
       GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: AppRoutes.passwordChange, builder: (_, _) => const PasswordChangeScreen()),
       ShellRoute(
         builder: (_, state, child) => AdminShell(location: state.matchedLocation, child: child),
         routes: [
@@ -47,6 +57,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: AppRoutes.news, builder: (_, _) => const NewsScreen()),
           GoRoute(path: AppRoutes.reports, builder: (_, _) => const ReportsScreen()),
           GoRoute(path: AppRoutes.audit, builder: (_, _) => const AuditScreen()),
+          GoRoute(path: AppRoutes.administrators, builder: (_, _) => const AdministratorsScreen()),
         ],
       ),
     ],

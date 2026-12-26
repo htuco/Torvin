@@ -4,14 +4,16 @@ import 'package:torvin_core/torvin_core.dart';
 import 'decision_dialog.dart';
 import 'details_panel.dart';
 
-/// Otkazivanje tuđeg zapisa (zahtjev za novac, trajni nalog) uvijek ima razlog, koji vide korisnici kojih se tiče. Isti
-/// oblik kao blokiranje korisnika (2f): greška polja stoji ispod polja, a greška servera u kutiji ispod njega.
+/// Otkazivanje tuđeg zapisa (zahtjev za novac, trajni nalog) i deaktivacija administratora uvijek imaju razlog, koji vide
+/// oni kojih se tiče. Isti oblik kao blokiranje korisnika (2f): greška polja stoji ispod polja, a greška servera u kutiji ispod njega.
 Future<DecisionOutcome> showAdminCancelDialog(
   BuildContext context, {
   required String title,
   required String message,
   required String confirmLabel,
   required Future<void> Function(String reason) onCancel,
+  String hint = 'npr. Prijava prevare',
+  String errorTitle = 'Otkazivanje nije uspjelo.',
 }) => showDecisionDialog(
   context,
   (outcome) => _AdminCancelDialog(
@@ -19,6 +21,8 @@ Future<DecisionOutcome> showAdminCancelDialog(
     message: message,
     label: confirmLabel,
     onCancel: onCancel,
+    hint: hint,
+    errorTitle: errorTitle,
     outcome: outcome,
   ),
 );
@@ -29,6 +33,8 @@ class _AdminCancelDialog extends StatefulWidget {
     required this.message,
     required this.label,
     required this.onCancel,
+    required this.hint,
+    required this.errorTitle,
     required this.outcome,
   });
 
@@ -36,6 +42,8 @@ class _AdminCancelDialog extends StatefulWidget {
   final String message;
   final String label;
   final Future<void> Function(String reason) onCancel;
+  final String hint;
+  final String errorTitle;
   final DecisionTracker outcome;
 
   @override
@@ -73,7 +81,7 @@ class _AdminCancelDialogState extends State<_AdminCancelDialog> with ApiFormStat
             TorvinTextField(
               controller: _reason,
               label: 'Razlog (obavezno)',
-              hint: 'npr. Prijava prevare',
+              hint: widget.hint,
               helper: 'Od ${Validators.rejectionReasonMinLength} do ${Validators.rejectionReasonMaxLength} znakova.',
               minLines: 2,
               maxLines: 4,
@@ -84,7 +92,7 @@ class _AdminCancelDialogState extends State<_AdminCancelDialog> with ApiFormStat
             ),
             if (failure case final failure?) ...[
               const SizedBox(height: AppConstants.spacingMD),
-              DialogServerError(title: 'Otkazivanje nije uspjelo.', message: failure.message),
+              DialogServerError(title: widget.errorTitle, message: failure.message),
             ],
           ],
         ),

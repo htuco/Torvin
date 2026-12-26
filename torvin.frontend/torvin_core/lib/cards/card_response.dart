@@ -33,6 +33,7 @@ class CardResponse {
     required this.userFirstName,
     required this.userLastName,
     required this.isBlockedByAdmin,
+    this.isBlockedBySystemAdmin = false,
   });
 
   factory CardResponse.fromJson(Map<String, dynamic> json) => CardResponse(
@@ -53,6 +54,7 @@ class CardResponse {
         userFirstName: json['userFirstName'] as String,
         userLastName: json['userLastName'] as String,
         isBlockedByAdmin: json['isBlockedByAdmin'] as bool,
+        isBlockedBySystemAdmin: json['isBlockedBySystemAdmin'] as bool? ?? false,
       );
 
   final int id;
@@ -75,6 +77,9 @@ class CardResponse {
 
   /// Blokadu je postavio administrator, pa je vlasnik ne može sam poništiti ni prijavom.
   final bool isBlockedByAdmin;
+
+  /// Blokadu je postavio administrator sistema, pa je običan administrator ne mijenja.
+  final bool isBlockedBySystemAdmin;
 
   String get holderName => '$userFirstName $userLastName';
 

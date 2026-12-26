@@ -7,6 +7,7 @@ import '../../../shared/decision_dialog.dart';
 import '../../../shared/details_panel.dart';
 import '../../../shared/panel_paged_list.dart';
 import '../../../shared/panel_transaction_row.dart';
+import '../../../shared/system_admin.dart';
 import '../data/card_providers.dart';
 import '../data/card_transitions.dart';
 import 'card_status_dialog.dart';
@@ -132,10 +133,14 @@ class _DetailsState extends ConsumerState<_Details> {
       icon: const Icon(LucideIcons.plus, size: AppConstants.detailsActionIconSize),
       label: const Text('Dodaj sredstva'),
     );
-    final canChange = CardTransitions.from(_card.cardStatusCode).isNotEmpty;
+    final changeDisabled = CardTransitions.from(_card.cardStatusCode).isEmpty
+        ? 'Zatvorena kartica ne može promijeniti status.'
+        : _card.isBlockedBySystemAdmin && !ref.watch(isSystemAdminProvider)
+        ? 'Karticu je blokirao administrator sistema, pa njen status mijenja samo on.'
+        : null;
     final change = OutlinedButton.icon(
       style: PanelLinks.pairStyle,
-      onPressed: canChange && !_opening ? _changeStatus : null,
+      onPressed: changeDisabled == null && !_opening ? _changeStatus : null,
       icon: const Icon(LucideIcons.arrowLeftRight, size: AppConstants.detailsActionIconSize),
       label: const Text('Promijeni status'),
     );
@@ -185,7 +190,16 @@ class _DetailsState extends ConsumerState<_Details> {
                   InfoItem('Dodana', DateFormatter.date(_card.createdAt)),
                   if (_card.isDefault) const InfoItem('Prima novac', 'Podrazumijevana kartica vlasnika', wide: true),
                   if (_card.cardStatusCode == CardStatusCodes.blocked)
-                    InfoItem('Blokadu postavio', _card.isBlockedByAdmin ? 'Administrator' : 'Vlasnik', wide: true),
+                    InfoItem(
+                      'Blokadu postavio',
+                      _card.isBlockedBySystemAdmin
+                          ? SystemAdminStar.label
+                          : _card.isBlockedByAdmin
+                          ? 'Administrator'
+                          : 'Vlasnik',
+                      wide: true,
+                      starred: _card.isBlockedBySystemAdmin,
+                    ),
                 ],
               ),
               const SizedBox(height: AppConstants.spacingMD),
@@ -198,9 +212,7 @@ class _DetailsState extends ConsumerState<_Details> {
                   ),
                   const SizedBox(width: AppConstants.spacingSM),
                   Expanded(
-                    child: canChange
-                        ? change
-                        : Tooltip(message: 'Zatvorena kartica ne može promijeniti status.', child: change),
+                    child: DisabledReason(reason: changeDisabled, child: change),
                   ),
                 ],
               ),
@@ -275,7 +287,23 @@ class _StatusChangeRow extends StatelessWidget {
             style: text?.copyWith(fontWeight: FontWeight.w600),
           ),
           if (change.description case final description?) Text(description, style: text),
-          Text('${change.actor} · ${DateFormatter.dateTimeComma(change.createdAt)}', style: secondary),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: change.actor),
+                if (change.isActorSystemAdmin)
+                  const WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: EdgeInsets.only(left: AppConstants.spacingXS),
+                      child: SystemAdminStar(),
+                    ),
+                  ),
+                TextSpan(text: ' · ${DateFormatter.dateTimeComma(change.createdAt)}'),
+              ],
+            ),
+            style: secondary,
+          ),
         ],
       ),
     );

@@ -27,6 +27,8 @@ abstract final class AuditLabels {
     'SavingsWithdrawal': 'Povlačenje štednje',
     'UserDeactivated': 'Korisnik blokiran',
     'UserActivated': 'Korisnik aktiviran',
+    'AdministratorCreated': 'Administrator dodan',
+    'AdministratorPasswordReset': 'Nova lozinka administratora',
     'AnomalyReviewed': 'Anomalija pregledana',
   };
 
@@ -46,6 +48,9 @@ abstract final class AuditLabels {
   static const Map<String, String> _fields = {
     'Status': 'Status',
     'IsActive': 'Status računa',
+    'Username': 'Korisničko ime',
+    'Email': 'E-mail',
+    'Role': 'Uloga',
     'FromCardBalance': 'Balans pošiljaoca',
     'ToCardBalance': 'Balans primaoca',
     'CardBalance': 'Balans kartice',
@@ -94,6 +99,7 @@ abstract final class AuditLabels {
     return switch (field) {
           'Status' => _status(entityType, '$value', cardStatuses),
           'ReviewOutcome' => AnomalyOutcome.values.where((item) => item.apiName == value).firstOrNull?.label,
+          'Role' => value == 'Admin' ? 'Administrator' : null,
           'IsActive' => value == true ? 'Aktivan' : 'Blokiran',
           'Frequency' => StandingOrderFrequency.values.where((item) => item.apiName == value).firstOrNull?.label,
           'StartDate' || 'EndDate' => switch (DateTime.tryParse('$value')) {

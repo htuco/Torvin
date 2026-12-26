@@ -9,6 +9,9 @@ abstract final class AdminAuthStyle {
   static const double formWidth = 380;
   static const double controlHeight = 52;
   static const double fieldGap = 20;
+
+  /// Zaglavlje i dugme su 6 dalje od polja nego polja međusobno.
+  static const double submitGap = fieldGap + 6;
   static const double logoLeft = 56;
   static const double logoTop = 58;
   static const double markSize = 48;
@@ -144,7 +147,8 @@ class _TopHighlight extends CustomPainter {
 
 /// Ivica fokusa s prstenom 4 izvan polja.
 class _RingedBorder extends OutlineInputBorder {
-  _RingedBorder(OutlineInputBorder border) : super(borderRadius: border.borderRadius, borderSide: border.borderSide, gapPadding: border.gapPadding);
+  _RingedBorder(OutlineInputBorder border)
+    : super(borderRadius: border.borderRadius, borderSide: border.borderSide, gapPadding: border.gapPadding);
 
   static const double _ring = 4;
 
@@ -256,8 +260,7 @@ class AdminAuthFrame extends StatelessWidget {
           color: AdminAuthStyle.muted,
         ),
       ),
-      // Zaglavlje je 6 dalje od forme nego polja međusobno
-      const SizedBox(height: AdminAuthStyle.fieldGap + 6),
+      const SizedBox(height: AdminAuthStyle.submitGap),
       child,
     ],
   );
