@@ -22,5 +22,6 @@ public sealed record TransactionResponse(
     int CounterpartyUserId,
     string CounterpartyFirstName,
     string CounterpartyLastName,
+    string? CounterpartyPhotoKey,
     string? CounterpartyCardLast4Digits,
     DateTime CreatedAt) : IHasId;

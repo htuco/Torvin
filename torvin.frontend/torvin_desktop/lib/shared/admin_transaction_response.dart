@@ -15,9 +15,11 @@ class AdminTransactionResponse {
     required this.senderUserId,
     required this.senderFirstName,
     required this.senderLastName,
+    this.senderPhotoKey,
     required this.receiverUserId,
     required this.receiverFirstName,
     required this.receiverLastName,
+    this.receiverPhotoKey,
     required this.createdAt,
     this.transactionCategoryName,
     this.note,
@@ -39,9 +41,11 @@ class AdminTransactionResponse {
     senderUserId: json['senderUserId'] as int,
     senderFirstName: json['senderFirstName'] as String,
     senderLastName: json['senderLastName'] as String,
+    senderPhotoKey: json['senderPhotoKey'] as String?,
     receiverUserId: json['receiverUserId'] as int,
     receiverFirstName: json['receiverFirstName'] as String,
     receiverLastName: json['receiverLastName'] as String,
+    receiverPhotoKey: json['receiverPhotoKey'] as String?,
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
     transactionCategoryName: json['transactionCategoryName'] as String?,
     note: json['note'] as String?,
@@ -62,9 +66,11 @@ class AdminTransactionResponse {
   final int senderUserId;
   final String senderFirstName;
   final String senderLastName;
+  final String? senderPhotoKey;
   final int receiverUserId;
   final String receiverFirstName;
   final String receiverLastName;
+  final String? receiverPhotoKey;
   final DateTime createdAt;
   final String? transactionCategoryName;
   final String? note;

@@ -13,6 +13,7 @@ public sealed record ReversalRequestResponse(
     int RequestedByUserId,
     string RequestedByFirstName,
     string RequestedByLastName,
+    string? RequestedByPhotoKey,
     string Reason,
     ReversalRequestStatus Status,
     string? DecisionReason,

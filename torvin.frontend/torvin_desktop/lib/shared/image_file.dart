@@ -3,9 +3,9 @@ import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Slika izabrana za obavijest, s tipom iz sadržaja.
-class NewsImageFile {
-  const NewsImageFile({required this.bytes, required this.name, required this.contentType});
+/// Slika izabrana s diska (obavijest, slika administratora), s tipom iz sadržaja.
+class ImageFile {
+  const ImageFile({required this.bytes, required this.name, required this.contentType});
 
   final Uint8List bytes;
   final String name;
@@ -41,15 +41,15 @@ class NewsImageFile {
 }
 
 /// Izabran fajl se ne može koristiti; poruka ide ispod slike.
-class NewsImageException implements Exception {
-  const NewsImageException(this.message);
+class ImageFileException implements Exception {
+  const ImageFileException(this.message);
 
   final String message;
 }
 
 /// Izbor slike s diska.
-class NewsImagePicker {
-  const NewsImagePicker();
+class ImageFilePicker {
+  const ImageFilePicker();
 
   static const String invalidMessage = 'Slika mora biti JPEG, PNG ili WebP.';
   static const String tooLargeMessage = 'Slika je prevelika. Najveća dozvoljena veličina je $_maxMegabytes MB.';
@@ -60,7 +60,7 @@ class NewsImagePicker {
   static const int maxBytes = _maxMegabytes * 1024 * 1024;
 
   /// `null` kad administrator odustane.
-  Future<NewsImageFile?> pick() async {
+  Future<ImageFile?> pick() async {
     final file = await openFile(
       acceptedTypeGroups: const [
         XTypeGroup(label: 'Slike', extensions: ['jpg', 'jpeg', 'png', 'webp'], mimeTypes: ['image/*']),
@@ -70,19 +70,19 @@ class NewsImagePicker {
       return null;
     }
     if (await file.length() > maxBytes) {
-      throw const NewsImageException(tooLargeMessage);
+      throw const ImageFileException(tooLargeMessage);
     }
     return read(await file.readAsBytes(), file.name);
   }
 
-  static NewsImageFile read(Uint8List bytes, String name) {
-    final contentType = NewsImageFile.contentTypeOf(bytes);
+  static ImageFile read(Uint8List bytes, String name) {
+    final contentType = ImageFile.contentTypeOf(bytes);
     if (contentType == null) {
-      throw const NewsImageException(invalidMessage);
+      throw const ImageFileException(invalidMessage);
     }
-    return NewsImageFile(bytes: bytes, name: name, contentType: contentType);
+    return ImageFile(bytes: bytes, name: name, contentType: contentType);
   }
 }
 
 /// Iza providera, jer u testu nema sistemskog dijaloga.
-final newsImagePickerProvider = Provider<NewsImagePicker>((ref) => const NewsImagePicker());
+final imageFilePickerProvider = Provider<ImageFilePicker>((ref) => const ImageFilePicker());

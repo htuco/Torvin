@@ -748,3 +748,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: trag ne smije sadrzavati lozinku, a cijeli tekst i slika obavijesti bi ga zatrpali.
 - Rjesenje/odluke: za lozinku se biljezi samo da je promijenjena, a za tekst i sliku da su izmijenjeni. Snimanje bez izmjene ne pravi zapis.
 - Sljedece: slike osoba na svim mjestima.
+
+### [2026-12-26] Slike osoba svuda
+- Kontekst: slika se vidjela samo na profilu, u omiljenim i na ekranu Korisnici, a administratori je nisu mogli imati.
+- Danas uradjeno: gdje god stoji ime osobe, stoji i njena slika, u obje aplikacije. Administrator svoju mijenja iz korisnickog menija. Demo korisnici imaju nacrtane avatare umjesto inicijala.
+- Problemi/blokade: tudja slika po ID-u korisnika bi se mogla skidati redom, a provjera veze za svaku osobu na listi bi trazila mnogo upita.
+- Rjesenje/odluke: slika se cita po nasumicnom kljucu koji server salje samo uz ime. Tri stare rute je zamijenila jedna.
+- Sljedece: potvrda prije svake nepovratne radnje.

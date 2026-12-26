@@ -73,7 +73,7 @@ class _AnomaliesScreenState extends ConsumerState<AnomaliesScreen> {
       columns: selected == null ? AnomaliesScreen.columns : AnomaliesScreen.compactColumns,
       cells: (row) => [
         CellText(row.referenceNumber, strong: true, selected: row.transactionId == selected?.transactionId),
-        if (selected == null) CellText(row.sender),
+        if (selected == null) CellText.person(row.sender, photoKey: row.senderPhotoKey),
         CellMoney(row.amount, currency: row.currencyCode),
         if (selected == null) CellText(DateFormatter.dateTimeComma(row.transactionCreatedAt)),
         _Score(anomaly: row),
@@ -218,8 +218,8 @@ class _AnomalyPanel extends ConsumerWidget {
             PanelSection(
               title: 'Transakcija',
               items: [
-                InfoItem('Pošiljalac', anomaly.sender),
-                InfoItem('Primalac', anomaly.receiver),
+                InfoItem.person('Pošiljalac', anomaly.sender, photoKey: anomaly.senderPhotoKey),
+                InfoItem.person('Primalac', anomaly.receiver, photoKey: anomaly.receiverPhotoKey),
                 InfoItem('Referenca', anomaly.referenceNumber),
                 InfoItem('Vrijeme', DateFormatter.dateTimeComma(anomaly.transactionCreatedAt)),
               ],
@@ -230,7 +230,12 @@ class _AnomalyPanel extends ConsumerWidget {
                 title: 'Pregled',
                 first: false,
                 items: [
-                  InfoItem('Pregledao', anomaly.reviewedBy ?? '—', starred: anomaly.isReviewerSystemAdmin),
+                  InfoItem.person(
+                    'Pregledao',
+                    anomaly.reviewedBy ?? '—',
+                    photoKey: anomaly.reviewedByPhotoKey,
+                    starred: anomaly.isReviewerSystemAdmin,
+                  ),
                   InfoItem('Vrijeme', DateFormatter.dateTimeComma(anomaly.reviewedAt!)),
                   InfoItem('Napomena', anomaly.reviewNote ?? '—', wide: true),
                 ],

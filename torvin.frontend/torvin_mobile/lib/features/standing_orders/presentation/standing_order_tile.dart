@@ -16,6 +16,7 @@ class StandingOrderTile extends StatelessWidget {
     return PersonListTile(
       firstName: order.recipientFirstName,
       lastName: order.recipientLastName,
+      photoKey: order.recipientPhotoKey,
       subtitle: [order.frequency.label, if (next != null) 'Sljedeće ${DateFormatter.date(next)}'].join(' · '),
       statusLabel: order.status.label,
       statusTone: order.status.tone,

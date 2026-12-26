@@ -62,8 +62,13 @@ class _MoneyRequestsScreenState extends ConsumerState<MoneyRequestsScreen> {
       list: ref.watch(moneyRequestListProvider),
       columns: selected == null ? MoneyRequestsScreen.columns : MoneyRequestsScreen.compactColumns,
       cells: (row) => [
-        CellText(row.requester, strong: true, selected: row.id == selected),
-        if (selected == null) CellText(row.payer),
+        CellText.person(
+          row.requester,
+          photoKey: row.requesterPhotoKey,
+          strong: true,
+          selected: row.id == selected,
+        ),
+        if (selected == null) CellText.person(row.payer, photoKey: row.payerPhotoKey),
         CellMoney(row.amount, currency: row.currencyCode),
         if (selected == null) CellText(DateFormatter.date(row.createdAt)),
         StatusChip(label: row.status.label, tone: row.status.tone, compact: true),

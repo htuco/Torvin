@@ -1590,6 +1590,11 @@ namespace Torvin.Services.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("PhotoKey")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
                     b.Property<byte[]>("ProfileImage")
                         .HasColumnType("varbinary(max)");
 
@@ -1613,6 +1618,10 @@ namespace Torvin.Services.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("PhotoKey")
+                        .IsUnique()
+                        .HasFilter("[PhotoKey] IS NOT NULL");
 
                     b.HasIndex("RoleId");
 

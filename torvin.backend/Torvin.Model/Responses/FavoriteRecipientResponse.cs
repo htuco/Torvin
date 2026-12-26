@@ -9,4 +9,4 @@ public sealed record FavoriteRecipientResponse(
     string Username,
     string? Nickname,
     DateTime CreatedAt,
-    string? PhotoUrl) : IHasId;
+    string? PhotoKey) : IHasId;

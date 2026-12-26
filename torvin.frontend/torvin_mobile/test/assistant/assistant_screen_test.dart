@@ -295,14 +295,14 @@ void main() {
       ],
     );
     fake.routes['GET /favorite-recipients'] = (_) => json(200, page([
-      {...favoriteJson(), 'photoUrl': '/favorite-recipients/3/photo?v=1'},
+      {...favoriteJson(), 'photoKey': 'k3'},
     ]));
-    fake.routes['GET /favorite-recipients/3/photo'] = (_) => http.Response.bytes([1, 2, 3], 200);
+    fake.routes['GET /photos/k3'] = (_) => http.Response.bytes([1, 2, 3], 200);
     await pumpAt(tester, fake, '/assistant');
 
     expect(find.text('Cimerka'), findsOneWidget);
     expect(find.text('Selma Hadžić · @selma'), findsOneWidget);
-    expect(fake.sent('GET', '/favorite-recipients/3/photo'), hasLength(1));
+    expect(fake.sent('GET', '/photos/k3'), hasLength(1));
 
     await tester.tap(find.text('Cimerka'));
     await tester.pumpAndSettle();

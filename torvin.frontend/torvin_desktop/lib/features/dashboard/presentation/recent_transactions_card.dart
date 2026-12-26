@@ -3,6 +3,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/admin_transaction_response.dart';
 import '../../../shared/details_panel.dart';
+import '../../../shared/user_avatar.dart';
 
 /// "Posljednje transakcije" (v3 §5): kartica s naslovom i tabelom od 6 kolona, red 44 s razdjelnikom, a prva i zadnja
 /// ćelija 24 od ivice. "Sve transakcije ›" vodi na ekran Transakcije, gdje se otvaraju detalji.
@@ -85,8 +86,8 @@ class RecentTransactionsCard extends StatelessWidget {
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    Text(transaction.sender),
-                    Text(transaction.receiver),
+                    TransactionPerson(transaction: transaction, sender: true, child: Text(transaction.sender)),
+                    TransactionPerson(transaction: transaction, sender: false, child: Text(transaction.receiver)),
                     Text(transaction.transactionTypeName, style: TextStyle(color: scheme.onSurfaceVariant)),
                     Align(
                       alignment: Alignment.centerRight,

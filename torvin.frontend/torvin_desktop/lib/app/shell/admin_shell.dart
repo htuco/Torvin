@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../features/profile/data/my_photo.dart';
+import '../../features/profile/presentation/photo_dialog.dart';
 import '../../features/reversals/data/reversal_providers.dart';
 import '../../shared/system_admin.dart';
+import '../../shared/user_avatar.dart';
 import '../router/app_routes.dart';
 import 'password_dialog.dart';
 
@@ -62,7 +65,11 @@ class AdminShell extends ConsumerWidget {
     return Scaffold(
       body: Row(
         children: [
-          _Sidebar(location: location, groups: [..._groups, if (ref.watch(isSystemAdminProvider)) _administration], pendingReversals: pendingReversals),
+          _Sidebar(
+            location: location,
+            groups: [..._groups, if (ref.watch(isSystemAdminProvider)) _administration],
+            pendingReversals: pendingReversals,
+          ),
           Expanded(
             child: Column(
               children: [
@@ -196,10 +203,7 @@ class _SidebarGroup extends StatelessWidget {
             AppConstants.sidebarLogoGap,
             AppConstants.sidebarGroupLabelGap,
           ),
-          child: Text(
-            group.label,
-            style: theme.textTheme.labelMedium?.copyWith(color: context.torvinColors.subdued),
-          ),
+          child: Text(group.label, style: theme.textTheme.labelMedium?.copyWith(color: context.torvinColors.subdued)),
         ),
         for (final item in group.items) ...[
           const SizedBox(height: AppConstants.borderWidthThin),
@@ -308,6 +312,7 @@ class _UserMenu extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
+    final photoKey = ref.watch(myPhotoProvider).value;
 
     final itemStyle = MenuItemButton.styleFrom(
       minimumSize: const Size(
@@ -336,6 +341,12 @@ class _UserMenu extends ConsumerWidget {
         ),
         MenuItemButton(
           style: itemStyle,
+          leadingIcon: const Icon(LucideIcons.camera, size: AppConstants.iconSize),
+          onPressed: () => showPhotoDialog(context),
+          child: const Text('Moja slika'),
+        ),
+        MenuItemButton(
+          style: itemStyle,
           leadingIcon: const Icon(LucideIcons.keyRound, size: AppConstants.iconSize),
           onPressed: () => showPasswordDialog(context),
           child: const Text('Promijeni lozinku'),
@@ -358,14 +369,22 @@ class _UserMenu extends ConsumerWidget {
             child: Row(
               spacing: AppConstants.sidebarLogoGap,
               children: [
-                Container(
-                  width: AppConstants.avatarSize,
-                  height: AppConstants.avatarSize,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: scheme.surfaceContainerHighest, shape: BoxShape.circle),
-                  child: Text(
-                    '${session.firstName.characters.take(1)}${session.lastName.characters.take(1)}'.toUpperCase(),
-                    style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w600),
+                UserAvatar(
+                  firstName: session.firstName,
+                  lastName: session.lastName,
+                  photoKey: photoKey,
+                  placeholder: Container(
+                    width: AppConstants.avatarSize,
+                    height: AppConstants.avatarSize,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: scheme.surfaceContainerHighest, shape: BoxShape.circle),
+                    child: Text(
+                      '${session.firstName.characters.take(1)}${session.lastName.characters.take(1)}'.toUpperCase(),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
@@ -432,11 +451,10 @@ class _TopBar extends StatelessWidget {
     return Container(
       height: AppConstants.topBarHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppConstants.adminGutter),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outline))),
-      child: const Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [_ThemeToggle()],
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: scheme.outline)),
       ),
+      child: const Row(mainAxisAlignment: MainAxisAlignment.end, children: [_ThemeToggle()]),
     );
   }
 }

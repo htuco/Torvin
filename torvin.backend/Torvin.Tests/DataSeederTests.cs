@@ -282,7 +282,9 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
         var news = await context.News.ToListAsync();
         Assert.True(news.Count >= 5);
         Assert.All(news, n => Assert.True(n.Image.Length > 0));
-        Assert.True(await context.Users.CountAsync(u => u.ProfileImage != null) >= 3);
+        Assert.True(await context.Users.CountAsync(u => u.ProfileImage != null) >= 5);
+        Assert.True(await context.Users.AllAsync(u => u.ProfileImage != null == (u.PhotoKey != null)));
+        Assert.True(await context.Users.Where(u => u.Role.Name != AppRoles.User).AllAsync(u => u.PhotoKey != null));
     }
 
     [Fact]

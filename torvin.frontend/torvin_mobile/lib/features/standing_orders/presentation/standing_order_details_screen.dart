@@ -113,6 +113,7 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
           PersonHeaderCard(
             firstName: order.recipientFirstName,
             lastName: order.recipientLastName,
+            photoKey: order.recipientPhotoKey,
             amount: order.amount,
             currency: order.currencyCode,
             statusLabel: order.status.label,

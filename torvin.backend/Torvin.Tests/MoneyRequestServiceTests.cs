@@ -229,6 +229,21 @@ public class MoneyRequestServiceTests
     // ---------- Liste i detalji
 
     [Fact]
+    public async Task PhotoKey_IsOfTheOtherPerson_ForBothSides()
+    {
+        var fixture = await NewFixtureAsync();
+        (fixture.Requester.PhotoKey, fixture.Payer.PhotoKey) = ("podnosilac", "platilac");
+        var request = await fixture.AddAsync(fixture.Requester, fixture.Payer, MoneyRequestStatus.Pending);
+
+        var asRequester = await fixture.Service.GetMineByIdAsync(request.Id);
+        fixture.ActAs(fixture.Payer);
+        var asPayer = await fixture.Service.GetMineByIdAsync(request.Id);
+
+        Assert.Equal("platilac", asRequester.CounterpartyPhotoKey);
+        Assert.Equal("podnosilac", asPayer.CounterpartyPhotoKey);
+    }
+
+    [Fact]
     public async Task GetMine_FiltersByDirectionAndStatus_AndHidesOthers()
     {
         var fixture = await NewFixtureAsync();

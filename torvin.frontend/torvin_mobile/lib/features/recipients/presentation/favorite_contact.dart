@@ -85,7 +85,7 @@ class _ContactCardState extends State<_ContactCard> with ApiFormState {
                   spacing: AppConstants.spacingRow,
                   children: [
                     PhotoAvatar(
-                      photoUrl: favorite.photoUrl,
+                      photoKey: favorite.photoKey,
                       firstName: favorite.firstName,
                       lastName: favorite.lastName,
                       size: AppConstants.contactAvatarSize,

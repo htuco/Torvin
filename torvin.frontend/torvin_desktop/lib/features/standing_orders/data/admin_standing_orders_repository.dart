@@ -2,15 +2,17 @@ import 'package:torvin_core/torvin_core.dart';
 
 /// Trajni nalog s vlasnikom. API šalje isti oblik vlasniku i administratoru, a ime vlasnika treba samo administratoru.
 class AdminStandingOrderResponse {
-  const AdminStandingOrderResponse({required this.order, required this.owner});
+  const AdminStandingOrderResponse({required this.order, required this.owner, this.ownerPhotoKey});
 
   factory AdminStandingOrderResponse.fromJson(Map<String, dynamic> json) => AdminStandingOrderResponse(
     order: StandingOrderResponse.fromJson(json),
     owner: '${json['ownerFirstName']} ${json['ownerLastName']}',
+    ownerPhotoKey: json['ownerPhotoKey'] as String?,
   );
 
   final StandingOrderResponse order;
   final String owner;
+  final String? ownerPhotoKey;
 }
 
 /// Nadzor trajnih naloga (`admin/standing-orders`): nalogom upravlja vlasnik, izvršava ga Worker, a administrator ga može

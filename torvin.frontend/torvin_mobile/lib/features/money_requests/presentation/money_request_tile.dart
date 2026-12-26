@@ -18,6 +18,7 @@ class MoneyRequestTile extends StatelessWidget {
     return PersonListTile(
       firstName: request.counterpartyFirstName,
       lastName: request.counterpartyLastName,
+      photoKey: request.counterpartyPhotoKey,
       subtitle: [DateFormatter.recent(request.createdAt), ?note].join(' · '),
       statusLabel: request.status.label,
       statusTone: request.status.tone,

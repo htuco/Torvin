@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import 'system_admin.dart';
+import 'user_avatar.dart';
 
 // Dijelovi panela detalja desno od tabele (2d), zajednički za sve ekrane s detaljima
 
@@ -62,14 +63,17 @@ class PanelError extends StatelessWidget {
 class PanelHeader extends StatelessWidget {
   const PanelHeader({
     super.key,
-    required this.icon,
+    this.icon,
+    this.avatar,
     required this.title,
     required this.onClose,
     this.status,
     this.starred = false,
   });
 
-  final IconData icon;
+  /// Ikona u krugu, ili slika osobe ([avatar]).
+  final IconData? icon;
+  final Widget? avatar;
   final String title;
   final Widget? status;
   final VoidCallback onClose;
@@ -89,12 +93,13 @@ class PanelHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: AppConstants.detailsPanelIconSize,
-            height: AppConstants.detailsPanelIconSize,
-            decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
-            child: Icon(icon, size: AppConstants.iconSize, color: scheme.primary),
-          ),
+          avatar ??
+              Container(
+                width: AppConstants.detailsPanelIconSize,
+                height: AppConstants.detailsPanelIconSize,
+                decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
+                child: Icon(icon, size: AppConstants.iconSize, color: scheme.primary),
+              ),
           const SizedBox(width: AppConstants.detailsPanelIconGap),
           Expanded(
             child: Column(
@@ -275,7 +280,20 @@ class PanelContentSection extends StatelessWidget {
 }
 
 class InfoItem {
-  const InfoItem(this.label, this.value, {this.wide = false, this.strong = false, this.starred = false});
+  const InfoItem(this.label, this.value, {this.wide = false, this.strong = false, this.starred = false})
+    : person = null,
+      photoKey = null;
+
+  /// Vrijednost je osoba, sa svojom slikom. `value` smije imati i dodatak iza imena (kartica), pa se ime šalje posebno.
+  const InfoItem.person(
+    this.label,
+    this.value, {
+    required this.photoKey,
+    String? person,
+    this.wide = false,
+    this.starred = false,
+  }) : person = person ?? value,
+       strong = false;
 
   final String label;
   final String value;
@@ -285,6 +303,9 @@ class InfoItem {
 
   /// Iznos: 14/600 kao "Ukupan balans" u 2d.
   final bool strong;
+
+  final String? person;
+  final String? photoKey;
 
   /// Vrijednost je ime administratora sistema.
   final bool starred;
@@ -339,18 +360,19 @@ class _InfoCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.textTheme.bodySmall;
+    final value = StarredName(
+      name: Text(
+        info.value,
+        style: info.strong ? theme.textTheme.titleSmall : text?.copyWith(fontWeight: FontWeight.w500),
+      ),
+      starred: info.starred,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(info.label, style: text?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        StarredName(
-          name: Text(
-            info.value,
-            style: info.strong ? theme.textTheme.titleSmall : text?.copyWith(fontWeight: FontWeight.w500),
-          ),
-          starred: info.starred,
-        ),
+        if (info.person case final person?) PersonName(name: person, photoKey: info.photoKey, child: value) else value,
       ],
     );
   }

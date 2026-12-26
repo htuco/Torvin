@@ -221,7 +221,7 @@ class _IdentityState extends ConsumerState<_Identity> {
           onPressed: () => _pick(ImageSource.gallery),
           child: const Text('Izaberi iz galerije'),
         ),
-        if (profile.photoUrl != null)
+        if (profile.photoKey != null)
           MenuItemButton(
             leadingIcon: const Icon(LucideIcons.trash2, size: AppConstants.iconSize),
             onPressed: _remove,

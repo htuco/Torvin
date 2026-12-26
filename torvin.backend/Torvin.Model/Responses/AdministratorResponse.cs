@@ -5,6 +5,7 @@ public sealed record AdministratorResponse(
     int Id,
     string FirstName,
     string LastName,
+    string? PhotoKey,
     string Username,
     string Email,
     bool IsActive,

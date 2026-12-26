@@ -189,9 +189,9 @@ void main() {
     );
     final api = FakeApi({
       'GET $_path': (_) => _page([
-        {..._user(), 'photoUrl': '$_path/$_id/photo?v=1'},
+        {..._user(), 'photoKey': 'k1'},
       ]),
-      'GET $_path/$_id/photo': (_) => http.Response.bytes(png, 200, headers: {'content-type': 'image/png'}),
+      'GET /photos/k1': (_) => http.Response.bytes(png, 200, headers: {'content-type': 'image/png'}),
       'GET /admin/reversal-requests': (_) => pendingCount(0),
     });
     await pumpAdminAt(tester, api, '/users', session: adminSession());

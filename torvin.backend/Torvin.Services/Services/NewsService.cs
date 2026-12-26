@@ -57,14 +57,17 @@ public sealed class NewsService(
     public const string PublishedAtTooFar = "Objava se može zakazati najviše godinu dana unaprijed.";
     public const string PublishedAtLocked = "Datum objave se ne mijenja kad je obavijest već objavljena.";
 
-    public Task<PagedResult<NewsResponse>> GetPublishedAsync(NewsSearchObject search,
-        CancellationToken cancellationToken = default) =>
-        PageAsync(
+    public async Task<PagedResult<NewsResponse>> GetPublishedAsync(NewsSearchObject search,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await PageAsync(
             Filter(Published(DateTime.UtcNow), search).OrderByDescending(n => n.PublishedAt).ThenByDescending(n => n.Id),
             search, cancellationToken);
+        return page with { Items = page.Items.Select(WithoutAuthorPhoto).ToList() };
+    }
 
     public async Task<NewsResponse> GetPublishedByIdAsync(int id, CancellationToken cancellationToken = default) =>
-        await SingleAsync(Published(DateTime.UtcNow).Where(n => n.Id == id), cancellationToken);
+        WithoutAuthorPhoto(await SingleAsync(Published(DateTime.UtcNow).Where(n => n.Id == id), cancellationToken));
 
     public Task<PagedResult<NewsResponse>> GetAllAsync(AdminNewsSearchObject search,
         CancellationToken cancellationToken = default)
@@ -234,6 +237,9 @@ public sealed class NewsService(
         return query;
     }
 
+    // Korisnik ne vidi autora, pa ne dobija ni ključ slike administratora
+    private static NewsResponse WithoutAuthorPhoto(NewsResponse news) => news with { AuthorPhotoKey = null };
+
     // Lista i detalji čitaju red bez slike, a URL slike se sastavlja poslije upita, jer SQL ne prevodi Ticks
     private static async Task<PagedResult<NewsResponse>> PageAsync(IOrderedQueryable<News> query, BaseSearchObject search,
         CancellationToken cancellationToken)
@@ -253,11 +259,11 @@ public sealed class NewsService(
 
     private static Expression<Func<News, NewsRow>> ToRow(DateTime now) => n => new NewsRow(
         n.Id, n.Title, n.Content, n.PublishedAt, n.PublishedAt <= now, n.ModifiedAt,
-        n.AuthorUser.FirstName + " " + n.AuthorUser.LastName, n.AuthorUser.Role.Name == AppRoles.SystemAdmin);
+        n.AuthorUser.FirstName + " " + n.AuthorUser.LastName, n.AuthorUser.PhotoKey, n.AuthorUser.Role.Name == AppRoles.SystemAdmin);
 
     private static NewsResponse ToResponse(NewsRow row) => new(row.Id, row.Title, row.Content,
         ImageUrl(row.Id, row.ModifiedAt), row.PublishedAt, row.IsPublished, row.AuthorName,
-        row.IsAuthorSystemAdmin);
+        row.AuthorPhotoKey, row.IsAuthorSystemAdmin);
 
     private static (string Title, string Content) ValidText(NewsRequest request)
     {
@@ -302,5 +308,5 @@ public sealed class NewsService(
     private static DateTime ToUtc(DateTime value) => DateTime.SpecifyKind(value.ToUniversalTime(), DateTimeKind.Utc);
 
     private sealed record NewsRow(int Id, string Title, string Content, DateTime PublishedAt, bool IsPublished,
-        DateTime ModifiedAt, string AuthorName, bool IsAuthorSystemAdmin);
+        DateTime ModifiedAt, string AuthorName, string? AuthorPhotoKey, bool IsAuthorSystemAdmin);
 }

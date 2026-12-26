@@ -235,7 +235,7 @@ void main() {
 
   testWidgets('uklanjanje slike traži potvrdu', (tester) async {
     final fake = FakeApi({
-      'GET /me': (_) => json(200, profileJson(photoUrl: '/me/photo?v=1')),
+      'GET /me': (_) => json(200, profileJson(photoKey: 'k1')),
       'DELETE /me/photo': (_) => json(200, profileJson()),
     });
     await open(tester, fake);

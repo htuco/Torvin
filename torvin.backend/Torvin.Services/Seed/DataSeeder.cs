@@ -86,6 +86,9 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             Email = email,
             Role = await context.Roles.SingleAsync(r => r.Name == AppRoles.SystemAdmin, cancellationToken),
             EmailConfirmed = true,
+            ProfileImage = LoadImage("avatar-5.jpg"),
+            ProfileImageContentType = "image/jpeg",
+            PhotoKey = ProfilePhotoKey.New(),
         };
         context.Users.Add(user);
         context.UserPasswords.Add(new UserPassword { User = user, PasswordHash = PasswordHasher.Hash(DemoPassword) });
@@ -160,7 +163,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
     {
         var users = new Dictionary<string, User>
         {
-            ["desktop"] = NewUser("desktop", "Lejla", "Mujić", AppRoles.Admin, null, 150),
+            ["desktop"] = NewUser("desktop", "Lejla", "Mujić", AppRoles.Admin, "avatar-4.jpg", 150),
             ["mobile"] = NewUser("mobile", "Emir", "Kovačević", AppRoles.User, "avatar-1.jpg", 120),
             ["amina"] = NewUser("amina.hodzic", "Amina", "Hodžić", AppRoles.User, "avatar-2.jpg", 118),
             ["tarik"] = NewUser("tarik.begic", "Tarik", "Begić", AppRoles.User, "avatar-3.jpg", 115),
@@ -196,6 +199,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         {
             user.ProfileImage = LoadImage(avatar);
             user.ProfileImageContentType = "image/jpeg";
+            user.PhotoKey = ProfilePhotoKey.New();
         }
 
         context.Users.Add(user);

@@ -29,5 +29,8 @@ public class User : BaseEntity
     public byte[]? ProfileImage { get; set; }
     public string? ProfileImageContentType { get; set; }
 
+    // Nasumična adresa slike, nova uz svaku sliku. Server je šalje samo uz ime osobe, pa se slike ne mogu skidati redom po ID-u
+    public string? PhotoKey { get; set; }
+
     public ICollection<Card> Cards { get; set; } = [];
 }

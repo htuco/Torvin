@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import 'admin_transaction_response.dart';
+import 'user_avatar.dart';
 
 /// Transakcija u panelu korisnika ili kartice (2d): druga strana i datum lijevo, a iznos desno (primljeno zeleno s
 /// plusom, poslano crveno s minusom). Neuspjela transakcija nije pomjerila novac, pa je iznos bez predznaka i boje, uz
@@ -32,22 +33,26 @@ class PanelTransactionRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: sent ? transaction.receiver : transaction.sender,
-                    style: const TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                  TextSpan(
-                    text: ' · ${DateFormatter.date(transaction.createdAt)}',
-                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ],
+            child: TransactionPerson(
+              transaction: transaction,
+              sender: !sent,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: sent ? transaction.receiver : transaction.sender,
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    TextSpan(
+                      text: ' · ${DateFormatter.date(transaction.createdAt)}',
+                      style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text,
             ),
           ),
           const SizedBox(width: AppConstants.spacingSM),

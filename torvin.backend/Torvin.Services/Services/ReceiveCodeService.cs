@@ -73,7 +73,8 @@ public sealed class ReceiveCodeService(
             .Where(RecipientService.CanReceiveMoney)
             .SelectMany(u => u.Cards)
             .Where(c => c.Id == payload.CardId && c.CardStatus.Code == CardStatusCodes.Active)
-            .Select(c => new ReceiveCodeRecipientResponse(c.UserId, c.User.FirstName, c.User.LastName, c.User.Username,
+            .Select(c => new ReceiveCodeRecipientResponse(c.UserId, c.User.FirstName, c.User.LastName, c.User.PhotoKey,
+                c.User.Username,
                 c.Network, c.Last4Digits, c.Currency.Code, payload.Amount))
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw ValidationException.ForField("code", TransactionService.RecipientNotFound);

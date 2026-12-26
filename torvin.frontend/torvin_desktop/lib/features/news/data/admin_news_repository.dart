@@ -1,10 +1,10 @@
 import 'package:torvin_core/torvin_core.dart';
 
-import 'news_image_file.dart';
+import '../../../shared/image_file.dart';
 
 /// Vrijednosti iz forme. `publishedAt` je `null` za objavu odmah i kad se datum objavljene obavijesti ne dira, a
 /// `image` kad ostaje stara slika.
-typedef NewsDraft = ({String title, String content, DateTime? publishedAt, NewsImageFile? image});
+typedef NewsDraft = ({String title, String content, DateTime? publishedAt, ImageFile? image});
 
 /// Obavijesti za administratora (`/admin/news`): objavljene i zakazane.
 class AdminNewsRepository {

@@ -181,6 +181,8 @@ class CardStatusChange {
     required this.actor,
     required this.createdAt,
     this.isActorSystemAdmin = false,
+    this.isSystem = false,
+    this.actorPhotoKey,
   });
 
   /// `null` kad zapis nema stari status.
@@ -190,6 +192,10 @@ class CardStatusChange {
   final String actor;
   final DateTime createdAt;
   final bool isActorSystemAdmin;
+
+  /// Promjenu je uradio sistem (istek), pa nema osobe ni slike.
+  final bool isSystem;
+  final String? actorPhotoKey;
 }
 
 /// Historija statusa je u audit tragu, u kojem su kodovi statusa.
@@ -211,6 +217,8 @@ final cardHistoryProvider = FutureProvider.autoDispose.family<PagedResult<CardSt
           actor: log.actor,
           createdAt: log.createdAt,
           isActorSystemAdmin: log.isActorSystemAdmin,
+          isSystem: log.isSystem,
+          actorPhotoKey: log.actorPhotoKey,
         ),
     ],
     totalCount: logs.totalCount,

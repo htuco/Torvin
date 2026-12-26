@@ -14,4 +14,4 @@ public sealed record UserResponse(
     int CardCount,
     DateTime CreatedAt,
     DateTime? LastLoginAt,
-    string? PhotoUrl) : IHasId;
+    string? PhotoKey) : IHasId;

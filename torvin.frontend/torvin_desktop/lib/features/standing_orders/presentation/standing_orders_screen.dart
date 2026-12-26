@@ -66,8 +66,8 @@ class _StandingOrdersScreenState extends ConsumerState<StandingOrdersScreen> {
       cells: (row) {
         final order = row.order;
         return [
-          CellText(row.owner, strong: true, selected: order.id == selected),
-          if (selected == null) CellText(order.recipientName),
+          CellText.person(row.owner, photoKey: row.ownerPhotoKey, strong: true, selected: order.id == selected),
+          if (selected == null) CellText.person(order.recipientName, photoKey: order.recipientPhotoKey),
           CellMoney(order.amount, currency: order.currencyCode),
           if (selected == null) ...[
             CellText(order.frequency.label),

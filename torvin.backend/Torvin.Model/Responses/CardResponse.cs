@@ -9,6 +9,7 @@ public sealed record CardResponse(
     int UserId,
     string UserFirstName,
     string UserLastName,
+    string? UserPhotoKey,
     string? Name,
     int CardTypeId,
     string CardTypeName,

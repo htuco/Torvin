@@ -26,7 +26,7 @@ public interface IProfileService
 
     Task<ProfileResponse> DeletePhotoAsync(CancellationToken cancellationToken = default);
 
-    Task<ProfilePhoto> GetPhotoAsync(CancellationToken cancellationToken = default);
+    Task<ProfilePhoto> GetPhotoAsync(string key, CancellationToken cancellationToken = default);
 }
 
 // Profil prijavljenog korisnika (upute §2): ID se uzima samo iz tokena, pa tuđi profil nije dostupan
@@ -38,26 +38,15 @@ public sealed class ProfileService(
     IAuditService audit,
     ILogger<ProfileService> logger) : IProfileService
 {
-    public const string PhotoNotFound = "Nemate profilnu sliku.";
+    public const string PhotoNotFound = "Slika nije pronađena.";
 
-    public async Task<ProfileResponse> GetAsync(CancellationToken cancellationToken = default)
+    public Task<ProfileResponse> GetAsync(CancellationToken cancellationToken = default)
     {
         var userId = currentUser.UserId;
-        var user = await context.Users.AsNoTracking()
+        return context.Users.AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new
-            {
-                u.FirstName,
-                u.LastName,
-                u.Username,
-                u.Email,
-                u.PhoneNumber,
-                HasPhoto = u.ProfileImage != null,
-                u.ModifiedAt,
-            })
+            .Select(u => new ProfileResponse(u.FirstName, u.LastName, u.Username, u.Email, u.PhoneNumber, u.PhotoKey))
             .FirstAsync(cancellationToken);
-        return new ProfileResponse(user.FirstName, user.LastName, user.Username, user.Email, user.PhoneNumber,
-            user.HasPhoto ? $"/me/photo?v={user.ModifiedAt.Ticks}" : null);
     }
 
     public async Task<ProfileResponse> UpdateAsync(ProfileUpdateRequest request,
@@ -95,15 +84,13 @@ public sealed class ProfileService(
         return await GetAsync(cancellationToken);
     }
 
-    public async Task<ProfilePhoto> GetPhotoAsync(CancellationToken cancellationToken = default)
-    {
-        var userId = currentUser.UserId;
-        var photo = await context.Users.AsNoTracking()
-            .Where(u => u.Id == userId && u.ProfileImage != null)
+    // Slika bilo koje osobe: ko ima ključ, vidio je i njeno ime
+    public async Task<ProfilePhoto> GetPhotoAsync(string key, CancellationToken cancellationToken = default) =>
+        await context.Users.AsNoTracking()
+            .Where(u => u.PhotoKey == key && u.ProfileImage != null)
             .Select(u => new ProfilePhoto(u.ProfileImage!, u.ProfileImageContentType!))
-            .FirstOrDefaultAsync(cancellationToken);
-        return photo ?? throw new NotFoundException(PhotoNotFound);
-    }
+            .FirstOrDefaultAsync(cancellationToken)
+        ?? throw new NotFoundException(PhotoNotFound);
 
     // Nova lozinka ili prijava u istom trenutku mijenja red korisnika, pa upis profila padne umjesto da pregazi to stanje
     private async Task SaveAsync(CancellationToken cancellationToken)
@@ -129,6 +116,7 @@ public sealed class ProfileService(
 
         user.ProfileImage = data;
         user.ProfileImageContentType = contentType;
+        user.PhotoKey = data is null ? null : ProfilePhotoKey.New();
         audit.Add(AuditActions.ProfileUpdated, nameof(User), userId, userId, null, null,
             data is null ? "Profilna slika je uklonjena." : "Profilna slika je promijenjena.");
         await SaveAsync(cancellationToken);

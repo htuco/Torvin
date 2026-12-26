@@ -85,8 +85,8 @@ class _Details extends ConsumerWidget {
         PanelSection(
           title: 'Zahtjev za novac',
           items: [
-            InfoItem('Podnosilac', request.requester),
-            InfoItem('Platilac', request.payer),
+            InfoItem.person('Podnosilac', request.requester, photoKey: request.requesterPhotoKey),
+            InfoItem.person('Platilac', request.payer, photoKey: request.payerPhotoKey),
             InfoItem('Podnesen', DateFormatter.dateTimeComma(request.createdAt)),
             if (request.respondedAt case final respondedAt?)
               InfoItem('Odgovoreno', DateFormatter.dateTimeComma(respondedAt)),

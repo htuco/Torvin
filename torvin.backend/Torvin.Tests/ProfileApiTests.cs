@@ -166,30 +166,31 @@ public class ProfileApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IA
 
         var fake = await SendAsync(client, HttpMethod.Put, "/me/photo", token, Image(TestImages.Text(), "image/png"));
         Assert.Equal(HttpStatusCode.BadRequest, fake.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, HttpMethod.Get, "/me/photo", token)).StatusCode);
 
-        var saved = await SendAsync(client, HttpMethod.Put, "/me/photo", token, Image(TestImages.Png(), "image/png"));
-        Assert.StartsWith("/me/photo?v=", (await saved.Content.ReadFromJsonAsync<ProfileResponse>())!.PhotoUrl);
+        async Task<string?> UploadAsync() => (await (await SendAsync(client, HttpMethod.Put, "/me/photo", token,
+            Image(TestImages.Png(), "image/png"))).Content.ReadFromJsonAsync<ProfileResponse>())!.PhotoKey;
+        var first = await UploadAsync();
+        var key = await UploadAsync();
+        // Nova slika ima nov ključ, a stari više ne otvara ništa
+        Assert.NotEqual(first, key);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, HttpMethod.Get, $"/photos/{first}", token)).StatusCode);
 
-        var mine = await SendAsync(client, HttpMethod.Get, "/me/photo", token);
+        var path = $"/photos/{key}";
+        var mine = await SendAsync(client, HttpMethod.Get, path, token);
         Assert.Equal("image/png", mine.Content.Headers.ContentType?.MediaType);
         Assert.Equal(TestImages.Png(), await mine.Content.ReadAsByteArrayAsync());
-
-        var path = $"/admin/users/{id}/photo";
-        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Get, path, admin)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(client, HttpMethod.Get, path, token)).StatusCode);
         var detail = await SendAsync(client, HttpMethod.Get, $"/admin/users/{id}", admin);
-        var photoUrl = (await detail.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user").GetProperty("photoUrl");
-        Assert.StartsWith(path + "?v=", photoUrl.GetString());
+        Assert.Equal(key, (await detail.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user").GetProperty("photoKey").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Get, path, admin)).StatusCode);
 
         var removed = await SendAsync(client, HttpMethod.Delete, "/me/photo", token);
-        Assert.Null((await removed.Content.ReadFromJsonAsync<ProfileResponse>())!.PhotoUrl);
-        // Brisanje slike koje nema ne ostavlja zapis: ukupno su dva, postavljanje i uklanjanje
+        Assert.Null((await removed.Content.ReadFromJsonAsync<ProfileResponse>())!.PhotoKey);
+        // Brisanje slike koje nema ne ostavlja zapis: ukupno su tri, dva postavljanja i uklanjanje. Ključ ne ulazi u trag
         await SendAsync(client, HttpMethod.Delete, "/me/photo", token);
         using (var scope = factory.Services.CreateScope())
         {
-            Assert.Equal(2, await scope.ServiceProvider.GetRequiredService<TorvinDbContext>().AuditLogs
-                .CountAsync(a => a.Action == AuditActions.ProfileUpdated && a.ActorUserId == id));
+            Assert.Equal(3, await scope.ServiceProvider.GetRequiredService<TorvinDbContext>().AuditLogs
+                .CountAsync(a => a.Action == AuditActions.ProfileUpdated && a.ActorUserId == id && a.NewValues == null));
         }
 
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, HttpMethod.Get, path, admin)).StatusCode);

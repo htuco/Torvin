@@ -35,6 +35,7 @@ class TransactionResponse {
     required this.counterpartyUserId,
     required this.counterpartyFirstName,
     required this.counterpartyLastName,
+    this.counterpartyPhotoKey,
     required this.counterpartyCardLast4Digits,
     required this.createdAt,
   });
@@ -56,6 +57,7 @@ class TransactionResponse {
         counterpartyUserId: json['counterpartyUserId'] as int,
         counterpartyFirstName: json['counterpartyFirstName'] as String,
         counterpartyLastName: json['counterpartyLastName'] as String,
+        counterpartyPhotoKey: json['counterpartyPhotoKey'] as String?,
         counterpartyCardLast4Digits: json['counterpartyCardLast4Digits'] as String?,
         createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
       );
@@ -85,6 +87,7 @@ class TransactionResponse {
   final int counterpartyUserId;
   final String counterpartyFirstName;
   final String counterpartyLastName;
+  final String? counterpartyPhotoKey;
   final String? counterpartyCardLast4Digits;
   final DateTime createdAt;
 

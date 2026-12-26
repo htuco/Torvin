@@ -4,6 +4,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../shared/admin_cancel_dialog.dart';
 import '../../../shared/details_panel.dart';
 import '../../../shared/system_admin.dart';
+import '../../../shared/user_avatar.dart';
 import '../data/administrator_response.dart';
 
 class AdministratorStatusChip extends StatelessWidget {
@@ -47,7 +48,12 @@ class AdministratorDetailsPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PanelHeader(
-              icon: LucideIcons.shieldCheck,
+              avatar: UserAvatar(
+                firstName: administrator.firstName,
+                lastName: administrator.lastName,
+                photoKey: administrator.photoKey,
+                large: true,
+              ),
               title: administrator.fullName,
               starred: administrator.isSystemAdmin,
               status: AdministratorStatusChip(administrator),

@@ -49,7 +49,7 @@ public sealed class RecipientService(TorvinDbContext context, ICurrentUserServic
             .OrderBy(u => u.LastName)
             .ThenBy(u => u.FirstName)
             .ThenBy(u => u.Id)
-            .Select(u => new RecipientResponse(u.Id, u.FirstName, u.LastName, u.Username))
+            .Select(u => new RecipientResponse(u.Id, u.FirstName, u.LastName, u.Username, u.PhotoKey))
             .ToPagedResultAsync(search, cancellationToken);
     }
 }

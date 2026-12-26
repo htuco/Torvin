@@ -21,7 +21,7 @@ class ProfileAvatar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => PhotoAvatar(
-    photoUrl: ref.watch(profileProvider).value?.photoUrl,
+    photoKey: ref.watch(profileProvider).value?.photoKey,
     firstName: firstName,
     lastName: lastName,
     size: size,
