@@ -119,8 +119,11 @@ void main() {
     expect(textIn(tester, password), 'pogresna12');
   });
 
-  testWidgets('ekran je taman i kad je aplikacija u svijetloj temi', (tester) async {
+  testWidgets('ekran je taman i kad je aplikacija u svijetloj temi, a polja nemaju primjer unosa', (tester) async {
     await pumpAdminAt(tester, FakeApi({}), '/dashboard');
+
+    expect(decorationOf(tester, login).hintText, isNull);
+    expect(decorationOf(tester, password).hintText, isNull);
 
     expect(Theme.of(tester.element(login)).brightness, Brightness.dark);
   });

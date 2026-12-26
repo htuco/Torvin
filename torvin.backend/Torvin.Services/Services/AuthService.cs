@@ -40,6 +40,7 @@ public sealed class AuthService(
     IEmailCodeService codes,
     IMessagePublisher publisher,
     IActiveUserCheck activeUsers,
+    IAuditService audit,
     ILogger<AuthService> logger) : IAuthService
 {
     public const int MaxFailedLogins = 5;
@@ -303,6 +304,7 @@ public sealed class AuthService(
         user.EmailConfirmed = true;
         user.MustChangePassword = false;
         user.TokenVersion++;
+        audit.Add(AuditActions.PasswordReset, nameof(User), user.Id, user.Id, null, null, "Nova lozinka preko koda s emaila.");
 
         await UseCodeAsync(token, cancellationToken);
 
@@ -360,6 +362,7 @@ public sealed class AuthService(
         await EnsureNotRecentlyUsedAsync(userId, request.NewPassword, cancellationToken);
 
         context.UserPasswords.Add(new UserPassword { UserId = userId, PasswordHash = PasswordHasher.Hash(request.NewPassword) });
+        audit.Add(AuditActions.PasswordChanged, nameof(User), userId, userId, null, null, null);
         await UpdateLoginStateAsync(user, u =>
         {
             ResetFailures(u);

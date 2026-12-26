@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -7,6 +8,7 @@ using Torvin.Model.Requests;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 using Torvin.Services.Services;
 
 namespace Torvin.Tests;
@@ -28,14 +30,24 @@ public class ReferenceDataServiceTests
         return context;
     }
 
+    private sealed class AdminUser : ICurrentUserService
+    {
+        public int UserId => 77;
+        public string Role => AppRoles.Admin;
+        public string TokenId => "test";
+        public DateTime TokenExpiresAt => DateTime.UtcNow.AddHours(1);
+    }
+
+    private static AuditService Audit(TorvinDbContext context) => new(context, new HttpContextAccessor());
+
     private CurrencyService Currencies(TorvinDbContext context) =>
-        new(context, _cache, NullLogger<CurrencyService>.Instance);
+        new(context, _cache, new AdminUser(), Audit(context), NullLogger<CurrencyService>.Instance);
 
     private TransactionCategoryService Categories(TorvinDbContext context) =>
-        new(context, _cache, NullLogger<TransactionCategoryService>.Instance);
+        new(context, _cache, new AdminUser(), Audit(context), NullLogger<TransactionCategoryService>.Instance);
 
     private CardStatusService CardStatuses(TorvinDbContext context) =>
-        new(context, _cache, NullLogger<CardStatusService>.Instance);
+        new(context, _cache, new AdminUser(), Audit(context), NullLogger<CardStatusService>.Instance);
 
     private static Card NewCard(int currencyId) => new()
     {
@@ -255,5 +267,38 @@ public class ReferenceDataServiceTests
         await Assert.ThrowsAsync<NotFoundException>(() =>
             service.UpdateAsync(999, new CurrencyUpdateRequest { Name = "X", Symbol = "X" }));
         await Assert.ThrowsAsync<NotFoundException>(() => service.DeleteAsync(999));
+    }
+
+    [Fact]
+    public async Task InsertUpdateAndDelete_AreAudited_WithOnlyChangedFields()
+    {
+        await using var context = await NewContextAsync();
+        var service = Currencies(context);
+
+        var created = await service.InsertAsync(new CurrencyInsertRequest { Code = "CHF", Name = "Franak", Symbol = "Fr" });
+        await service.UpdateAsync(created.Id, new CurrencyUpdateRequest { Name = "Franak", Symbol = "Fr" });
+        await service.UpdateAsync(created.Id, new CurrencyUpdateRequest { Name = "Franak", Symbol = "SFr" });
+        await service.DeleteAsync(created.Id);
+
+        var logs = await context.AuditLogs.AsNoTracking().OrderBy(a => a.Id).ToListAsync();
+        // Snimanje bez ijedne izmjene ne ostavlja zapis
+        Assert.Equal([AuditActions.ReferenceCreated, AuditActions.ReferenceUpdated, AuditActions.ReferenceDeleted],
+            logs.Select(a => a.Action));
+        Assert.All(logs, a => Assert.Equal((nameof(Currency), created.Id, 77, "Franak"),
+            (a.EntityType, a.EntityId, a.ActorUserId!.Value, a.Description)));
+        Assert.Equal("""{"Symbol":"Fr"}""", logs[1].OldValues);
+        Assert.Equal("""{"Symbol":"SFr"}""", logs[1].NewValues);
+        Assert.Null(logs[2].NewValues);
+        Assert.Contains("CHF", logs[2].OldValues);
+    }
+
+    [Fact]
+    public async Task RejectedDelete_LeavesNoAudit()
+    {
+        await using var context = await NewContextAsync();
+
+        await Assert.ThrowsAsync<BusinessException>(() => CardStatuses(context).DeleteAsync(ActiveCardStatusId));
+
+        Assert.Empty(context.AuditLogs);
     }
 }

@@ -31,6 +31,23 @@ void main() {
     ]);
   });
 
+  test('šifarnik, obavijest i profil imaju nazive polja, a vrijeme objave je lokalno', () {
+    expect(
+      AuditLabels.changes(_log('Currency', newValues: '{"Code":"CHF","Name":"Franak","Symbol":"Fr"}')).map((c) => c.field),
+      ['Kod', 'Naziv', 'Simbol'],
+    );
+    final news = AuditLabels.changes(
+      _log(
+        'News',
+        oldValues: '{"Title":"Staro","PublishedAt":"2026-05-04T10:00:00Z"}',
+        newValues: '{"Title":"Novo","PublishedAt":"2026-05-05T10:00:00Z"}',
+      ),
+    );
+    expect(news.first, (field: 'Naslov', oldValue: 'Staro', newValue: 'Novo'));
+    expect(news.last, (field: 'Objava', oldValue: '04.05.2026, 12:00', newValue: '05.05.2026, 12:00'));
+    expect(AuditLabels.entityType('News'), 'Obavijest');
+  });
+
   test('zapis bez starih vrijednosti i bez aktera', () {
     final log = _log('ReversalRequest', newValues: '{"Status":"Pending"}');
 

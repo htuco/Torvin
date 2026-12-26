@@ -59,6 +59,22 @@ void main() {
     await expectLater(more, completes);
   });
 
+  test('stranica zatražena prije osvježavanja ne ulazi u osvježenu listu', () async {
+    final gate = Completer<void>();
+    final provider = AsyncNotifierProvider<_Numbers, PagedList<int>>(() => _Numbers([], gate: gate));
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await container.read(provider.future);
+    final more = container.read(provider.notifier).loadMore();
+    container.invalidate(provider);
+    await container.read(provider.future);
+    gate.complete();
+    await more;
+
+    expect(container.read(provider).value!.items, [1, 2]);
+  });
+
   test('greška sljedeće stranice čuva već učitane redove, a ponovni pokušaj nastavlja', () async {
     final requested = <int>[];
     final provider = AsyncNotifierProvider<_Numbers, PagedList<int>>(() => _Numbers(requested, failPage: 2));

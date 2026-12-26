@@ -6,6 +6,7 @@ using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 
 namespace Torvin.Services.Services;
 
@@ -16,9 +17,11 @@ public interface ITransactionCategoryService
 public sealed class TransactionCategoryService(
     TorvinDbContext context,
     ReferenceDataCache cache,
+    ICurrentUserService currentUser,
+    IAuditService audit,
     ILogger<TransactionCategoryService> logger)
     : BaseCRUDService<TransactionCategoryResponse, TransactionCategorySearchObject, TransactionCategory,
-        TransactionCategoryRequest, TransactionCategoryRequest>(context, cache, logger), ITransactionCategoryService
+        TransactionCategoryRequest, TransactionCategoryRequest>(context, cache, currentUser, audit, logger), ITransactionCategoryService
 {
     protected override string NotFoundMessage => "Kategorija nije pronađena.";
 

@@ -31,6 +31,22 @@ void main() {
     expect(find.byTooltip('Obriši pretragu'), findsNothing);
   });
 
+  testWidgets('kad ekran obriše tekst, pretraga koja još čeka se otkaže', (tester) async {
+    final searches = <String>[];
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await pumpBar(tester, [
+      Expanded(child: FilterSearchField(controller: controller, hint: 'Pretraga', onSearch: searches.add)),
+    ]);
+
+    await tester.enterText(find.byType(TextField), 'amra');
+    await tester.pump(const Duration(milliseconds: 100));
+    controller.clear();
+    await tester.pump(FilterSearchField.delay);
+
+    expect(searches, isEmpty);
+  });
+
   testWidgets('pretraga ne prima više od 100 znakova, kao server', (tester) async {
     await pumpBar(tester, [Expanded(child: FilterSearchField(hint: 'Pretraga', onSearch: (_) {}))]);
 

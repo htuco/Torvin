@@ -6,14 +6,20 @@ using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 
 namespace Torvin.Services.Services;
 
 public interface ICardTypeService : ICRUDService<CardTypeResponse, CardTypeSearchObject, CardTypeRequest, CardTypeRequest>;
 
-public sealed class CardTypeService(TorvinDbContext context, ReferenceDataCache cache, ILogger<CardTypeService> logger)
+public sealed class CardTypeService(
+    TorvinDbContext context,
+    ReferenceDataCache cache,
+    ICurrentUserService currentUser,
+    IAuditService audit,
+    ILogger<CardTypeService> logger)
     : BaseCRUDService<CardTypeResponse, CardTypeSearchObject, CardType, CardTypeRequest, CardTypeRequest>(
-        context, cache, logger), ICardTypeService
+        context, cache, currentUser, audit, logger), ICardTypeService
 {
     protected override string NotFoundMessage => "Tip kartice nije pronađen.";
 
