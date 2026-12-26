@@ -762,3 +762,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: X, Nazad i klik van dijaloga su bila tri razlicita puta, pa bi se pitanje lako zaobislo.
 - Rjesenje/odluke: X sada radi isto sto i Nazad, a pitanje je na jednom mjestu. Kratki dijalozi (razlog, iznos) ne pitaju.
 - Sljedece: mjerenje performansi.
+
+### [2026-12-26] Performanse
+- Kontekst: sistem se mora podici i raditi glatko i na obicnom racunaru, a ne samo na mom.
+- Danas uradjeno: cist klon podignut s `docker compose up --build`, izmjereno 15 ruta s demo podacima i s 10.000 transakcija, memorija i pokretanje obje aplikacije.
+- Problemi/blokade: ocekivao sam da ce liste traziti indekse. Najsporija je pretraga transakcija po imenu (134 ms s 10.000 zapisa), a PDF izvjestaj traje 229 ms.
+- Rjesenje/odluke: sve je ispod granica (300 ms, PDF 2 s), pa kod nije mijenjan. README sada kaze koliko jak racunar treba.
+- Sljedece: provjera cijelog projekta prema uputama.

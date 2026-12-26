@@ -40,6 +40,18 @@ Worker, iz poruka koje objave API ili njegovi zakazivači (trajni nalozi i zakaz
 
 Predaja ima gotove buildove u GitHub Releaseu, pa Flutter treba samo za pokretanje iz koda.
 
+### Koliko jak računar treba
+
+| | Najmanje | Preporučeno |
+|---|---|---|
+| Backend i desktop aplikacija | 8 GB RAM-a | 16 GB |
+| Backend, desktop i Android emulator | 16 GB RAM-a | 16 GB, uz zatvorene druge teške programe |
+| Slobodan disk | 10 GB za Docker image fajlove i build, i još oko 10 GB za Android emulator | |
+
+Izmjereno na Windowsu 11 sa 16 GB RAM-a: svih pet kontejnera zajedno drži oko 1,1 GB, desktop aplikacija oko 150 MB, a
+emulator s 2 GB dodijeljene memorije stvarno zauzme oko 3,6 GB. Ako memorije nema dovoljno, u Device Manageru smanji RAM
+emulatora na 2 GB i zatvori browser i Android Studio dok emulator radi.
+
 ## Pokretanje
 
 ### Backend (Docker)
