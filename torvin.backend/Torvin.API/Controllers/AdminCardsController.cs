@@ -11,7 +11,7 @@ namespace Torvin.API.Controllers;
 // Pregled svih kartica, ručna promjena statusa i dodavanje sredstava, oboje uz obavezan razlog (prijava §4.1)
 [ApiController]
 [Route("admin/cards")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminCardsController(ICardService cardService, ITransactionService transactionService) : ControllerBase
 {
     [HttpGet]

@@ -11,7 +11,7 @@ namespace Torvin.API.Controllers;
 // Pregled anomalija za admina: transakcije sa skorom i doprinosom svakog signala, i ishod pregleda. Skor računa Worker
 [ApiController]
 [Route("admin/anomalies")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminAnomaliesController(IAnomalyService anomalyService) : ControllerBase
 {
     [HttpGet]

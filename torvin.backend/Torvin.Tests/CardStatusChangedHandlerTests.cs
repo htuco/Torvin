@@ -53,6 +53,18 @@ public class CardStatusChangedHandlerTests
     }
 
     [Fact]
+    public async Task SystemAdministratorUnblocksCard_NotifiesOwner()
+    {
+        var (context, owner, _, card) = await NewAsync();
+        var system = await TestUsers.AddAsync(context, "sistem", AppRoles.SystemAdmin);
+
+        await CardHandler(context).HandleAsync(
+            Body(Changed(card, CardStatusCodes.Blocked, CardStatusCodes.Active, system, "Provjera je završena.")), "id", default);
+
+        Assert.Equal(owner.Id, (await SingleAsync(context)).UserId);
+    }
+
+    [Fact]
     public async Task OwnerUnblocksCard_IsAcknowledged_WithoutNotification()
     {
         var (context, owner, _, card) = await NewAsync();

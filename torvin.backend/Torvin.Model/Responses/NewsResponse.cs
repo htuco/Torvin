@@ -9,4 +9,5 @@ public sealed record NewsResponse(
     string ImageUrl,
     DateTime PublishedAt,
     bool IsPublished,
-    string AuthorName) : IHasId;
+    string AuthorName,
+    bool IsAuthorSystemAdmin) : IHasId;

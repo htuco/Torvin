@@ -147,7 +147,7 @@ public class ReferenceDataApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         var list = await client.GetFromJsonAsync<PagedResult<RoleResponse>>("/roles");
         var create = await client.PostAsJsonAsync("/roles", new { name = "Auditor" });
 
-        Assert.Equal(2, list!.TotalCount);
+        Assert.Equal(3, list!.TotalCount);
         Assert.Equal(HttpStatusCode.MethodNotAllowed, create.StatusCode);
     }
 }

@@ -264,11 +264,12 @@ public sealed class ReversalRequestService(
                 CorrectiveReference = r.CorrectiveTransaction != null ? r.CorrectiveTransaction.ReferenceNumber : null,
                 DecidedByFirstName = r.DecidedByUser != null ? r.DecidedByUser.FirstName : null,
                 DecidedByLastName = r.DecidedByUser != null ? r.DecidedByUser.LastName : null,
+                IsDeciderSystemAdmin = r.DecidedByUser != null && r.DecidedByUser.Role.Name == AppRoles.SystemAdmin,
             })
             .FirstAsync(cancellationToken);
 
         return new ReversalRequestDetailResponse(request, rest.Transaction, rest.CorrectiveReference,
-            rest.DecidedByFirstName, rest.DecidedByLastName);
+            rest.DecidedByFirstName, rest.DecidedByLastName, rest.IsDeciderSystemAdmin);
     }
 
     // Snimanje prelaza ili novog zahtjeva. Konflikt (concurrency token ili unique indeks) dobija poruku umjesto greške

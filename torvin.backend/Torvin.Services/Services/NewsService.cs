@@ -49,6 +49,7 @@ public sealed class NewsService(
     public const int MaxPublishDaysAhead = 365;
 
     public const string NotFound = "Obavijest nije pronađena.";
+    public const string WrittenBySystemAdmin = "Obavijest je objavio administrator sistema, pa je mijenja samo on.";
     public const string TitleRequired = "Naslov je obavezan.";
     public const string ContentRequired = "Tekst je obavezan.";
     public const string PublishedAtInPast = "Datum objave mora biti u budućnosti. Za objavu odmah ostavite datum prazan.";
@@ -111,6 +112,7 @@ public sealed class NewsService(
     {
         var news = await context.News.FirstOrDefaultAsync(n => n.Id == id, cancellationToken)
             ?? throw new NotFoundException(NotFound);
+        await EnsureMayChangeAsync(news, cancellationToken);
 
         var (title, content) = ValidText(request);
         var now = DateTime.UtcNow;
@@ -148,6 +150,7 @@ public sealed class NewsService(
     {
         var news = await context.News.FirstOrDefaultAsync(n => n.Id == id, cancellationToken)
             ?? throw new NotFoundException(NotFound);
+        await EnsureMayChangeAsync(news, cancellationToken);
 
         // SoftDeleteInterceptor briše mekano. Notifikacije o njoj ostaju, a detalji tada vraćaju 404
         context.News.Remove(news);
@@ -159,7 +162,7 @@ public sealed class NewsService(
     public async Task<NewsImage> GetImageAsync(int id, CancellationToken cancellationToken = default)
     {
         // Admin vidi sliku i zakazane objave (forma i tabela na desktopu), a korisnik samo objavljene
-        var query = currentUser.Role == AppRoles.Admin ? context.News.AsNoTracking() : Published(DateTime.UtcNow);
+        var query = AppRoles.IsAdministrator(currentUser.Role) ? context.News.AsNoTracking() : Published(DateTime.UtcNow);
 
         return await query.Where(n => n.Id == id)
             .Select(n => new NewsImage(n.Image, n.ImageContentType))
@@ -168,6 +171,15 @@ public sealed class NewsService(
     }
 
     public static string ImageUrl(int id, DateTime modifiedAt) => $"/news/{id}/image?v={modifiedAt.Ticks}";
+
+    private async Task EnsureMayChangeAsync(News news, CancellationToken cancellationToken)
+    {
+        if (currentUser.Role != AppRoles.SystemAdmin && await context.Users.AnyAsync(
+            u => u.Id == news.AuthorUserId && u.Role.Name == AppRoles.SystemAdmin, cancellationToken))
+        {
+            throw new ForbiddenException(WrittenBySystemAdmin);
+        }
+    }
 
     private IQueryable<News> Published(DateTime now) => context.News.AsNoTracking().Where(n => n.PublishedAt <= now);
 
@@ -201,10 +213,11 @@ public sealed class NewsService(
 
     private static Expression<Func<News, NewsRow>> ToRow(DateTime now) => n => new NewsRow(
         n.Id, n.Title, n.Content, n.PublishedAt, n.PublishedAt <= now, n.ModifiedAt,
-        n.AuthorUser.FirstName + " " + n.AuthorUser.LastName);
+        n.AuthorUser.FirstName + " " + n.AuthorUser.LastName, n.AuthorUser.Role.Name == AppRoles.SystemAdmin);
 
     private static NewsResponse ToResponse(NewsRow row) => new(row.Id, row.Title, row.Content,
-        ImageUrl(row.Id, row.ModifiedAt), row.PublishedAt, row.IsPublished, row.AuthorName);
+        ImageUrl(row.Id, row.ModifiedAt), row.PublishedAt, row.IsPublished, row.AuthorName,
+        row.IsAuthorSystemAdmin);
 
     private static (string Title, string Content) ValidText(NewsRequest request)
     {
@@ -249,5 +262,5 @@ public sealed class NewsService(
     private static DateTime ToUtc(DateTime value) => DateTime.SpecifyKind(value.ToUniversalTime(), DateTimeKind.Utc);
 
     private sealed record NewsRow(int Id, string Title, string Content, DateTime PublishedAt, bool IsPublished,
-        DateTime ModifiedAt, string AuthorName);
+        DateTime ModifiedAt, string AuthorName, bool IsAuthorSystemAdmin);
 }

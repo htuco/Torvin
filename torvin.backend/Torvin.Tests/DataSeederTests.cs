@@ -295,4 +295,31 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
 
         Assert.Equal(usersBefore, await context.Users.CountAsync());
     }
+
+    [Fact]
+    public async Task SystemAdministrator_IsAddedToDatabaseThatAlreadyHasUsers()
+    {
+        await using var context = new TorvinDbContext(TestDatabase.CreateOptions());
+        await context.Database.EnsureCreatedAsync();
+        await TestUsers.AddAsync(context, "postojeci", AppRoles.Admin);
+
+        await new DataSeeder(context, TestAnomalies.Detector(), NullLogger<DataSeeder>.Instance).SeedAsync();
+
+        var added = await context.Users.SingleAsync(u => u.Role.Name == AppRoles.SystemAdmin);
+        Assert.Equal(DataSeeder.SystemAdministratorUsername, added.Username);
+        Assert.False(added.MustChangePassword);
+        Assert.Equal(2, await context.Users.CountAsync());
+    }
+
+    [Fact]
+    public async Task SystemAdministrator_IsSkippedWhenUsernameIsTaken()
+    {
+        await using var context = new TorvinDbContext(TestDatabase.CreateOptions());
+        await context.Database.EnsureCreatedAsync();
+        await TestUsers.AddAsync(context, DataSeeder.SystemAdministratorUsername, AppRoles.User);
+
+        await new DataSeeder(context, TestAnomalies.Detector(), NullLogger<DataSeeder>.Instance).SeedAsync();
+
+        Assert.Equal(1, await context.Users.CountAsync());
+    }
 }

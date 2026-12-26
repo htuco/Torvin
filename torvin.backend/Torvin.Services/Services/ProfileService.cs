@@ -65,7 +65,7 @@ public sealed class ProfileService(
         user.FirstName = request.FirstName.Trim();
         user.LastName = request.LastName.Trim();
         user.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveAsync(cancellationToken);
         logger.LogInformation("Korisnik {UserId} je izmijenio profil.", userId);
         return await GetAsync(cancellationToken);
     }
@@ -93,13 +93,26 @@ public sealed class ProfileService(
         return photo ?? throw new NotFoundException(PhotoNotFound);
     }
 
+    // Nova lozinka ili prijava u istom trenutku mijenja red korisnika, pa upis profila padne umjesto da pregazi to stanje
+    private async Task SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new BusinessException(AuthService.AccountChangedMeanwhile);
+        }
+    }
+
     private async Task SavePhotoAsync(byte[]? data, string? contentType, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
         var user = await context.Users.FirstAsync(u => u.Id == userId, cancellationToken);
         user.ProfileImage = data;
         user.ProfileImageContentType = contentType;
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveAsync(cancellationToken);
         logger.LogInformation("Korisnik {UserId} je promijenio profilnu sliku.", userId);
     }
 }

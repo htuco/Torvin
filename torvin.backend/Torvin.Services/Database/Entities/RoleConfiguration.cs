@@ -13,6 +13,7 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
 
         builder.HasData(
             new Role { Id = 1, Name = AppRoles.Admin, CreatedAt = ReferenceSeed.CreatedAt, ModifiedAt = ReferenceSeed.CreatedAt },
-            new Role { Id = 2, Name = AppRoles.User, CreatedAt = ReferenceSeed.CreatedAt, ModifiedAt = ReferenceSeed.CreatedAt });
+            new Role { Id = 2, Name = AppRoles.User, CreatedAt = ReferenceSeed.CreatedAt, ModifiedAt = ReferenceSeed.CreatedAt },
+            new Role { Id = 3, Name = AppRoles.SystemAdmin, CreatedAt = ReferenceSeed.CreatedAt, ModifiedAt = ReferenceSeed.CreatedAt });
     }
 }

@@ -11,7 +11,7 @@ namespace Torvin.API.Controllers;
 // Obavijesti administracije (prijava §4.1): kreiranje i izmjena idu kao multipart forma sa slikom. Brisanje je mekano
 [ApiController]
 [Route("admin/news")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminNewsController(INewsService newsService) : ControllerBase
 {
     [HttpGet]

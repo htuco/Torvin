@@ -29,4 +29,5 @@ public sealed record AnomalyResponse(
     string? ReviewNote,
     DateTime? ReviewedAt,
     string? ReviewedByFirstName,
-    string? ReviewedByLastName) : IHasId;
+    string? ReviewedByLastName,
+    bool IsReviewerSystemAdmin) : IHasId;

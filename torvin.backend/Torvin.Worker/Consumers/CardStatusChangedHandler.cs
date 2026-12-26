@@ -38,7 +38,7 @@ public sealed class CardStatusChangedHandler(
             }
 
             var changedByAdmin = await context.Users.AnyAsync(u => u.Id == message.ChangedByUserId
-                && u.Role.Name == AppRoles.Admin, ct);
+                && (u.Role.Name == AppRoles.Admin || u.Role.Name == AppRoles.SystemAdmin), ct);
             if (!changedByAdmin && !AlwaysNotified.Contains(message.NewStatusCode))
             {
                 logger.LogInformation("Poruka {MessageId}: prelaz u {Status} od vlasnika ne pravi notifikaciju.",

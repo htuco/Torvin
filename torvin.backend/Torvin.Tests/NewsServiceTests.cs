@@ -46,6 +46,26 @@ public class NewsServiceTests
     }
 
     [Fact]
+    public async Task NewsOfSystemAdministrator_IsChangedOnlyByHim_ButHeMayChangeAny()
+    {
+        var (context, admin, _) = await SetupAsync();
+        var systemUser = await TestUsers.AddAsync(context, "sistem", AppRoles.SystemAdmin);
+        var system = Service(context, systemUser.Id, AppRoles.SystemAdmin);
+        var image = () => TestImages.File(TestImages.Png(), "image/png", "slika.png");
+
+        var protectedNews = await system.CreateAsync(Request(), image());
+        Assert.True(protectedNews.IsAuthorSystemAdmin);
+        Assert.Equal(NewsService.WrittenBySystemAdmin, (await Assert.ThrowsAsync<ForbiddenException>(
+            () => admin.UpdateAsync(protectedNews.Id, Request("Izmjena"), null))).Message);
+        await Assert.ThrowsAsync<ForbiddenException>(() => admin.DeleteAsync(protectedNews.Id));
+        Assert.Equal("Izmjena", (await system.UpdateAsync(protectedNews.Id, Request("Izmjena"), null)).Title);
+
+        var ordinary = await admin.CreateAsync(Request(), image());
+        Assert.False(ordinary.IsAuthorSystemAdmin);
+        await system.DeleteAsync(ordinary.Id);
+    }
+
+    [Fact]
     public async Task FakeImage_TextNamedPng_IsRejected()
     {
         var (_, admin, _) = await SetupAsync();
