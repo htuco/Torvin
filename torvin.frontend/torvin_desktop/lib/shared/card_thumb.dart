@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Pločica kartice 44×30 u boji tipa, a siva kad se kartica ne može koristiti (2d), s logom mreže u sredini.

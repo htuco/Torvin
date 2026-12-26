@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Prenos iznosa s aktivne kartice na moju drugu karticu, u istom obliku kao uplata na cilj štednje: iznos, izbor

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Sekcija se jednom pojavi i priđe odozdo kad se prvi put nacrta. Ostaje živa i kad je lista skrola daleko, da se

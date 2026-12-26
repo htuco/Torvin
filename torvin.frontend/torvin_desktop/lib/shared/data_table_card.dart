@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Kolona tabele: naslov u zaglavlju, udio širine (`flex`) i poravnanje (iznosi desno).

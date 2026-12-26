@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Mjere i boje prijave za administratore (`dizajn-admin-auth`), koje ostatak desktopa nema.

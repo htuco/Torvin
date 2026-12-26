@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Isprekidana ivica zaobljenog pravougaonika (1d, 1i). Flutter `Border` nema isprekidanu liniju, pa se crtice režu s

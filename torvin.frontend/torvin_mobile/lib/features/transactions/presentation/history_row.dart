@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Red historije (1o, v3 §1): krug 42, naslov, vrijeme i iznos desno. Isti je za transakciju i za štednju na kartici.

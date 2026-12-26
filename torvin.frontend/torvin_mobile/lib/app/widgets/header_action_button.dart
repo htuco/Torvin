@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Sporedna akcija zaglavlja (dizajn v3 §1): kvadrat 44 s ivicom, kao dugme nazad. Za dodavanje je `HeaderAddButton`.

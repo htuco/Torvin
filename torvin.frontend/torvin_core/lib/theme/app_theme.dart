@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'app_constants.dart';
@@ -156,7 +156,9 @@ class AppTheme {
                 TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
               },
             )
-          : null,
+          : PageTransitionsTheme(
+              builders: {for (final platform in TargetPlatform.values) platform: const NoPageTransitionsBuilder()},
+            ),
       hoverColor: scheme.surfaceContainer,
       highlightColor: Colors.transparent,
       extensions: [colors],

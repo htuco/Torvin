@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -297,6 +297,8 @@ Future<ProviderContainer> pumpAt(
   if (settle) {
     await tester.pumpAndSettle();
   } else {
+    // Prvi kadar nove stranice je van ekrana (tada se mjere Hero prelazi), a vidi se tek drugi
+    await tester.pump();
     await tester.pump();
   }
   return container;

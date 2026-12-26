@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Boje iz dizajn sistema v2 koje `ColorScheme` nema: statusi, sidebar, tabela, grafikoni i kartice.
 ///

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/anomalies/data/anomaly_response.dart';
 import 'details_panel.dart';

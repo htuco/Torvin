@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Krug s inicijalima osobe (primalac, druga strana transakcije), u tintu primarne kao u dizajnu. Prijavljeni

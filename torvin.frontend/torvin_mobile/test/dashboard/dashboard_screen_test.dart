@@ -1,7 +1,5 @@
-import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
@@ -13,6 +11,7 @@ import 'package:torvin_mobile/features/dashboard/presentation/dashboard_screen.d
 import 'package:torvin_mobile/features/dashboard/presentation/quick_actions.dart';
 
 import '../support/fake_api.dart';
+import '../support/inter_font.dart';
 
 void main() {
   FakeApi api(Map<String, dynamic> dashboard) => FakeApi({
@@ -38,13 +37,7 @@ void main() {
     ([balanceJson('BAM', 1980.26), balanceJson('EUR', 393.5), balanceJson('USD', 12)], '3 kartice'),
   ]) {
     testWidgets('kartica balansa je popunjena po visini, dole desno je "$count"', (tester) async {
-      // Pravi font, jer je testni puno širi od Intera, pa bi se sadržaj smanjio
-      final inter = FontLoader(AppTheme.fontFamily);
-      for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
-        final bytes = File('../torvin_core/assets/fonts/Inter-$weight.ttf').readAsBytesSync();
-        inter.addFont(Future.value(ByteData.sublistView(bytes)));
-      }
-      await inter.load();
+      await loadInter(tester);
       final cards = [for (var i = 0; i < balances.length; i++) cardJson(id: 7 + i)];
       await pumpAt(
         tester,

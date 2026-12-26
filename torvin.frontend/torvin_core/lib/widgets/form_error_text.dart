@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opšta poruka greške ispod forme (npr. pogrešni podaci ili server nije dostupan). Nikad dijalog.
 class FormErrorText extends StatelessWidget {

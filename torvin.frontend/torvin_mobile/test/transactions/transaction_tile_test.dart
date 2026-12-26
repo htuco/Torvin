@@ -1,12 +1,11 @@
-import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/features/transactions/presentation/transaction_tile.dart';
 
 import '../support/fake_api.dart';
+import '../support/inter_font.dart';
 
 void main() {
   // MaterialApp animira promjenu teme, pa se boje čitaju tek kad animacija završi
@@ -61,13 +60,7 @@ void main() {
   });
 
   testWidgets('na 360 px uz veliki iznos ime i druga linija ostaju u jednom redu', (tester) async {
-    // Pravi font, jer je testni (kvadratni znakovi) puno širi od Intera
-    final inter = FontLoader(AppTheme.fontFamily);
-    for (final weight in ['Regular', 'Medium', 'SemiBold']) {
-      final bytes = File('../torvin_core/assets/fonts/Inter-$weight.ttf').readAsBytesSync();
-      inter.addFont(Future.value(ByteData.sublistView(bytes)));
-    }
-    await inter.load();
+    await loadInter(tester);
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

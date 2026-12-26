@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Jedino dugme za dodavanje u zaglavlju (dizajn v3 §1): crveni kvadrat 44 s "+", bez sjene. Onemogućeno (`onPressed` je
