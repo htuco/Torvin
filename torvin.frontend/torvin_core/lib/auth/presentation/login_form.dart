@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/api_exception.dart';
 import '../../forms/api_form_state.dart';
 import '../../theme/app_constants.dart';
 import '../../validation/validators.dart';
@@ -24,6 +25,11 @@ class LoginForm extends ConsumerStatefulWidget {
     this.passwordIconSize,
     this.errorBuilder,
     this.pinActions = false,
+    this.fieldGap = AppConstants.spacingMD,
+    this.submitGap = AppConstants.spacingLG,
+    this.topGap = AppConstants.spacingXS,
+    this.submitIcon,
+    this.clearPasswordOnError = false,
   });
 
   final String? loginHint;
@@ -36,7 +42,21 @@ class LoginForm extends ConsumerStatefulWidget {
   final double? passwordIconSize;
 
   /// Okvir greške iznad polja. Bez njega greška stoji kao tekst iznad dugmeta.
-  final Widget Function(String message)? errorBuilder;
+  final Widget Function(ApiException error)? errorBuilder;
+
+  /// Razmak ispod poruke i okvira greške, i između polja.
+  final double fieldGap;
+
+  /// Razmak iznad dugmeta.
+  final double submitGap;
+
+  /// Koliko forma s [errorBuilder] stoji niže dok greške nema.
+  final double topGap;
+
+  final IconData? submitIcon;
+
+  /// Poslije pogrešnih podataka lozinka se briše, a korisničko ime ostaje.
+  final bool clearPasswordOnError;
 
   /// Dugme i linkovi stoje na dnu dostupne visine. Traži ograničenu visinu roditelja.
   final bool pinActions;
@@ -49,6 +69,9 @@ class LoginForm extends ConsumerStatefulWidget {
   /// Linkovi ispod dugmeta (registracija, zaboravljena lozinka...).
   final List<Widget> links;
 
+  /// Server ne kaže koje polje je pogrešno. 400 s greškama po poljima je validacija, a ne pogrešni podaci.
+  static bool isWrongCredentials(ApiException error) => error.statusCode == 400 && error.fieldErrors.isEmpty;
+
   @override
   ConsumerState<LoginForm> createState() => _LoginFormState();
 }
@@ -56,27 +79,45 @@ class LoginForm extends ConsumerStatefulWidget {
 class _LoginFormState extends ConsumerState<LoginForm> with ApiFormState<LoginForm> {
   final _login = TextEditingController();
   final _password = TextEditingController();
+  final _passwordField = GlobalKey<FormFieldState<String>>();
+  final _passwordFocus = FocusNode();
   bool _obscurePassword = true;
 
   @override
   void dispose() {
     _login.dispose();
     _password.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() => submit(
-        () => ref
+  Future<void> _submit() async {
+    // `apiError` može biti od prošlog slanja kad validacija zaustavi ovo, pa se ishod pamti ovdje
+    var rejected = false;
+    await submit(() async {
+      try {
+        await ref
             .read(authControllerProvider.notifier)
-            .signIn(login: _login.text.trim(), password: _password.text, app: widget.app),
-      );
+            .signIn(login: _login.text.trim(), password: _password.text, app: widget.app);
+      } on ApiException catch (error) {
+        rejected = LoginForm.isWrongCredentials(error);
+        rethrow;
+      }
+    });
+    if (mounted && widget.clearPasswordOnError && rejected) {
+      _password.clear();
+      // Obrisano polje se ne smije odmah požaliti da je prazno
+      _passwordField.currentState?.reset();
+      _passwordFocus.requestFocus();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final notice = widget.notice;
     final errorBuilder = widget.errorBuilder;
-    final message = apiError?.message;
+    final error = apiError;
 
     return Form(
       key: formKey,
@@ -85,15 +126,15 @@ class _LoginFormState extends ConsumerState<LoginForm> with ApiFormState<LoginFo
         children: [
           if (notice != null) ...[
             Text(notice, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary)),
-            const SizedBox(height: AppConstants.spacingMD),
+            SizedBox(height: widget.fieldGap),
           ],
           if (errorBuilder != null)
-            // Bez greške forma stoji 4 niže, a okvir greške zauzima i taj razmak
-            if (message == null)
-              const SizedBox(height: AppConstants.spacingXS)
+            // Bez greške forma stoji niže, a okvir greške zauzima i taj razmak
+            if (error == null)
+              SizedBox(height: widget.topGap)
             else ...[
-              errorBuilder(message),
-              const SizedBox(height: AppConstants.spacingMD),
+              errorBuilder(error),
+              SizedBox(height: widget.fieldGap),
             ],
           TorvinTextField(
             controller: _login,
@@ -109,14 +150,16 @@ class _LoginFormState extends ConsumerState<LoginForm> with ApiFormState<LoginFo
               Validators.maxLength(256, 'Korisničko ime ili email može imati najviše 256 znakova.'),
             ]),
           ),
-          const SizedBox(height: AppConstants.spacingMD),
+          SizedBox(height: widget.fieldGap),
           TorvinTextField(
+            key: _passwordField,
             controller: _password,
+            focusNode: _passwordFocus,
             label: 'Lozinka',
             hint: widget.passwordHint,
             labelAction: widget.passwordLabelAction,
-            // Pogrešni podaci (400): server ne kaže koje polje, a korisnik prvo ponavlja lozinku
-            highlightError: errorBuilder != null && apiError?.statusCode == 400,
+            // Korisnik poslije pogrešnih podataka prvo ponavlja lozinku
+            highlightError: errorBuilder != null && error != null && LoginForm.isWrongCredentials(error),
             suffix: IconButton(
               tooltip: _obscurePassword ? 'Prikaži lozinku' : 'Sakrij lozinku',
               icon: Icon(_obscurePassword ? LucideIcons.eye : LucideIcons.eyeOff, size: widget.passwordIconSize),
@@ -135,11 +178,11 @@ class _LoginFormState extends ConsumerState<LoginForm> with ApiFormState<LoginFo
           ),
           if (errorBuilder == null) ...[
             const SizedBox(height: AppConstants.spacingSM),
-            FormErrorText(message),
+            FormErrorText(error?.message),
           ],
           if (widget.pinActions) const Spacer(),
-          const SizedBox(height: AppConstants.spacingLG),
-          SubmitButton(label: 'Prijavi se', busy: busy, onPressed: _submit),
+          SizedBox(height: widget.submitGap),
+          SubmitButton(label: 'Prijavi se', icon: widget.submitIcon, busy: busy, onPressed: _submit),
           if (widget.links.isNotEmpty) ...[
             const SizedBox(height: AppConstants.spacingRow),
             ...widget.links,

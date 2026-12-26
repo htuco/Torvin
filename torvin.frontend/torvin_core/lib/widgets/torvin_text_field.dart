@@ -15,6 +15,7 @@ class TorvinTextField extends FormField<String> {
     super.key,
     required String label,
     required TextEditingController controller,
+    FocusNode? focusNode,
     String? hint,
     String? helper,
     FormFieldValidator<String>? validator,
@@ -84,6 +85,7 @@ class TorvinTextField extends FormField<String> {
                 const SizedBox(height: AppConstants.spacingSM),
                 TextField(
                   controller: controller,
+                  focusNode: focusNode,
                   enabled: enabled,
                   obscureText: obscureText,
                   minLines: minLines,

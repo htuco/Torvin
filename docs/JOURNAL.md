@@ -720,3 +720,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: obavijest je savjetovala blokiranje kartice, a dodir nije vodio nigdje.
 - Rjesenje/odluke: dijalog koristi zajednicki prozor aplikacije, pa je i kod kraci.
 - Sljedece: nova prijava na desktopu.
+
+### [2026-12-26] Nova prijava na desktopu
+- Kontekst: prijava za administratore je bila bijela kartica na sredini ekrana, bez veze s izgledom aplikacije.
+- Danas uradjeno: tamni ekran po dizajnu, s pozadinskom slikom, logotipom lijevo i formom u panelu desno. Poslije pogresnih podataka ime ostaje, a lozinka se brise.
+- Problemi/blokade: forma je zajednicka s mobilnom, pa izmjena nije smjela promijeniti njen izgled.
+- Rjesenje/odluke: razlike su parametri forme, a mobilna zadrzava stare vrijednosti. Blokiran racun i dalje pokazuje svoj razlog, ne "pogresni podaci".
+- Sljedece: administrator sistema koji dodaje administratore.

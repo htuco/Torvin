@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -41,7 +42,7 @@ class FakeThemeModeStorage implements ThemeModeStorage {
 class FakeApi {
   FakeApi(this.routes);
 
-  final Map<String, http.Response Function(http.Request request)> routes;
+  final Map<String, FutureOr<http.Response> Function(http.Request request)> routes;
   final List<http.Request> requests = [];
 
   http.Client get client => MockClient((request) async {
