@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_desktop/features/audit/data/audit_labels.dart';
 import 'package:torvin_desktop/features/audit/data/audit_log_response.dart';
 
@@ -44,7 +45,9 @@ void main() {
       ),
     );
     expect(news.first, (field: 'Naslov', oldValue: 'Staro', newValue: 'Novo'));
-    expect(news.last, (field: 'Objava', oldValue: '04.05.2026, 12:00', newValue: '05.05.2026, 12:00'));
+    // Očekivano se računa istim formatom, jer CI ne radi u našoj vremenskoj zoni
+    String local(int day) => DateFormatter.dateTimeComma(DateTime.utc(2026, 5, day, 10));
+    expect(news.last, (field: 'Objava', oldValue: local(4), newValue: local(5)));
     expect(AuditLabels.entityType('News'), 'Obavijest');
   });
 
