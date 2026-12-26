@@ -19,8 +19,6 @@ class LoginForm extends ConsumerStatefulWidget {
     required this.app,
     this.notice,
     this.links = const [],
-    this.loginHint,
-    this.passwordHint,
     this.passwordLabelAction,
     this.passwordIconSize,
     this.errorBuilder,
@@ -31,9 +29,6 @@ class LoginForm extends ConsumerStatefulWidget {
     this.submitIcon,
     this.clearPasswordOnError = false,
   });
-
-  final String? loginHint;
-  final String? passwordHint;
 
   /// Link desno od labele lozinke.
   final Widget? passwordLabelAction;
@@ -139,7 +134,6 @@ class _LoginFormState extends ConsumerState<LoginForm> with ApiFormState<LoginFo
           TorvinTextField(
             controller: _login,
             label: 'Korisničko ime ili email',
-            hint: widget.loginHint,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.username],
@@ -156,7 +150,6 @@ class _LoginFormState extends ConsumerState<LoginForm> with ApiFormState<LoginFo
             controller: _password,
             focusNode: _passwordFocus,
             label: 'Lozinka',
-            hint: widget.passwordHint,
             labelAction: widget.passwordLabelAction,
             // Korisnik poslije pogrešnih podataka prvo ponavlja lozinku
             highlightError: errorBuilder != null && error != null && LoginForm.isWrongCredentials(error),

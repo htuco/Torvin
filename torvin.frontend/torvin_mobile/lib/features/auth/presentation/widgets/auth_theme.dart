@@ -53,7 +53,6 @@ ThemeData authTheme() {
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
       // Material crta okvir po visini sadržaja, a ne po zadatoj visini, pa 52 daje tek vertikalni razmak
       contentPadding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: 15),
-      hintStyle: textTheme.bodyLarge?.copyWith(color: base.colorScheme.onSurfaceVariant),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: filled.copyWith(

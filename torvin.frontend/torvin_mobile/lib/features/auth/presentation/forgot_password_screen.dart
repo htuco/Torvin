@@ -55,7 +55,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
             TorvinTextField(
               controller: _email,
               label: 'Email',
-              hint: 'ime@domena.ba',
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.email],

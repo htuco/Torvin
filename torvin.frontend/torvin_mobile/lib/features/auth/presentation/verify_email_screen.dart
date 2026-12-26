@@ -85,7 +85,6 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with ApiF
               key: _emailField,
               controller: _email,
               label: 'Email',
-              hint: 'ime@domena.ba',
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               onChanged: clearServerError,

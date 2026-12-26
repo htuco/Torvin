@@ -71,7 +71,6 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
             TorvinTextField(
               controller: _email,
               label: 'Email',
-              hint: 'ime@domena.ba',
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               onChanged: clearServerError,
