@@ -67,7 +67,7 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
     }
 
     [Fact]
-    public async Task Block_BlocksOnlyActiveCards_PausesOrders_AuditsAndSendsOneEmail()
+    public async Task Block_BlocksCardsInUse_PausesOrders_AuditsAndSendsOneEmail()
     {
         int adminId, userId, activeId, secondActiveId, pendingId, lostId, orderId, secondOrderId;
         await using (var context = database.CreateContext())
@@ -150,13 +150,15 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
     [Fact]
     public async Task Activate_RestoresAccount_ButCardsStayBlockedByAdmin()
     {
-        int adminId, userId, cardId;
+        int adminId, userId, cardId, blockedByOwnerId;
         await using (var context = database.CreateContext())
         {
             adminId = (await TestUsers.AddAsync(context, Name("adm"), AppRoles.Admin)).Id;
             var user = await TestUsers.AddAsync(context, Name("act"), AppRoles.User);
             userId = user.Id;
             cardId = (await TestCards.AddAsync(context, user, 10m, last4: "4444")).Id;
+            // Ovu je korisnik sam blokirao, pa je blokada računa preuzima
+            blockedByOwnerId = (await TestCards.AddAsync(context, user, 5m, CardStatusCodes.Blocked, last4: "4445")).Id;
         }
 
         await using (var context = database.CreateContext())
@@ -168,14 +170,19 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
             await users.BlockAsync(userId, new UserBlockRequest { Reason = Reason });
             var detail = await users.ActivateAsync(userId);
             Assert.Equal(UserStatus.Active, detail.User.Status);
-            Assert.True(Assert.Single(detail.Cards).IsBlockedByAdmin);
+            Assert.Equal(2, detail.Cards.Count);
+            Assert.All(detail.Cards, card => Assert.True(card.IsBlockedByAdmin));
         }
 
         await using var owner = database.CreateContext();
         var cards = new CardService(owner, new FixedCurrentUser(userId, AppRoles.User), new EmailCodeService(owner),
             new FakeMessagePublisher(), new AuditService(owner, new HttpContextAccessor()), NullLogger<CardService>.Instance);
-        var exception = await Assert.ThrowsAsync<BusinessException>(() => cards.UnblockAsync(cardId));
-        Assert.Equal(CardService.BlockedByAdmin, exception.Message);
+        foreach (var id in new[] { cardId, blockedByOwnerId })
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(() => cards.UnblockAsync(id));
+            Assert.Equal(CardService.BlockedByAdmin, exception.Message);
+        }
+
         Assert.Contains(AuditActions.UserActivated, await owner.AuditLogs.Where(a => a.EntityId == userId
             && a.EntityType == nameof(User)).Select(a => a.Action).ToListAsync());
     }

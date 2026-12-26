@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_desktop/features/cards/data/card_transitions.dart';
+import 'package:torvin_desktop/features/cards/presentation/card_status_dialog.dart';
 
 import '../support/fake_api.dart';
 
@@ -219,13 +220,15 @@ void main() {
       {
         'Pending': ['Closed'],
         'Active': ['Blocked', 'Lost', 'Stolen', 'Closed'],
-        'Blocked': ['Active', 'Lost', 'Stolen', 'Closed'],
+        'Blocked': ['Active', 'Blocked', 'Lost', 'Stolen', 'Closed'],
         'Lost': ['Closed'],
         'Stolen': ['Closed'],
         'Closed': <String>[],
         'Expired': ['Closed'],
       },
     );
+    // Svoju blokadu administrator nema od koga preuzeti
+    expect(CardTransitions.from('Blocked', blockedByAdmin: true), ['Active', 'Lost', 'Stolen', 'Closed']);
   });
 
   for (final size in const [Size(1280, 800), Size(1440, 900)]) {
@@ -287,6 +290,31 @@ void main() {
     await _tap(tester, find.text('Ukloni filtere'));
     expect(server.lists.last, {'page': '1', 'pageSize': '10'});
     expect(find.text('Još nema kartica'), findsOneWidget);
+  });
+
+  testWidgets('dijalog kaže šta status znači za novac i za blokadu vlasnika', (tester) async {
+    final card = CardResponse.fromJson({..._card('Blocked', 1245), 'isBlockedByAdmin': false});
+    final statuses = [
+      for (final MapEntry(:key, :value) in _statuses.entries) CardStatusResponse(id: value.$1, code: key, name: value.$2),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.desktopLightTheme,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showCardStatusDialog(context, card: card, statuses: statuses, onChange: (_, _) async {}),
+            child: const Text('otvori'),
+          ),
+        ),
+      ),
+    );
+    await _tap(tester, find.text('otvori'));
+
+    await _choose(tester, 'Blokirana');
+    expect(find.textContaining('Preuzimate blokadu koju je postavio vlasnik'), findsOneWidget);
+    await _choose(tester, 'Ukradena');
+    expect(find.textContaining('Vlasnik tada može prebaciti balans'), findsOneWidget);
+    expect(find.textContaining('Preuzimate blokadu'), findsNothing);
   });
 
   testWidgets('promjena statusa traži izbor i razlog, pa mijenja red, panel i historiju', (tester) async {

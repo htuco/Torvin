@@ -706,3 +706,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Dva admina mogu istovremeno pregledati istu transakciju, a izbor kartice se gubio pri prelasku na ekran Kartice.
 - Rjesenje/odluke: Vazi prvi ishod, a drugi admin dobije poruku i vidi upisan ishod. Sumnjivo ne blokira karticu samo, nego vodi na nju. Polja za lozinku su zajednicka s mobilnom.
 - Sljedece: zavrsna provjera cijelog projekta.
+
+### [2026-12-25] Blokada administratora se ne moze zaobici prijavom
+- Kontekst: karticu koju je blokirao admin vlasnik je mogao prijaviti kao izgubljenu, a s izgubljene se prebacuje cijeli balans.
+- Danas uradjeno: prijava takve kartice se odbija, na serveru i na mobilnoj. Kod za aktivaciju vise ne moze vratiti blokiranu karticu, a admin moze preuzeti blokadu koju je postavio vlasnik.
+- Problemi/blokade: zabrana samo prebacivanja bi zarobila novac, jer iz statusa Izgubljena nema povratka.
+- Rjesenje/odluke: kartica ostaje blokirana dok admin ne odluci. On je moze deblokirati ili sam oznaciti kao izgubljenu.
+- Sljedece: zavrsna provjera cijelog projekta.

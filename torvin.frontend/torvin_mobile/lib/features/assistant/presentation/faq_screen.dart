@@ -17,8 +17,9 @@ class FaqScreen extends StatefulWidget {
     ),
     (
       'Kako da blokiram ili prijavim karticu?',
-      'Otvorite karticu i izaberite "Blokiraj" ili "Prijavi gubitak". Blokiranu možete sami deblokirati, osim ako ju je '
-          'blokirao administrator. Prijavljenu kao izgubljenu ili ukradenu ne možete ponovo koristiti.',
+      'Otvorite karticu i izaberite "Blokiraj" ili "Prijavi gubitak". Blokiranu možete sami deblokirati. '
+          'Karticu koju je blokirao administrator ne možete sami ni deblokirati ni prijaviti. '
+          'Prijavljenu kao izgubljenu ili ukradenu ne možete ponovo koristiti.',
     ),
     (
       'Šta je primarna kartica?',

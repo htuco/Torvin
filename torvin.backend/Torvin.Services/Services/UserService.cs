@@ -30,8 +30,8 @@ public interface IUserService
 }
 
 // Korisnici iz pogleda admina (prijava §4.1): lista, detalj, blokiranje i aktivacija. Admin računi nisu na listi i ne
-// blokiraju se. Blokiranje u istom snimanju blokira aktivne kartice korisnika (nalozi s njih se pauziraju) i ostavlja
-// audit, a postojeći token korisnika odbija se na sljedećem zahtjevu (IActiveUserCheck)
+// blokiraju se. Blokiranje u istom snimanju blokira aktivne kartice korisnika i preuzima one koje je sam blokirao (nalozi
+// s njih se pauziraju) i ostavlja audit, a postojeći token korisnika odbija se na sljedećem zahtjevu (IActiveUserCheck)
 public sealed class UserService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
@@ -114,7 +114,7 @@ public sealed class UserService(
             await SetActiveAsync(id, false, UserStateMachine.AlreadyBlocked, cancellationToken);
             audit.Add(AuditActions.UserDeactivated, nameof(User), id, currentUser.UserId,
                 new { IsActive = true }, new { IsActive = false }, reason);
-            await cardService.BlockActiveCardsAsync(id, reason, cancellationToken);
+            await cardService.BlockCardsAsync(id, reason, cancellationToken);
             await SaveAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }

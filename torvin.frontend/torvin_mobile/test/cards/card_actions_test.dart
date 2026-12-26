@@ -42,8 +42,8 @@ void main() {
     expect(reasons(CardStatusCodes.blocked), {receiveNeedsActiveReason});
   });
 
-  test('blokadu administratora vlasnik ne poništava, ali karticu i dalje može prijaviti', () {
-    expect(enabled(CardStatusCodes.blocked, blockedByAdmin: true), {CardAction.report});
+  test('blokadu administratora vlasnik ne poništava, ni prijavom gubitka', () {
+    expect(enabled(CardStatusCodes.blocked, blockedByAdmin: true), isEmpty);
     expect(reasons(CardStatusCodes.blocked, blockedByAdmin: true), {blockedByAdminReason, receiveNeedsActiveReason});
   });
 

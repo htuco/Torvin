@@ -267,7 +267,13 @@ class _StatusChangeRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text([?change.from, ?change.to].join(' → '), style: text?.copyWith(fontWeight: FontWeight.w600)),
+          Text(
+            // Status je ostao isti samo kad je administrator preuzeo blokadu vlasnika
+            change.from != null && change.from == change.to
+                ? 'Administrator je preuzeo blokadu'
+                : [?change.from, ?change.to].join(' → '),
+            style: text?.copyWith(fontWeight: FontWeight.w600),
+          ),
           if (change.description case final description?) Text(description, style: text),
           Text('${change.actor} · ${DateFormatter.dateTimeComma(change.createdAt)}', style: secondary),
         ],

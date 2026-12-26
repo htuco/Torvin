@@ -176,7 +176,8 @@ Prijava je s korisnicima iz sljedećeg poglavlja.
 
 Release build se pravi u GitHub Actions, jer Windows build traži Windows mašinu. Workflow `build-release` se pokreće
 ručno (Actions → build-release → Run workflow) i daje dva artefakta: `windows-release` (folder `Release/` s
-`torvin_desktop.exe`, API na `http://localhost:5080`) i `android-apk` (`app-release.apk`, API na `http://10.0.2.2:5080`).
+`torvin_desktop.exe`, API na `http://localhost:5080`) i `android-apk` (`app-release.apk`, API na `http://10.0.2.2:5080`). Za telefon na USB kablu
+pri pokretanju upiši `http://localhost:5080`, pa prije otvaranja aplikacije pokreni `adb reverse tcp:5080 tcp:5080`.
 Prvi Windows build preuzima biblioteku pdfium (ispis izvještaja), pa traži internet.
 Svaki pull request prolazi workflow `ci`: build backenda bez upozorenja, svi testovi backenda (i oni nad SQL Serverom,
 jer runner ima Docker), te `flutter analyze` i `flutter test` za sva tri Flutter projekta.
@@ -353,7 +354,8 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
   | `Pending` | `Closed` | korisnik (otkazivanje) i admin (uz razlog) |
   | `Active` | `Blocked` | korisnik i admin |
   | `Blocked` | `Active` | korisnik (osim kad je blokirao admin) i admin |
-  | `Active`, `Blocked` | `Lost`, `Stolen` | korisnik i admin |
+  | `Blocked` | `Blocked` | admin preuzima blokadu koju je postavio korisnik |
+  | `Active`, `Blocked` | `Lost`, `Stolen` | korisnik (osim kad je blokirao admin) i admin |
   | `Pending`, `Active`, `Blocked` | `Expired` | samo sistem (Worker), kad prođe datum isteka |
   | `Active`, `Blocked`, `Lost`, `Stolen`, `Expired` | `Closed` | samo admin, i samo uz balans 0 |
 
@@ -372,7 +374,8 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
   može deblokirati. Odbija se: tuđa kartica, iznos preko balansa, iznos uz karticu s koje ide cijeli balans, ista kartica,
   ciljna koja nije aktivna ili je u drugoj valuti.
 - Odgovor kartice ima `isBlockedByAdmin`: `true` kad je kartica blokirana, a posljednju blokadu je postavio
-  administrator. Vlasnik je tada ne može sam deblokirati, pa mobilna to dugme unaprijed onemogući. Oznaka se čita iz
+  administrator. Vlasnik je tada ne može sam deblokirati ni prijaviti (s prijavljene kartice bi prebacio balans i zaobišao
+  blokadu), pa mobilna ta dugmad unaprijed onemogući. Admin je može deblokirati ili sam označiti kao izgubljenu. Oznaka se čita iz
   audit traga jednim upitom po stranici, i to samo za blokirane kartice.
 - Svaka promjena statusa ostaje u audit tragu (ko, kad, stari i novi status, razlog) i šalje poruku u red
   `card-status`, iz koje Worker pravi notifikaciju vlasniku (vidi Notifikacije).
@@ -725,10 +728,10 @@ Rute desktop aplikacije, samo za rolu `Admin` (korisnik dobija 403).
 - Dani dashboarda su lokalni (Europe/Sarajevo). Baza grupiše promet po satu u UTC-u, a server ga slaže u lokalne dane,
   pa je dan tačan i kad se mijenja ljetno vrijeme. Promjenu u procentima računa desktop iz sadašnje i prethodne vrijednosti.
 - **Blokiranje** u jednoj transakciji: račun postaje neaktivan (uslovni upis, pa dvije istovremene blokade ne prolaze
-  obje), aktivne kartice postaju blokirane od strane admina, nalozi s njih se pauziraju, i sve ide u audit trag
+  obje), aktivne kartice i one koje je korisnik sam blokirao postaju blokirane od strane admina, nalozi s njih se pauziraju, i sve ide u audit trag
   (`UserDeactivated`, `CardBlocked`). Korisnik dobija email s razlogom. Admin račun (ni vlastiti) se ne blokira.
 - **Aktivacija** vraća pristup i šalje email, ali ne vraća kartice: ne zna se koje je admin blokirao ranije, pa ih
-  vraća ručno (`PUT /admin/cards/{id}/status`). Korisnik ih ne može sam deblokirati.
+  vraća ručno (`PUT /admin/cards/{id}/status`). Korisnik ih ne može sam deblokirati ni prijaviti.
 - Status korisnika nije kolona: `Blocked` je račun koji nije aktivan, `Unverified` aktivan bez potvrđenog emaila.
 
 ### Obavijesti (News)

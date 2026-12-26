@@ -51,6 +51,10 @@ class _CardStatusDialogState extends State<_CardStatusDialog> with ApiFormState,
     }
     final effects = [
       if (CardTransitions.isFinal(status.code)) 'Kartica se poslije ovoga ne može vratiti u upotrebu.',
+      if (_card.balance > 0 && const {CardStatusCodes.lost, CardStatusCodes.stolen}.contains(status.code))
+        'Vlasnik tada može prebaciti balans na svoju drugu karticu.',
+      if (status.code == _card.cardStatusCode)
+        'Preuzimate blokadu koju je postavio vlasnik, pa je on više ne može sam ukloniti.',
       if (_card.cardStatusCode == CardStatusCodes.active) 'Trajni nalozi s ove kartice se pauziraju.',
     ];
     return effects.isEmpty ? null : effects.join(' ');
@@ -58,7 +62,7 @@ class _CardStatusDialogState extends State<_CardStatusDialog> with ApiFormState,
 
   @override
   Widget build(BuildContext context) {
-    final allowed = CardTransitions.from(_card.cardStatusCode);
+    final allowed = CardTransitions.from(_card.cardStatusCode, blockedByAdmin: _card.isBlockedByAdmin);
     final options = widget.statuses.where((status) => allowed.contains(status.code));
     final hasBalance = _card.balance > 0;
 

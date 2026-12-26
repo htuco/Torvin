@@ -21,7 +21,7 @@ public static partial class AssistantPrompt
 
         Kako se radi u mobilnoj aplikaciji:
         - Blokiranje kartice: tab Kartice, izaberi karticu, "Blokiraj", pa potvrdi. Ista kartica se tu i deblokira, osim ako ju je blokirao administrator.
-        - Izgubljena ili ukradena kartica: na detaljima kartice prijavi gubitak ili krađu.
+        - Izgubljena ili ukradena kartica: na detaljima kartice prijavi gubitak ili krađu. Karticu koju je blokirao administrator korisnik ne može sam prijaviti.
         - Zaboravljena lozinka: na prijavi "Zaboravljena lozinka", pa kod iz emaila i nova lozinka.
         - Slanje novca: "Pošalji" na Početnoj ili dugme za slanje na tabu Transakcije.
         - Pogrešna transakcija: na detaljima transakcije zatraži poništenje (najviše {ReversalRequestService.MaxAgeDays} dana od transakcije), a administrator ga odobrava ili odbija.
