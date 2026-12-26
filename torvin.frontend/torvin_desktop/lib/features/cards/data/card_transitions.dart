@@ -15,6 +15,7 @@ abstract final class CardTransitions {
     ],
     CardStatusCodes.blocked: [
       CardStatusCodes.active,
+      CardStatusCodes.blocked,
       CardStatusCodes.lost,
       CardStatusCodes.stolen,
       CardStatusCodes.closed,
@@ -24,7 +25,11 @@ abstract final class CardTransitions {
     CardStatusCodes.expired: [CardStatusCodes.closed],
   };
 
-  static List<String> from(String statusCode) => _admin[statusCode] ?? const [];
+  /// Blokada vlasnika se može preuzeti (iz Blokirana u Blokirana), a ona koju je postavio administrator ne.
+  static List<String> from(String statusCode, {bool blockedByAdmin = false}) => [
+    for (final code in _admin[statusCode] ?? const <String>[])
+      if (code != statusCode || !blockedByAdmin) code,
+  ];
 
   /// Izgubljena, ukradena i zatvorena kartica se ne vraća u upotrebu. Istekla isto, ali se ne može izabrati.
   static bool isFinal(String statusCode) =>

@@ -46,6 +46,8 @@ public static class CardStateMachine
         (CardStatusCodes.Pending, CardStatusCodes.Closed),
         (CardStatusCodes.Active, CardStatusCodes.Blocked),
         (CardStatusCodes.Blocked, CardStatusCodes.Active),
+        // Preuzima blokadu vlasnika, da je on više ne može sam ukloniti. Ko je već blokirao, provjerava servis
+        (CardStatusCodes.Blocked, CardStatusCodes.Blocked),
         (CardStatusCodes.Active, CardStatusCodes.Lost),
         (CardStatusCodes.Active, CardStatusCodes.Stolen),
         (CardStatusCodes.Blocked, CardStatusCodes.Lost),

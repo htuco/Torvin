@@ -64,9 +64,9 @@ Map<CardAction, CardActionState> cardActionsFor(
         },
       },
     CardStatusCodes.blocked => {
-        // Blokadu administratora vlasnik ne poništava, ali karticu i dalje smije prijaviti kao izgubljenu
+        // Blokadu administratora vlasnik ne poništava ni prijavom, jer se s prijavljene kartice prebacuje balans
         CardAction.unblock: blockedByAdmin ? const CardActionState.disabled(blockedByAdminReason) : on,
-        CardAction.report: on,
+        CardAction.report: blockedByAdmin ? const CardActionState.disabled(blockedByAdminReason) : on,
         CardAction.receive: const CardActionState.disabled(receiveNeedsActiveReason),
       },
     CardStatusCodes.lost || CardStatusCodes.stolen || CardStatusCodes.expired => {

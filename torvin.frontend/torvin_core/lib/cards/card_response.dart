@@ -73,7 +73,7 @@ class CardResponse {
   final String userFirstName;
   final String userLastName;
 
-  /// Blokadu je postavio administrator, pa je vlasnik ne može sam poništiti.
+  /// Blokadu je postavio administrator, pa je vlasnik ne može sam poništiti ni prijavom.
   final bool isBlockedByAdmin;
 
   String get holderName => '$userFirstName $userLastName';

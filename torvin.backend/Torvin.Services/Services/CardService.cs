@@ -52,7 +52,7 @@ public interface ICardService
 
     Task<CardResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    Task BlockActiveCardsAsync(int userId, string reason, CancellationToken cancellationToken = default);
+    Task BlockCardsAsync(int userId, string reason, CancellationToken cancellationToken = default);
 }
 
 // Kartice korisnika i ručna promjena statusa od strane admina. Svaki prelaz ide kroz CardStateMachine, ostavlja
@@ -78,6 +78,7 @@ public sealed class CardService(
     public const string CurrencyMissing = "Odabrana valuta ne postoji.";
     public const string StatusMissing = "Odabrani status ne postoji.";
     public const string CodeOnlyForPending = "Kod se šalje samo za karticu koja čeka aktivaciju.";
+    public const string OnlyPendingIsActivated = "Kodom se aktivira samo kartica koja čeka aktivaciju.";
     public static readonly string ResendTooSoon =
         $"Novi kod možete tražiti {EmailCodeService.ResendInterval.TotalSeconds:0} sekundi poslije prethodnog.";
     public const string BlockedByAdmin = "Karticu je blokirao administrator. Obratite se podršci.";
@@ -175,6 +176,12 @@ public sealed class CardService(
         var card = await LoadOwnAsync(id, cancellationToken);
         CardStateMachine.EnsureCanChange(card.CardStatus.Code, CardStatusCodes.Active, CardActor.Owner);
 
+        // Blokirana kartica se deblokira, a ne aktivira: zaostao kod bi inače uklonio i blokadu administratora
+        if (card.CardStatus.Code != CardStatusCodes.Pending)
+        {
+            throw new BusinessException(OnlyPendingIsActivated);
+        }
+
         var token = await codes.FindValidForCardAsync(card.Id, request.Code, cancellationToken)
             ?? throw new BusinessException(AuthService.InvalidCode);
 
@@ -266,9 +273,16 @@ public sealed class CardService(
             "Korisnik je deblokirao karticu.", null, cancellationToken);
     }
 
+    // S prijavljene kartice vlasnik prebacuje cijeli balans, pa bi prijavom zaobišao blokadu administratora. Takva kartica već
+    // ne radi, a kao izgubljenu je može označiti administrator
     public async Task<CardResponse> ReportAsync(int id, CardReportRequest request, CancellationToken cancellationToken = default)
     {
         var card = await LoadOwnAsync(id, cancellationToken);
+        if (card.CardStatus.Code == CardStatusCodes.Blocked)
+        {
+            await EnsureNotBlockedByAdminAsync(card.Id, cancellationToken);
+        }
+
         var stolen = request.Reason == CardReportReason.Stolen;
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         var description = note
@@ -303,6 +317,11 @@ public sealed class CardService(
             ?? throw ValidationException.ForField("cardStatusId", StatusMissing);
 
         CardStateMachine.EnsureCanChange(card.CardStatus.Code, target.Code, CardActor.Admin);
+        if (card.CardStatus.Code == target.Code && (await BlockedByAdminAsync([card.Id], cancellationToken)).Contains(card.Id))
+        {
+            throw new BusinessException(CardStateMachine.SameStatus);
+        }
+
         if (target.Code == CardStatusCodes.Closed && card.Balance > 0)
         {
             throw new BusinessException(CloseNeedsZeroBalance);
@@ -365,15 +384,19 @@ public sealed class CardService(
         return true;
     }
 
-    // Admin blokira korisnika: njegove aktivne kartice postaju blokirane od strane admina, pa ih korisnik poslije
-    // aktivacije ne može sam deblokirati, a nalozi s njih se pauziraju. Ne snima i ne šalje CardStatusChanged:
-    // pozivalac snima sve u jednoj transakciji, a korisnik o blokadi dobija jedan email. Tri upita bez obzira na broj
-    // kartica: kartice, status Blocked i nalozi svih kartica odjednom
-    public async Task BlockActiveCardsAsync(int userId, string reason, CancellationToken cancellationToken = default)
+    // Admin blokira korisnika: njegove aktivne kartice postaju blokirane od strane admina, kao i one koje je korisnik sam
+    // blokirao, pa ih poslije aktivacije računa ne može sam deblokirati ni prijaviti. Nalozi s njih se pauziraju. Ne snima
+    // i ne šalje CardStatusChanged: pozivalac snima sve u jednoj transakciji, a korisnik o blokadi dobija jedan email.
+    // Četiri upita bez obzira na broj kartica: kartice, ko je blokirao, status Blocked i nalozi svih kartica odjednom
+    public async Task BlockCardsAsync(int userId, string reason, CancellationToken cancellationToken = default)
     {
         var cards = await context.Cards.Include(c => c.CardStatus)
-            .Where(c => c.UserId == userId && c.CardStatus.Code == CardStatusCodes.Active)
+            .Where(c => c.UserId == userId
+                && (c.CardStatus.Code == CardStatusCodes.Active || c.CardStatus.Code == CardStatusCodes.Blocked))
             .ToListAsync(cancellationToken);
+        var byAdmin = await BlockedByAdminAsync(
+            [.. cards.Where(c => c.CardStatus.Code == CardStatusCodes.Blocked).Select(c => c.Id)], cancellationToken);
+        cards.RemoveAll(c => c.CardStatus.Code == CardStatusCodes.Blocked && byAdmin.Contains(c.Id));
         if (cards.Count == 0)
         {
             return;
@@ -427,6 +450,13 @@ public sealed class CardService(
         CardStateMachine.EnsureCanChange(oldCode, status.Code, actor);
 
         card.CardStatus = status;
+        if (oldCode == status.Code)
+        {
+            // Preuzeta blokada ne mijenja nijednu kolonu, a upis mora provjeriti RowVersion: vlasnik je možda upravo
+            // deblokirao karticu
+            context.Entry(card).Property(c => c.CardStatusId).IsModified = true;
+        }
+
         if (FinalStatuses.Contains(status.Code))
         {
             card.IsDefault = false;

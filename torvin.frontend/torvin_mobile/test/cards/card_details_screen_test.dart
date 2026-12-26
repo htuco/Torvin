@@ -141,12 +141,12 @@ void main() {
     expect(find.text('Otkaži dodavanje'), findsNothing);
   });
 
-  testWidgets('kartica koju je blokirao administrator: Deblokiraj je onemogućeno, a Prijavi nije', (tester) async {
+  testWidgets('kartica koju je blokirao administrator: Deblokiraj i Prijavi su onemogućeni, uz razlog', (tester) async {
     final fake = api(cardJson(status: 'Blocked', statusName: 'Blokirana', blockedByAdmin: true));
     await pumpAt(tester, fake, '/cards/7');
 
     expect(tileEnabled(tester, 'Deblokiraj'), isFalse);
-    expect(tileEnabled(tester, 'Prijavi gubitak'), isTrue);
+    expect(tileEnabled(tester, 'Prijavi gubitak'), isFalse);
     expect(find.text(blockedByAdminReason), findsOneWidget);
 
     await tester.tap(find.text('Deblokiraj'));

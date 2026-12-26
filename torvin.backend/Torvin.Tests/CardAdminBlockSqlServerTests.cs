@@ -89,6 +89,41 @@ public class CardAdminBlockSqlServerTests(SqlServerFixture database)
         Assert.Equal("""{"Status":"Lost"}""", entry.NewValues);
     }
 
+    // Admin preuzima blokadu vlasnika, a vlasnik je u međuvremenu deblokirao karticu. Status se ne mijenja, pa bi bez
+    // provjere RowVersion ostao zapis o blokadi admina na aktivnoj kartici
+    [Fact]
+    public async Task AdminTakesOverBlock_WhileOwnerUnblocks_IsConflict()
+    {
+        int ownerId, adminId, cardId, blockedId;
+        await using (var context = database.CreateContext())
+        {
+            var owner = await TestUsers.AddAsync(context, $"tko.{Guid.NewGuid():N}"[..30], AppRoles.User);
+            adminId = (await TestUsers.AddAsync(context, $"tka.{Guid.NewGuid():N}"[..30], AppRoles.Admin)).Id;
+            ownerId = owner.Id;
+            cardId = (await TestCards.AddAsync(context, owner, 10m, last4: "4343")).Id;
+            blockedId = await context.CardStatuses.Where(s => s.Code == CardStatusCodes.Blocked).Select(s => s.Id).SingleAsync();
+            await Service(context, ownerId).BlockAsync(cardId);
+        }
+
+        var takeOver = new CardStatusChangeRequest { CardStatusId = blockedId, Reason = "Sumnjiva aktivnost." };
+        var competing = new BeforeFirstSave(async () =>
+        {
+            await using var other = database.CreateContext();
+            await Service(other, ownerId).UnblockAsync(cardId);
+        });
+        await using (var context = database.CreateContext(competing))
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(
+                () => Service(context, adminId, AppRoles.Admin).ChangeStatusAsync(cardId, takeOver));
+            Assert.Equal(CardService.Conflict, exception.Message);
+        }
+
+        await using var check = database.CreateContext();
+        Assert.Equal(CardStatusCodes.Active, (await Service(check, ownerId).GetMineByIdAsync(cardId)).CardStatusCode);
+        Assert.False(await check.AuditLogs.AnyAsync(a => a.EntityType == nameof(Card) && a.EntityId == cardId
+            && a.ActorUserId == adminId));
+    }
+
     [Fact]
     public async Task SetDefault_TwoRequestsAtOnce_LeaveExactlyOnePrimaryCard()
     {
