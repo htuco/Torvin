@@ -86,12 +86,12 @@ class _EditOrder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(standingOrderProvider(orderId));
     final cards = ref.watch(activeCardsProvider);
-    final executions = ref.watch(standingOrderExecutionsProvider(orderId));
+    final executions = ref.watch(standingOrderExecutionsProvider((orderId: orderId, status: null)));
 
     void retry() {
       ref.invalidate(standingOrderProvider(orderId));
       ref.invalidate(activeCardsProvider);
-      ref.invalidate(standingOrderExecutionsProvider(orderId));
+      ref.invalidate(standingOrderExecutionsProvider((orderId: orderId, status: null)));
     }
 
     final failed = [order, cards, executions].where((value) => value.hasError && !value.isLoading).firstOrNull;

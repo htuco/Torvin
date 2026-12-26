@@ -79,9 +79,9 @@ final standingOrderDetailProvider = FutureProvider.autoDispose.family<AdminStand
 
 /// Stranica pokušaja izvršenja u panelu naloga.
 final standingOrderExecutionsProvider = FutureProvider.autoDispose
-    .family<PagedResult<StandingOrderExecutionResponse>, ({int orderId, int page})>(
+    .family<PagedResult<StandingOrderExecutionResponse>, ({int orderId, int page, StandingOrderExecutionStatus? status})>(
       (ref, key) => ref
           .read(adminStandingOrdersRepositoryProvider)
-          .getExecutions(key.orderId, page: key.page, pageSize: PanelPager.pageSize),
+          .getExecutions(key.orderId, page: key.page, pageSize: PanelPager.pageSize, status: key.status),
       retry: noRetry,
     );

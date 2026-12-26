@@ -142,6 +142,8 @@ public class StandingOrdersApiTests(ApiFactory factory) : IClassFixture<ApiFacto
     [InlineData("/standing-orders?pageSize=101")]
     [InlineData("/standing-orders?status=Nesto")]
     [InlineData("/standing-orders?frequency=Yearly")]
+    [InlineData("/standing-orders/1/executions?status=Nesto")]
+    [InlineData("/savings-goals/1/movements?type=Nesto")]
     public async Task InvalidQuery_IsBadRequest(string url)
     {
         var owner = await UserWithCardAsync();

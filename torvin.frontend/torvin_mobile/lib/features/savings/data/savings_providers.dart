@@ -36,19 +36,22 @@ final savingsGoalProvider = FutureProvider.autoDispose.family<SavingsGoalRespons
   retry: noRetry,
 );
 
+/// Cilj i filter njegove historije; `type: null` daje i uplate i povlačenja.
+typedef SavingsMovementsKey = ({int goalId, SavingsMovementType? type});
+
 /// Historija uplata i povlačenja jednog cilja.
 class SavingsMovements extends PagedNotifier<SavingsMovementResponse> {
-  SavingsMovements(this.goalId);
+  SavingsMovements(this.key);
 
-  final int goalId;
+  final SavingsMovementsKey key;
 
   @override
   Future<PagedResult<SavingsMovementResponse>> fetchPage(int page) =>
-      ref.read(savingsRepositoryProvider).movements(goalId, page: page);
+      ref.read(savingsRepositoryProvider).movements(key.goalId, page: page, type: key.type);
 }
 
 final savingsMovementsProvider =
-    AsyncNotifierProvider.autoDispose.family<SavingsMovements, PagedList<SavingsMovementResponse>, int>(
+    AsyncNotifierProvider.autoDispose.family<SavingsMovements, PagedList<SavingsMovementResponse>, SavingsMovementsKey>(
       SavingsMovements.new,
       retry: noRetry,
     );

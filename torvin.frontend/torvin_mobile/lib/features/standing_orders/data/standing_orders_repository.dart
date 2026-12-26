@@ -55,10 +55,14 @@ class StandingOrdersRepository {
       StandingOrderResponse.fromJson((await _api.post('/standing-orders/$id/cancel'))!);
 
   /// Pokušaji izvršenja naloga, najnoviji prvi.
-  Future<PagedResult<StandingOrderExecutionResponse>> executions(int id, {required int page}) async {
+  Future<PagedResult<StandingOrderExecutionResponse>> executions(
+    int id, {
+    required int page,
+    StandingOrderExecutionStatus? status,
+  }) async {
     final json = await _api.get(
       '/standing-orders/$id/executions',
-      query: {'page': page, 'pageSize': PagedNotifier.pageSize},
+      query: {'page': page, 'pageSize': PagedNotifier.pageSize, 'status': status?.apiName},
     );
     return PagedResult.fromJson(json!, StandingOrderExecutionResponse.fromJson);
   }

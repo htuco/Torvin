@@ -158,12 +158,34 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Detalji transakcije'), findsOneWidget);
   });
 
+  testWidgets('filter ishoda ide na server, a prazan rezultat vraća na sve', (tester) async {
+    final fake = api(standingOrderJson());
+    fake.routes['GET /standing-orders/9/executions'] = (request) =>
+        json(200, page([if (request.url.queryParameters['status'] != 'Failed') executionJson()]));
+    await pumpAt(tester, fake, '/standing-orders/9');
+    Future<void> tap(String label) async {
+      await tester.scrollUntilVisible(find.text(label), 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Neuspješni');
+    expect(fake.sent('GET', '/standing-orders/9/executions').last.url.queryParameters['status'], 'Failed');
+    expect(find.text('Nema neuspješnih pokušaja'), findsOneWidget);
+
+    await tap('Prikaži sve');
+    expect(find.text('Uspješno'), findsOneWidget);
+  });
+
   testWidgets('nalog bez pokušaja ima prazno stanje historije', (tester) async {
     await pumpAt(tester, api(standingOrderJson()), '/standing-orders/9');
 
     await tester.scrollUntilVisible(find.text('Nalog još nije izvršavan'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Nalog još nije izvršavan'), findsOneWidget);
+    expect(find.text('Neuspješni'), findsNothing);
   });
 
   testWidgets('jednokratni nalog ima Datum, bez reda Kraj', (tester) async {

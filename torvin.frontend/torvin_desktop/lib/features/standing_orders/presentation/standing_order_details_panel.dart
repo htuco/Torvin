@@ -113,10 +113,56 @@ class _Details extends ConsumerWidget {
         ),
         PanelContentSection(
           title: 'Pokušaji izvršenja',
+          child: _Executions(orderId: order.id),
+        ),
+      ],
+    );
+  }
+}
+
+/// Pokušaji naloga s filterom ishoda.
+class _Executions extends StatefulWidget {
+  const _Executions({required this.orderId});
+
+  final int orderId;
+
+  @override
+  State<_Executions> createState() => _ExecutionsState();
+}
+
+class _ExecutionsState extends State<_Executions> {
+  /// `null` su svi pokušaji.
+  StandingOrderExecutionStatus? _status;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SegmentedToggle<StandingOrderExecutionStatus?>(
+          values: const [null, ...StandingOrderExecutionStatus.values],
+          label: (status) => switch (status) {
+            null => 'Svi',
+            StandingOrderExecutionStatus.succeeded => 'Uspješni',
+            StandingOrderExecutionStatus.failed => 'Neuspješni',
+          },
+          selected: _status,
+          onSelected: (status) => setState(() => _status = status),
+        ),
+        const SizedBox(height: AppConstants.spacingSM),
+        SizedBox(
+          width: double.infinity,
           child: PanelPagedList(
+            // Novi filter kreće od prve stranice
+            key: ValueKey(_status),
             title: 'Pokušaji nisu učitani',
-            empty: 'Nalog još nije izvršavan.',
-            provider: (page) => standingOrderExecutionsProvider((orderId: order.id, page: page)),
+            empty: switch (_status) {
+              null => 'Nalog još nije izvršavan.',
+              StandingOrderExecutionStatus.succeeded => 'Nalog nema uspješnih pokušaja.',
+              StandingOrderExecutionStatus.failed => 'Nalog nema neuspješnih pokušaja.',
+            },
+            provider: (page) =>
+                standingOrderExecutionsProvider((orderId: widget.orderId, page: page, status: _status)),
             row: (execution) => _ExecutionRow(execution: execution),
           ),
         ),

@@ -10,19 +10,22 @@ import 'notifications_repository.dart';
 final notificationsRepositoryProvider =
     Provider<NotificationsRepository>((ref) => NotificationsRepository(ref.watch(apiClientProvider)));
 
-/// Moje notifikacije, najnovija prva. Argument `true` daje samo nepročitane.
-class NotificationList extends PagedNotifier<NotificationResponse> {
-  NotificationList(this.unreadOnly);
+/// Filter liste: samo nepročitane i tekst iz naslova ili poruke.
+typedef NotificationFilter = ({bool unreadOnly, String fts});
 
-  final bool unreadOnly;
+/// Moje notifikacije, najnovija prva.
+class NotificationList extends PagedNotifier<NotificationResponse> {
+  NotificationList(this.filter);
+
+  final NotificationFilter filter;
 
   @override
   Future<PagedResult<NotificationResponse>> fetchPage(int page) =>
-      ref.read(notificationsRepositoryProvider).getPage(page: page, unreadOnly: unreadOnly);
+      ref.read(notificationsRepositoryProvider).getPage(page: page, unreadOnly: filter.unreadOnly, fts: filter.fts);
 }
 
 final notificationListProvider =
-    AsyncNotifierProvider.autoDispose.family<NotificationList, PagedList<NotificationResponse>, bool>(
+    AsyncNotifierProvider.autoDispose.family<NotificationList, PagedList<NotificationResponse>, NotificationFilter>(
   NotificationList.new,
   retry: noRetry,
 );

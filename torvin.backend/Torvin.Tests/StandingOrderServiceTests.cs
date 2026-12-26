@@ -273,7 +273,7 @@ public class StandingOrderServiceTests
         await Assert.ThrowsAsync<NotFoundException>(() => service.PauseAsync(order.Id));
         await Assert.ThrowsAsync<NotFoundException>(() => service.ResumeAsync(order.Id));
         await Assert.ThrowsAsync<NotFoundException>(() => service.CancelAsync(order.Id));
-        await Assert.ThrowsAsync<NotFoundException>(() => service.GetMyExecutionsAsync(order.Id, new BaseSearchObject()));
+        await Assert.ThrowsAsync<NotFoundException>(() => service.GetMyExecutionsAsync(order.Id, new StandingOrderExecutionSearchObject()));
         Assert.Equal(StandingOrderStatus.Active, (await fixture.ReloadAsync(order)).Status);
     }
 
@@ -492,11 +492,16 @@ public class StandingOrderServiceTests
         await fixture.AddExecutionAsync(order, order.StartDate, succeeded: true);
         await fixture.AddExecutionAsync(order, order.StartDate.AddMonths(1), succeeded: false);
 
-        var page = await fixture.Service.GetMyExecutionsAsync(order.Id, new BaseSearchObject());
+        var page = await fixture.Service.GetMyExecutionsAsync(order.Id, new StandingOrderExecutionSearchObject());
+        var succeeded = new StandingOrderExecutionSearchObject { Status = StandingOrderExecutionStatus.Succeeded };
+        var mine = await fixture.Service.GetMyExecutionsAsync(order.Id, succeeded);
+        var admin = await fixture.Service.GetExecutionsAsync(order.Id, succeeded);
 
         Assert.Equal(2, page.TotalCount);
         Assert.Equal(StandingOrderExecutionStatus.Failed, page.Items[0].Status);
         Assert.Equal("Nedovoljno sredstava na kartici.", page.Items[0].FailureReason);
+        Assert.Equal(StandingOrderExecutionStatus.Succeeded, Assert.Single(mine.Items).Status);
+        Assert.Equal(StandingOrderExecutionStatus.Succeeded, Assert.Single(admin.Items).Status);
     }
 
     [Fact]
@@ -514,7 +519,7 @@ public class StandingOrderServiceTests
         {
             Fts = $"{fixture.Other.FirstName} {fixture.Other.LastName}",
         });
-        var executions = await fixture.Service.GetExecutionsAsync(foreign.Id, new BaseSearchObject());
+        var executions = await fixture.Service.GetExecutionsAsync(foreign.Id, new StandingOrderExecutionSearchObject());
 
         Assert.Equal(2, all.TotalCount);
         Assert.Equal(foreign.Id, Assert.Single(byUser.Items).Id);

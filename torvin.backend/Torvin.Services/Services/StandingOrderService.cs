@@ -36,7 +36,7 @@ public interface IStandingOrderService
 
     Task<StandingOrderResponse> CancelAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<PagedResult<StandingOrderExecutionResponse>> GetMyExecutionsAsync(int id, BaseSearchObject search,
+    Task<PagedResult<StandingOrderExecutionResponse>> GetMyExecutionsAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken = default);
 
     Task<PagedResult<StandingOrderResponse>> GetAllAsync(AdminStandingOrderSearchObject search,
@@ -44,7 +44,7 @@ public interface IStandingOrderService
 
     Task<StandingOrderResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<PagedResult<StandingOrderExecutionResponse>> GetExecutionsAsync(int id, BaseSearchObject search,
+    Task<PagedResult<StandingOrderExecutionResponse>> GetExecutionsAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken = default);
 
     Task<StandingOrderResponse> CancelByAdminAsync(int id, AdminCancelRequest request,
@@ -189,7 +189,7 @@ public sealed class StandingOrderService(
     public Task<StandingOrderResponse> CancelAsync(int id, CancellationToken cancellationToken = default) =>
         ChangeAndSaveAsync(id, StandingOrderStatus.Cancelled, "Trajni nalog otkazan.", cancellationToken);
 
-    public async Task<PagedResult<StandingOrderExecutionResponse>> GetMyExecutionsAsync(int id, BaseSearchObject search,
+    public async Task<PagedResult<StandingOrderExecutionResponse>> GetMyExecutionsAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken = default)
     {
         var userId = currentUser.UserId;
@@ -219,7 +219,7 @@ public sealed class StandingOrderService(
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw new NotFoundException(NotFound);
 
-    public async Task<PagedResult<StandingOrderExecutionResponse>> GetExecutionsAsync(int id, BaseSearchObject search,
+    public async Task<PagedResult<StandingOrderExecutionResponse>> GetExecutionsAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken = default)
     {
         if (!await context.StandingOrders.AnyAsync(o => o.Id == id, cancellationToken))
@@ -413,10 +413,15 @@ public sealed class StandingOrderService(
         }
     }
 
-    private Task<PagedResult<StandingOrderExecutionResponse>> ExecutionsPageAsync(int id, BaseSearchObject search,
+    private Task<PagedResult<StandingOrderExecutionResponse>> ExecutionsPageAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken)
     {
         var query = context.StandingOrderExecutions.AsNoTracking().Where(e => e.StandingOrderId == id);
+        if (search.Status is not null)
+        {
+            query = query.Where(e => e.Status == search.Status);
+        }
+
         if (!string.IsNullOrWhiteSpace(search.Fts))
         {
             var fts = search.Fts.Trim();

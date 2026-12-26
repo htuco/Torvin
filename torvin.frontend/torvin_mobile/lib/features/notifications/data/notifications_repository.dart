@@ -9,11 +9,16 @@ class NotificationsRepository {
   final ApiClient _api;
 
   /// Najnovija notifikacija je prva (sort na serveru). `unreadOnly: false` daje sve.
-  Future<PagedResult<NotificationResponse>> getPage({required int page, bool unreadOnly = false}) async {
+  Future<PagedResult<NotificationResponse>> getPage({
+    required int page,
+    bool unreadOnly = false,
+    String fts = '',
+  }) async {
     final json = await _api.get('/notifications', query: {
       'page': page,
       'pageSize': PagedNotifier.pageSize,
       'unreadOnly': unreadOnly ? true : null,
+      'fts': fts.isEmpty ? null : fts,
     });
     return PagedResult.fromJson(json!, NotificationResponse.fromJson);
   }

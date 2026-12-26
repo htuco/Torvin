@@ -8,6 +8,7 @@ import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/filters.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
+import '../../../app/widgets/search_field.dart';
 import '../../../app/widgets/tab_header.dart';
 import '../../news/presentation/news_list.dart';
 import '../data/notification_providers.dart';
@@ -15,7 +16,7 @@ import '../data/notification_response.dart';
 import 'notification_target.dart';
 import 'notification_tile.dart';
 
-/// Tab Obavijesti: moje notifikacije, najnovija prva, s filterom Sve / Nepročitane i "Označi sve" u zaglavlju. Dodir
+/// Tab Obavijesti: moje notifikacije, najnovija prva, s pretragom, filterom Sve / Nepročitane i "Označi sve" u zaglavlju. Dodir
 /// označi notifikaciju pročitanom i otvori njen ekran. Broj na tabu osvježava polling (30 s), a kad poller javi
 /// novu, i otvorena lista se učita iznova. Segment Novosti prikazuje obavijesti administracije.
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -26,6 +27,8 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  final _search = TextEditingController();
+  String _fts = '';
   bool _unreadOnly = false;
   bool _news = false;
   bool _busy = false;
@@ -33,9 +36,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   /// Otvaranje traje dok server ne označi obavijest, pa drugi dodir u tom vremenu ne otvara ekran još jednom.
   bool _opening = false;
 
+  NotificationFilter get _filter => (unreadOnly: _unreadOnly, fts: _fts);
+
   NotificationPoller get _poller => ref.read(notificationPollerProvider.notifier);
 
-  /// Obje liste (sve i nepročitane), jer se pročitanost mijenja u obje.
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Liste svih filtera, jer se pročitanost mijenja u svakoj.
   void _refreshList() => ref.invalidate(notificationListProvider);
 
   Future<void> _open(NotificationResponse notification) async {
@@ -100,13 +111,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (ref.read(notificationPollerProvider) <= before) {
       _refreshList();
     }
-    await ref.read(notificationListProvider(_unreadOnly).future);
+    await ref.read(notificationListProvider(_filter).future);
   }
 
   @override
   Widget build(BuildContext context) {
     final unreadCount = ref.watch(notificationPollerProvider);
-    final notifications = ref.watch(notificationListProvider(_unreadOnly));
+    final notifications = ref.watch(notificationListProvider(_filter));
 
     // Polling je javio novu obavijest, pa se i otvorena lista učita iznova
     ref.listen(notificationPollerProvider, (previous, next) {
@@ -139,12 +150,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             TorvinSegmented<bool>(
               options: const [('Notifikacije', false), ('Novosti', true)],
               selected: _news,
-              onSelected: (news) => setState(() => _news = news),
+              onSelected: (news) => setState(() {
+                _news = news;
+                // Polje se uklanja i otkazuje pretragu koja još čeka, a tekst u njemu ostaje
+                _fts = _search.text.trim();
+              }),
             ),
             const SizedBox(height: AppConstants.spacingMD),
             if (_news)
               const Expanded(child: NewsList())
             else ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+                child: SearchField.list(
+                  controller: _search,
+                  hint: 'Naslov ili tekst',
+                  onSearch: (text) => setState(() => _fts = text),
+                ),
+              ),
+              const SizedBox(height: AppConstants.spacingMD),
               TorvinSegmented<bool>(
                 options: const [('Sve', false), ('Nepročitane', true)],
                 selected: _unreadOnly,
@@ -158,7 +182,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     ErrorState.screen(
                       title: 'Obavijesti se nisu učitale',
                       message: ApiException.messageOf(error),
-                      onRetry: () => ref.invalidate(notificationListProvider(_unreadOnly)),
+                      onRetry: () => ref.invalidate(notificationListProvider(_filter)),
                     ),
                   ),
                   data: (page) => page.items.isEmpty ? _state(_empty()) : _list(page),
@@ -178,6 +202,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   );
 
   Widget _empty() {
+    if (_fts.isNotEmpty) {
+      return EmptyState.screen(
+        icon: LucideIcons.searchX,
+        title: 'Nema rezultata',
+        message: _unreadOnly
+            ? 'Nijedna nepročitana obavijest ne odgovara pretrazi.'
+            : 'Nijedna obavijest ne odgovara pretrazi.',
+        actionLabel: 'Ukloni filtere',
+        onAction: () => setState(() {
+          _search.clear();
+          _fts = '';
+          _unreadOnly = false;
+        }),
+        actionStyle: EmptyStateAction.outlined,
+      );
+    }
     if (_unreadOnly) {
       return EmptyState.screen(
         icon: LucideIcons.checkCheck,
@@ -203,7 +243,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
       onRefresh: _pullToRefresh,
       child: LoadMoreListener(
-        onLoadMore: () => ref.read(notificationListProvider(_unreadOnly).notifier).loadMore(),
+        onLoadMore: () => ref.read(notificationListProvider(_filter).notifier).loadMore(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
@@ -222,7 +262,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             PagedListFooter(
               page: page,
               title: 'Starije obavijesti se nisu učitale',
-              onRetry: () => ref.read(notificationListProvider(_unreadOnly).notifier).loadMore(),
+              onRetry: () => ref.read(notificationListProvider(_filter).notifier).loadMore(),
             ),
           ],
         ),

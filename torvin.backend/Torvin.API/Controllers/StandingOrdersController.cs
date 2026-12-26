@@ -45,7 +45,7 @@ public sealed class StandingOrdersController(IStandingOrderService standingOrder
         standingOrderService.CancelAsync(id, cancellationToken);
 
     [HttpGet("{id:int}/executions")]
-    public Task<PagedResult<StandingOrderExecutionResponse>> GetExecutions(int id, [FromQuery] BaseSearchObject search,
-        CancellationToken cancellationToken) =>
+    public Task<PagedResult<StandingOrderExecutionResponse>> GetExecutions(int id,
+        [FromQuery] StandingOrderExecutionSearchObject search, CancellationToken cancellationToken) =>
         standingOrderService.GetMyExecutionsAsync(id, search, cancellationToken);
 }

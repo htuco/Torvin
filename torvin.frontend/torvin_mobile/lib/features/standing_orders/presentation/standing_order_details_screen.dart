@@ -6,6 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
+import '../../../app/widgets/filters.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/person_header_card.dart';
@@ -33,6 +34,9 @@ class StandingOrderDetailsScreen extends ConsumerStatefulWidget {
 
 class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetailsScreen> {
   bool _busy = false;
+
+  /// Filter historije pokušaja; `null` je "Svi".
+  StandingOrderExecutionStatus? _status;
 
   StandingOrdersRepository get _repository => ref.read(standingOrdersRepositoryProvider);
 
@@ -101,7 +105,8 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
     final cancellationReason = order.cancellationReason;
 
     return LoadMoreListener(
-      onLoadMore: () => ref.read(standingOrderExecutionsProvider(order.id).notifier).loadMore(),
+      onLoadMore: () =>
+          ref.read(standingOrderExecutionsProvider((orderId: order.id, status: _status)).notifier).loadMore(),
       child: ListView(
         padding: StandingOrderDetailsScreen._padding.withBottomInset(context),
         children: [
@@ -144,7 +149,11 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
           const SizedBox(height: AppConstants.detailsBlockGap),
           const SectionHeader(title: 'Historija pokušaja'),
           const SizedBox(height: AppConstants.spacingRow),
-          _History(orderId: order.id),
+          _History(
+            orderId: order.id,
+            status: _status,
+            onStatus: (status) => setState(() => _status = status),
+          ),
         ],
       ),
     );
@@ -199,26 +208,71 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
 
 /// Pokušaji izvršenja, najnoviji prvi. Uspješan vodi na transakciju, a neuspješan pokazuje razlog.
 class _History extends ConsumerWidget {
-  const _History({required this.orderId});
+  const _History({required this.orderId, required this.status, required this.onStatus});
 
   final int orderId;
+  final StandingOrderExecutionStatus? status;
+  final ValueChanged<StandingOrderExecutionStatus?> onStatus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final executions = ref.watch(standingOrderExecutionsProvider(orderId));
+    final provider = standingOrderExecutionsProvider((orderId: orderId, status: status));
+    final executions = ref.watch(provider);
+    // Prazna historija nema šta filtrirati
+    final empty = status == null && (executions.value?.items.isEmpty ?? false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!empty) ...[
+          TorvinSegmented<StandingOrderExecutionStatus?>(
+            padding: EdgeInsets.zero,
+            options: const [
+              ('Svi', null),
+              ('Uspješni', StandingOrderExecutionStatus.succeeded),
+              ('Neuspješni', StandingOrderExecutionStatus.failed),
+            ],
+            selected: status,
+            onSelected: onStatus,
+          ),
+          const SizedBox(height: AppConstants.spacingRow),
+        ],
+        _list(context, ref, provider, executions),
+      ],
+    );
+  }
+
+  Widget _list(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncNotifierProvider<StandingOrderExecutions, PagedList<StandingOrderExecutionResponse>> provider,
+    AsyncValue<PagedList<StandingOrderExecutionResponse>> executions,
+  ) {
     return executions.when(
       loading: () => const SkeletonPanel(),
       error: (error, _) => ErrorState(
         title: 'Historija se nije učitala',
         message: ApiException.messageOf(error),
-        onRetry: () => ref.invalidate(standingOrderExecutionsProvider(orderId)),
+        onRetry: () => ref.invalidate(provider),
       ),
       data: (page) => page.items.isEmpty
-          ? const EmptyState(
-              icon: LucideIcons.history,
-              title: 'Nalog još nije izvršavan',
-              message: 'Svaki pokušaj plaćanja, uspješan ili ne, pojaviće se ovdje.',
-            )
+          ? switch (status) {
+              null => const EmptyState(
+                icon: LucideIcons.history,
+                title: 'Nalog još nije izvršavan',
+                message: 'Svaki pokušaj plaćanja, uspješan ili ne, pojaviće se ovdje.',
+              ),
+              final status => EmptyState(
+                icon: LucideIcons.searchX,
+                title: status == StandingOrderExecutionStatus.succeeded
+                    ? 'Nema uspješnih pokušaja'
+                    : 'Nema neuspješnih pokušaja',
+                message: 'Nijedan pokušaj ovog naloga nema taj ishod.',
+                actionLabel: 'Prikaži sve',
+                onAction: () => onStatus(null),
+                actionStyle: EmptyStateAction.outlined,
+              ),
+            }
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -237,7 +291,7 @@ class _History extends ConsumerWidget {
                 PagedListFooter(
                   page: page,
                   title: 'Stariji pokušaji se nisu učitali',
-                  onRetry: () => ref.read(standingOrderExecutionsProvider(orderId).notifier).loadMore(),
+                  onRetry: () => ref.read(provider.notifier).loadMore(),
                 ),
               ],
             ),
