@@ -7,62 +7,16 @@ import '../data/recipient_models.dart';
 /// Šta je korisnik izabrao na kontakt kartici. Nadimak se mijenja na samoj kartici, pa nije među izborima.
 enum ContactAction { send, request, remove }
 
-/// Slika ili inicijali u redu liste i na kontakt kartici: isti tag, pa slika iz reda preleti na karticu.
-class FavoriteAvatar extends StatelessWidget {
-  const FavoriteAvatar({super.key, required this.favorite, this.size = AppConstants.listIconBox, this.initialsSize});
-
-  final FavoriteRecipientResponse favorite;
-  final double size;
-  final double? initialsSize;
-
-  @override
-  Widget build(BuildContext context) => Hero(
-    tag: 'favorite-avatar-${favorite.id}',
-    child: PhotoAvatar(
-      photoUrl: favorite.photoUrl,
-      firstName: favorite.firstName,
-      lastName: favorite.lastName,
-      size: size,
-      initialsSize: initialsSize,
-    ),
-  );
-}
-
-/// Kontakt kartica omiljenog primaoca u sredini ekrana, nad istim zatamnjenjem kao dijalog. `onRename` sačuva nadimak (`null`
-/// ga briše), a njegova greška stoji ispod polja. Vraća izabranu radnju, a `null` kad korisnik zatvori karticu.
+/// Kontakt kartica omiljenog primaoca, u istom okviru kao ostali dijalozi. `onRename` sačuva nadimak (`null` ga briše), a
+/// njegova greška stoji ispod polja. Vraća izabranu radnju, a `null` kad korisnik zatvori karticu.
 Future<ContactAction?> showFavoriteContact(
   BuildContext context, {
   required FavoriteRecipientResponse favorite,
   required Future<void> Function(String? nickname) onRename,
-}) {
-  final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppConstants.contactOpenDuration;
-  // `PageRoute`, a ne dijalog, jer `Hero` leti samo između stranica
-  return Navigator.of(context, rootNavigator: true).push<ContactAction>(
-    PageRouteBuilder(
-      opaque: false,
-      barrierDismissible: true,
-      barrierLabel: 'Zatvori',
-      transitionDuration: duration,
-      reverseTransitionDuration: duration,
-      pageBuilder: (context, animation, _) => DialogBackdrop(
-        child: Center(
-          child: SingleChildScrollView(
-            // Tastatura podiže karticu, da polje nadimka ostane vidljivo
-            padding: const EdgeInsets.all(AppConstants.spacingLG) + MediaQuery.viewInsetsOf(context),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppConstants.dialogMaxWidth),
-              child: ScaleTransition(
-                scale: animation.drive(Tween(begin: 0.94, end: 1.0).chain(CurveTween(curve: Curves.easeOutCubic))),
-                child: _ContactCard(favorite: favorite, onRename: onRename),
-              ),
-            ),
-          ),
-        ),
-      ),
-      transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
-    ),
-  );
-}
+}) => showTorvinDialog<ContactAction>(
+  context,
+  builder: (_) => _ContactCard(favorite: favorite, onRename: onRename),
+);
 
 class _ContactCard extends StatefulWidget {
   const _ContactCard({required this.favorite, required this.onRename});
@@ -108,61 +62,61 @@ class _ContactCardState extends State<_ContactCard> with ApiFormState {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final favorite = widget.favorite;
-    const overhang = AppConstants.contactAvatarSize / 2;
 
     // Nazad i klik van kartice je ne zatvaraju dok se nadimak čuva
     return PopScope(
       canPop: !busy,
-      child: Stack(
-        alignment: Alignment.topCenter,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: overhang),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppConstants.radiusSheet),
-                boxShadow: const [AppConstants.dialogShadow],
-              ),
-              child: Material(
-                color: scheme.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(AppConstants.radiusSheet),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppConstants.spacingLG),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TorvinCloseButton(onPressed: busy ? null : () => Navigator.of(context).pop()),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radiusSheet),
+          boxShadow: const [AppConstants.dialogShadow],
+        ),
+        child: Material(
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(AppConstants.radiusSheet),
+          child: Padding(
+            padding: const EdgeInsets.all(AppConstants.spacingLG),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppConstants.spacingRow,
+                  children: [
+                    PhotoAvatar(
+                      photoUrl: favorite.photoUrl,
+                      firstName: favorite.firstName,
+                      lastName: favorite.lastName,
+                      size: AppConstants.contactAvatarSize,
+                      initialsSize: AppConstants.contactInitialsSize,
+                    ),
+                    Expanded(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: AppConstants.contactAvatarSize),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(favorite.fullName, style: theme.textTheme.titleLarge),
+                            Text(
+                              '@${favorite.username}',
+                              style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: AppConstants.spacingSM),
-                      Text(favorite.fullName, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
-                      Text(
-                        '@${favorite.username}',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: AppConstants.spacingRow),
-                      // Dok se nadimak uređuje, ostaje samo njegovo dugme, da se ne pošalje novac umjesto čuvanja
-                      if (_editing) _form() else ..._view(scheme),
-                    ],
-                  ),
+                    ),
+                    TorvinCloseButton(onPressed: busy ? null : () => Navigator.of(context).pop()),
+                  ],
                 ),
-              ),
+                const SizedBox(height: AppConstants.spacingMD),
+                // Dok se nadimak uređuje, ostaje samo njegovo dugme, da se ne pošalje novac umjesto čuvanja
+                if (_editing) _form() else ..._view(scheme),
+              ],
             ),
           ),
-          // Obrub u boji kartice odvaja sliku od zatamnjene pozadine
-          Container(
-            padding: const EdgeInsets.all(AppConstants.contactAvatarRing),
-            decoration: BoxDecoration(color: scheme.surfaceContainerLowest, shape: BoxShape.circle),
-            child: FavoriteAvatar(
-              favorite: favorite,
-              size: AppConstants.contactAvatarSize - 2 * AppConstants.contactAvatarRing,
-              initialsSize: AppConstants.contactInitialsSize,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -175,10 +129,8 @@ class _ContactCardState extends State<_ContactCard> with ApiFormState {
   List<Widget> _view(ColorScheme scheme) {
     void choose(ContactAction action) => Navigator.of(context).pop(action);
     return [
-      Center(
-        child: _NicknamePill(nickname: _saved, onTap: () => setState(() => _editing = true)),
-      ),
-      const SizedBox(height: AppConstants.spacingLG),
+      _NicknameRow(nickname: _saved, onTap: () => setState(() => _editing = true)),
+      const SizedBox(height: AppConstants.spacingMD),
       Row(
         spacing: AppConstants.spacingRow,
         children: [
@@ -235,9 +187,9 @@ class _ContactCardState extends State<_ContactCard> with ApiFormState {
   );
 }
 
-/// Nadimak kao oznaka s olovkom. Bez nadimka nudi dodavanje.
-class _NicknamePill extends StatelessWidget {
-  const _NicknamePill({required this.nickname, required this.onTap});
+/// Nadimak s olovkom, preko cijele širine. Bez nadimka nudi dodavanje.
+class _NicknameRow extends StatelessWidget {
+  const _NicknameRow({required this.nickname, required this.onTap});
 
   final String? nickname;
   final VoidCallback onTap;
@@ -246,10 +198,12 @@ class _NicknamePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final radius = BorderRadius.circular(AppConstants.radiusFull);
+    final radius = BorderRadius.circular(AppConstants.radiusControl);
     return Semantics(
       button: true,
       label: nickname == null ? 'Dodaj nadimak' : 'Nadimak $nickname, izmijeni',
+      // Bez ovoga čitač ekrana vidi dugme, a ne može ga pritisnuti
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: scheme.surfaceContainerHigh,
@@ -257,13 +211,15 @@ class _NicknamePill extends StatelessWidget {
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingRow, vertical: AppConstants.spacingSM),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: AppConstants.buttonHeight),
+            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.spacingSM),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               spacing: AppConstants.spacingSM,
               children: [
-                Flexible(
+                if (nickname != null)
+                  Text('Nadimak', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                Expanded(
                   child: Text(
                     nickname ?? 'Dodaj nadimak',
                     maxLines: 1,

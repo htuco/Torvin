@@ -713,3 +713,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: zabrana samo prebacivanja bi zarobila novac, jer iz statusa Izgubljena nema povratka.
 - Rjesenje/odluke: kartica ostaje blokirana dok admin ne odluci. On je moze deblokirati ili sam oznaciti kao izgubljenu.
 - Sljedece: zavrsna provjera cijelog projekta.
+
+### [2026-12-26] Primjedbe s pregleda aplikacija
+- Kontekst: obje aplikacije su prosle rucni pregled poslije zadnjih izmjena.
+- Danas uradjeno: kontakt kartica omiljenog je obican dijalog, bez leta slike i bez slike koja viri preko ivice. Dodir na obavijest o neuobicajenoj transakciji otvara tu transakciju.
+- Problemi/blokade: obavijest je savjetovala blokiranje kartice, a dodir nije vodio nigdje.
+- Rjesenje/odluke: dijalog koristi zajednicki prozor aplikacije, pa je i kod kraci.
+- Sljedece: nova prijava na desktopu.
