@@ -69,7 +69,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
       empty: const (
         icon: LucideIcons.scrollText,
         title: 'Audit trag je prazan',
-        message: 'Ovdje se bilježe promjene kartica, naloga, zahtjeva i korisnika.',
+        message: 'Ovdje se bilježe promjene kartica, naloga, zahtjeva, računa, obavijesti i šifarnika.',
       ),
       noMatch: const (
         icon: LucideIcons.searchX,

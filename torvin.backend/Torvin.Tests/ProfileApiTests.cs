@@ -2,10 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Torvin.Model.Constants;
 using Torvin.Model.Responses;
 using Torvin.Services.Database;
+using Torvin.Services.Database.Entities;
 using Torvin.Services.Services;
 
 namespace Torvin.Tests;
@@ -82,10 +84,28 @@ public class ProfileApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IA
 
         Assert.Equal(("Amra", "+387 61 111 222", $"{username}@torvin.local"),
             (profile.FirstName, profile.PhoneNumber, profile.Email));
+        Assert.Contains("Amra", (await AuditAsync(username, AuditActions.ProfileUpdated)).NewValues);
+
+        // Druga izmjena mijenja samo prezime, pa ni ime ni telefon ne ulaze u trag
+        await SendAsync(client, HttpMethod.Put, "/me", token,
+            JsonContent.Create(new { firstName = "Amra", lastName = "Begić", phoneNumber = "+387 61 111 222" }));
+        using (var scope = factory.Services.CreateScope())
+        {
+            var last = await scope.ServiceProvider.GetRequiredService<TorvinDbContext>().AuditLogs.AsNoTracking()
+                .Where(a => a.ActorUser!.Username == username).OrderByDescending(a => a.Id).FirstAsync();
+            Assert.Equal(["LastName"], JsonSerializer.Deserialize<Dictionary<string, string>>(last.NewValues!)!.Keys);
+        }
 
         var invalid = await SendAsync(client, HttpMethod.Put, "/me", token,
             JsonContent.Create(new { firstName = "", lastName = "A", phoneNumber = "abc" }));
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    private async Task<AuditLog> AuditAsync(string username, string action)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<TorvinDbContext>().AuditLogs.AsNoTracking()
+            .SingleAsync(a => a.Action == action && a.ActorUser!.Username == username);
     }
 
     [Fact]
@@ -106,6 +126,9 @@ public class ProfileApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IA
         var changed = await ChangeAsync(client, first, TestUsers.Password, NewPassword);
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
         var fresh = (await changed.Content.ReadFromJsonAsync<LoginResponse>())!.Token;
+        // Jedan zapis za uspjelu promjenu, nijedan za odbijene, i bez ijedne vrijednosti
+        var audit = await AuditAsync(username, AuditActions.PasswordChanged);
+        Assert.Equal((null, null, null), (audit.OldValues, audit.NewValues, audit.Description));
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, HttpMethod.Get, "/me", first)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, HttpMethod.Get, "/me", second)).StatusCode);
@@ -161,6 +184,14 @@ public class ProfileApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IA
 
         var removed = await SendAsync(client, HttpMethod.Delete, "/me/photo", token);
         Assert.Null((await removed.Content.ReadFromJsonAsync<ProfileResponse>())!.PhotoUrl);
+        // Brisanje slike koje nema ne ostavlja zapis: ukupno su dva, postavljanje i uklanjanje
+        await SendAsync(client, HttpMethod.Delete, "/me/photo", token);
+        using (var scope = factory.Services.CreateScope())
+        {
+            Assert.Equal(2, await scope.ServiceProvider.GetRequiredService<TorvinDbContext>().AuditLogs
+                .CountAsync(a => a.Action == AuditActions.ProfileUpdated && a.ActorUserId == id));
+        }
+
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(client, HttpMethod.Get, path, admin)).StatusCode);
     }
 }

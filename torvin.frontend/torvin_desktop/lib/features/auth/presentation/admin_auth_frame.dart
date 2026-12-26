@@ -25,7 +25,6 @@ abstract final class AdminAuthStyle {
   static const Color text = Color(0xFFFDFDFD);
   static const Color label = Color(0xFFB4B4BC);
   static const Color muted = Color(0xFF8B8B93);
-  static const Color placeholder = Color(0xFF6B6B73);
   static const Color slogan = Color(0xFFA1A1AA);
   static const Color primary = Color(0xFFFB2C36);
   static const Color errorFill = Color(0xFF2A0D0F);
@@ -77,7 +76,6 @@ ThemeData _adminAuthTheme() {
     ),
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
       fillColor: AdminAuthStyle.field,
-      hintStyle: text.bodyLarge!.copyWith(color: AdminAuthStyle.placeholder, fontWeight: FontWeight.w500),
       suffixIconColor: AdminAuthStyle.muted,
       // Material crta okvir po visini sadržaja, a ne po zadatoj visini, pa 52 daje tek vertikalni razmak
       contentPadding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: 15),

@@ -45,7 +45,7 @@ public class SystemAdministratorSqlServerTests(SqlServerFixture database)
         new JwtTokenService(Options.Create(AuthServiceTests.Jwt)),
         new TokenRevocationService(context, new MemoryCache(new MemoryCacheOptions())),
         new FixedCurrentUser(user, AppRoles.Admin), new EmailCodeService(context), publisher ?? new FakeMessagePublisher(),
-        Active(context), NullLogger<AuthService>.Instance);
+        Active(context), Audit(context), NullLogger<AuthService>.Instance);
 
     private sealed class BeforeSave(Func<Task> action) : SaveChangesInterceptor
     {

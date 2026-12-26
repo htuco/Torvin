@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -45,6 +46,7 @@ public class AuthServiceTests
         new EmailCodeService(context),
         publisher ?? new FakeMessagePublisher(),
         new ActiveUserCheck(context, new MemoryCache(new MemoryCacheOptions())),
+        new AuditService(context, new HttpContextAccessor()),
         NullLogger<AuthService>.Instance);
 
     private static LoginRequest Login(string login, string password = TestUsers.Password, ClientApp app = ClientApp.Mobile) =>

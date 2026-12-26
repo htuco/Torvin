@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_desktop/features/audit/data/audit_labels.dart';
 import 'package:torvin_desktop/features/audit/data/audit_log_response.dart';
 
@@ -29,6 +30,25 @@ void main() {
       (field: 'Učestalost', oldValue: 'Mjesečno', newValue: 'Sedmično'),
       (field: 'Kraj', oldValue: '—', newValue: '31.12.2026'),
     ]);
+  });
+
+  test('šifarnik, obavijest i profil imaju nazive polja, a vrijeme objave je lokalno', () {
+    expect(
+      AuditLabels.changes(_log('Currency', newValues: '{"Code":"CHF","Name":"Franak","Symbol":"Fr"}')).map((c) => c.field),
+      ['Kod', 'Naziv', 'Simbol'],
+    );
+    final news = AuditLabels.changes(
+      _log(
+        'News',
+        oldValues: '{"Title":"Staro","PublishedAt":"2026-05-04T10:00:00Z"}',
+        newValues: '{"Title":"Novo","PublishedAt":"2026-05-05T10:00:00Z"}',
+      ),
+    );
+    expect(news.first, (field: 'Naslov', oldValue: 'Staro', newValue: 'Novo'));
+    // Očekivano se računa istim formatom, jer CI ne radi u našoj vremenskoj zoni
+    String local(int day) => DateFormatter.dateTimeComma(DateTime.utc(2026, 5, day, 10));
+    expect(news.last, (field: 'Objava', oldValue: local(4), newValue: local(5)));
+    expect(AuditLabels.entityType('News'), 'Obavijest');
   });
 
   test('zapis bez starih vrijednosti i bez aktera', () {
