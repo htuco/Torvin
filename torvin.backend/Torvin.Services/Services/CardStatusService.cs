@@ -7,15 +7,21 @@ using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 
 namespace Torvin.Services.Services;
 
 public interface ICardStatusService
     : ICRUDService<CardStatusResponse, CardStatusSearchObject, CardStatusInsertRequest, CardStatusUpdateRequest>;
 
-public sealed class CardStatusService(TorvinDbContext context, ReferenceDataCache cache, ILogger<CardStatusService> logger)
+public sealed class CardStatusService(
+    TorvinDbContext context,
+    ReferenceDataCache cache,
+    ICurrentUserService currentUser,
+    IAuditService audit,
+    ILogger<CardStatusService> logger)
     : BaseCRUDService<CardStatusResponse, CardStatusSearchObject, CardStatus, CardStatusInsertRequest, CardStatusUpdateRequest>(
-        context, cache, logger), ICardStatusService
+        context, cache, currentUser, audit, logger), ICardStatusService
 {
     protected override string NotFoundMessage => "Status kartice nije pronađen.";
 

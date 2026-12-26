@@ -104,6 +104,10 @@ class _FilterSearchFieldState extends State<FilterSearchField> {
 
   void _syncClear() {
     if (_hasText != _controller.text.isNotEmpty) {
+      // Ekran je obrisao tekst ("Ukloni filtere"), pa ni pretraga koja još čeka više ne važi
+      if (_hasText) {
+        _debounce?.cancel();
+      }
       setState(() => _hasText = _controller.text.isNotEmpty);
     }
   }

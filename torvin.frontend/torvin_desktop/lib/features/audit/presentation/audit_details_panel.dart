@@ -83,7 +83,7 @@ class _Changes extends StatelessWidget {
       color: context.torvinColors.neutralChip,
     );
     if (changes.isEmpty) {
-      return Text('Zapis nema promijenjenih vrijednosti.', style: secondary);
+      return Text('Vrijednosti nisu zabilježene.', style: secondary);
     }
 
     return Column(

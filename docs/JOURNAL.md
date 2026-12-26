@@ -741,3 +741,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: prazna lista poslije filtera ne znaci da podataka nema.
 - Rjesenje/odluke: filter radi server, a prazan rezultat ima svoj tekst, na mobilnoj i dugme za povratak na sve. Tekst upisan neposredno prije prelaska na Novosti se ne gubi.
 - Sljedece: audit zapisi koji nedostaju.
+
+### [2026-12-26] Audit zapisi koji su nedostajali
+- Kontekst: izmjene sifarnika, obavijesti, lozinke i profila nisu ostavljale trag.
+- Danas uradjeno: svaka od njih sada ima zapis u istom snimanju kao izmjena. Sifarnici ga dobijaju na jednom mjestu, u zajednickom servisu.
+- Problemi/blokade: trag ne smije sadrzavati lozinku, a cijeli tekst i slika obavijesti bi ga zatrpali.
+- Rjesenje/odluke: za lozinku se biljezi samo da je promijenjena, a za tekst i sliku da su izmijenjeni. Snimanje bez izmjene ne pravi zapis.
+- Sljedece: slike osoba na svim mjestima.

@@ -47,6 +47,8 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedList<T>> {
 
   /// Ne radi ništa dok prva stranica nije tu, dok sljedeća već stiže ili kad stranica više nema.
   Future<void> loadMore() async {
+    // Osvježena lista dobije novi `ref`, pa se po starom zna da stranica pripada listi koje više nema
+    final ref = this.ref;
     final current = state.value;
     if (current == null || !current.hasMore || current.loadingMore || state.isLoading) {
       return;
@@ -55,7 +57,7 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedList<T>> {
     state = AsyncData(current.copyWith(loadingMore: true));
     try {
       final result = await fetchPage(current.page + 1);
-      // Filter je u međuvremenu promijenjen, pa ovu listu više niko ne gleda
+      // Lista je u međuvremenu osvježena ili zatvorena, pa stara stranica ne ide u novu
       if (!ref.mounted) {
         return;
       }

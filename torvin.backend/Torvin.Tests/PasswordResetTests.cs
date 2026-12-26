@@ -90,6 +90,9 @@ public class PasswordResetTests
 
         // Raniji tokeni nose staru verziju, pa prestaju vrijediti
         Assert.Equal(1, user.TokenVersion);
+        var audit = Assert.Single(context.AuditLogs);
+        Assert.Equal((AuditActions.PasswordReset, user.Id, (string?)null, (string?)null),
+            (audit.Action, audit.ActorUserId!.Value, audit.OldValues, audit.NewValues));
         Assert.Equal(AppRoles.User, (await service.LoginAsync(Login(NewPassword))).Role);
         await Assert.ThrowsAsync<BusinessException>(() => service.LoginAsync(Login(TestUsers.Password)));
         var again = await Assert.ThrowsAsync<BusinessException>(() => service.ResetPasswordAsync(Reset(code, "Torvin.2028!")));

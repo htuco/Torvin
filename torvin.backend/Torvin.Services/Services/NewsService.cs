@@ -44,6 +44,7 @@ public sealed class NewsService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
     IOptions<NewsImageOptions> imageOptions,
+    IAuditService audit,
     ILogger<NewsService> logger) : INewsService
 {
     public const int MaxPublishDaysAhead = 365;
@@ -100,8 +101,16 @@ public sealed class NewsService(
             ImageContentType = contentType,
             PublishedAt = publishedAt,
         };
-        context.News.Add(news);
-        await context.SaveChangesAsync(cancellationToken);
+        await using (var transaction = await context.Database.BeginTransactionAsync(cancellationToken))
+        {
+            context.News.Add(news);
+            await context.SaveChangesAsync(cancellationToken);
+            // Zapis pokazuje na ID, koji postoji tek poslije snimanja
+            audit.Add(AuditActions.NewsCreated, nameof(News), news.Id, currentUser.UserId, null,
+                new { news.Title, news.PublishedAt }, title);
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         logger.LogInformation("Obavijest {NewsId} je kreirana, objava {PublishedAt}.", news.Id, publishedAt);
         return await GetByIdAsync(news.Id, cancellationToken);
@@ -116,6 +125,9 @@ public sealed class NewsService(
 
         var (title, content) = ValidText(request);
         var now = DateTime.UtcNow;
+        var oldTitle = news.Title;
+        var oldPublishedAt = news.PublishedAt;
+        var changed = new List<string>();
 
         // Objavljenu su korisnici već vidjeli i dobili notifikaciju, pa se ne može ni sakriti ni objaviti drugi put.
         // Forma šalje i nepromijenjen datum, pa smeta samo drugačiji
@@ -136,10 +148,36 @@ public sealed class NewsService(
         {
             (news.Image, news.ImageContentType) =
                 await ImageUpload.ReadAsync(image, imageOptions.Value.MaxBytes, cancellationToken);
+            changed.Add("slika");
+        }
+
+        // Tekst i slika su predugi za trag, pa se samo navede da su promijenjeni
+        if (news.Content != content)
+        {
+            changed.Add("tekst");
         }
 
         news.Title = title;
         news.Content = content;
+        var oldValues = new Dictionary<string, object>();
+        var newValues = new Dictionary<string, object>();
+        if (oldTitle != title)
+        {
+            (oldValues[nameof(News.Title)], newValues[nameof(News.Title)]) = (oldTitle, title);
+        }
+
+        if (oldPublishedAt != news.PublishedAt)
+        {
+            (oldValues[nameof(News.PublishedAt)], newValues[nameof(News.PublishedAt)]) = (oldPublishedAt, news.PublishedAt);
+        }
+
+        // Naslov stoji u opisu, jer izmjena samo teksta ili slike inače ne bi rekla koja je to obavijest
+        if (changed.Count > 0 || newValues.Count > 0)
+        {
+            audit.Add(AuditActions.NewsUpdated, nameof(News), id, currentUser.UserId, oldValues, newValues,
+                changed.Count == 0 ? title : $"{title}. Promijenjeno: {string.Join(", ", changed)}.");
+        }
+
         await context.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Obavijest {NewsId} je izmijenjena.", id);
@@ -153,6 +191,8 @@ public sealed class NewsService(
         await EnsureMayChangeAsync(news, cancellationToken);
 
         // SoftDeleteInterceptor briše mekano. Notifikacije o njoj ostaju, a detalji tada vraćaju 404
+        audit.Add(AuditActions.NewsDeleted, nameof(News), id, currentUser.UserId, new { news.Title, news.PublishedAt }, null,
+            news.Title);
         context.News.Remove(news);
         await context.SaveChangesAsync(cancellationToken);
 

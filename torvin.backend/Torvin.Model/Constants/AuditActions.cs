@@ -38,6 +38,20 @@ public static class AuditActions
     public const string UserDeactivated = "UserDeactivated";
     public const string UserActivated = "UserActivated";
 
+    // Šifarnik (valuta, tip ili status kartice i transakcije, kategorija); koji je zapis kaže EntityType
+    public const string ReferenceCreated = "ReferenceCreated";
+    public const string ReferenceUpdated = "ReferenceUpdated";
+    public const string ReferenceDeleted = "ReferenceDeleted";
+
+    public const string NewsCreated = "NewsCreated";
+    public const string NewsUpdated = "NewsUpdated";
+    public const string NewsDeleted = "NewsDeleted";
+
+    // Vlastiti račun. Uz lozinku se ne bilježi nijedna vrijednost, a uz sliku samo da je promijenjena
+    public const string PasswordChanged = "PasswordChanged";
+    public const string PasswordReset = "PasswordReset";
+    public const string ProfileUpdated = "ProfileUpdated";
+
     // Administrator sistema dodaje administratora i postavlja mu novu privremenu lozinku. Deaktivacija i aktivacija
     // administratora imaju iste akcije kao kod korisnika. Lozinke nema u zapisu
     public const string AdministratorCreated = "AdministratorCreated";

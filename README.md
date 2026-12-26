@@ -702,7 +702,10 @@ ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjel
 balansima obje kartice prije i poslije, svaki prelaz zahtjeva za novac (razlog odbijanja ili otkazivanja je u novoj vrijednosti) i
 zahtjeva za poništenje: podnošenje i otkazivanje (korisnik), odobravanje i odbijanje (admin, obrazloženje je u novoj
 vrijednosti). Knjiženje korektivne transakcije ima admina kao aktera. Bilježe se i izmjene i statusi trajnih naloga, uplate i povlačenja
-štednje te blokiranje i aktivacija korisnika.
+štednje, blokiranje i aktivacija korisnika, te upravljanje administratorima. Trag ostavljaju i administratorske izmjene šifarnika i
+obavijesti, i promjene vlastitog računa: profil, slika i lozinka (bez ijedne vrijednosti). Tekst i slika obavijesti se ne upisuju, samo
+da su promijenjeni. Snimanje bez ijedne izmjene ne ostavlja zapis. Budžet, omiljeni primaoci, čitanje obavijesti i razgovor s asistentom
+se ne bilježe, jer su lične postavke koje ne mijenjaju novac ni prava.
 
 | Ruta | Ko | Šta |
 |---|---|---|

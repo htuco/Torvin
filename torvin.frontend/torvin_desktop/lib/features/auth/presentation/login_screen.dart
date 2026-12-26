@@ -23,8 +23,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: LoginForm(
         app: ClientApp.desktop,
         notice: _notice,
-        loginHint: 'npr. admin@torvin.ba',
-        passwordHint: 'Vaša lozinka',
         fieldGap: AdminAuthStyle.fieldGap,
         submitGap: AdminAuthStyle.submitGap,
         topGap: 0,

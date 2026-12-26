@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Torvin.Model.Constants;
 using Torvin.Model.Exceptions;
 using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Services.Configuration;
 using Torvin.Services.Database;
+using Torvin.Services.Database.Entities;
 using Torvin.Services.Images;
 using Torvin.Services.Security;
 
@@ -33,6 +35,7 @@ public sealed class ProfileService(
     ICurrentUserService currentUser,
     // Ista granica kao za sliku obavijesti (NEWS_IMAGE_MAX_BYTES)
     IOptions<NewsImageOptions> imageOptions,
+    IAuditService audit,
     ILogger<ProfileService> logger) : IProfileService
 {
     public const string PhotoNotFound = "Nemate profilnu sliku.";
@@ -65,6 +68,15 @@ public sealed class ProfileService(
         user.FirstName = request.FirstName.Trim();
         user.LastName = request.LastName.Trim();
         user.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
+        var changed = context.Entry(user).Properties
+            .Where(p => p.IsModified && !Equals(p.OriginalValue, p.CurrentValue)).ToList();
+        if (changed.Count > 0)
+        {
+            audit.Add(AuditActions.ProfileUpdated, nameof(User), userId, userId,
+                changed.ToDictionary(p => p.Metadata.Name, p => p.OriginalValue),
+                changed.ToDictionary(p => p.Metadata.Name, p => p.CurrentValue), null);
+        }
+
         await SaveAsync(cancellationToken);
         logger.LogInformation("Korisnik {UserId} je izmijenio profil.", userId);
         return await GetAsync(cancellationToken);
@@ -110,8 +122,15 @@ public sealed class ProfileService(
     {
         var userId = currentUser.UserId;
         var user = await context.Users.FirstAsync(u => u.Id == userId, cancellationToken);
+        if (data is null && user.ProfileImage is null)
+        {
+            return;
+        }
+
         user.ProfileImage = data;
         user.ProfileImageContentType = contentType;
+        audit.Add(AuditActions.ProfileUpdated, nameof(User), userId, userId, null, null,
+            data is null ? "Profilna slika je uklonjena." : "Profilna slika je promijenjena.");
         await SaveAsync(cancellationToken);
         logger.LogInformation("Korisnik {UserId} je promijenio profilnu sliku.", userId);
     }
