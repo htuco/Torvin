@@ -11,7 +11,10 @@ String? notificationRoute(NotificationResponse notification) {
   }
 
   return switch (notification.type) {
-    NotificationType.transactionReceived || NotificationType.transactionSent => AppRoutes.transactionDetails(id),
+    // Anomalija kaže "ako niste vi, blokirajte karticu", pa vodi na transakciju o kojoj se radi
+    NotificationType.transactionReceived ||
+    NotificationType.transactionSent ||
+    NotificationType.anomaly => AppRoutes.transactionDetails(id),
     NotificationType.moneyRequest => AppRoutes.moneyRequestDetails(id),
     NotificationType.standingOrderExecuted => AppRoutes.standingOrderDetails(id),
     NotificationType.savingsGoalReached => AppRoutes.savingsGoalDetails(id),

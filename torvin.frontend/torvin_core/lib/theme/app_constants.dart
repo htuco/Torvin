@@ -262,11 +262,9 @@ class AppConstants {
   static const double cardNetworkLogoHeight = 22;
   static const double thumbNetworkLogoHeight = 11;
 
-  /// Kontakt kartica omiljenog: slika 96 s obrubom 4 viri pola preko gornje ivice.
-  static const double contactAvatarSize = 96;
-  static const double contactAvatarRing = 4;
-  static const double contactInitialsSize = 30;
-  static const Duration contactOpenDuration = Duration(milliseconds: 280);
+  /// Kontakt kartica omiljenog: slika 56 lijevo od imena.
+  static const double contactAvatarSize = 56;
+  static const double contactInitialsSize = 18;
   static const Duration sheetSlideDuration = Duration(milliseconds: 250);
 
   /// Početna: strana karusela stoji 10 s, a prelazi za 400 ms.

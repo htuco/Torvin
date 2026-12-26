@@ -10,6 +10,7 @@ import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/initials_avatar.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
+import '../../../app/widgets/photo_avatar.dart';
 import '../../../app/widgets/search_field.dart';
 import '../../transactions/presentation/recipient_picker.dart';
 import '../data/recipient_models.dart';
@@ -185,7 +186,12 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
             children: [
               for (final favorite in page.items)
                 _PersonRow(
-                  avatar: FavoriteAvatar(favorite: favorite),
+                  avatar: PhotoAvatar(
+                    photoUrl: favorite.photoUrl,
+                    firstName: favorite.firstName,
+                    lastName: favorite.lastName,
+                    size: AppConstants.listIconBox,
+                  ),
                   title: favorite.displayName,
                   subtitle: favorite.nickname == null
                       ? '@${favorite.username}'

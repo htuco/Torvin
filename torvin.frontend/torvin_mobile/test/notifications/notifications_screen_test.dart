@@ -247,6 +247,7 @@ void main() {
 
     expect(notificationRoute(of('TransactionReceived')), '/transactions/5');
     expect(notificationRoute(of('TransactionSent')), '/transactions/5');
+    expect(notificationRoute(of('Anomaly')), '/transactions/5');
     expect(notificationRoute(of('MoneyRequest')), '/money-requests/5');
     expect(notificationRoute(of('CardBlocked')), '/cards/5');
     expect(notificationRoute(of('CardStatusChanged')), '/cards/5');

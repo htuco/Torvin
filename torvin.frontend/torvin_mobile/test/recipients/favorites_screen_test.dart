@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/app/widgets/photo_avatar.dart';
 
 import '../support/fake_api.dart';
 
@@ -57,6 +58,48 @@ void main() {
     await tester.tap(find.byTooltip('Zatvori'));
     await tester.pumpAndSettle();
     expect(find.text('Nadimak je sačuvan.'), findsOneWidget);
+  });
+
+  testWidgets('slika na kontakt kartici je unutar okvira, lijevo od imena, i ne leti iz liste', (tester) async {
+    await open(tester, api());
+
+    final card = find.ancestor(of: find.byType(TorvinCloseButton), matching: find.byType(Material)).last;
+    final avatar = find.descendant(of: card, matching: find.byType(PhotoAvatar));
+    expect(tester.getSize(avatar), const Size.square(AppConstants.contactAvatarSize));
+    expect(tester.getRect(card).contains(tester.getTopLeft(avatar)), isTrue);
+    expect(tester.getRect(card).contains(tester.getBottomRight(avatar)), isTrue);
+    expect(tester.getTopRight(avatar).dx, lessThan(tester.getTopLeft(find.text('Selma Hadžić')).dx));
+    expect(find.byType(Hero), findsNothing);
+  });
+
+  testWidgets('dok se nadimak čuva, klik van kartice i Nazad je ne zatvaraju', (tester) async {
+    final slow = FakeApi(api().routes, delay: const Duration(seconds: 1));
+    await pumpAt(tester, slow, '/favorites', settle: false);
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await tester.tap(find.text(rowTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(pill('Nadimak Cimerka, izmijeni'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field, 'Selma');
+    await tester.tap(find.text('Sačuvaj nadimak'));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(TorvinCloseButton), findsOneWidget);
+
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(pill('Nadimak Selma, izmijeni'), findsOneWidget);
+  });
+
+  testWidgets('čitač ekrana može otvoriti izmjenu nadimka', (tester) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, api());
+    tester.semantics.tap(find.semantics.byLabel('Nadimak Cimerka, izmijeni'));
+    await tester.pumpAndSettle();
+    expect(field, findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('poslije promjene nadimka forma slanja pokazuje novi', (tester) async {
