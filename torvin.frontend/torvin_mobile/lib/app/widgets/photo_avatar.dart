@@ -4,20 +4,21 @@ import 'package:torvin_core/torvin_core.dart';
 
 import 'initials_avatar.dart';
 
-/// Avatar osobe: profilna slika po `photoUrl`, a dok je nema (ili se ne učita) inicijali.
+/// Avatar osobe: profilna slika po ključu (`photoKey`), a dok je nema (ili se ne učita) inicijali.
 class PhotoAvatar extends ConsumerWidget {
   const PhotoAvatar({
     super.key,
-    required this.photoUrl,
+    required this.photoKey,
     required this.firstName,
     required this.lastName,
     this.size = AppConstants.listIconBox,
     this.initialsSize,
     this.currentUser = false,
     this.selected = false,
+    this.placeholder,
   });
 
-  final String? photoUrl;
+  final String? photoKey;
   final String firstName;
   final String lastName;
   final double size;
@@ -27,18 +28,23 @@ class PhotoAvatar extends ConsumerWidget {
   /// Izabran omiljeni u formi slanja: inicijali su puni primarni, a slika dobije primarni obrub.
   final bool selected;
 
+  /// Umjesto kruga s inicijalima, dok slike nema ili se ne učita.
+  final Widget? placeholder;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final url = photoUrl;
+    final url = photoKey;
     final bytes = url == null ? null : ref.watch(userPhotoProvider(url)).value;
-    final initials = InitialsAvatar(
-      firstName: firstName,
-      lastName: lastName,
-      size: size,
-      initialsSize: initialsSize,
-      currentUser: currentUser,
-      selected: selected,
-    );
+    final initials =
+        placeholder ??
+        InitialsAvatar(
+          firstName: firstName,
+          lastName: lastName,
+          size: size,
+          initialsSize: initialsSize,
+          currentUser: currentUser,
+          selected: selected,
+        );
     if (bytes == null) {
       return initials;
     }

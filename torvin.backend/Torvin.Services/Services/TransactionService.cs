@@ -1000,11 +1000,13 @@ public sealed class TransactionService(
             t.SenderUserId,
             t.SenderUser.FirstName,
             t.SenderUser.LastName,
+            t.SenderUser.PhotoKey,
             t.SenderCardId,
             t.SenderCard != null ? t.SenderCard.Last4Digits : null,
             t.ReceiverUserId,
             t.ReceiverUser.FirstName,
             t.ReceiverUser.LastName,
+            t.ReceiverUser.PhotoKey,
             t.ReceiverCardId,
             t.ReceiverCard != null ? t.ReceiverCard.Last4Digits : null,
             context.TransactionAnomalies.Where(a => a.TransactionId == t.Id && a.IsAnomaly)
@@ -1051,6 +1053,7 @@ public sealed class TransactionService(
         r.Sent ? r.Transaction.ReceiverUserId : r.Transaction.SenderUserId,
         r.Sent ? r.Transaction.ReceiverUser.FirstName : r.Transaction.SenderUser.FirstName,
         r.Sent ? r.Transaction.ReceiverUser.LastName : r.Transaction.SenderUser.LastName,
+        r.Sent ? r.Transaction.ReceiverUser.PhotoKey : r.Transaction.SenderUser.PhotoKey,
         r.Sent
             ? (r.Transaction.ReceiverCard != null ? r.Transaction.ReceiverCard.Last4Digits : null)
             : (r.Transaction.SenderCard != null ? r.Transaction.SenderCard.Last4Digits : null),

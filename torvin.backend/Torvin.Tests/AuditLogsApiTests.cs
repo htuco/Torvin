@@ -16,6 +16,7 @@ namespace Torvin.Tests;
 public class AuditLogsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLifetime
 {
     private const string Url = "/admin/audit-logs";
+    private const string AdminPhotoKey = "0123456789abcdef0123456789abcdef";
 
     // Zapisi transakcija iz tri dana, upisani direktno, da filteri imaju poznat skup. Blokiranje kartice u testu
     // correlation ID-a pravi zapise za karticu, pa ovi testovi filtriraju po transakcijama
@@ -33,6 +34,7 @@ public class AuditLogsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
 
         var admin = await context.Users.SingleAsync(u => u.Username == ApiFactory.AdminUsername);
         var user = await context.Users.SingleAsync(u => u.Username == ApiFactory.UserUsername);
+        admin.PhotoKey = AdminPhotoKey;
         context.AuditLogs.AddRange(
             Log(user.Id, 9001, First, "Prenos za stanarinu."),
             Log(admin.Id, 9002, First.AddDays(1), "Prenos poslije provjere."),
@@ -89,6 +91,7 @@ public class AuditLogsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
         Assert.Null(page.Items[0].ActorUserId);
         Assert.Null(page.Items[0].ActorUserUsername);
         Assert.Equal(ApiFactory.AdminUsername, page.Items[1].ActorUserUsername);
+        Assert.Equal([null, AdminPhotoKey, null], page.Items.Select(a => a.ActorUserPhotoKey));
         Assert.Equal("Prenos poslije provjere.", page.Items[1].Description);
         Assert.Equal("""{"FromCardBalance":"90.00","ToCardBalance":"10.00"}""", page.Items[1].NewValues);
     }

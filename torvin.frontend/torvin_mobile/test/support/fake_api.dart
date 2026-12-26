@@ -321,11 +321,11 @@ const List<Map<String, dynamic>> transactionCategoriesJson = [
   {'id': 4, 'name': 'Zabava', 'description': null},
 ];
 
-Map<String, dynamic> profileJson({String firstName = 'Amra', String? phoneNumber, String? photoUrl}) => {
+Map<String, dynamic> profileJson({String firstName = 'Amra', String? phoneNumber, String? photoKey}) => {
       'firstName': firstName,
       'lastName': 'Hodžić',
       'username': 'amra',
       'email': 'amra@torvin.local',
       'phoneNumber': phoneNumber,
-      'photoUrl': photoUrl,
+      'photoKey': photoKey,
     };

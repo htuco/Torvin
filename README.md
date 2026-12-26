@@ -249,8 +249,13 @@ Prijava ide preko `POST /auth/login` s korisničkim imenom ili emailom, lozinkom
 |---|---|
 | `GET /me`, `PUT /me` | moji podaci; mijenjaju se ime, prezime i telefon, a korisničko ime i email ne |
 | `PUT /me/password` | trenutna, nova i potvrda; nova ne smije biti jedna od zadnje tri, a odgovor je novi token. Admin je mijenja iz korisničkog menija na desktopu |
-| `GET/PUT/DELETE /me/photo` | profilna slika: JPEG, PNG ili WebP do `NEWS_IMAGE_MAX_BYTES`, sadržaj se provjerava po prvim bajtovima |
-| `GET /admin/users/{id}/photo` | slika korisnika za admin listu |
+| `PUT/DELETE /me/photo` | moja profilna slika (i administrator, iz korisničkog menija na desktopu): JPEG, PNG ili WebP do `NEWS_IMAGE_MAX_BYTES`, sadržaj se provjerava po prvim bajtovima |
+| `GET /photos/{key}` | slika bilo koje osobe; `photoKey` stiže u odgovoru uz njeno ime |
+
+**Pristup slikama.** Svaka slika ima nasumičan ključ (32 znaka, `RandomNumberGenerator`), nov uz svaku novu sliku. Server ga šalje samo uz ime
+osobe koju korisnik ionako vidi: u njegovoj transakciji, zahtjevu, nalogu, pretrazi primaoca i omiljenim. Ko osobu ne vidi, ne zna ni ključ,
+pa se slike ne mogu skidati redom po ID-u, a pogrešan ključ daje 404. Liste nose samo ključ, nikad bajtove slike, i ne traže dodatan upit po
+osobi. Aplikacije istu sliku učitaju jednom, a dok je nema prikazuju inicijale.
 
 Mobilna: avatar na Početnoj otvara profil, gdje su i tema i odjava. Slika se snima kamerom ili bira iz galerije.
 
@@ -605,7 +610,6 @@ Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoj
 | `POST /favorite-recipients` | korisnik | novi omiljeni: `recipientUserId` (iz pretrage ili QR koda), `nickname` (do 50 znakova) |
 | `PUT /favorite-recipients/{id}` | korisnik | novi nadimak |
 | `DELETE /favorite-recipients/{id}` | korisnik | uklanjanje (meko brisanje, primalac se kasnije može ponovo dodati) |
-| `GET /favorite-recipients/{id}/photo` | korisnik | profilna slika primaoca s vlastite liste (`photoUrl` u listi) |
 | `GET /cards/{id}/receive-code?amount=` | korisnik | kod za QR na moju aktivnu karticu, opcionalno s predloženim iznosom |
 | `POST /recipients/resolve-code` | korisnik | skeniran kod → ime primaoca, maskirana kartica, valuta i iznos |
 

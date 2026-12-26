@@ -7,6 +7,7 @@ import 'package:torvin_core/torvin_core.dart';
 import 'data_table_card.dart';
 import 'master_detail_layout.dart';
 import 'system_admin.dart';
+import 'user_avatar.dart';
 
 /// Tekst praznog stanja: ikona, naslov i objašnjenje.
 typedef EmptyText = ({IconData icon, String title, String message});
@@ -176,13 +177,29 @@ class AdminListPage<T> extends StatelessWidget {
 
 /// Tekst ćelije u jednom redu, skraćen kad ne stane.
 class CellText extends StatelessWidget {
-  const CellText(this.text, {super.key, this.strong = false, this.selected = false, this.starred = false});
+  const CellText(this.text, {super.key, this.strong = false, this.selected = false})
+    : isPerson = false,
+      photoKey = null,
+      starred = false;
+
+  /// Ime osobe s njenom slikom.
+  const CellText.person(
+    this.text, {
+    super.key,
+    required this.photoKey,
+    this.strong = false,
+    this.selected = false,
+    this.starred = false,
+  }) : isPerson = true;
 
   final String text;
 
   /// Glavna kolona reda: 14/20 500, a u odabranom redu 600 (2d).
   final bool strong;
   final bool selected;
+
+  final bool isPerson;
+  final String? photoKey;
 
   /// Tekst je ime administratora sistema.
   final bool starred;
@@ -191,7 +208,7 @@ class CellText extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium;
 
-    return StarredName(
+    final cell = StarredName(
       starred: starred,
       name: Text(
         text,
@@ -202,6 +219,7 @@ class CellText extends StatelessWidget {
             : style?.copyWith(color: context.torvinColors.neutralChip),
       ),
     );
+    return isPerson ? PersonName(name: text, photoKey: photoKey, selected: selected, child: cell) : cell;
   }
 }
 

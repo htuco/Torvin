@@ -156,6 +156,19 @@ public class NewsServiceTests
     }
 
     [Fact]
+    public async Task AuthorPhotoKey_GoesOnlyToAdministrators()
+    {
+        var (context, admin, user) = await SetupAsync();
+        (await context.Users.SingleAsync(u => u.LastName == "admin")).PhotoKey = "autor";
+        var created = await admin.CreateAsync(Request(), TestImages.File(TestImages.Png(), "image/png"));
+
+        Assert.Equal("autor", created.AuthorPhotoKey);
+        Assert.Equal("autor", Assert.Single((await admin.GetAllAsync(new AdminNewsSearchObject())).Items).AuthorPhotoKey);
+        Assert.Null(Assert.Single((await user.GetPublishedAsync(new NewsSearchObject())).Items).AuthorPhotoKey);
+        Assert.Null((await user.GetPublishedByIdAsync(created.Id)).AuthorPhotoKey);
+    }
+
+    [Fact]
     public async Task UserSeesOnlyPublished_AdminFiltersByState()
     {
         var (_, admin, user) = await SetupAsync();

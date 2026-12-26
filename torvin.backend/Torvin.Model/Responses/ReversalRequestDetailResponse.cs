@@ -7,4 +7,5 @@ public sealed record ReversalRequestDetailResponse(
     string? CorrectiveTransactionReferenceNumber,
     string? DecidedByFirstName,
     string? DecidedByLastName,
+    string? DecidedByPhotoKey,
     bool IsDeciderSystemAdmin);

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
-import 'package:torvin_desktop/features/news/data/news_image_file.dart';
+import 'package:torvin_desktop/shared/image_file.dart';
 import 'package:torvin_desktop/features/news/presentation/time_field.dart';
 
 import '../support/fake_api.dart';
@@ -15,14 +15,14 @@ final Uint8List _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
 );
 
-class _FakePicker extends NewsImagePicker {
+class _FakePicker extends ImageFilePicker {
   _FakePicker(this.bytes, {this.name = 'slika.png'});
 
   final Uint8List bytes;
   final String name;
 
   @override
-  Future<NewsImageFile?> pick() async => NewsImagePicker.read(bytes, name);
+  Future<ImageFile?> pick() async => ImageFilePicker.read(bytes, name);
 }
 
 Map<String, dynamic> _news({bool published = true, String? publishedAt, String title = 'Planirano održavanje'}) => {
@@ -46,7 +46,7 @@ FakeApi _api({bool published = true, Map<String, http.Response Function(http.Req
 Future<void> _open(
   WidgetTester tester,
   FakeApi api, {
-  NewsImagePicker? picker,
+  ImageFilePicker? picker,
   Size size = const Size(1280, 800),
 }) async {
   await pumpAdminAt(
@@ -55,7 +55,7 @@ Future<void> _open(
     '/news',
     session: adminSession(),
     size: size,
-    overrides: [if (picker != null) newsImagePickerProvider.overrideWithValue(picker)],
+    overrides: [if (picker != null) imageFilePickerProvider.overrideWithValue(picker)],
   );
 }
 
@@ -139,11 +139,11 @@ void main() {
     await _open(tester, api, picker: _FakePicker(Uint8List.fromList('nije slika'.codeUnits)));
     await _tap(tester, find.text('Nova obavijest'));
     await _tap(tester, find.text('Izaberi sliku'));
-    expect(find.text(NewsImagePicker.invalidMessage), findsOneWidget);
+    expect(find.text(ImageFilePicker.invalidMessage), findsOneWidget);
 
     await _fill(tester);
     await _tap(tester, _confirm('Objavi'));
-    expect(find.text(NewsImagePicker.invalidMessage), findsOneWidget);
+    expect(find.text(ImageFilePicker.invalidMessage), findsOneWidget);
     expect(api.sent('POST', '/admin/news'), isEmpty);
   });
 
@@ -336,10 +336,10 @@ void main() {
 
   test('tip slike je iz bajtova', () {
     Uint8List bytes(List<int> values) => Uint8List.fromList(values);
-    expect(NewsImageFile.contentTypeOf(_png), 'image/png');
-    expect(NewsImageFile.contentTypeOf(bytes([0xFF, 0xD8, 0xFF, 0xE0])), 'image/jpeg');
-    expect(NewsImageFile.contentTypeOf(bytes([...'RIFF'.codeUnits, 1, 2, 3, 4, ...'WEBP'.codeUnits])), 'image/webp');
-    expect(NewsImageFile.contentTypeOf(bytes([...'RIFF'.codeUnits, 1, 2, 3, 4, ...'WAVE'.codeUnits])), isNull);
-    expect(NewsImageFile.contentTypeOf(bytes([])), isNull);
+    expect(ImageFile.contentTypeOf(_png), 'image/png');
+    expect(ImageFile.contentTypeOf(bytes([0xFF, 0xD8, 0xFF, 0xE0])), 'image/jpeg');
+    expect(ImageFile.contentTypeOf(bytes([...'RIFF'.codeUnits, 1, 2, 3, 4, ...'WEBP'.codeUnits])), 'image/webp');
+    expect(ImageFile.contentTypeOf(bytes([...'RIFF'.codeUnits, 1, 2, 3, 4, ...'WAVE'.codeUnits])), isNull);
+    expect(ImageFile.contentTypeOf(bytes([])), isNull);
   });
 }

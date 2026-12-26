@@ -22,6 +22,9 @@ class AnomalyResponse {
     required this.senderCardId,
     required this.sender,
     required this.receiver,
+    this.senderPhotoKey,
+    this.receiverPhotoKey,
+    this.reviewedByPhotoKey,
     required this.amount,
     required this.currencyCode,
     required this.transactionCreatedAt,
@@ -46,6 +49,9 @@ class AnomalyResponse {
     senderCardId: json['senderCardId'] as int?,
     sender: '${json['senderFirstName']} ${json['senderLastName']}',
     receiver: '${json['receiverFirstName']} ${json['receiverLastName']}',
+    senderPhotoKey: json['senderPhotoKey'] as String?,
+    receiverPhotoKey: json['receiverPhotoKey'] as String?,
+    reviewedByPhotoKey: json['reviewedByPhotoKey'] as String?,
     amount: (json['amount'] as num).toDouble(),
     currencyCode: json['currencyCode'] as String,
     transactionCreatedAt: DateTime.parse(json['transactionCreatedAt'] as String).toUtc(),
@@ -81,6 +87,9 @@ class AnomalyResponse {
   final int? senderCardId;
   final String sender;
   final String receiver;
+  final String? senderPhotoKey;
+  final String? receiverPhotoKey;
+  final String? reviewedByPhotoKey;
   final double amount;
   final String currencyCode;
   final DateTime transactionCreatedAt;

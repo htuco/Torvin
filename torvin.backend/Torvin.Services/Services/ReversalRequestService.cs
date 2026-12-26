@@ -255,21 +255,25 @@ public sealed class ReversalRequestService(
                     r.Transaction.SenderUserId,
                     r.Transaction.SenderUser.FirstName,
                     r.Transaction.SenderUser.LastName,
+                    r.Transaction.SenderUser.PhotoKey,
                     r.Transaction.SenderCard != null ? r.Transaction.SenderCard.Last4Digits : null,
                     r.Transaction.ReceiverUserId,
                     r.Transaction.ReceiverUser.FirstName,
                     r.Transaction.ReceiverUser.LastName,
+                    r.Transaction.ReceiverUser.PhotoKey,
                     r.Transaction.ReceiverCard != null ? r.Transaction.ReceiverCard.Last4Digits : null,
                     r.Transaction.CreatedAt),
                 CorrectiveReference = r.CorrectiveTransaction != null ? r.CorrectiveTransaction.ReferenceNumber : null,
                 DecidedByFirstName = r.DecidedByUser != null ? r.DecidedByUser.FirstName : null,
                 DecidedByLastName = r.DecidedByUser != null ? r.DecidedByUser.LastName : null,
+                DecidedByPhotoKey = r.DecidedByUser != null ? r.DecidedByUser.PhotoKey : null,
                 IsDeciderSystemAdmin = r.DecidedByUser != null && r.DecidedByUser.Role.Name == AppRoles.SystemAdmin,
             })
             .FirstAsync(cancellationToken);
 
         return new ReversalRequestDetailResponse(request, rest.Transaction, rest.CorrectiveReference,
-            rest.DecidedByFirstName, rest.DecidedByLastName, rest.IsDeciderSystemAdmin);
+            rest.DecidedByFirstName, rest.DecidedByLastName, rest.DecidedByPhotoKey,
+            rest.IsDeciderSystemAdmin);
     }
 
     // Snimanje prelaza ili novog zahtjeva. Konflikt (concurrency token ili unique indeks) dobija poruku umjesto greške
@@ -342,6 +346,7 @@ public sealed class ReversalRequestService(
             r.RequestedByUserId,
             r.RequestedByUser.FirstName,
             r.RequestedByUser.LastName,
+            r.RequestedByUser.PhotoKey,
             r.Reason,
             r.Status,
             r.DecisionReason,

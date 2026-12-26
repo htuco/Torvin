@@ -4,7 +4,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
-import '../../../app/widgets/initials_avatar.dart';
+import '../../../app/widgets/photo_avatar.dart';
 import '../../recipients/data/recipient_providers.dart';
 import '../../reversals/presentation/reversal_section.dart';
 import '../data/transaction_providers.dart';
@@ -168,7 +168,8 @@ class _Header extends StatelessWidget {
               ),
             )
           else
-            InitialsAvatar(
+            PhotoAvatar(
+              photoKey: transaction.counterpartyPhotoKey,
               firstName: transaction.counterpartyFirstName,
               lastName: transaction.counterpartyLastName,
               size: AppConstants.transactionAvatarSize,

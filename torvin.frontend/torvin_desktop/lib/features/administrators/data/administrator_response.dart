@@ -6,6 +6,7 @@ class AdministratorResponse {
     required this.id,
     required this.firstName,
     required this.lastName,
+    this.photoKey,
     required this.username,
     required this.email,
     required this.isActive,
@@ -19,6 +20,7 @@ class AdministratorResponse {
     id: json['id'] as int,
     firstName: json['firstName'] as String,
     lastName: json['lastName'] as String,
+    photoKey: json['photoKey'] as String?,
     username: json['username'] as String,
     email: json['email'] as String,
     isActive: json['isActive'] as bool,
@@ -34,6 +36,7 @@ class AdministratorResponse {
   final int id;
   final String firstName;
   final String lastName;
+  final String? photoKey;
   final String username;
   final String email;
   final bool isActive;

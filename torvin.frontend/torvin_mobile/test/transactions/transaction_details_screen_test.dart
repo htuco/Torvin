@@ -2,10 +2,16 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/widgets/initials_avatar.dart';
+import 'package:torvin_mobile/app/widgets/photo_avatar.dart';
 
 import '../support/fake_api.dart';
+
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+);
 
 void main() {
   FakeApi api({
@@ -91,6 +97,29 @@ void main() {
 
     expect(find.text('Transakcija se nije učitala'), findsOneWidget);
     expect(find.text('Transakcija nije pronađena.'), findsOneWidget);
+  });
+
+  FakeApi withPhoto() {
+    final photo = {...transactionJson(), 'counterpartyPhotoKey': 'marko'};
+    return FakeApi({
+      'GET /transactions': (_) => json(200, page([
+        photo,
+        {...photo, 'id': 2, 'transactionCategoryId': 1, 'transactionCategoryName': 'Hrana'},
+      ])),
+      'GET /transactions/1': (_) => json(200, photo),
+      'GET /photos/marko': (_) => http.Response.bytes(_png, 200),
+    });
+  }
+
+  testWidgets('lista ima sliku druge strane, a transakcija s kategorijom zadržava ikonu', (tester) async {
+    await pumpAt(tester, withPhoto(), '/transactions');
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('detalji imaju sliku druge strane u veličini avatara', (tester) async {
+    await pumpAt(tester, withPhoto(), '/transactions/1');
+    expect(tester.getSize(find.byType(PhotoAvatar)), const Size.square(AppConstants.transactionAvatarSize));
+    expect(find.descendant(of: find.byType(PhotoAvatar), matching: find.byType(Image)), findsOneWidget);
   });
 
   testWidgets('zaglavna kartica i redovi po 1p: avatar 56, iznos 32/40, datum sa zarezom, bez reda Smjer',

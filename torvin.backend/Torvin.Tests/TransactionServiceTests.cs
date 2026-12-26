@@ -112,6 +112,22 @@ public class TransactionServiceTests
     }
 
     [Fact]
+    public async Task PhotoKey_IsOfTheOtherPerson_ForBothSides()
+    {
+        var fixture = await NewFixtureAsync();
+        (fixture.Sender.PhotoKey, fixture.Receiver.PhotoKey) = ("posiljalac", "primalac");
+        var from = await TestCards.AddAsync(fixture.Context, fixture.Sender, 100m);
+        await TestCards.AddAsync(fixture.Context, fixture.Receiver, 10m, isDefault: true);
+
+        var sent = await fixture.Service.CreateAsync(Send(from, fixture.Receiver, 40m));
+        fixture.ActAs(fixture.Receiver);
+        var received = await fixture.Service.GetMineByIdAsync(sent.Id);
+
+        Assert.Equal("primalac", sent.CounterpartyPhotoKey);
+        Assert.Equal("posiljalac", received.CounterpartyPhotoKey);
+    }
+
+    [Fact]
     public async Task Create_WithInsufficientFunds_ChangesNothing()
     {
         var fixture = await NewFixtureAsync();

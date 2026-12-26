@@ -12,6 +12,7 @@ using Torvin.Model.Responses;
 using Torvin.Model.Validation;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 using Torvin.Services.Services;
 
 namespace Torvin.Tests;
@@ -199,6 +200,23 @@ public class CardsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsy
         Assert.Equal(HttpStatusCode.Forbidden, adminOnUserRoute.StatusCode);
         Assert.Equal(HttpStatusCode.OK, closedByAdmin.StatusCode);
         Assert.Equal(CardStatusCodes.Closed, (await closedByAdmin.Content.ReadFromJsonAsync<CardResponse>(Json))!.CardStatusCode);
+    }
+
+    [Fact]
+    public async Task AdminCard_HasOwnersPhotoKey()
+    {
+        var cardId = await AddForeignCardAsync();
+        var key = ProfilePhotoKey.New();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<TorvinDbContext>();
+            (await context.Cards.Include(c => c.User).SingleAsync(c => c.Id == cardId)).User.PhotoKey = key;
+            await context.SaveChangesAsync();
+        }
+
+        var card = await (await AdminAsync()).GetFromJsonAsync<CardResponse>($"/admin/cards/{cardId}", Json);
+
+        Assert.Equal(key, card!.UserPhotoKey);
     }
 
     [Fact]

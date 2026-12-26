@@ -576,6 +576,18 @@ class AppConstants {
   /// Korisnik u tabeli (2d): avatar 32 i 10 do imena. Pločica kartice u panelu 44×30 sa zaobljenjem 8 i tačka
   /// statusa 5 od riječi, a tab panela ima padding 12/4 i 20 do sljedećeg (16 + razmak 4).
   static const double userAvatarGap = 10;
+
+  /// Slika uz ime u tabeli i u redu podataka panela, sa svojim razmakom i veličinom inicijala.
+  static const double personAvatarSize = 20;
+  static const double personAvatarGap = 6;
+  static const double personInitialsSize = 9;
+
+  /// Izabrana slika u dijalogu "Moja slika" na desktopu.
+  static const double photoPreviewSize = 96;
+  static const double photoPreviewInitialsSize = 32;
+
+  /// U užoj koloni ime ima prednost i slika se ne crta.
+  static const double personAvatarMinWidth = 130;
   static const double cardThumbWidth = 44;
   static const double cardThumbHeight = 30;
   static const EdgeInsets detailsTabPadding = EdgeInsets.symmetric(vertical: 12, horizontal: 4);

@@ -70,7 +70,12 @@ class NewsDetailsPanel extends ConsumerWidget {
               InfoGrid(
                 items: [
                   InfoItem('Objava', DateFormatter.dateTimeComma(news.publishedAt)),
-                  InfoItem('Autor', news.authorName, starred: news.isAuthorSystemAdmin),
+                  InfoItem.person(
+                    'Autor',
+                    news.authorName,
+                    photoKey: news.authorPhotoKey,
+                    starred: news.isAuthorSystemAdmin,
+                  ),
                 ],
               ),
             ],

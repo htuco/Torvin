@@ -13,8 +13,10 @@ public sealed record AnomalyResponse(
     int? SenderCardId,
     string SenderFirstName,
     string SenderLastName,
+    string? SenderPhotoKey,
     string ReceiverFirstName,
     string ReceiverLastName,
+    string? ReceiverPhotoKey,
     decimal Amount,
     string CurrencyCode,
     DateTime TransactionCreatedAt,
@@ -30,4 +32,5 @@ public sealed record AnomalyResponse(
     DateTime? ReviewedAt,
     string? ReviewedByFirstName,
     string? ReviewedByLastName,
+    string? ReviewedByPhotoKey,
     bool IsReviewerSystemAdmin) : IHasId;

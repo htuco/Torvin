@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Torvin.Model.Constants;
 using Torvin.Model.Responses;
 using Torvin.Services.Database;
+using Torvin.Services.Security;
 using Torvin.Services.Services;
 
 namespace Torvin.Tests;
@@ -58,17 +59,16 @@ public class FavoriteRecipientsApiTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
-    public async Task Photo_IsAvailableOnlyToTheOwnerOfTheFavorite()
+    public async Task PhotoKey_ComesWithTheFavorite_AndOpensThePhoto()
     {
         byte[] image = [1, 2, 3, 4];
+        var key = ProfilePhotoKey.New();
         var (_, recipientId, _) = await AddUserWithCardAsync();
-        var (otherName, _, _) = await AddUserWithCardAsync();
         using (var scope = factory.Services.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<TorvinDbContext>();
             var recipient = await context.Users.SingleAsync(u => u.Id == recipientId);
-            recipient.ProfileImage = image;
-            recipient.ProfileImageContentType = "image/png";
+            (recipient.ProfileImage, recipient.ProfileImageContentType, recipient.PhotoKey) = (image, "image/png", key);
             await context.SaveChangesAsync();
         }
 
@@ -76,19 +76,19 @@ public class FavoriteRecipientsApiTests(ApiFactory factory) : IClassFixture<ApiF
         var created = await owner.PostAsJsonAsync("/favorite-recipients", new { recipientUserId = recipientId });
         var favorite = (await created.Content.ReadFromJsonAsync<FavoriteRecipientResponse>(Json))!;
 
-        Assert.StartsWith($"/favorite-recipients/{favorite.Id}/photo?v=", favorite.PhotoUrl);
-        var photo = await owner.GetAsync(favorite.PhotoUrl);
-        Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
+        Assert.Equal(key, favorite.PhotoKey);
+        var photo = await owner.GetAsync($"/photos/{favorite.PhotoKey}");
         Assert.Equal("image/png", photo.Content.Headers.ContentType!.MediaType);
         Assert.Equal(image, await photo.Content.ReadAsByteArrayAsync());
 
-        var stranger = await ClientAsync(otherName, "Mobile");
-        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(favorite.PhotoUrl)).StatusCode);
-        var anonymous = await ClientAsync(null, "Mobile");
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(favorite.PhotoUrl)).StatusCode);
+        // Bez ključa se do slike ne dolazi: ni po ID-u osobe, ni s nasumičnim ključem, ni bez prijave
+        foreach (var guess in new[] { $"{recipientId}", $"{favorite.Id}", ProfilePhotoKey.New() })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/photos/{guess}")).StatusCode);
+        }
 
-        (await owner.DeleteAsync($"/favorite-recipients/{favorite.Id}")).EnsureSuccessStatusCode();
-        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(favorite.PhotoUrl)).StatusCode);
+        var anonymous = await ClientAsync(null, "Mobile");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/photos/{key}")).StatusCode);
     }
 
     private static async Task<string> FirstErrorAsync(HttpResponseMessage response, string field)

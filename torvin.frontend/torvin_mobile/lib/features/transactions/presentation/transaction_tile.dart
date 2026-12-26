@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../../app/widgets/photo_avatar.dart';
 import 'category_icon.dart';
 import 'history_row.dart';
 
@@ -46,8 +47,10 @@ class TransactionTile extends StatelessWidget {
     final myCard = transaction.myCardLast4Digits;
     final subtitle = switch (date) {
       TransactionTileDate.dateTime => HistoryRow.dateTime(transaction.createdAt),
-      TransactionTileDate.time =>
-        [DateFormatter.time(transaction.createdAt), if (myCard != null) CardResponse.mask(myCard)].join(' · '),
+      TransactionTileDate.time => [
+        DateFormatter.time(transaction.createdAt),
+        if (myCard != null) CardResponse.mask(myCard),
+      ].join(' · '),
       TransactionTileDate.recent => DateFormatter.recent(transaction.createdAt),
       TransactionTileDate.direction => [
         transaction.direction == TransactionDirection.sent ? 'Poslano' : 'Primljeno',
@@ -61,7 +64,7 @@ class TransactionTile extends StatelessWidget {
       amount: neutral ? transaction.amount : transaction.signedAmount,
       currency: transaction.currencyCode,
       neutral: neutral,
-      // Ikona kategorije, a bez nje inicijali druge strane. Smjer daju boja i predznak (v3 §1)
+      // Ikona kategorije, a bez nje slika ili inicijali druge strane. Smjer daju boja i predznak (v3 §1)
       avatar: (color) => _avatar(context, color),
       onTap: onTap,
       status: transaction.isCompleted
@@ -83,14 +86,17 @@ class TransactionTile extends StatelessWidget {
     if (icon != null) {
       return Icon(icon, size: AppConstants.listIconSize, color: color);
     }
-    final initials = [transaction.counterpartyFirstName, transaction.counterpartyLastName]
-        .where((part) => part.isNotEmpty)
-        .map((part) => part[0])
-        .join()
-        .toUpperCase();
-    return Text(
-      initials,
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color),
+    final initials = [
+      transaction.counterpartyFirstName,
+      transaction.counterpartyLastName,
+    ].where((part) => part.isNotEmpty).map((part) => part[0]).join().toUpperCase();
+    return PhotoAvatar(
+      photoKey: transaction.counterpartyPhotoKey,
+      firstName: transaction.counterpartyFirstName,
+      lastName: transaction.counterpartyLastName,
+      size: AppConstants.transactionRowAvatar,
+      // Inicijali su u boji smjera, na krugu koji crta red
+      placeholder: Text(initials, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color)),
     );
   }
 }

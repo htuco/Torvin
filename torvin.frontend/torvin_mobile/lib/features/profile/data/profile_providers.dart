@@ -19,7 +19,7 @@ class Profile {
     required this.username,
     required this.email,
     required this.phoneNumber,
-    required this.photoUrl,
+    required this.photoKey,
   });
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
@@ -28,7 +28,7 @@ class Profile {
     username: json['username'] as String,
     email: json['email'] as String,
     phoneNumber: json['phoneNumber'] as String?,
-    photoUrl: json['photoUrl'] as String?,
+    photoKey: json['photoKey'] as String?,
   );
 
   final String firstName;
@@ -37,8 +37,8 @@ class Profile {
   final String email;
   final String? phoneNumber;
 
-  /// `null` kad nema slike; adresa se mijenja sa svakom novom slikom.
-  final String? photoUrl;
+  /// `null` kad nema slike; ključ se mijenja sa svakom novom slikom.
+  final String? photoKey;
 }
 
 /// Pozivi `/me/*`. Korisnika server uzima iz tokena.

@@ -87,8 +87,8 @@ class _Details extends ConsumerWidget {
         PanelSection(
           title: 'Trajni nalog',
           items: [
-            InfoItem('Vlasnik', detail.owner),
-            InfoItem('Primalac', order.recipientName),
+            InfoItem.person('Vlasnik', detail.owner, photoKey: detail.ownerPhotoKey),
+            InfoItem.person('Primalac', order.recipientName, photoKey: order.recipientPhotoKey),
             InfoItem('S kartice', order.cardLabel),
             InfoItem('Učestalost', order.frequency.label),
             InfoItem('Početak', DateFormatter.date(order.startDate)),

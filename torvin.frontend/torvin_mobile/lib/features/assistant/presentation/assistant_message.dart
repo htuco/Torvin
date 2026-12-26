@@ -239,7 +239,7 @@ class _RecipientRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.spacingSM),
         child: Row(
           children: [
-            PhotoAvatar(photoUrl: recipient.photoUrl, firstName: recipient.firstName, lastName: recipient.lastName),
+            PhotoAvatar(photoKey: recipient.photoKey, firstName: recipient.firstName, lastName: recipient.lastName),
             const SizedBox(width: AppConstants.spacingRow),
             Expanded(
               child: Column(

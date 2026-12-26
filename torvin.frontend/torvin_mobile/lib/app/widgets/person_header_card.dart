@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import 'initials_avatar.dart';
+import 'photo_avatar.dart';
 
 /// Zaglavna kartica detalja zapisa s drugom osobom (zahtjev za novac, trajni nalog), kao u detaljima transakcije
 /// (1p): avatar, ime, iznos i status. Iznos je bez predznaka, jer zapis ne pomjera novac sam.
@@ -10,6 +10,7 @@ class PersonHeaderCard extends StatelessWidget {
     super.key,
     required this.firstName,
     required this.lastName,
+    required this.photoKey,
     required this.amount,
     required this.currency,
     required this.statusLabel,
@@ -18,6 +19,9 @@ class PersonHeaderCard extends StatelessWidget {
 
   final String firstName;
   final String lastName;
+
+  /// `null` kad osoba nema sliku.
+  final String? photoKey;
   final double amount;
   final String currency;
   final String statusLabel;
@@ -39,7 +43,8 @@ class PersonHeaderCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          InitialsAvatar(
+          PhotoAvatar(
+            photoKey: photoKey,
             firstName: firstName,
             lastName: lastName,
             size: AppConstants.transactionAvatarSize,

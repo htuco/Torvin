@@ -58,7 +58,8 @@ erDiagram
         datetime LockoutEndAt "null"
         datetime LastLoginAt "null"
         bytes ProfileImage "null"
-        string ProfileImageContentType "null" }
+        string ProfileImageContentType "null"
+        string PhotoKey UK "32, null" }
     UserPasswords { int Id PK
         int UserId FK
         string PasswordHash "256" }

@@ -33,8 +33,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: LoginForm(
           app: ClientApp.mobile,
           notice: _notice,
-          loginHint: 'amra_h ili ime@domena.ba',
-          passwordHint: 'Unesite lozinku',
           passwordIconSize: AppConstants.listIconSize,
           passwordLabelAction: AuthTextLink(
             label: 'Zaboravljena lozinka?',

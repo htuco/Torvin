@@ -6,6 +6,7 @@ import '../../../shared/data_table_card.dart';
 import '../../../shared/filter_bar.dart';
 import '../../../shared/master_detail_layout.dart';
 import '../../../shared/reference_filters.dart';
+import '../../../shared/user_avatar.dart';
 import '../data/admin_cards_repository.dart';
 import '../data/card_providers.dart';
 import 'card_details_panel.dart';
@@ -238,6 +239,21 @@ class _CardCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    return Row(
+      children: [
+        UserAvatar(
+          firstName: card.userFirstName,
+          lastName: card.userLastName,
+          photoKey: card.userPhotoKey,
+          selected: selected,
+        ),
+        const SizedBox(width: AppConstants.userAvatarGap),
+        Expanded(child: _text(theme)),
+      ],
+    );
+  }
+
+  Widget _text(ThemeData theme) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

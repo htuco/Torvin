@@ -26,13 +26,6 @@ public sealed class MeController(IProfileService profileService, IAuthService au
     public Task<LoginResponse> ChangePassword(PasswordChangeRequest request, CancellationToken cancellationToken) =>
         authService.ChangePasswordAsync(request, cancellationToken);
 
-    [HttpGet("photo")]
-    public async Task<IActionResult> GetPhoto(CancellationToken cancellationToken)
-    {
-        var photo = await profileService.GetPhotoAsync(cancellationToken);
-        return File(photo.Data, photo.ContentType);
-    }
-
     [HttpPut("photo")]
     [Consumes("multipart/form-data")]
     public Task<ProfileResponse> SetPhoto(IFormFile? image, CancellationToken cancellationToken) =>

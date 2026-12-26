@@ -30,6 +30,7 @@ class ReversalRequestResponse {
     required this.requestedByUserId,
     required this.requestedByFirstName,
     required this.requestedByLastName,
+    this.requestedByPhotoKey,
     required this.reason,
     required this.status,
     required this.decisionReason,
@@ -47,6 +48,7 @@ class ReversalRequestResponse {
     requestedByUserId: json['requestedByUserId'] as int,
     requestedByFirstName: json['requestedByFirstName'] as String,
     requestedByLastName: json['requestedByLastName'] as String,
+    requestedByPhotoKey: json['requestedByPhotoKey'] as String?,
     reason: json['reason'] as String,
     status: ReversalRequestStatus.fromApi(json['status'] as String),
     decisionReason: json['decisionReason'] as String?,
@@ -67,6 +69,7 @@ class ReversalRequestResponse {
   final int requestedByUserId;
   final String requestedByFirstName;
   final String requestedByLastName;
+  final String? requestedByPhotoKey;
   final String reason;
   final ReversalRequestStatus status;
 

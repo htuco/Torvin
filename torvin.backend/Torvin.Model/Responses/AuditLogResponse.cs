@@ -10,6 +10,7 @@ public sealed record AuditLogResponse(
     int? ActorUserId,
     string? ActorUserFirstName,
     string? ActorUserLastName,
+    string? ActorUserPhotoKey,
     string? ActorUserUsername,
     string? ActorUserRoleName,
     string? OldValues,

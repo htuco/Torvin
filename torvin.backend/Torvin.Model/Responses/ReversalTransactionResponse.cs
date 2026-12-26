@@ -14,9 +14,11 @@ public sealed record ReversalTransactionResponse(
     int SenderUserId,
     string SenderFirstName,
     string SenderLastName,
+    string? SenderPhotoKey,
     string? SenderCardLast4,
     int ReceiverUserId,
     string ReceiverFirstName,
     string ReceiverLastName,
+    string? ReceiverPhotoKey,
     string? ReceiverCardLast4,
     DateTime CreatedAt);

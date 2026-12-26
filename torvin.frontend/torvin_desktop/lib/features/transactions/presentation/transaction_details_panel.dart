@@ -60,13 +60,29 @@ class _Details extends StatelessWidget {
         PanelSection(
           title: 'Transakcija',
           items: [
-            InfoItem('Pošiljalac', transaction.senderWithCard),
-            InfoItem('Primalac', transaction.receiverWithCard),
+            if (transaction.isTopUp)
+              InfoItem('Pošiljalac', transaction.senderWithCard, wide: true)
+            else
+              InfoItem.person(
+                'Pošiljalac',
+                transaction.senderWithCard,
+                person: transaction.sender,
+                photoKey: transaction.senderPhotoKey,
+                wide: true,
+              ),
+            InfoItem.person(
+              'Primalac',
+              transaction.receiverWithCard,
+              person: transaction.receiver,
+              photoKey: transaction.receiverPhotoKey,
+              wide: true,
+            ),
             InfoItem('Referenca', transaction.referenceNumber),
             InfoItem('Datum', DateFormatter.dateTimeComma(transaction.createdAt)),
             InfoItem('Tip', transaction.transactionTypeName),
             InfoItem('Kategorija', transaction.transactionCategoryName ?? 'Bez kategorije'),
-            if (transaction.note case final note?) InfoItem(transaction.isTopUp ? 'Razlog' : 'Napomena', note, wide: true),
+            if (transaction.note case final note?)
+              InfoItem(transaction.isTopUp ? 'Razlog' : 'Napomena', note, wide: true),
           ],
         ),
         if (transaction.isAnomaly) _AnomalySection(transaction: transaction),

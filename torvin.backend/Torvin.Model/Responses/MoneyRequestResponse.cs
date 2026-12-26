@@ -10,6 +10,7 @@ public sealed record MoneyRequestResponse(
     int CounterpartyUserId,
     string CounterpartyFirstName,
     string CounterpartyLastName,
+    string? CounterpartyPhotoKey,
     decimal Amount,
     int CurrencyId,
     string CurrencyCode,

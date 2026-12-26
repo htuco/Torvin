@@ -9,6 +9,7 @@ class MoneyRequestResponse {
     required this.counterpartyUserId,
     required this.counterpartyFirstName,
     required this.counterpartyLastName,
+    this.counterpartyPhotoKey,
     required this.amount,
     required this.currencyId,
     required this.currencyCode,
@@ -27,6 +28,7 @@ class MoneyRequestResponse {
     counterpartyUserId: json['counterpartyUserId'] as int,
     counterpartyFirstName: json['counterpartyFirstName'] as String,
     counterpartyLastName: json['counterpartyLastName'] as String,
+    counterpartyPhotoKey: json['counterpartyPhotoKey'] as String?,
     amount: (json['amount'] as num).toDouble(),
     currencyId: json['currencyId'] as int,
     currencyCode: json['currencyCode'] as String,
@@ -46,6 +48,7 @@ class MoneyRequestResponse {
   final int counterpartyUserId;
   final String counterpartyFirstName;
   final String counterpartyLastName;
+  final String? counterpartyPhotoKey;
   final double amount;
   final int currencyId;
   final String currencyCode;

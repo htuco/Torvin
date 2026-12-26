@@ -158,6 +158,7 @@ class _MoneyRequestDetailsScreenState extends ConsumerState<MoneyRequestDetailsS
         PersonHeaderCard(
           firstName: request.counterpartyFirstName,
           lastName: request.counterpartyLastName,
+          photoKey: request.counterpartyPhotoKey,
           amount: request.amount,
           currency: request.currencyCode,
           statusLabel: request.status.label,

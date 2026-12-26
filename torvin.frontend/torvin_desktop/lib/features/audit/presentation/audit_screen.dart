@@ -57,7 +57,16 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
       columns: selected == null ? AuditScreen.columns : AuditScreen.compactColumns,
       cells: (row) => [
         CellText(DateFormatter.dateTimeComma(row.createdAt)),
-        CellText(row.actor, strong: true, selected: row.id == selected?.id, starred: row.isActorSystemAdmin),
+        if (row.isSystem)
+          CellText(row.actor, strong: true, selected: row.id == selected?.id)
+        else
+          CellText.person(
+            row.actor,
+            photoKey: row.actorPhotoKey,
+            strong: true,
+            selected: row.id == selected?.id,
+            starred: row.isActorSystemAdmin,
+          ),
         CellText(AuditLabels.action(row.action)),
         if (selected == null) ...[
           CellText(AuditLabels.entityType(row.entityType)),

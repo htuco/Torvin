@@ -211,7 +211,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
         TorvinTextField(
           controller: _firstName,
           label: 'Ime',
-          hint: 'Amra',
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.givenName],
@@ -225,7 +224,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
         TorvinTextField(
           controller: _lastName,
           label: 'Prezime',
-          hint: 'Hodžić',
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.familyName],
@@ -240,7 +238,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
           controller: _phone,
           label: 'Telefon',
           labelNote: '(nije obavezan)',
-          hint: '61 234 567',
           helper: 'Za brže slanje novca prijateljima iz imenika.',
           prefix: const DialCode(),
           prefixPadding: const EdgeInsets.only(left: AppConstants.spacingSM, right: AppConstants.dialCodeGap),
@@ -257,7 +254,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
         TorvinTextField(
           controller: _username,
           label: 'Korisničko ime',
-          hint: 'amra_h',
           helper: '3–50 znakova: slova, cifre, tačka i donja crta',
           prefix: const _AtSign(),
           prefixPadding: const EdgeInsets.only(left: AppConstants.spacingMD),
@@ -273,7 +269,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
         TorvinTextField(
           controller: _email,
           label: 'Email',
-          hint: 'ime@domena.ba',
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.email],
@@ -295,7 +290,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
             TorvinTextField(
               controller: _password,
               label: 'Lozinka',
-              hint: 'Unesite lozinku',
               obscureText: _obscurePassword,
               suffix: AuthEyeButton(
                 obscured: _obscurePassword,
@@ -321,7 +315,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
             TorvinTextField(
               controller: _confirmPassword,
               label: 'Potvrda lozinke',
-              hint: 'Ponovite lozinku',
               obscureText: true,
               textInputAction: TextInputAction.done,
               onChanged: clearServerError,

@@ -7,7 +7,6 @@ import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
 import '../../../app/widgets/header_add_button.dart';
-import '../../../app/widgets/initials_avatar.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/photo_avatar.dart';
@@ -187,7 +186,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
               for (final favorite in page.items)
                 _PersonRow(
                   avatar: PhotoAvatar(
-                    photoUrl: favorite.photoUrl,
+                    photoKey: favorite.photoKey,
                     firstName: favorite.firstName,
                     lastName: favorite.lastName,
                     size: AppConstants.listIconBox,
@@ -293,7 +292,11 @@ class _AddFavoriteState extends ConsumerState<_AddFavorite> {
             children: [
               for (final recipient in value)
                 _PersonRow(
-                  avatar: InitialsAvatar(firstName: recipient.firstName, lastName: recipient.lastName),
+                  avatar: PhotoAvatar(
+                    photoKey: recipient.photoKey,
+                    firstName: recipient.firstName,
+                    lastName: recipient.lastName,
+                  ),
                   title: '${recipient.firstName} ${recipient.lastName}',
                   subtitle: '@${recipient.username}',
                   onTap: () => Navigator.of(context).pop(recipient),

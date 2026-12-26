@@ -65,6 +65,7 @@ class StandingOrderResponse {
     required this.currencyCode,
     required this.recipientFirstName,
     required this.recipientLastName,
+    this.recipientPhotoKey,
     required this.amount,
     required this.note,
     required this.frequency,
@@ -83,6 +84,7 @@ class StandingOrderResponse {
     currencyCode: json['currencyCode'] as String,
     recipientFirstName: json['recipientFirstName'] as String,
     recipientLastName: json['recipientLastName'] as String,
+    recipientPhotoKey: json['recipientPhotoKey'] as String?,
     amount: (json['amount'] as num).toDouble(),
     note: json['note'] as String?,
     frequency: StandingOrderFrequency.fromApi(json['frequency'] as String),
@@ -102,6 +104,7 @@ class StandingOrderResponse {
   final String currencyCode;
   final String recipientFirstName;
   final String recipientLastName;
+  final String? recipientPhotoKey;
   final double amount;
   final String? note;
   final StandingOrderFrequency frequency;

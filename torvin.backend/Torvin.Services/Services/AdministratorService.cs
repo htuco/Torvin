@@ -231,6 +231,6 @@ public sealed class AdministratorService(
     }
 
     private static readonly Expression<Func<User, AdministratorResponse>> ToResponse = u => new AdministratorResponse(
-        u.Id, u.FirstName, u.LastName, u.Username, u.Email, u.IsActive, u.Role.Name == AppRoles.SystemAdmin,
+        u.Id, u.FirstName, u.LastName, u.PhotoKey, u.Username, u.Email, u.IsActive, u.Role.Name == AppRoles.SystemAdmin,
         u.MustChangePassword, u.CreatedAt, u.LastLoginAt);
 }

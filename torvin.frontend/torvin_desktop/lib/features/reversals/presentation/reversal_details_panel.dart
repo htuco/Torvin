@@ -117,7 +117,11 @@ class _Details extends ConsumerWidget {
               const SizedBox(height: AppConstants.spacingMD),
               InfoGrid(
                 items: [
-                  InfoItem('Podnosilac', '${request.requestedByFirstName} ${request.requestedByLastName}'),
+                  InfoItem.person(
+                    'Podnosilac',
+                    '${request.requestedByFirstName} ${request.requestedByLastName}',
+                    photoKey: request.requestedByPhotoKey,
+                  ),
                   InfoItem('Podnesen', DateFormatter.dateTimeComma(request.createdAt)),
                   InfoItem(
                     'Iznos',
@@ -171,8 +175,20 @@ class _Details extends ConsumerWidget {
         PanelSection(
           title: 'Originalna transakcija',
           items: [
-            InfoItem('Pošiljalac', transaction.sender),
-            InfoItem('Primalac', transaction.receiver),
+            InfoItem.person(
+              'Pošiljalac',
+              transaction.sender,
+              person: '${transaction.senderFirstName} ${transaction.senderLastName}',
+              photoKey: transaction.senderPhotoKey,
+              wide: true,
+            ),
+            InfoItem.person(
+              'Primalac',
+              transaction.receiver,
+              person: '${transaction.receiverFirstName} ${transaction.receiverLastName}',
+              photoKey: transaction.receiverPhotoKey,
+              wide: true,
+            ),
             InfoItem('Vrsta', transaction.transactionTypeName),
             InfoItem('Status', transaction.transactionStatusName),
             InfoItem('Datum', DateFormatter.dateTimeComma(transaction.createdAt)),
@@ -216,11 +232,15 @@ class _DecisionSection extends StatelessWidget {
       first: false,
       title: request.status == ReversalRequestStatus.cancelled ? 'Otkazivanje' : 'Odluka',
       items: [
-        InfoItem(
-          request.status == ReversalRequestStatus.cancelled ? 'Otkazao' : 'Odlučio',
-          detail.decidedBy ?? 'Podnosilac',
-          starred: detail.isDeciderSystemAdmin,
-        ),
+        if (detail.decidedBy case final decidedBy?)
+          InfoItem.person(
+            'Odlučio',
+            decidedBy,
+            photoKey: detail.decidedByPhotoKey,
+            starred: detail.isDeciderSystemAdmin,
+          )
+        else
+          const InfoItem('Otkazao', 'Podnosilac'),
         if (decidedAt != null) InfoItem('Datum', DateFormatter.dateTimeComma(decidedAt)),
         if (detail.correctiveTransactionReferenceNumber case final reference?)
           InfoItem('Korektivna transakcija', reference, wide: true),

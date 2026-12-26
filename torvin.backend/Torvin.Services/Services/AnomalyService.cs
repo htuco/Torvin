@@ -34,11 +34,13 @@ public sealed class AnomalyService(
 
     private static readonly Expression<Func<TransactionAnomaly, AnomalyResponse>> ToResponse = a => new AnomalyResponse(
         a.Id, a.TransactionId, a.Transaction.ReferenceNumber, a.Transaction.SenderUserId, a.Transaction.SenderCardId,
-        a.Transaction.SenderUser.FirstName, a.Transaction.SenderUser.LastName, a.Transaction.ReceiverUser.FirstName,
-        a.Transaction.ReceiverUser.LastName, a.Transaction.Amount, a.Transaction.Currency.Code, a.Transaction.CreatedAt,
+        a.Transaction.SenderUser.FirstName, a.Transaction.SenderUser.LastName, a.Transaction.SenderUser.PhotoKey,
+        a.Transaction.ReceiverUser.FirstName, a.Transaction.ReceiverUser.LastName, a.Transaction.ReceiverUser.PhotoKey,
+        a.Transaction.Amount, a.Transaction.Currency.Code, a.Transaction.CreatedAt,
         a.Score, a.AmountScore, a.FrequencyScore, a.TimeScore, a.RecipientScore, a.IsAnomaly, a.CreatedAt, a.ReviewOutcome,
         a.ReviewNote, a.ReviewedAt, a.ReviewedByUser == null ? null : a.ReviewedByUser.FirstName,
         a.ReviewedByUser == null ? null : a.ReviewedByUser.LastName,
+        a.ReviewedByUser == null ? null : a.ReviewedByUser.PhotoKey,
         a.ReviewedByUser != null && a.ReviewedByUser.Role.Name == AppRoles.SystemAdmin);
 
     public Task<PagedResult<AnomalyResponse>> GetAllAsync(AnomalySearchObject search,

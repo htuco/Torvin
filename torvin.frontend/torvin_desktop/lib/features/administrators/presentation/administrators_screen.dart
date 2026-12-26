@@ -143,7 +143,13 @@ class _AdministratorsScreenState extends ConsumerState<AdministratorsScreen> {
       list: list,
       columns: selected == null ? AdministratorsScreen.columns : AdministratorsScreen.compactColumns,
       cells: (row) => [
-        CellText(row.fullName, strong: true, selected: row.id == selected?.id, starred: row.isSystemAdmin),
+        CellText.person(
+          row.fullName,
+          photoKey: row.photoKey,
+          strong: true,
+          selected: row.id == selected?.id,
+          starred: row.isSystemAdmin,
+        ),
         CellText(row.username),
         if (selected == null) ...[
           CellText(row.email),

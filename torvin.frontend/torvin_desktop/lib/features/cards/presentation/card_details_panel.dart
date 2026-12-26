@@ -8,6 +8,7 @@ import '../../../shared/details_panel.dart';
 import '../../../shared/panel_paged_list.dart';
 import '../../../shared/panel_transaction_row.dart';
 import '../../../shared/system_admin.dart';
+import '../../../shared/user_avatar.dart';
 import '../data/card_providers.dart';
 import '../data/card_transitions.dart';
 import 'card_status_dialog.dart';
@@ -182,7 +183,7 @@ class _DetailsState extends ConsumerState<_Details> {
               const SizedBox(height: AppConstants.spacingMD),
               InfoGrid(
                 items: [
-                  InfoItem('Vlasnik', _card.holderName),
+                  InfoItem.person('Vlasnik', _card.holderName, photoKey: _card.userPhotoKey),
                   InfoItem('Balans', MoneyFormatter.format(_card.balance, currency: _card.currencyCode), strong: true),
                   InfoItem('Tip', _card.cardTypeName),
                   InfoItem('Mreža', CardThumb.networkLabel(_card.network)),
@@ -270,6 +271,23 @@ class _StatusChangeRow extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme.bodySmall;
     final secondary = text?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final who = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: change.actor),
+          if (change.isActorSystemAdmin)
+            const WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: EdgeInsets.only(left: AppConstants.spacingXS),
+                child: SystemAdminStar(),
+              ),
+            ),
+          TextSpan(text: ' · ${DateFormatter.dateTimeComma(change.createdAt)}'),
+        ],
+      ),
+      style: secondary,
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingSM),
@@ -287,23 +305,7 @@ class _StatusChangeRow extends StatelessWidget {
             style: text?.copyWith(fontWeight: FontWeight.w600),
           ),
           if (change.description case final description?) Text(description, style: text),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: change.actor),
-                if (change.isActorSystemAdmin)
-                  const WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: EdgeInsets.only(left: AppConstants.spacingXS),
-                      child: SystemAdminStar(),
-                    ),
-                  ),
-                TextSpan(text: ' · ${DateFormatter.dateTimeComma(change.createdAt)}'),
-              ],
-            ),
-            style: secondary,
-          ),
+          if (change.isSystem) who else PersonName(name: change.actor, photoKey: change.actorPhotoKey, child: who),
         ],
       ),
     );

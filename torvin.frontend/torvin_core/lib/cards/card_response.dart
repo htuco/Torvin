@@ -32,6 +32,7 @@ class CardResponse {
     required this.createdAt,
     required this.userFirstName,
     required this.userLastName,
+    this.userPhotoKey,
     required this.isBlockedByAdmin,
     this.isBlockedBySystemAdmin = false,
   });
@@ -53,6 +54,7 @@ class CardResponse {
         createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
         userFirstName: json['userFirstName'] as String,
         userLastName: json['userLastName'] as String,
+        userPhotoKey: json['userPhotoKey'] as String?,
         isBlockedByAdmin: json['isBlockedByAdmin'] as bool,
         isBlockedBySystemAdmin: json['isBlockedBySystemAdmin'] as bool? ?? false,
       );
@@ -74,6 +76,7 @@ class CardResponse {
   final DateTime createdAt;
   final String userFirstName;
   final String userLastName;
+  final String? userPhotoKey;
 
   /// Blokadu je postavio administrator, pa je vlasnik ne može sam poništiti ni prijavom.
   final bool isBlockedByAdmin;
