@@ -115,6 +115,19 @@ void main() {
     expect(find.text('Administrator Ana Anić je dodan.'), findsOneWidget);
   });
 
+  testWidgets('X s unesenim podacima pita i ne šalje ništa', (tester) async {
+    final server = _Server();
+    await _open(tester, server);
+    await _tap(tester, find.text('Novi administrator'));
+    await tester.enterText(_inDialog(find.widgetWithText(TorvinTextField, 'Ime')), 'Ana');
+    await tester.pump();
+    await _tap(tester, find.byTooltip('Zatvori'));
+    expect(find.text('Odbaciti izmjene?'), findsOneWidget);
+    await _tap(tester, find.text('Odbaci'));
+    expect(find.byType(TorvinDialog), findsNothing);
+    expect(server.api.sent('POST', _path), isEmpty);
+  });
+
   testWidgets('neispravan unos se ne šalje, a zauzeto ime i email stoje ispod svojih polja', (tester) async {
     final server = _Server()
       ..rejection = json(400, {

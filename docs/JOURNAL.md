@@ -755,3 +755,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: tudja slika po ID-u korisnika bi se mogla skidati redom, a provjera veze za svaku osobu na listi bi trazila mnogo upita.
 - Rjesenje/odluke: slika se cita po nasumicnom kljucu koji server salje samo uz ime. Tri stare rute je zamijenila jedna.
 - Sljedece: potvrda prije svake nepovratne radnje.
+
+### [2026-12-26] Potvrda prije svake nepovratne radnje
+- Kontekst: odjava na tri mjesta je isla na jedan klik, a X na popunjenoj formi je brisao unos bez pitanja.
+- Danas uradjeno: odjava svuda trazi potvrdu. Forma s nesacuvanim unosom pita "Odbaciti izmjene?", a prazna ili nepromijenjena se zatvara odmah.
+- Problemi/blokade: X, Nazad i klik van dijaloga su bila tri razlicita puta, pa bi se pitanje lako zaobislo.
+- Rjesenje/odluke: X sada radi isto sto i Nazad, a pitanje je na jednom mjestu. Kratki dijalozi (razlog, iznos) ne pitaju.
+- Sljedece: mjerenje performansi.

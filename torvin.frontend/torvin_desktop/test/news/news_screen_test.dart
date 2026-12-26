@@ -107,6 +107,19 @@ void main() {
     expect(_lists(api).last, {'page': '1', 'pageSize': '10', 'isPublished': 'false', 'fts': 'održ'});
   });
 
+  testWidgets('X s unesenim podacima pita i ne šalje ništa', (tester) async {
+    final api = _api();
+    await _open(tester, api);
+    await _tap(tester, find.text('Nova obavijest'));
+    await _fill(tester);
+    await tester.pump();
+    await _tap(tester, find.byTooltip('Zatvori'));
+    expect(find.text('Odbaciti izmjene?'), findsOneWidget);
+    await _tap(tester, find.text('Odbaci'));
+    expect(find.byType(TorvinDialog), findsNothing);
+    expect(api.sent('POST', '/admin/news'), isEmpty);
+  });
+
   testWidgets('objava odmah šalje sliku po sadržaju i nema datuma', (tester) async {
     final api = _api(routes: {'POST /admin/news': (_) => json(201, _news(title: 'Novi termin'))});
     await _open(tester, api, picker: _FakePicker(_png, name: 'slika.jpg'));

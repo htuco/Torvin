@@ -17,8 +17,23 @@ class MainShell extends ConsumerWidget {
   /// Meni otvoren u tabu (`TabMenuObserver`), inače `null`.
   final ValueListenable<Route<dynamic>?> openMenu;
 
-  // Ponovni dodir na aktivan tab vraća na njegov prvi ekran
-  void _select(int index) => navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
+  // Ponovni dodir na aktivan tab vraća na njegov prvi ekran, osim s forme koja prvo pita za nesačuvan unos
+  void _select(int index) {
+    final again = index == navigationShell.currentIndex;
+    if (again) {
+      final navigator = navigationShell.route.branches[index].navigatorKey.currentState;
+      Route<dynamic>? top;
+      navigator?.popUntil((route) {
+        top = route;
+        return true;
+      });
+      if (top?.popDisposition == RoutePopDisposition.doNotPop) {
+        navigator?.maybePop();
+        return;
+      }
+    }
+    navigationShell.goBranch(index, initialLocation: again);
+  }
 
   // Sakriveno drži svoje mjesto, pa se sadržaj ne pomjera dok je meni otvoren
   Widget _hideWhileMenuOpen(Widget child) => ValueListenableBuilder(

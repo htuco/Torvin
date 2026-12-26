@@ -53,7 +53,7 @@ class _AddCardForm extends ConsumerStatefulWidget {
   ConsumerState<_AddCardForm> createState() => _AddCardFormState();
 }
 
-class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_AddCardForm> {
+class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_AddCardForm>, UnsavedInput {
   static const int _nameMaxLength = 50;
   static const int _cardNumberLength = 16;
 
@@ -103,7 +103,12 @@ class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_A
   }
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_cardTypeId, _currencyId, _name.text, _number.text, _expiryMonth, _expiryYear);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppConstants.spacingLG).withBottomInset(context),
       child: Form(

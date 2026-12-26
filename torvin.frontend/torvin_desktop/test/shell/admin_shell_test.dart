@@ -37,6 +37,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Odjava'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Zatvori'));
+    await tester.pumpAndSettle();
+    expect(api.sent('POST', '/auth/logout'), isEmpty);
+
+    await tester.tap(find.byTooltip('Korisnički meni'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Odjava'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Odjavi se'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Unesite podatke administratorskog računa.'), findsOneWidget);
   });
@@ -187,6 +197,8 @@ void main() {
       await tester.tap(find.byTooltip('Korisnički meni'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Odjava'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Odjavi se'));
       await tester.pumpAndSettle();
       expect(container.read(cardFilterProvider).fts, isEmpty);
       expect(container.read(selectedUserProvider), isNull);

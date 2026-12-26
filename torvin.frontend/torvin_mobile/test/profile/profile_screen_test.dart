@@ -229,6 +229,9 @@ void main() {
 
     await tester.tap(find.byTooltip('Odjava'));
     await tester.pumpAndSettle();
+    expect(fake.sent('POST', '/auth/logout'), isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, 'Odjavi se'));
+    await tester.pumpAndSettle();
 
     expect(fake.sent('POST', '/auth/logout'), hasLength(1));
   });

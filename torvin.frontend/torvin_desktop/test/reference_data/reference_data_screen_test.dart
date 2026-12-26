@@ -133,6 +133,19 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
   });
 
+  testWidgets('X s unesenim podacima pita i ne šalje ništa', (tester) async {
+    final api = _api();
+    await _open(tester, api, tab: 'Valute');
+    await _tap(tester, find.text('Dodaj valutu'));
+    await tester.enterText(_field('Kod'), 'CHF');
+    await tester.pump();
+    await _tap(tester, find.byTooltip('Zatvori'));
+    expect(find.text('Odbaciti izmjene?'), findsOneWidget);
+    await _tap(tester, find.text('Odbaci'));
+    expect(find.byType(TorvinDialog), findsNothing);
+    expect(api.sent('POST', '/currencies'), isEmpty);
+  });
+
   testWidgets('zauzet kod ostaje u dijalogu s porukom servera', (tester) async {
     final api = _api({
       'POST /transaction-types': (_) => json(400, {'message': 'Tip transakcije s kodom Transfer već postoji.'}),

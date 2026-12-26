@@ -28,7 +28,7 @@ class ProfileScreen extends ConsumerWidget {
             HeaderActionButton(
               tooltip: 'Odjava',
               icon: LucideIcons.logOut,
-              onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+              onPressed: () => confirmSignOut(context, ref),
             ),
         ],
       ),
@@ -56,19 +56,6 @@ class _ProfileBody extends ConsumerStatefulWidget {
 
 class _ProfileBodyState extends ConsumerState<_ProfileBody> {
   bool _passwordOpen = false;
-
-  Future<void> _signOut() async {
-    final confirmed = await showConfirmDialog(
-      context,
-      icon: LucideIcons.logOut,
-      title: 'Odjaviti se?',
-      message: 'Za ponovni ulaz će trebati korisničko ime i lozinka.',
-      confirmLabel: 'Odjavi se',
-    );
-    if (confirmed && mounted) {
-      await ref.read(authControllerProvider.notifier).signOut();
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +97,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
           ),
           if (_passwordOpen) _PasswordForm(onDone: () => setState(() => _passwordOpen = false)),
           OutlinedButton.icon(
-            onPressed: _signOut,
+            onPressed: () => confirmSignOut(context, ref),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(AppConstants.signOutHeight),
               backgroundColor: scheme.surfaceContainerLowest,
@@ -476,7 +463,7 @@ class _DataForm extends ConsumerStatefulWidget {
   ConsumerState<_DataForm> createState() => _DataFormState();
 }
 
-class _DataFormState extends ConsumerState<_DataForm> with ApiFormState {
+class _DataFormState extends ConsumerState<_DataForm> with ApiFormState, UnsavedInput {
   static const _prefix = '${Validators.dialCode} ';
 
   final _firstName = TextEditingController();
@@ -562,6 +549,7 @@ class _DataFormState extends ConsumerState<_DataForm> with ApiFormState {
       setState(() {
         _saved = saved;
         _fill();
+        inputSaved();
       });
       showTorvinSnackBar(context, 'Profil je sačuvan.');
     }
@@ -573,7 +561,12 @@ class _DataFormState extends ConsumerState<_DataForm> with ApiFormState {
   ]);
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_firstName.text, _lastName.text, _phone.text);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     Widget name(TextEditingController controller, String label, String field) => Expanded(
       child: TorvinTextField(
         controller: controller,

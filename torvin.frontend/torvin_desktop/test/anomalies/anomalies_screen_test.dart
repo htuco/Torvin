@@ -86,6 +86,7 @@ void main() {
 
     await _tap(tester, find.byTooltip('Korisnički meni'));
     await _tap(tester, find.text('Odjava'));
+    await _tap(tester, find.text('Odjavi se'));
     expect(container.read(selectedUserProvider), isNull);
   });
 

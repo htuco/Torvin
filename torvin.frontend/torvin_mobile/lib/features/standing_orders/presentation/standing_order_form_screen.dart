@@ -155,7 +155,7 @@ class _StandingOrderForm extends ConsumerStatefulWidget {
   ConsumerState<_StandingOrderForm> createState() => _StandingOrderFormState();
 }
 
-class _StandingOrderFormState extends ConsumerState<_StandingOrderForm> with ApiFormState<_StandingOrderForm> {
+class _StandingOrderFormState extends ConsumerState<_StandingOrderForm> with ApiFormState<_StandingOrderForm>, UnsavedInput {
   /// Početak najviše godinu dana unaprijed, kao `StandingOrderService.MaxStartDaysAhead`.
   static const int maxStartDaysAhead = 365;
 
@@ -306,7 +306,12 @@ class _StandingOrderFormState extends ConsumerState<_StandingOrderForm> with Api
   });
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_recipient?.userId, _cardId, _amount.text, _frequency, _startDate, _endDate, _note.text);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     const padding = StandingOrderFormScreen.padding;
     final once = _frequency == StandingOrderFrequency.once;
     final startLocked = widget.wasExecuted;
