@@ -29,7 +29,8 @@ services:
       - "${RABBITMQ_PORT}:5672"
       - "${RABBITMQ_UI_PORT}:15672"
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      # Kao korisnik rabbitmq: provjera pokrenuta kao root bi pri prvom startu napravila .erlang.cookie koji server ne može čitati
+      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 5s
       retries: 10
