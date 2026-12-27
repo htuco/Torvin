@@ -110,9 +110,10 @@ void main() {
     expect(find.text('Kirija'), findsOneWidget);
     expect(fake.sent('GET', '/cards'), hasLength(loads));
 
+    final dashboards = fake.sent('GET', '/dashboard').length;
     await back(tester);
     await tester.tap(find.text('Odbaci'));
     await tester.pumpAndSettle();
-    expect(fake.sent('GET', '/dashboard').length, greaterThan(1));
+    expect(fake.sent('GET', '/dashboard'), hasLength(dashboards + 1));
   });
 }

@@ -570,6 +570,9 @@ class _DataFormState extends ConsumerState<_DataForm> with ApiFormState, Unsaved
   Object get input => (_firstName.text, _lastName.text, _phone.text);
 
   @override
+  bool get holdsRefresh => false;
+
+  @override
   Widget build(BuildContext context) => guardInput(_form(context));
 
   Widget _form(BuildContext context) {

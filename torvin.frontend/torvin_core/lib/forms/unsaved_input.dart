@@ -9,17 +9,24 @@ mixin UnsavedInput<T extends StatefulWidget> on ApiFormState<T> {
   /// Broj otvorenih formi. Dok ih ima, podaci od kojih je forma napravljena se ne smiju zamijeniti ispod nje.
   static final ValueNotifier<int> openForms = ValueNotifier(0);
 
+  /// Forma koja ne zavisi od tih podataka (lični podaci na profilu) ne zadržava osvježavanje ostalih ekrana.
+  bool get holdsRefresh => true;
+
   Object? _initialInput;
 
   @override
   void initState() {
     super.initState();
-    openForms.value++;
+    if (holdsRefresh) {
+      openForms.value++;
+    }
   }
 
   @override
   void dispose() {
-    openForms.value--;
+    if (holdsRefresh) {
+      openForms.value--;
+    }
     super.dispose();
   }
 
