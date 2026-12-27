@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Uplata na cilj ili povlačenje s cilja u jednom dijalogu, kao plaćanje zahtjeva (21): izbor moje aktivne kartice u

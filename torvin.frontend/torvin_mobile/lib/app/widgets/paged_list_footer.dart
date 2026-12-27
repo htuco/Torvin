@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Dno paginirane liste, 16 ispod zadnjeg reda (1s): kartica skeletona dok stiže sljedeća stranica, ili kartica greške

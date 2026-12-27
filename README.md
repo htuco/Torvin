@@ -35,8 +35,8 @@ Worker, iz poruka koje objave API ili njegovi zakazivači (trajni nalozi i zakaz
 | Za šta | Treba |
 |---|---|
 | Backend | Docker Desktop (.NET SDK 10 samo za rad bez Dockera) |
-| Mobilna | Flutter 3.47.5 i Android emulator |
-| Desktop | Flutter 3.47.5 na Windowsu (Visual Studio s "Desktop development with C++") |
+| Mobilna | Flutter 3.50.4 i Android emulator, a za release APK i JDK 21 (dolazi uz Android Studio) |
+| Desktop | Flutter 3.50.4 na Windowsu (Visual Studio s "Desktop development with C++") |
 
 Predaja ima gotove buildove u GitHub Releaseu, pa Flutter treba samo za pokretanje iz koda.
 
@@ -854,7 +854,7 @@ dijagrama je `docs/erd.mmd`.
 
 ## Tehnologije
 
-- Flutter 3.47.5 (Dart 3.13.4)
+- Flutter 3.50.4 (Dart 3.14.4)
 - .NET 10 (LTS), paketi na zadnjim zakrpama linije 10.0. .NET 11 je STS izdanje s kraćom podrškom, pa projekat
   namjerno ostaje na LTS liniji.
 - Backend: ASP.NET Core Web API, Entity Framework Core, Mapster, SQL Server, RabbitMQ (API šalje, Worker obrađuje), MailKit

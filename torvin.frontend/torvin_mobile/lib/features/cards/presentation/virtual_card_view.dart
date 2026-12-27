@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Kartica iz odgovora API-ja: lice `TorvinCard`, a ispod njega naziv, status i balans.

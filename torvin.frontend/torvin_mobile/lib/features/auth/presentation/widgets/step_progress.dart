@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Traka koraka registracije i "Korak N od 4". Čitač ekrana je čita kao jednu rečenicu.

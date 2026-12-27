@@ -4,10 +4,10 @@ version: 1.0.0+1
 publish_to: 'none'
 
 environment:
-  sdk: ^3.13.4
-  flutter: ">=1.17.0"
+  sdk: ^3.14.0
 
 dependencies:
+  cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
@@ -16,6 +16,7 @@ dependencies:
   http: ^1.6.0
   intl: ^0.20.3
   lucide_icons_flutter: ^4.0.3
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Kartica iznosa u formi slanja (1k): labela u kartici, iznos 36/44 bez okvira polja i valuta u pilu, a ispod

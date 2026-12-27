@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_desktop/features/cards/data/card_providers.dart';
@@ -49,6 +49,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Unesite podatke administratorskog računa.'), findsOneWidget);
+  });
+
+  testWidgets('ekran iz menija se zamijeni odmah, bez animacije', (tester) async {
+    await pumpAdminAt(tester, FakeApi({}), '/audit', session: adminSession());
+    expect(find.text('Audit trag'), findsNWidgets(2));
+
+    await tester.tap(find.text('Izvještaji'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Izvještaji'), findsNWidgets(2));
+    expect(find.text('Audit trag'), findsOneWidget);
   });
 
   testWidgets('okvir na najužem prozoru (1280) i u tamnoj temi nema overflowa, s tamnim tokenima v3', (tester) async {

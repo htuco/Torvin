@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Izbor ciljne kartice i potvrda prebacivanja u jednom dijalogu, jer dijalog već pokazuje iznos i obje kartice.

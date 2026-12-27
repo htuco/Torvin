@@ -776,3 +776,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: dugme "Nazad" se nije pojavljivalo, jer ruter u trenutku crtanja okvira jos ne zna za novi ekran.
 - Rjesenje/odluke: okvir cita spisak otvorenih ekrana iz rutera, a ne iz navigatora. Provjera naziva je na jednom mjestu, u zajednickom servisu.
 - Sljedece: zadnja verzija Fluttera i paketa.
+
+### [2026-12-27] Flutter 3.50.4 i zadnje verzije paketa
+- Kontekst: upute traze zadnju verziju Fluttera i biblioteka, a projekat je bio na 3.47.5.
+- Danas uradjeno: obje aplikacije su na 3.50.4, paketi su podignuti, a NuGet paketi su na zadnjim verzijama za .NET 10.
+- Problemi/blokade: Flutter je Material widgete izdvojio u paket `material_ui`, a stari uvoz oznacio kao zastario. Ruter je vec presao, pa bi dvije verzije istog widgeta radile jedna pored druge.
+- Rjesenje/odluke: presao sam svuda odjednom, Flutterovim alatom `dart fix`. Uporedio sam 519 ekrana iz testova prije i poslije i izgled je isti. Ruter sada prepoznaje aplikaciju, pa su na mobilnoj proradili prelazi izmedju ekrana, a na desktopu su namjerno iskljuceni. Android je podignut na Gradle 9.5, AGP 9.3 i Kotlin 2.4, jer ih nova verzija trazi.
+- Sljedece: predaja.

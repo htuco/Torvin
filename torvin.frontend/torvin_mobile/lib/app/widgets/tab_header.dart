@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Zaglavlje taba (1f, 1o): naslov 28/36 lijevo i opciona akcija desno, gore 8, sa strane 24 i 16 do sadržaja. Tab

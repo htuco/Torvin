@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Bijeli panel s ivicom, sjenom kartice i uvučenim razdjelnicima između redova. Boja je na `Material`, pa se vidi

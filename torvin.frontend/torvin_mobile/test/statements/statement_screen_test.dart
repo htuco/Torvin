@@ -1,7 +1,6 @@
-import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -11,6 +10,7 @@ import 'package:torvin_mobile/features/statements/data/statement_providers.dart'
 import 'package:torvin_mobile/features/statements/presentation/statement_screen.dart';
 
 import '../support/fake_api.dart';
+import '../support/inter_font.dart';
 
 /// Bilježi šta bi uređaj uradio s PDF-om, umjesto sistemskih dijaloga.
 class FakeStatementFiles implements StatementFiles {
@@ -99,13 +99,7 @@ void main() {
   });
 
   testWidgets('na 360 px iznos s valutom stoji u jednom redu (primjedba 15)', (tester) async {
-    // Pravi font, jer je testni (kvadratni znakovi) puno širi od Intera
-    final inter = FontLoader(AppTheme.fontFamily);
-    for (final weight in ['Regular', 'Medium', 'SemiBold']) {
-      final bytes = File('../torvin_core/assets/fonts/Inter-$weight.ttf').readAsBytesSync();
-      inter.addFont(Future.value(ByteData.sublistView(bytes)));
-    }
-    await inter.load();
+    await loadInter(tester);
     final large = {...preview, 'incoming': 12345.67, 'closingBalance': 123456.78};
     await open(tester, api(previewResponse: () => json(200, large)));
     tester.view.physicalSize = const Size(360, 844);

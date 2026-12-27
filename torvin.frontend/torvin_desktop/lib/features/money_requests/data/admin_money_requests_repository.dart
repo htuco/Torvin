@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:material_ui/material_ui.dart' show DateTimeRange;
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/period_query.dart';
