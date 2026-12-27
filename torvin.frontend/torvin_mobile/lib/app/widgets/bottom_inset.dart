@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 extension BottomInset on EdgeInsets {
   /// Razmak skrola uvećan za ono što stoji preko dna ekrana: dock na tabovima, a van njih sistemski rub. Lista s

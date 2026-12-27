@@ -29,10 +29,16 @@ public static class NotificationTemplates
         new(senderUserId, NotificationType.TransactionSent, "Uplata poslana",
             $"Poslali ste {amount} s kartice •••• {senderCardLast4}. Primalac: {receiverName}.", transactionId);
 
+    // Admin je dodao novac na karticu. Razlog je obavezan, pa ga vlasnik vidi u samoj notifikaciji
+    public static NotificationDraft CardToppedUp(int ownerUserId, int transactionId, string amount, string cardLast4,
+        string? reason) =>
+        new(ownerUserId, NotificationType.TransactionReceived, "Dopuna kartice",
+            $"Administrator je dodao {amount} na karticu •••• {cardLast4}. Razlog: {reason?.Trim()}", transactionId);
+
     // Prenos između mojih kartica: jedna poruka vlasniku umjesto "Primili ste" i "Poslali ste" istoj osobi
     public static NotificationDraft BalanceMoved(int ownerUserId, int transactionId, string amount, string fromCardLast4,
         string toCardLast4) =>
-        new(ownerUserId, NotificationType.TransactionSent, "Balans prebačen",
+        new(ownerUserId, NotificationType.TransactionSent, "Novac prebačen",
             $"Prebačeno {amount} s kartice •••• {fromCardLast4} na karticu •••• {toCardLast4}.", transactionId);
 
     // Zahtjev za novac: nov ide platiocu, prihvatanje i odbijanje podnosiocu, otkazivanje platiocu. Druga strana je na kraju
@@ -59,6 +65,12 @@ public static class NotificationTemplates
         string requesterName) =>
         new(payerUserId, NotificationType.MoneyRequest, "Zahtjev otkazan",
             $"Zahtjev za {amount} je otkazan. Podnosilac: {requesterName}.", moneyRequestId);
+
+    // Admin je otkazao zahtjev: javlja se objema stranama, svakoj s drugom stranom u tekstu. Razlog je obavezan
+    public static NotificationDraft MoneyRequestCancelledByAdmin(int userId, int moneyRequestId, string amount,
+        string counterparty, string reason) =>
+        new(userId, NotificationType.MoneyRequest, "Zahtjev otkazan",
+            $"Administrator je otkazao zahtjev za {amount}. {counterparty}. Razlog: {reason.Trim()}", moneyRequestId);
 
     // Odluka o zahtjevu za poništenje. Sve tri pokazuju na zahtjev (RelatedEntityId). Odobren ide podnosiocu, a primalac
     // originala saznaje da mu je iznos skinut; odbijen ide samo podnosiocu, uvijek s obrazloženjem (upute)
@@ -95,6 +107,12 @@ public static class NotificationTemplates
             $" Primalac: {recipientName}.",
             standingOrderId);
 
+    public static NotificationDraft StandingOrderCancelledByAdmin(int ownerUserId, int standingOrderId, string amount,
+        string recipientName, string reason) =>
+        new(ownerUserId, NotificationType.StandingOrderExecuted, "Trajni nalog otkazan",
+            $"Administrator je otkazao trajni nalog za {amount}. Primalac: {recipientName}. Razlog: {reason.Trim()}",
+            standingOrderId);
+
     public static NotificationDraft SavingsGoalReached(int ownerUserId, int savingsGoalId, string goalName,
         string targetAmount) =>
         new(ownerUserId, NotificationType.SavingsGoalReached, "Cilj štednje dostignut",
@@ -124,9 +142,19 @@ public static class NotificationTemplates
     public static NotificationDraft NewsPublished(int userId, int newsId, string newsTitle) =>
         new(userId, NotificationType.System, "Nova obavijest", newsTitle, newsId);
 
+    // Nalozi staju zajedno s karticom, a ne nastavljaju se sami
+    private const string OrdersPaused = " Trajni nalozi s ove kartice su pauzirani.";
+
+    // Istek javlja sistem. Balans nije izgubljen, pa poruka kaže i šta se s njim može
+    public static NotificationDraft CardExpired(int ownerUserId, int cardId, string last4, string? balance, bool hasPausedOrders) =>
+        new(ownerUserId, NotificationType.CardStatusChanged, "Kartica je istekla",
+            $"Kartica •••• {last4} je istekla i više se ne može koristiti." +
+            (hasPausedOrders ? OrdersPaused : "") +
+            (balance is null ? "" : $" Balans od {balance} možete prebaciti na svoju drugu aktivnu karticu."), cardId);
+
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
-        string newStatusName, bool changedByAdmin, string? reason)
+        string newStatusName, bool changedByAdmin, string? reason, bool hasPausedOrders)
     {
         var (type, title, message) = newStatusCode switch
         {
@@ -139,6 +167,12 @@ public static class NotificationTemplates
             _ => (NotificationType.CardStatusChanged, "Status kartice promijenjen",
                 $"Administrator je promijenio status kartice •••• {last4} u \"{newStatusName}\"."),
         };
+
+        // Prije razloga, koji može biti dug, da se u listi vidi i kad je poruka skraćena
+        if (hasPausedOrders)
+        {
+            message += OrdersPaused;
+        }
 
         if (changedByAdmin && !string.IsNullOrWhiteSpace(reason))
         {

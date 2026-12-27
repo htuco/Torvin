@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:material_ui/material_ui.dart' show DateTimeRange;
 import 'package:torvin_core/torvin_core.dart';
 
 /// Period filtera za API. Period je po lokalnim danima, a kraj je isključiv na serveru, pa se šalje početak dana

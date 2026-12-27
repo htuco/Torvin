@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
@@ -215,6 +215,56 @@ void main() {
     expect(find.text('Primljena uplata'), findsOneWidget);
   });
 
+  testWidgets('pretraga ide na server uz filter nepročitanih, a "Ukloni filtere" vraća sve', (tester) async {
+    final fake = api();
+    fake.routes['GET /notifications'] = (request) =>
+        json(200, page([if (request.url.queryParameters['fts'] == null) notificationJson()]));
+    await pumpAt(tester, fake, '/notifications');
+    await tester.tap(find.text('Nepročitane'));
+    await tester.enterText(find.byType(TextField), ' kartica ');
+    await tester.pumpAndSettle(const Duration(milliseconds: 350));
+
+    final query = fake.sent('GET', '/notifications').last.url.queryParameters;
+    expect(query['fts'], 'kartica');
+    expect(query['unreadOnly'], 'true');
+    expect(find.text('Nema rezultata'), findsOneWidget);
+
+    await tester.tap(find.text('Ukloni filtere'));
+    await tester.pumpAndSettle();
+    expect(find.text('Primljena uplata'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(fake.sent('GET', '/notifications').last.url.queryParameters.containsKey('unreadOnly'), isFalse);
+  });
+
+  testWidgets('tekst upisan neposredno prije prelaska na Novosti važi i poslije povratka', (tester) async {
+    final fake = api();
+    fake.routes['GET /news'] = (_) => json(200, page([]));
+    await pumpAt(tester, fake, '/notifications');
+    await tester.enterText(find.byType(TextField), 'uplata');
+    await tester.tap(find.text('Novosti'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Notifikacije'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'uplata');
+    expect(fake.sent('GET', '/notifications').last.url.queryParameters['fts'], 'uplata');
+  });
+
+  testWidgets('"Ukloni filtere" otkazuje i pretragu koja još čeka', (tester) async {
+    final fake = api();
+    fake.routes['GET /notifications'] = (request) =>
+        json(200, page([if (request.url.queryParameters['fts'] == null) notificationJson()]));
+    await pumpAt(tester, fake, '/notifications');
+    await tester.enterText(find.byType(TextField), 'xyz');
+    await tester.pumpAndSettle(const Duration(milliseconds: 350));
+    await tester.enterText(find.byType(TextField), 'xyza');
+    await tester.tap(find.text('Ukloni filtere'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 350));
+
+    expect(find.text('Primljena uplata'), findsOneWidget);
+    expect(fake.sent('GET', '/notifications').any((r) => r.url.queryParameters['fts'] == 'xyza'), isFalse);
+  });
+
   testWidgets('kad polling javi novu obavijest, otvorena lista se učita iznova', (tester) async {
     final fake = api(unread: 1);
     final container = await pumpAt(tester, fake, '/notifications');
@@ -247,7 +297,9 @@ void main() {
 
     expect(notificationRoute(of('TransactionReceived')), '/transactions/5');
     expect(notificationRoute(of('TransactionSent')), '/transactions/5');
+    expect(notificationRoute(of('Anomaly')), '/transactions/5');
     expect(notificationRoute(of('MoneyRequest')), '/money-requests/5');
+    expect(notificationRoute(of('BudgetWarning')), '/budget');
     expect(notificationRoute(of('CardBlocked')), '/cards/5');
     expect(notificationRoute(of('CardStatusChanged')), '/cards/5');
     expect(notificationRoute(of('TransactionReversed')), isNull);

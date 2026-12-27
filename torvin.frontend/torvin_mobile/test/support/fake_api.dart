@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +64,7 @@ class FakeApi {
 
   static final Map<String, http.Response Function(http.Request request)> _defaults = {
     'GET /notifications/unread-count': (_) => json(200, {'count': 0}),
+    'GET /me': (_) => json(200, profileJson()),
     'GET /transaction-categories': (_) => json(200, page(transactionCategoriesJson)),
   };
 
@@ -140,6 +141,27 @@ Map<String, dynamic> transactionJson({
       'counterpartyLastName': 'Petrović',
       'counterpartyCardLast4Digits': '1234',
       'createdAt': createdAt,
+    };
+
+/// Red historije kartice s transakcijom (`GET /cards/{id}/movements`).
+Map<String, dynamic> movementJson(Map<String, dynamic> transaction) => {'transaction': transaction, 'savings': null};
+
+/// Red historije kartice sa štednjom. `goalId` je `null` za obrisan cilj.
+Map<String, dynamic> savingsMovementJson({
+  required int? goalId,
+  required String goalName,
+  required String type,
+  required double amount,
+}) => {
+      'transaction': null,
+      'savings': {
+        'savingsGoalId': goalId,
+        'goalName': goalName,
+        'type': type,
+        'amount': amount,
+        'currencyCode': 'BAM',
+        'createdAt': '2026-11-20T09:15:00Z',
+      },
     };
 
 Map<String, dynamic> recipientJson({int userId = 5, String firstName = 'Marko', String lastName = 'Petrović'}) => {
@@ -235,6 +257,7 @@ const List<Map<String, dynamic>> cardStatusesJson = [
   {'id': 4, 'code': 'Lost', 'name': 'Izgubljena'},
   {'id': 5, 'code': 'Stolen', 'name': 'Ukradena'},
   {'id': 6, 'code': 'Closed', 'name': 'Zatvorena'},
+  {'id': 7, 'code': 'Expired', 'name': 'Istekla'},
 ];
 
 /// Pokrene cijelu aplikaciju s prijavljenim korisnikom i otvori `location` kroz pravi router. `overrides` mijenja
@@ -274,6 +297,8 @@ Future<ProviderContainer> pumpAt(
   if (settle) {
     await tester.pumpAndSettle();
   } else {
+    // Prvi kadar nove stranice je van ekrana (tada se mjere Hero prelazi), a vidi se tek drugi
+    await tester.pump();
     await tester.pump();
   }
   return container;
@@ -297,3 +322,12 @@ const List<Map<String, dynamic>> transactionCategoriesJson = [
   {'id': 1, 'name': 'Hrana', 'description': null},
   {'id': 4, 'name': 'Zabava', 'description': null},
 ];
+
+Map<String, dynamic> profileJson({String firstName = 'Amra', String? phoneNumber, String? photoKey}) => {
+      'firstName': firstName,
+      'lastName': 'Hodžić',
+      'username': 'amra',
+      'email': 'amra@torvin.local',
+      'phoneNumber': phoneNumber,
+      'photoKey': photoKey,
+    };

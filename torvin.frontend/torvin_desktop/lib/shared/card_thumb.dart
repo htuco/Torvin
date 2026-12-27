@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-/// Pločica kartice 44×30 u boji tipa, a siva kad se kartica ne može koristiti (2d).
+/// Pločica kartice 44×30 u boji tipa, a siva kad se kartica ne može koristiti (2d), s logom mreže u sredini.
 class CardThumb extends StatelessWidget {
   const CardThumb({super.key, required this.card});
 
@@ -15,17 +15,17 @@ class CardThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.torvinColors;
+    final skin = CardAppearance.isLocked(card.cardStatusCode) ? CardSkin.blocked : CardAppearance.skin(card.cardTypeId);
 
     return Container(
       width: AppConstants.cardThumbWidth,
       height: AppConstants.cardThumbHeight,
       decoration: BoxDecoration(
-        color: CardAppearance.isLocked(card.cardStatusCode)
-            ? colors.cardBlocked
-            : CardAppearance.color(colors, card.cardTypeId),
+        color: skin.base,
         borderRadius: BorderRadius.circular(AppConstants.radiusGrid),
       ),
+      alignment: Alignment.center,
+      child: CardNetworkLogo(card.network, height: AppConstants.thumbNetworkLogoHeight),
     );
   }
 }

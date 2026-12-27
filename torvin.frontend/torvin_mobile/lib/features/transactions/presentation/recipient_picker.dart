@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import '../../../app/widgets/initials_avatar.dart';
+import '../../../app/widgets/photo_avatar.dart';
 import '../../../app/widgets/search_field.dart';
 import '../../recipients/data/recipient_models.dart';
 import '../../recipients/data/recipient_providers.dart';
@@ -90,7 +90,7 @@ class _RecipientPickerState extends ConsumerState<RecipientPicker> {
             controller: _query,
             label: 'Primalac',
             hint: 'Ime, korisničko ime ili email',
-            helper: 'Unesite od ${RecipientPicker.minQueryLength} do ${SearchField.maxLength} znakova.',
+            helper: 'Unesite od ${RecipientPicker.minQueryLength} do ${SearchDebounce.maxLength} znakova.',
             forceErrorText: widget.error,
             onChanged: (_) => widget.onEdited(),
             onSearch: (text) => setState(() => _search = text),
@@ -163,6 +163,7 @@ class _Results extends ConsumerWidget {
                   firstName: recipient.firstName,
                   lastName: recipient.lastName,
                   username: recipient.username,
+                  photoKey: recipient.photoKey,
                   onTap: () => onSelected(Recipient.fromSearch(recipient)),
                 ),
             ],
@@ -178,11 +179,18 @@ class _Results extends ConsumerWidget {
 }
 
 class _RecipientRow extends StatelessWidget {
-  const _RecipientRow({required this.firstName, required this.lastName, required this.username, required this.onTap});
+  const _RecipientRow({
+    required this.firstName,
+    required this.lastName,
+    required this.username,
+    required this.photoKey,
+    required this.onTap,
+  });
 
   final String firstName;
   final String lastName;
   final String username;
+  final String? photoKey;
   final VoidCallback onTap;
 
   @override
@@ -192,7 +200,12 @@ class _RecipientRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppConstants.radiusControl),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingSM),
-        child: _RecipientSummary(firstName: firstName, lastName: lastName, subtitle: '@$username'),
+        child: _RecipientSummary(
+          firstName: firstName,
+          lastName: lastName,
+          photoKey: photoKey,
+          subtitle: '@$username',
+        ),
       ),
     );
   }
@@ -200,10 +213,16 @@ class _RecipientRow extends StatelessWidget {
 
 /// Avatar, ime i prezime, a ispod korisničko ime i ostalo što se zna o primaocu.
 class _RecipientSummary extends StatelessWidget {
-  const _RecipientSummary({required this.firstName, required this.lastName, required this.subtitle});
+  const _RecipientSummary({
+    required this.firstName,
+    required this.lastName,
+    required this.photoKey,
+    required this.subtitle,
+  });
 
   final String firstName;
   final String lastName;
+  final String? photoKey;
   final String subtitle;
 
   @override
@@ -211,7 +230,7 @@ class _RecipientSummary extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        InitialsAvatar(firstName: firstName, lastName: lastName),
+        PhotoAvatar(photoKey: photoKey, firstName: firstName, lastName: lastName),
         const SizedBox(width: AppConstants.spacingRow),
         Expanded(
           child: Column(
@@ -247,7 +266,8 @@ class _FavoriteAvatar extends StatelessWidget {
           width: AppConstants.favoriteTileWidth,
           child: Column(
             children: [
-              InitialsAvatar(
+              PhotoAvatar(
+                photoKey: favorite.photoKey,
                 firstName: favorite.firstName,
                 lastName: favorite.lastName,
                 size: AppConstants.favoriteAvatarSize,
@@ -304,7 +324,8 @@ class _SelectedRecipient extends StatelessWidget {
           ),
           child: Row(
             children: [
-              InitialsAvatar(
+              PhotoAvatar(
+                photoKey: recipient.photoKey,
                 firstName: recipient.firstName,
                 lastName: recipient.lastName,
                 size: AppConstants.avatarSize,

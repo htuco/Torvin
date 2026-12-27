@@ -17,6 +17,7 @@ erDiagram
     TransactionCategories |o--o{ Transactions : "kategorija (opc.)"
     Transactions |o--o{ Transactions : "OriginalTransactionId (korektivna)"
     Transactions ||--o| TransactionAnomalies : "1:1"
+    Users |o--o{ TransactionAnomalies : "ReviewedBy"
     Transactions ||--o{ ReversalRequests : ""
     Users ||--o{ ReversalRequests : "RequestedBy / DecidedBy"
     Users ||--o{ MoneyRequests : "Requester / Payer"
@@ -34,7 +35,12 @@ erDiagram
     Users ||--o{ News : "autor"
     Users ||--o{ AuditLogs : "akter (opc.)"
     Users ||--o{ FavoriteRecipients : "vlasnik / primalac"
-    Users ||--o{ ChatMessages : ""
+    Users ||--o{ ChatConversations : ""
+    ChatConversations ||--o{ ChatMessages : ""
+    Currencies ||--o{ MoneyRequests : ""
+    Currencies ||--o{ SavingsGoals : ""
+    Currencies ||--o{ Budgets : ""
+    Transactions |o--o| ReversalRequests : "korektivna"
     Users ||--o{ RevokedTokens : ""
 
     Users { int Id PK
@@ -47,10 +53,13 @@ erDiagram
         bool IsActive
         bool EmailConfirmed
         int FailedLoginCount
+        int TokenVersion
+        bool MustChangePassword
         datetime LockoutEndAt "null"
         datetime LastLoginAt "null"
         bytes ProfileImage "null"
-        string ProfileImageContentType "null" }
+        string ProfileImageContentType "null"
+        string PhotoKey UK "32, null" }
     UserPasswords { int Id PK
         int UserId FK
         string PasswordHash "256" }
@@ -94,7 +103,11 @@ erDiagram
         decimal FrequencyScore
         decimal TimeScore
         decimal RecipientScore
-        bool IsAnomaly }
+        bool IsAnomaly
+        int ReviewOutcome "enum, null"
+        string ReviewNote "500, null"
+        datetime ReviewedAt "null"
+        int ReviewedByUserId FK "null" }
     ReversalRequests { int Id PK
         int TransactionId FK
         int RequestedByUserId FK
@@ -113,6 +126,7 @@ erDiagram
         int Status "enum"
         datetime RespondedAt "null"
         string RejectionReason "200, null"
+        string CancellationReason "200, null"
         int TransactionId FK "null" }
     StandingOrders { int Id PK
         int UserId FK
@@ -124,7 +138,8 @@ erDiagram
         date StartDate
         date EndDate "null"
         datetime NextExecutionAt "null"
-        int Status "enum" }
+        int Status "enum"
+        string CancellationReason "200, null" }
     StandingOrderExecutions { int Id PK
         int StandingOrderId FK
         datetime ScheduledFor
@@ -139,7 +154,8 @@ erDiagram
         decimal CurrentAmount ">= 0"
         int CurrencyId FK
         date Deadline "null"
-        datetime AchievedAt "null" }
+        datetime AchievedAt "null"
+        rowversion RowVersion }
     SavingsMovements { int Id PK
         int SavingsGoalId FK
         int CardId FK
@@ -151,7 +167,8 @@ erDiagram
         int CurrencyId FK
         int Year
         int Month "1-12"
-        decimal LimitAmount "> 0" }
+        decimal LimitAmount "> 0"
+        int WarnedState "enum, null" }
     Notifications { int Id PK
         int UserId FK
         int Type "enum"
@@ -167,7 +184,8 @@ erDiagram
         string Content "4000"
         bytes Image
         string ImageContentType "50"
-        datetime PublishedAt }
+        datetime PublishedAt
+        datetime NotifiedAt "null" }
     AuditLogs { int Id PK
         int ActorUserId FK "null"
         string Action "50"
@@ -175,16 +193,20 @@ erDiagram
         int EntityId
         string OldValues "max, null"
         string NewValues "max, null"
-        string Description "500, null"
+        string Description "1000, null"
         string CorrelationId "64, null" }
     FavoriteRecipients { int Id PK
         int UserId FK
         int RecipientUserId FK
         string Nickname "50, null" }
-    ChatMessages { int Id PK
+    ChatConversations { int Id PK
         int UserId FK
+        datetime ClosedAt "null" }
+    ChatMessages { int Id PK
+        int ConversationId FK
         int Role "enum"
-        string Content "4000" }
+        string Content "4000"
+        string Sources "max, null" }
     RevokedTokens { int Id PK
         int UserId FK
         string Jti UK "64"
@@ -196,18 +218,18 @@ erDiagram
         string Description "200, null" }
     CardStatuses { int Id PK
         string Code UK "30"
-        string Name "50"
+        string Name UK "50"
         string Description "200, null" }
     Currencies { int Id PK
         string Code UK "3"
-        string Name "50"
+        string Name UK "50"
         string Symbol "5" }
     TransactionTypes { int Id PK
         string Code UK "30"
-        string Name "50" }
+        string Name UK "50" }
     TransactionStatuses { int Id PK
         string Code UK "30"
-        string Name "50" }
+        string Name UK "50" }
     TransactionCategories { int Id PK
         string Name UK "50"
         string Description "200, null" }

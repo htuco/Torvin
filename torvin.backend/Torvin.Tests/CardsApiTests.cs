@@ -9,8 +9,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Responses;
+using Torvin.Model.Validation;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 using Torvin.Services.Services;
 
 namespace Torvin.Tests;
@@ -109,7 +111,7 @@ public class CardsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsy
     }
 
     [Theory]
-    [InlineData("4111111111111112", "Broj kartice nije ispravan. Unesite 16 cifara bez razmaka.")]
+    [InlineData("4111111111111112", "Broj kartice nije važeći. Provjerite cifre (npr. 4111111111111111).")]
     [InlineData("6011111111111117", "Podržane su samo Visa i Mastercard kartice.")]
     public async Task Create_WithInvalidNumber_GetsFieldError(string number, string message)
     {
@@ -198,6 +200,85 @@ public class CardsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsy
         Assert.Equal(HttpStatusCode.Forbidden, adminOnUserRoute.StatusCode);
         Assert.Equal(HttpStatusCode.OK, closedByAdmin.StatusCode);
         Assert.Equal(CardStatusCodes.Closed, (await closedByAdmin.Content.ReadFromJsonAsync<CardResponse>(Json))!.CardStatusCode);
+    }
+
+    [Fact]
+    public async Task AdminCard_HasOwnersPhotoKey()
+    {
+        var cardId = await AddForeignCardAsync();
+        var key = ProfilePhotoKey.New();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<TorvinDbContext>();
+            (await context.Cards.Include(c => c.User).SingleAsync(c => c.Id == cardId)).User.PhotoKey = key;
+            await context.SaveChangesAsync();
+        }
+
+        var card = await (await AdminAsync()).GetFromJsonAsync<CardResponse>($"/admin/cards/{cardId}", Json);
+
+        Assert.Equal(key, card!.UserPhotoKey);
+    }
+
+    [Fact]
+    public async Task TopUp_Returns201ForAdmin_IsForbiddenForUser_AndInvalidRequestGetsFieldErrors()
+    {
+        var user = await UserAsync();
+        var admin = await AdminAsync();
+        var cardId = await AddUserCardAsync(CardStatusCodes.Active, 5m);
+        var url = $"/admin/cards/{cardId}/top-up";
+
+        var asUser = await user.PostAsJsonAsync(url, new { amount = 100m, reason = "Pokušaj korisnika." });
+        var empty = await admin.PostAsJsonAsync(url, new { });
+        var errors = (await empty.Content.ReadFromJsonAsync<ErrorResponse>())!.Errors!;
+        var created = await admin.PostAsJsonAsync(url, new { amount = 100m, reason = "Uplata na šalteru" });
+        var transaction = await created.Content.ReadFromJsonAsync<AdminTransactionResponse>(Json);
+        var card = await admin.GetFromJsonAsync<CardResponse>($"/admin/cards/{cardId}", Json);
+
+        Assert.Equal(HttpStatusCode.Forbidden, asUser.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal([Money.InvalidAmount], errors["amount"]);
+        Assert.Equal(["Razlog je obavezan."], errors["reason"]);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal((100m, TransactionTypeCodes.TopUp), (transaction!.Amount, transaction.TransactionTypeCode));
+        Assert.Equal(105m, card!.Balance);
+    }
+
+    [Fact]
+    public async Task Movements_AreForOwnerOnly_AndPageSizeIsLimited()
+    {
+        var user = await UserAsync();
+        var admin = await AdminAsync();
+        var cardId = await AddUserCardAsync(CardStatusCodes.Active, 5m);
+
+        var mine = await user.GetFromJsonAsync<PagedResult<CardMovementResponse>>($"/cards/{cardId}/movements", Json);
+        var foreign = await user.GetAsync($"/cards/{await AddForeignCardAsync()}/movements");
+        var asAdmin = await admin.GetAsync($"/cards/{cardId}/movements");
+        var tooLarge = await user.GetAsync($"/cards/{cardId}/movements?pageSize=101");
+
+        Assert.Empty(mine!.Items);
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, asAdmin.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLarge.StatusCode);
+    }
+
+    [Fact]
+    public async Task MoveBalance_FromActiveCard_NeedsAmount_AndForeignCardIsNotFound()
+    {
+        var user = await UserAsync();
+        var fromId = await AddUserCardAsync(CardStatusCodes.Active, 80m);
+        var toId = await AddUserCardAsync(CardStatusCodes.Active, 0m);
+
+        var withoutAmount = await user.PostAsJsonAsync($"/cards/{fromId}/move-balance", new { toCardId = toId });
+        var tooPrecise = await user.PostAsJsonAsync($"/cards/{fromId}/move-balance", new { toCardId = toId, amount = 1.005m });
+        var foreign = await user.PostAsJsonAsync($"/cards/{await AddForeignCardAsync()}/move-balance",
+            new { toCardId = toId, amount = 10m });
+        var moved = await user.PostAsJsonAsync($"/cards/{fromId}/move-balance", new { toCardId = toId, amount = 25.5m });
+
+        Assert.Equal([Money.InvalidAmount], (await withoutAmount.Content.ReadFromJsonAsync<ErrorResponse>())!.Errors!["amount"]);
+        Assert.Equal([Money.InvalidAmount], (await tooPrecise.Content.ReadFromJsonAsync<ErrorResponse>())!.Errors!["amount"]);
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, moved.StatusCode);
+        Assert.Equal(25.5m, (await moved.Content.ReadFromJsonAsync<TransactionResponse>(Json))!.Amount);
     }
 
     [Fact]

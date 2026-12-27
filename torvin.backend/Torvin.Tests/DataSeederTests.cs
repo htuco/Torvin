@@ -50,6 +50,23 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
             && n.Message.Contains("Harun Zukić")));
     }
 
+    // Desktop ima šta pokazati u oba filtera: dvije pregledane, s oba ishoda i audit zapisom, i tri koje čekaju
+    [Fact]
+    public async Task Anomalies_HaveReviewedAndWaiting()
+    {
+        await using var context = NewContext();
+
+        var flagged = await context.TransactionAnomalies.AsNoTracking().Where(a => a.IsAnomaly).ToListAsync();
+        var reviewed = flagged.Where(a => a.ReviewOutcome is not null).ToList();
+
+        Assert.Equal((5, 2), (flagged.Count, reviewed.Count));
+        Assert.Equal(new AnomalyReviewOutcome?[] { AnomalyReviewOutcome.Cleared, AnomalyReviewOutcome.Suspicious },
+            reviewed.OrderBy(a => a.ReviewOutcome).Select(a => a.ReviewOutcome));
+        Assert.All(reviewed, a => Assert.True(a.ReviewedByUserId is not null && a.ReviewedAt > a.CreatedAt && a.ReviewedAt < DateTime.UtcNow));
+        var audited = await context.AuditLogs.Where(a => a.Action == AuditActions.AnomalyReviewed).Select(a => a.EntityId).ToListAsync();
+        Assert.Equal(reviewed.Select(a => a.Id).Order(), audited.Order());
+    }
+
     [Fact]
     public async Task DemoUsers_ExistWithRolesAndPassword()
     {
@@ -63,6 +80,32 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
         Assert.Equal(AppRoles.User, mobile.Role.Name);
         Assert.True(PasswordHasher.Verify(DataSeeder.DemoPassword, mobilePassword.PasswordHash));
         Assert.True(await context.Users.CountAsync() >= 7);
+    }
+
+    // Račun za pregled rada se odmah može prijaviti na mobilnu i poslati novac, a dopuna ima audit zapis kao i svaka druga
+    [Theory]
+    [InlineData("elmir.babovic@edu.fit.ba", "Elmir Babović")]
+    [InlineData("denis.music@edu.fit.ba", "Denis Mušić")]
+    [InlineData("amel.music@edu.fit.ba", "Amel Musić")]
+    [InlineData("adil.joldic@edu.fit.ba", "Adil Joldić")]
+    [InlineData("korisnik1@torvin.local", "Korisnik Prvi")]
+    [InlineData("korisnik2@torvin.local", "Korisnik Drugi")]
+    [InlineData("korisnik3@torvin.local", "Korisnik Treći")]
+    public async Task ReviewAccounts_CanSignInAndHaveMoney(string email, string fullName)
+    {
+        await using var context = NewContext();
+
+        var user = await context.Users.Include(u => u.Role).SingleAsync(u => u.Email == email);
+        var password = await context.UserPasswords.SingleAsync(p => p.UserId == user.Id);
+        var card = await context.Cards.Include(c => c.CardStatus).SingleAsync(c => c.UserId == user.Id);
+        var topUp = await context.Transactions.SingleAsync(t => t.ReceiverCardId == card.Id);
+
+        Assert.Equal((email.Split('@')[0], fullName), (user.Username, $"{user.FirstName} {user.LastName}"));
+        Assert.Equal(AppRoles.User, user.Role.Name);
+        Assert.True(user.IsActive && user.EmailConfirmed);
+        Assert.True(PasswordHasher.Verify(DataSeeder.DemoPassword, password.PasswordHash));
+        Assert.Equal((CardStatusCodes.Active, true, 1000m), (card.CardStatus.Code, card.IsDefault, card.Balance));
+        Assert.True(await context.AuditLogs.AnyAsync(a => a.Action == AuditActions.CardTopUp && a.EntityId == topUp.Id));
     }
 
     [Fact]
@@ -265,7 +308,9 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
         var news = await context.News.ToListAsync();
         Assert.True(news.Count >= 5);
         Assert.All(news, n => Assert.True(n.Image.Length > 0));
-        Assert.True(await context.Users.CountAsync(u => u.ProfileImage != null) >= 3);
+        Assert.True(await context.Users.CountAsync(u => u.ProfileImage != null) >= 5);
+        Assert.True(await context.Users.AllAsync(u => u.ProfileImage != null == (u.PhotoKey != null)));
+        Assert.True(await context.Users.Where(u => u.Role.Name != AppRoles.User).AllAsync(u => u.PhotoKey != null));
     }
 
     [Fact]
@@ -277,5 +322,32 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
         await new DataSeeder(context, TestAnomalies.Detector(), NullLogger<DataSeeder>.Instance).SeedAsync();
 
         Assert.Equal(usersBefore, await context.Users.CountAsync());
+    }
+
+    [Fact]
+    public async Task SystemAdministrator_IsAddedToDatabaseThatAlreadyHasUsers()
+    {
+        await using var context = new TorvinDbContext(TestDatabase.CreateOptions());
+        await context.Database.EnsureCreatedAsync();
+        await TestUsers.AddAsync(context, "postojeci", AppRoles.Admin);
+
+        await new DataSeeder(context, TestAnomalies.Detector(), NullLogger<DataSeeder>.Instance).SeedAsync();
+
+        var added = await context.Users.SingleAsync(u => u.Role.Name == AppRoles.SystemAdmin);
+        Assert.Equal(DataSeeder.SystemAdministratorUsername, added.Username);
+        Assert.False(added.MustChangePassword);
+        Assert.Equal(2, await context.Users.CountAsync());
+    }
+
+    [Fact]
+    public async Task SystemAdministrator_IsSkippedWhenUsernameIsTaken()
+    {
+        await using var context = new TorvinDbContext(TestDatabase.CreateOptions());
+        await context.Database.EnsureCreatedAsync();
+        await TestUsers.AddAsync(context, DataSeeder.SystemAdministratorUsername, AppRoles.User);
+
+        await new DataSeeder(context, TestAnomalies.Detector(), NullLogger<DataSeeder>.Instance).SeedAsync();
+
+        Assert.Equal(1, await context.Users.CountAsync());
     }
 }

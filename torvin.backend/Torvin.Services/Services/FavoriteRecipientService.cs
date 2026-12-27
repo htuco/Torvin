@@ -37,7 +37,8 @@ public sealed class FavoriteRecipientService(
 
     private static readonly Expression<Func<FavoriteRecipient, FavoriteRecipientResponse>> ToResponse = f =>
         new FavoriteRecipientResponse(f.Id, f.RecipientUserId, f.RecipientUser.FirstName, f.RecipientUser.LastName,
-            f.RecipientUser.Username, f.Nickname, f.CreatedAt);
+            f.RecipientUser.Username, f.Nickname, f.CreatedAt,
+            f.RecipientUser.PhotoKey);
 
     public Task<PagedResult<FavoriteRecipientResponse>> GetMineAsync(FavoriteRecipientSearchObject search,
         CancellationToken cancellationToken = default)
@@ -49,14 +50,12 @@ public sealed class FavoriteRecipientService(
         if (!string.IsNullOrEmpty(fts))
         {
             query = query.Where(f => (f.Nickname != null && f.Nickname.Contains(fts))
-                || f.RecipientUser.FirstName.Contains(fts) || f.RecipientUser.LastName.Contains(fts)
+                || (f.RecipientUser.FirstName + " " + f.RecipientUser.LastName).Contains(fts)
                 || f.RecipientUser.Username.Contains(fts));
         }
 
         return query
-            .OrderBy(f => f.RecipientUser.LastName)
-            .ThenBy(f => f.RecipientUser.FirstName)
-            .ThenBy(f => f.Id)
+            .OrderByDescending(f => f.Id)
             .Select(ToResponse)
             .ToPagedResultAsync(search, cancellationToken);
     }

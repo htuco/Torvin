@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -86,12 +86,12 @@ class _EditOrder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(standingOrderProvider(orderId));
     final cards = ref.watch(activeCardsProvider);
-    final executions = ref.watch(standingOrderExecutionsProvider(orderId));
+    final executions = ref.watch(standingOrderExecutionsProvider((orderId: orderId, status: null)));
 
     void retry() {
       ref.invalidate(standingOrderProvider(orderId));
       ref.invalidate(activeCardsProvider);
-      ref.invalidate(standingOrderExecutionsProvider(orderId));
+      ref.invalidate(standingOrderExecutionsProvider((orderId: orderId, status: null)));
     }
 
     final failed = [order, cards, executions].where((value) => value.hasError && !value.isLoading).firstOrNull;
@@ -155,7 +155,7 @@ class _StandingOrderForm extends ConsumerStatefulWidget {
   ConsumerState<_StandingOrderForm> createState() => _StandingOrderFormState();
 }
 
-class _StandingOrderFormState extends ConsumerState<_StandingOrderForm> with ApiFormState<_StandingOrderForm> {
+class _StandingOrderFormState extends ConsumerState<_StandingOrderForm> with ApiFormState<_StandingOrderForm>, UnsavedInput {
   /// Početak najviše godinu dana unaprijed, kao `StandingOrderService.MaxStartDaysAhead`.
   static const int maxStartDaysAhead = 365;
 
@@ -306,7 +306,12 @@ class _StandingOrderFormState extends ConsumerState<_StandingOrderForm> with Api
   });
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_recipient?.userId, _cardId, _amount.text, _frequency, _startDate, _endDate, _note.text);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     const padding = StandingOrderFormScreen.padding;
     final once = _frequency == StandingOrderFrequency.once;
     final startLocked = widget.wasExecuted;

@@ -79,9 +79,11 @@ public sealed class RabbitMqPublisher(
             await using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
             await RabbitMqTopology.DeclareEmailQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareCardStatusQueuesAsync(channel, cancellationToken);
+            await RabbitMqTopology.DeclareCardExpiryDueQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareMoneyRequestStatusQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareReversalDecidedQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareStandingOrderDueQueuesAsync(channel, cancellationToken);
+            await RabbitMqTopology.DeclareStandingOrderCancelledQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareSavingsGoalReachedQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareTransactionCategorizedQueuesAsync(channel, cancellationToken);
             await RabbitMqTopology.DeclareTransactionCompletedAsync(channel, cancellationToken);

@@ -11,6 +11,11 @@ public static class QueueNames
     public const string CardStatus = "card-status";
     public const string CardStatusDeadLetter = "card-status.dlq";
 
+    // Kartice kojima je prošao datum isteka. Zakazivač Workera ih objavljuje jednom dnevno, a Worker im mijenja status
+    // (CardExpiryDueConsumer)
+    public const string CardExpiryDue = "card-expiry-due";
+    public const string CardExpiryDueDeadLetter = "card-expiry-due.dlq";
+
     // Novi zahtjevi za novac i njihovi prelazi. Worker iz njih piše notifikaciju drugoj strani
     // (MoneyRequestStatusChangedConsumer)
     public const string MoneyRequestStatus = "money-request-status";
@@ -24,6 +29,11 @@ public static class QueueNames
     // Dospjeli trajni nalozi. Zakazivač Workera ih objavljuje, a Worker izvršava prenos (StandingOrderDueConsumer)
     public const string StandingOrderDue = "standing-order-due";
     public const string StandingOrderDueDeadLetter = "standing-order-due.dlq";
+
+    // Trajni nalozi koje je otkazao administrator. Worker iz njih piše notifikaciju vlasniku
+    // (StandingOrderCancelledConsumer)
+    public const string StandingOrderCancelled = "standing-order-cancelled";
+    public const string StandingOrderCancelledDeadLetter = "standing-order-cancelled.dlq";
 
     // Prvi put dostignut cilj štednje. Worker iz njih piše notifikaciju vlasniku (SavingsGoalReachedConsumer)
     public const string SavingsGoalReached = "savings-goal-reached";

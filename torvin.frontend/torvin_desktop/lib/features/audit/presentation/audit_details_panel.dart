@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -25,7 +25,10 @@ class AuditDetailsPanel extends StatelessWidget {
             PanelSection(
               title: 'Detalji',
               items: [
-                InfoItem('Akter', log.actor),
+                if (log.isSystem)
+                  InfoItem('Akter', log.actor)
+                else
+                  InfoItem.person('Akter', log.actor, photoKey: log.actorPhotoKey, starred: log.isActorSystemAdmin),
                 InfoItem('Vrijeme', DateFormatter.dateTimeComma(log.createdAt)),
                 InfoItem('Zapis', AuditLabels.entityType(log.entityType)),
                 if (log.description case final description?) InfoItem('Opis', description, wide: true),
@@ -83,7 +86,7 @@ class _Changes extends StatelessWidget {
       color: context.torvinColors.neutralChip,
     );
     if (changes.isEmpty) {
-      return Text('Zapis nema promijenjenih vrijednosti.', style: secondary);
+      return Text('Vrijednosti nisu zabilježene.', style: secondary);
     }
 
     return Column(

@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/data_table_card.dart';
 import '../../../shared/filter_bar.dart';
 import '../../../shared/master_detail_layout.dart';
+import '../../../shared/user_avatar.dart';
 import '../data/reversal_providers.dart';
 import 'reversal_details_panel.dart';
 
@@ -104,7 +105,7 @@ class _ReversalsScreenState extends ConsumerState<ReversalsScreen> {
                 isSelected: (row) => row.id == selected,
                 onRowTap: (row) => ref.read(selectedReversalProvider.notifier).select(row.id),
                 cells: (row) => [
-                  _RequesterCell(row: row),
+                  _RequesterCell(row: row, selected: row.id == selected),
                   // Veliki iznos se u uskoj koloni smanji, a ne prelama ni skraćuje
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -172,14 +173,30 @@ class _ReversalsScreenState extends ConsumerState<ReversalsScreen> {
 
 /// Ime podnosioca (14/20 500) i broj reference transakcije ispod (12/16 sekundarno), kao korisnik i email u 2d.
 class _RequesterCell extends StatelessWidget {
-  const _RequesterCell({required this.row});
+  const _RequesterCell({required this.row, required this.selected});
 
   final ReversalRequestResponse row;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    return Row(
+      children: [
+        UserAvatar(
+          firstName: row.requestedByFirstName,
+          lastName: row.requestedByLastName,
+          photoKey: row.requestedByPhotoKey,
+          selected: selected,
+        ),
+        const SizedBox(width: AppConstants.userAvatarGap),
+        Expanded(child: _text(theme)),
+      ],
+    );
+  }
+
+  Widget _text(ThemeData theme) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

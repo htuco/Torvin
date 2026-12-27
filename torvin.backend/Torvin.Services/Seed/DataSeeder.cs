@@ -21,8 +21,11 @@ namespace Torvin.Services.Seed;
 public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyDetector, ILogger<DataSeeder> logger)
 {
     public const string DemoPassword = "test";
+    public const string SystemAdministratorUsername = "systemadmin";
     internal const decimal MobileMainInitialBalance = 6000m;
     private const string BamCode = CurrencyCodes.BAM;
+    private const string DemoEmailDomain = "torvin.local";
+    private const string LecturerEmailDomain = "edu.fit.ba";
 
     private static readonly string[] CategoryNames = ["Hrana", "Prijevoz", "Režije", "Zabava", "Zdravlje", "Kupovina", "Ostalo"];
 
@@ -56,6 +59,57 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
+        await SeedDemoDataAsync(cancellationToken);
+        await EnsureSystemAdministratorAsync(cancellationToken);
+    }
+
+    // Administrator sistema se ne može dodati kroz aplikaciju, pa ga dobije i baza koja već ima podatke. Zauzeto ime se ne
+    // dira, da start API-ja ne padne
+    private async Task EnsureSystemAdministratorAsync(CancellationToken cancellationToken)
+    {
+        if (await context.Users.AnyAsync(u => u.Role.Name == AppRoles.SystemAdmin, cancellationToken))
+        {
+            return;
+        }
+
+        var email = $"{SystemAdministratorUsername}@{DemoEmailDomain}";
+        if (await context.Users.AnyAsync(u => u.Username == SystemAdministratorUsername || u.Email == email, cancellationToken))
+        {
+            logger.LogWarning("Administrator sistema nije dodan: korisničko ime {Username} je zauzeto.",
+                SystemAdministratorUsername);
+            return;
+        }
+
+        var user = new User
+        {
+            Username = SystemAdministratorUsername,
+            FirstName = "Mirza",
+            LastName = "Hadžić",
+            Email = email,
+            Role = await context.Roles.SingleAsync(r => r.Name == AppRoles.SystemAdmin, cancellationToken),
+            EmailConfirmed = true,
+            ProfileImage = LoadImage("avatar-5.jpg"),
+            ProfileImageContentType = "image/jpeg",
+            PhotoKey = ProfilePhotoKey.New(),
+        };
+        context.Users.Add(user);
+        context.UserPasswords.Add(new UserPassword { User = user, PasswordHash = PasswordHasher.Hash(DemoPassword) });
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            // Dva API-ja su krenula u isto vrijeme, pa ga je drugi već dodao
+            logger.LogWarning(ex, "Administrator sistema nije dodan, jer ga je već dodao drugi proces.");
+            return;
+        }
+
+        logger.LogInformation("Dodan je administrator sistema {UserId}.", user.Id);
+    }
+
+    private async Task SeedDemoDataAsync(CancellationToken cancellationToken)
+    {
         if (await context.Users.AnyAsync(cancellationToken))
         {
             logger.LogInformation("Demo podaci već postoje, seed se preskače.");
@@ -79,6 +133,8 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         var news = CreateNews(users);
         CreateFavoriteRecipients(users);
         CreateChatConversation(users);
+        CreateTopUps(cards);
+        CreateReviewAccounts(users, cards);
         SetBalances();
         await context.SaveChangesAsync(cancellationToken);
 
@@ -86,6 +142,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         CreateAuditLogs(users, cards, reversals, moneyRequests);
         CreateNotifications(users, cards, reversals, moneyRequests, standingOrders, goals, budgets, news);
         await CreateAnomaliesAsync(cancellationToken);
+        await ReviewAnomaliesAsync(users["desktop"], cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("Demo podaci su upisani: {Users} korisnika, {Cards} kartica, {Transactions} transakcija.",
@@ -109,7 +166,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
     {
         var users = new Dictionary<string, User>
         {
-            ["desktop"] = NewUser("desktop", "Lejla", "Mujić", AppRoles.Admin, null, 150),
+            ["desktop"] = NewUser("desktop", "Lejla", "Mujić", AppRoles.Admin, "avatar-4.jpg", 150),
             ["mobile"] = NewUser("mobile", "Emir", "Kovačević", AppRoles.User, "avatar-1.jpg", 120),
             ["amina"] = NewUser("amina.hodzic", "Amina", "Hodžić", AppRoles.User, "avatar-2.jpg", 118),
             ["tarik"] = NewUser("tarik.begic", "Tarik", "Begić", AppRoles.User, "avatar-3.jpg", 115),
@@ -126,7 +183,32 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         return users;
     }
 
-    private User NewUser(string username, string firstName, string lastName, string role, string? avatar, int registeredDaysAgo)
+    // Računi za pregled rada: predmetni nastavnici iz prijave teme i tri neutralna korisnika za ručno testiranje. Dodaju se
+    // poslije svih ostalih, da raspored demo podataka ostane isti
+    private void CreateReviewAccounts(Dictionary<string, User> users, Dictionary<string, Card> cards)
+    {
+        (string Username, string FirstName, string LastName, string EmailDomain)[] accounts =
+        [
+            ("elmir.babovic", "Elmir", "Babović", LecturerEmailDomain),
+            ("denis.music", "Denis", "Mušić", LecturerEmailDomain),
+            ("amel.music", "Amel", "Musić", LecturerEmailDomain),
+            ("adil.joldic", "Adil", "Joldić", LecturerEmailDomain),
+            ("korisnik1", "Korisnik", "Prvi", DemoEmailDomain),
+            ("korisnik2", "Korisnik", "Drugi", DemoEmailDomain),
+            ("korisnik3", "Korisnik", "Treći", DemoEmailDomain),
+        ];
+        foreach (var (username, firstName, lastName, emailDomain) in accounts)
+        {
+            var user = NewUser(username, firstName, lastName, AppRoles.User, null, 30, emailDomain);
+            var card = NewCard(user, "Debitna", CardStatusCodes.Active, BamCode, 0m, isDefault: true, null);
+            users[username] = user;
+            cards[username] = card;
+            AddTopUp(card, 1000m, 28, "Početna dopuna");
+        }
+    }
+
+    private User NewUser(string username, string firstName, string lastName, string role, string? avatar, int registeredDaysAgo,
+        string emailDomain = DemoEmailDomain)
     {
         var registeredAt = DaysAgo(registeredDaysAgo);
         var user = new User
@@ -134,7 +216,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             Username = username,
             FirstName = firstName,
             LastName = lastName,
-            Email = $"{username}@torvin.local",
+            Email = $"{username}@{emailDomain}",
             PhoneNumber = $"+387 61 {_random.Next(100, 1000)} {_random.Next(100, 1000)}",
             Role = _roles[role],
             EmailConfirmed = true,
@@ -145,6 +227,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         {
             user.ProfileImage = LoadImage(avatar);
             user.ProfileImageContentType = "image/jpeg";
+            user.PhotoKey = ProfilePhotoKey.New();
         }
 
         context.Users.Add(user);
@@ -171,6 +254,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             ["ajlaClosed"] = NewCard(users["ajla"], "Debitna", CardStatusCodes.Closed, BamCode, 0m, isDefault: false, null),
             ["dino"] = NewCard(users["dino"], "Debitna", CardStatusCodes.Blocked, BamCode, 350m, isDefault: true, null),
             ["harun"] = NewCard(users["harun"], "Debitna", CardStatusCodes.Active, BamCode, 0m, isDefault: true, null),
+            ["mobileExpired"] = NewCard(users["mobile"], "Prepaid", CardStatusCodes.Expired, BamCode, 45m, isDefault: false, "Stara"),
         };
     }
 
@@ -185,7 +269,10 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             Name = name,
             Last4Digits = _random.Next(0, 10_000).ToString("D4", CultureInfo.InvariantCulture),
             Network = _random.Next(2) == 0 ? CardNetwork.Visa : CardNetwork.Mastercard,
-            ExpiresAt = EndOfMonth(DateOnly.FromDateTime(_now).AddYears(_random.Next(1, 5))),
+            // Istekla kartica je istekla prošlog mjeseca, a ostale važe još najmanje godinu
+            ExpiresAt = EndOfMonth(statusCode == CardStatusCodes.Expired
+                ? DateOnly.FromDateTime(_now).AddMonths(-1)
+                : DateOnly.FromDateTime(_now).AddYears(_random.Next(1, 5))),
             IsDefault = isDefault,
             CreatedAt = user.CreatedAt.AddDays(1),
         };
@@ -269,6 +356,16 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         AddTransaction(cards["tarikEur"], cards["mobileEur"], 85.5m, TransactionTypeCodes.Transfer, DaysAgo(25), "Ostalo");
         AddTransaction(cards["mobileEur"], cards["tarikEur"], 32m, TransactionTypeCodes.Transfer, DaysAgo(6), "Hrana");
     }
+
+    // Dopuna administratora: vlasnik je i pošiljalac i primalac, a kartice pošiljaoca nema
+    private void CreateTopUps(Dictionary<string, Card> cards)
+    {
+        AddTopUp(cards["mobile"], 500m, 70, "Početna dopuna po zahtjevu korisnika");
+        AddTopUp(cards["tarik"], 200m, 15, "Nadoknada za prekid usluge");
+    }
+
+    private void AddTopUp(Card card, decimal amount, int daysAgo, string note) =>
+        AddTransaction(card, card, amount, TransactionTypeCodes.TopUp, DaysAgo(daysAgo), null, note).SenderCard = null;
 
     private Transaction AddTransaction(Card sender, Card receiver, decimal amount, string typeCode, DateTime at,
         string? category, string? note = null, string statusCode = TransactionStatusCodes.Completed)
@@ -664,7 +761,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             AuthorUser = users["desktop"],
             Title = "Radno vrijeme podrške za praznike",
             Content = "Tokom praznika podrška odgovara na upite od 09:00 do 15:00. Transferi, kartice i trajni nalozi rade kao i inače, bez prekida.",
-            Image = LoadImage("news-4.jpg"),
+            Image = LoadImage("news-7.jpg"),
             ImageContentType = "image/jpeg",
             PublishedAt = DaysAgo(-3),
             CreatedAt = _now,
@@ -718,6 +815,8 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         AddCardStatusAudit(users["amina"], cards["aminaLost"], "Korisnik je prijavio karticu kao izgubljenu.", DaysAgo(20));
         AddCardStatusAudit(users["kenan"], cards["kenanStolen"], "Korisnik je prijavio karticu kao ukradenu.", DaysAgo(12));
         AddCardStatusAudit(admin, cards["ajlaClosed"], "Zatvorena na zahtjev vlasnika.", DaysAgo(30));
+        AddCardStatusAudit(null, cards["mobileExpired"], "Kartici je prošao datum isteka.",
+            cards["mobileExpired"].ExpiresAt.AddDays(1).ToDateTime(new TimeOnly(0, 5), DateTimeKind.Utc));
 
         context.AuditLogs.Add(new AuditLog
         {
@@ -730,6 +829,21 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             Description = "Račun blokiran zbog sumnjive aktivnosti.",
             CreatedAt = _dinoBlockedAt,
         });
+
+        // Ko je dodao novac piše samo u auditu, jer je na dopuni kao pošiljalac upisan vlasnik kartice
+        foreach (var topUp in _transactions.Where(t => t.TransactionType.Code == TransactionTypeCodes.TopUp))
+        {
+            context.AuditLogs.Add(new AuditLog
+            {
+                ActorUser = admin,
+                Action = AuditActions.CardTopUp,
+                EntityType = nameof(Transaction),
+                EntityId = topUp.Id,
+                Description = string.Create(CultureInfo.InvariantCulture,
+                    $"Dopuna {topUp.Amount:0.00} {topUp.Currency.Code} na karticu •••• {topUp.ReceiverCard!.Last4Digits}. Razlog: {topUp.Note}"),
+                CreatedAt = topUp.CreatedAt,
+            });
+        }
 
         // Isti zapisi koje ostavlja ReversalRequestService: podnošenje za svaki zahtjev, pa otkazivanje ili odluka
         foreach (var reversal in reversals)
@@ -830,7 +944,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
     }
 
     // Prelaz iz aktivne u sadašnji status kartice, kao da je prošao kroz API
-    private void AddCardStatusAudit(User actor, Card card, string description, DateTime at)
+    private void AddCardStatusAudit(User? actor, Card card, string description, DateTime at)
     {
         var status = card.CardStatus.Code;
         context.AuditLogs.Add(new AuditLog
@@ -986,6 +1100,36 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         }
     }
 
+    // Dvije najstarije su pregledane, s oba ishoda, a ostale čekaju. Audit pokazuje na ID anomalije, pa ide poslije snimanja
+    private async Task ReviewAnomaliesAsync(User admin, CancellationToken cancellationToken)
+    {
+        await context.SaveChangesAsync(cancellationToken);
+        var oldest = context.TransactionAnomalies.Local.Where(a => a.IsAnomaly).OrderBy(a => a.CreatedAt).Take(2).ToList();
+        (AnomalyReviewOutcome Outcome, string? Note)[] reviews =
+        [
+            (AnomalyReviewOutcome.Cleared, "Korisnik je telefonom potvrdio prenos."),
+            (AnomalyReviewOutcome.Suspicious, "Korisnik se ne javlja, a primalac je nov. Provjeriti karticu."),
+        ];
+
+        foreach (var (anomaly, (outcome, note)) in oldest.Zip(reviews))
+        {
+            anomaly.ReviewOutcome = outcome;
+            anomaly.ReviewNote = note;
+            anomaly.ReviewedAt = anomaly.CreatedAt.AddHours(6);
+            anomaly.ReviewedByUser = admin;
+            context.AuditLogs.Add(new AuditLog
+            {
+                ActorUser = admin,
+                Action = AuditActions.AnomalyReviewed,
+                EntityType = nameof(TransactionAnomaly),
+                EntityId = anomaly.Id,
+                NewValues = JsonSerializer.Serialize(new { ReviewOutcome = outcome.ToString(), ReviewNote = note }),
+                Description = "Administrator je pregledao označenu transakciju.",
+                CreatedAt = anomaly.ReviewedAt.Value,
+            });
+        }
+    }
+
     // ---------- Balansi
 
     // Balans je početni iznos plus primljeno minus poslano, plus i minus štednja. Neuspjela transakcija ne
@@ -999,7 +1143,12 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
 
         foreach (var transaction in _transactions.Where(t => t.TransactionStatus.Code != TransactionStatusCodes.Failed))
         {
-            transaction.SenderCard!.Balance -= transaction.Amount;
+            // Dopuna nema karticu pošiljaoca
+            if (transaction.SenderCard is not null)
+            {
+                transaction.SenderCard.Balance -= transaction.Amount;
+            }
+
             transaction.ReceiverCard!.Balance += transaction.Amount;
         }
 
@@ -1053,13 +1202,11 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
 
     private static string FullName(User user) => $"{user.FirstName} {user.LastName}";
 
-    private static string Amount(Transaction transaction) => Format(transaction.Amount, transaction.Currency.Symbol);
+    // Isti format kao u pravim notifikacijama
+    private static string Amount(Transaction transaction) =>
+        NotificationTemplates.Amount(transaction.Amount, transaction.Currency.Code);
 
-    private static string Km(decimal amount) => Format(amount, "KM");
-
-    // 1234.5 → "1 234,50 KM", bez zavisnosti od kulture servera
-    private static string Format(decimal amount, string symbol) =>
-        $"{amount.ToString("N2", CultureInfo.InvariantCulture).Replace(",", " ").Replace(".", ",")} {symbol}";
+    private static string Km(decimal amount) => NotificationTemplates.Amount(amount, CurrencyCodes.BAM);
 
     private static byte[] LoadImage(string fileName)
     {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/person_list_tile.dart';
@@ -18,6 +18,7 @@ class MoneyRequestTile extends StatelessWidget {
     return PersonListTile(
       firstName: request.counterpartyFirstName,
       lastName: request.counterpartyLastName,
+      photoKey: request.counterpartyPhotoKey,
       subtitle: [DateFormatter.recent(request.createdAt), ?note].join(' · '),
       statusLabel: request.status.label,
       statusTone: request.status.tone,

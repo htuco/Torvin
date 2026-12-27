@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Zahtjev za poništenje (1q): obrazloženje 10–500 znakova koje pregleda administrator. Sheet sam šalje razlog kroz
@@ -82,11 +82,7 @@ class _ReversalRequestSheetState extends State<_ReversalRequestSheet> with ApiFo
                   ),
                 ),
                 // X kao u dijalozima (upute §6), čega 1q nema
-                IconButton(
-                  tooltip: 'Zatvori',
-                  icon: const Icon(LucideIcons.x),
-                  onPressed: busy ? null : () => Navigator.of(context).pop(false),
-                ),
+                TorvinCloseButton(onPressed: busy ? null : () => Navigator.of(context).pop(false)),
               ],
             ),
             gap,

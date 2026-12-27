@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
+
+import '../../../app/widgets/dial_code.dart';
 
 import '../../../app/router/app_routes.dart';
 import 'registration_verify_step.dart';
@@ -66,15 +68,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
     super.dispose();
   }
 
-  /// Uneseni broj uz pozivni +387, bez vodeće nule. Broj koji već počinje s + ostaje kakav je.
-  static String? _fullPhone(String input) {
-    final phone = input.trim();
-    if (phone.isEmpty) {
-      return null;
-    }
-    return phone.startsWith('+') ? phone : '+387 ${phone.replaceFirst(RegExp('^0+'), '')}';
-  }
-
   void _goTo(int step) {
     FocusScope.of(context).unfocus();
     setState(() => _step = step);
@@ -113,7 +106,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
             lastName: _lastName.text.trim(),
             username: _username.text.trim(),
             email: email,
-            phoneNumber: _fullPhone(_phone.text),
+            phoneNumber: Validators.fullPhone(_phone.text),
             password: _password.text,
             confirmPassword: _confirmPassword.text,
           );
@@ -218,7 +211,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
         TorvinTextField(
           controller: _firstName,
           label: 'Ime',
-          hint: 'Amra',
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.givenName],
@@ -232,7 +224,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
         TorvinTextField(
           controller: _lastName,
           label: 'Prezime',
-          hint: 'Hodžić',
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.familyName],
@@ -247,16 +238,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
           controller: _phone,
           label: 'Telefon',
           labelNote: '(nije obavezan)',
-          hint: '61 234 567',
-          helper: 'Za brže slanje novca prijateljima iz imenika.',
-          prefix: const _DialCode(),
-          prefixPadding: const EdgeInsets.only(left: AppConstants.spacingSM, right: 10),
+          helper: 'Bez prve nule, npr. 61 234 567.',
+          prefix: const DialCode(),
+          prefixPadding: const EdgeInsets.only(left: AppConstants.spacingSM, right: AppConstants.dialCodeGap),
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.done,
           onChanged: clearServerError,
           onFieldSubmitted: (_) => _next(),
           forceErrorText: serverError('phoneNumber'),
-          validator: (value) => Validators.phone(_fullPhone(value ?? '')),
+          validator: (value) => Validators.phone(Validators.fullPhone(value ?? '')),
         ),
       ];
 
@@ -264,7 +254,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
         TorvinTextField(
           controller: _username,
           label: 'Korisničko ime',
-          hint: 'amra_h',
           helper: '3–50 znakova: slova, cifre, tačka i donja crta',
           prefix: const _AtSign(),
           prefixPadding: const EdgeInsets.only(left: AppConstants.spacingMD),
@@ -280,7 +269,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
         TorvinTextField(
           controller: _email,
           label: 'Email',
-          hint: 'ime@domena.ba',
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.email],
@@ -302,7 +290,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
             TorvinTextField(
               controller: _password,
               label: 'Lozinka',
-              hint: 'Unesite lozinku',
               obscureText: _obscurePassword,
               suffix: AuthEyeButton(
                 obscured: _obscurePassword,
@@ -328,7 +315,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
             TorvinTextField(
               controller: _confirmPassword,
               label: 'Potvrda lozinke',
-              hint: 'Ponovite lozinku',
               obscureText: true,
               textInputAction: TextInputAction.done,
               onChanged: clearServerError,
@@ -360,29 +346,5 @@ class _AtSign extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Text('@', style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant));
-  }
-}
-
-/// Pozivni broj lijevo u polju telefona.
-class _DialCode extends StatelessWidget {
-  const _DialCode();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      // `widthFactor`: čip je širok koliko i tekst, a ne koliko polje dopušta
-      child: Center(
-        widthFactor: 1,
-        child: Text('+387', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
-      ),
-    );
   }
 }

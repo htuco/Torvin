@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -33,15 +33,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: LoginForm(
           app: ClientApp.mobile,
           notice: _notice,
-          loginHint: 'amra_h ili ime@domena.ba',
-          passwordHint: 'Unesite lozinku',
           passwordIconSize: AppConstants.listIconSize,
           passwordLabelAction: AuthTextLink(
             label: 'Zaboravljena lozinka?',
             compact: true,
             onPressed: () => context.push(AppRoutes.forgotPassword),
           ),
-          errorBuilder: AuthErrorBox.new,
+          errorBuilder: (error) => AuthErrorBox(error.message),
           pinActions: true,
           links: [
             AuthTonalButton(

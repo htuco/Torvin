@@ -69,7 +69,7 @@ void main() {
     await tester.enterText(field('Broj kartice'), '4111');
     await tester.pump();
 
-    expect(find.text(Validators.cardNumberMessage), findsOneWidget);
+    expect(find.text(Validators.cardNumberLengthMessage), findsOneWidget);
     expect(find.text('Valuta je obavezna.'), findsNothing);
     expect(find.text('Mjesec isteka je obavezan.'), findsNothing);
     expect(find.text('Godina isteka je obavezna.'), findsNothing);

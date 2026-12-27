@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/bottom_inset.dart';
@@ -53,7 +53,8 @@ class CardPickerField extends FormField<int> {
                       onTap: () => controller.isOpen ? controller.close() : controller.open(),
                       borderRadius: BorderRadius.circular(AppConstants.radiusControl),
                       child: Container(
-                        height: AppConstants.cardPickerHeight,
+                        // Najmanja visina, da uz veliki font naziv i balans ne budu odsječeni
+                        constraints: const BoxConstraints(minHeight: AppConstants.cardPickerHeight),
                         padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD),
                         child: Row(
                           children: [
@@ -62,7 +63,7 @@ class CardPickerField extends FormField<int> {
                               width: AppConstants.cardThumbnailWidth,
                               height: AppConstants.cardThumbnailHeight,
                               decoration: BoxDecoration(
-                                color: CardAppearance.color(context.torvinColors, card.cardTypeId),
+                                color: CardAppearance.skin(card.cardTypeId).base,
                                 borderRadius: BorderRadius.circular(AppConstants.radiusGrid),
                               ),
                             ),

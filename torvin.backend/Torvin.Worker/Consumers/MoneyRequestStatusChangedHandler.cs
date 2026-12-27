@@ -7,7 +7,8 @@ using Torvin.Services.Notifications;
 namespace Torvin.Worker.Consumers;
 
 // Novi zahtjev za novac i njegovi prelazi: notifikaciju dobija druga strana, ne onaj ko je upravo nešto uradio. Nov i
-// otkazan zahtjev idu platiocu, prihvaćen i odbijen (s razlogom) podnosiocu
+// otkazan zahtjev idu platiocu, prihvaćen i odbijen (s razlogom) podnosiocu. Kad otkaže administrator, notifikaciju s
+// razlogom dobijaju obje strane
 public sealed class MoneyRequestStatusChangedHandler(
     TorvinDbContext context,
     NotificationWriter writer,
@@ -36,6 +37,7 @@ public sealed class MoneyRequestStatusChangedHandler(
                     CurrencyCode = r.Currency.Code,
                     r.Note,
                     r.RejectionReason,
+                    r.CancellationReason,
                 })
                 .FirstOrDefaultAsync(ct);
             if (request is null)
@@ -46,28 +48,35 @@ public sealed class MoneyRequestStatusChangedHandler(
             }
 
             var amount = NotificationTemplates.Amount(request.Amount, request.CurrencyCode);
-            var draft = message.NewStatus switch
+            NotificationDraft[] drafts = message.NewStatus switch
             {
-                MoneyRequestStatus.Pending => NotificationTemplates.MoneyRequestReceived(request.PayerUserId,
-                    message.MoneyRequestId, amount, request.Note, request.RequesterName),
-                MoneyRequestStatus.Accepted => NotificationTemplates.MoneyRequestAccepted(request.RequesterUserId,
-                    message.MoneyRequestId, amount, request.PayerName),
-                MoneyRequestStatus.Rejected => NotificationTemplates.MoneyRequestRejected(request.RequesterUserId,
-                    message.MoneyRequestId, amount, request.PayerName, request.RejectionReason ?? ""),
-                MoneyRequestStatus.Cancelled => NotificationTemplates.MoneyRequestCancelled(request.PayerUserId,
-                    message.MoneyRequestId, amount, request.RequesterName),
-                _ => null,
+                MoneyRequestStatus.Pending => [NotificationTemplates.MoneyRequestReceived(request.PayerUserId,
+                    message.MoneyRequestId, amount, request.Note, request.RequesterName)],
+                MoneyRequestStatus.Accepted => [NotificationTemplates.MoneyRequestAccepted(request.RequesterUserId,
+                    message.MoneyRequestId, amount, request.PayerName)],
+                MoneyRequestStatus.Rejected => [NotificationTemplates.MoneyRequestRejected(request.RequesterUserId,
+                    message.MoneyRequestId, amount, request.PayerName, request.RejectionReason ?? "")],
+                MoneyRequestStatus.Cancelled when request.CancellationReason is { } reason =>
+                [
+                    NotificationTemplates.MoneyRequestCancelledByAdmin(request.RequesterUserId, message.MoneyRequestId, amount,
+                        $"Platilac: {request.PayerName}", reason),
+                    NotificationTemplates.MoneyRequestCancelledByAdmin(request.PayerUserId, message.MoneyRequestId, amount,
+                        $"Podnosilac: {request.RequesterName}", reason),
+                ],
+                MoneyRequestStatus.Cancelled => [NotificationTemplates.MoneyRequestCancelled(request.PayerUserId,
+                    message.MoneyRequestId, amount, request.RequesterName)],
+                _ => [],
             };
 
             // Plaćanje API ne šalje ovom porukom (obje strane obavještava TransactionCompleted), pa se takva poruka
             // samo potvrđuje, bez druge notifikacije za isti prenos
-            if (draft is null)
+            if (drafts.Length == 0)
             {
                 logger.LogInformation("Poruka {MessageId}: prelaz u {Status} ne pravi notifikaciju.", messageId, message.NewStatus);
                 return true;
             }
 
-            if (!await writer.AddOnceAsync(message.MessageId, [draft], ct))
+            if (!await writer.AddOnceAsync(message.MessageId, drafts, ct))
             {
                 logger.LogInformation("Poruka {MessageId} je već obrađena, notifikacija se ne ponavlja.", messageId);
             }

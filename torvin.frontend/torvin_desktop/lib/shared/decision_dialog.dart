@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 // Tok dijaloga odluke admina (poništenja, korisnici): potvrda, slanje i greška servera u dijalogu (2f)
@@ -16,7 +16,7 @@ enum DecisionOutcome {
   failed,
 }
 
-/// Dijalog upiše u `outcome` je li server odbio odluku, jer X i "Odustani" zatvaraju dijalog bez vrijednosti.
+/// Dijalog upiše u `outcome` je li server odbio odluku, jer X i klik van zatvaraju dijalog bez vrijednosti.
 Future<DecisionOutcome> showDecisionDialog(
   BuildContext context,
   Widget Function(DecisionTracker outcome) dialog, {

@@ -15,6 +15,12 @@ abstract final class AppRoutes {
   static const String reports = '/reports';
   static const String audit = '/audit';
 
+  /// Samo za administratora sistema.
+  static const String administrators = '/administrators';
+
+  /// Obavezna promjena privremene lozinke, prije ulaska u aplikaciju.
+  static const String passwordChange = '/change-password';
+
   /// Rute dostupne bez prijave. Desktop nema registraciju: administratore dodaje sistem.
   static const Set<String> publicRoutes = {login};
 }

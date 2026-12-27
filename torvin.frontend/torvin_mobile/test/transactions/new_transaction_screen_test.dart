@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/widgets/amount_field.dart';
@@ -379,7 +379,7 @@ void main() {
     expect(selma().selected, isFalse);
   });
 
-  testWidgets('"Nastavi" je na dnu ekrana, a na niskom ekranu ispod napomene', (tester) async {
+  testWidgets('"Nastavi" je na dnu ekrana, a na niskom ekranu ispod zadnjeg polja', (tester) async {
     await pumpAt(tester, api(), '/transactions/new');
     final button = find.widgetWithText(FilledButton, 'Nastavi');
     final list = tester.getRect(find.byType(CustomScrollView));
@@ -389,8 +389,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -1000));
     await tester.pumpAndSettle();
-    final note = tester.getRect(field('Napomena (opciono)'));
-    expect(tester.getRect(button).top, note.bottom + AppConstants.spacingMD);
+    final category = tester.getRect(find.byType(TorvinDropdownField<int?>));
+    expect(tester.getRect(button).top, category.bottom + AppConstants.spacingMD);
   });
 
   testWidgets('potvrda: red Datum, savjet i dugmad jedno ispod drugog (1l)', (tester) async {

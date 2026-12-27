@@ -49,7 +49,7 @@ public sealed class ReversalRequestService(
 
     public const string NotFound = "Zahtjev za poništenje nije pronađen.";
     public const string OnlySender = "Poništenje može tražiti samo pošiljalac transakcije.";
-    public const string NotReversible = "Poništiti se može samo uspješan prenos ili plaćen zahtjev za novac.";
+    public const string NotReversible = TransactionStateMachine.NotReversible;
     public const string TooOld = "Poništenje se može tražiti najviše 30 dana od transakcije.";
     public const string AlreadyRequested = "Za ovu transakciju već postoji zahtjev za poništenje.";
     public const string Conflict = "Zahtjev je u međuvremenu promijenjen. Osvježite podatke i pokušajte ponovo.";
@@ -102,10 +102,7 @@ public sealed class ReversalRequestService(
             throw new BusinessException(AlreadyRequested);
         }
 
-        if (transaction.StatusCode != TransactionStatusCodes.Completed)
-        {
-            throw new BusinessException(NotReversible);
-        }
+        TransactionStateMachine.EnsureCanChange(transaction.StatusCode, TransactionStatusCodes.Reversed);
 
         if (transaction.CreatedAt < DateTime.UtcNow.AddDays(-MaxAgeDays))
         {
@@ -185,7 +182,7 @@ public sealed class ReversalRequestService(
         {
             var fts = search.Fts.Trim();
             query = query.Where(r => r.Transaction.ReferenceNumber.Contains(fts) || r.Reason.Contains(fts)
-                || r.RequestedByUser.FirstName.Contains(fts) || r.RequestedByUser.LastName.Contains(fts)
+                || (r.RequestedByUser.FirstName + " " + r.RequestedByUser.LastName).Contains(fts)
                 || r.RequestedByUser.Username.Contains(fts));
         }
 
@@ -255,20 +252,25 @@ public sealed class ReversalRequestService(
                     r.Transaction.SenderUserId,
                     r.Transaction.SenderUser.FirstName,
                     r.Transaction.SenderUser.LastName,
+                    r.Transaction.SenderUser.PhotoKey,
                     r.Transaction.SenderCard != null ? r.Transaction.SenderCard.Last4Digits : null,
                     r.Transaction.ReceiverUserId,
                     r.Transaction.ReceiverUser.FirstName,
                     r.Transaction.ReceiverUser.LastName,
+                    r.Transaction.ReceiverUser.PhotoKey,
                     r.Transaction.ReceiverCard != null ? r.Transaction.ReceiverCard.Last4Digits : null,
                     r.Transaction.CreatedAt),
                 CorrectiveReference = r.CorrectiveTransaction != null ? r.CorrectiveTransaction.ReferenceNumber : null,
                 DecidedByFirstName = r.DecidedByUser != null ? r.DecidedByUser.FirstName : null,
                 DecidedByLastName = r.DecidedByUser != null ? r.DecidedByUser.LastName : null,
+                DecidedByPhotoKey = r.DecidedByUser != null ? r.DecidedByUser.PhotoKey : null,
+                IsDeciderSystemAdmin = r.DecidedByUser != null && r.DecidedByUser.Role.Name == AppRoles.SystemAdmin,
             })
             .FirstAsync(cancellationToken);
 
         return new ReversalRequestDetailResponse(request, rest.Transaction, rest.CorrectiveReference,
-            rest.DecidedByFirstName, rest.DecidedByLastName);
+            rest.DecidedByFirstName, rest.DecidedByLastName, rest.DecidedByPhotoKey,
+            rest.IsDeciderSystemAdmin);
     }
 
     // Snimanje prelaza ili novog zahtjeva. Konflikt (concurrency token ili unique indeks) dobija poruku umjesto greške
@@ -285,7 +287,6 @@ public sealed class ReversalRequestService(
         }
     }
 
-    // Token blokiranog korisnika važi do isteka, pa se račun provjerava prije svake izmjene
     // Moji zahtjevi: oni koje sam podnio
     private IQueryable<ReversalRequest> Mine(int userId) =>
         context.ReversalRequests.AsNoTracking().Where(r => r.RequestedByUserId == userId);
@@ -341,6 +342,7 @@ public sealed class ReversalRequestService(
             r.RequestedByUserId,
             r.RequestedByUser.FirstName,
             r.RequestedByUser.LastName,
+            r.RequestedByUser.PhotoKey,
             r.Reason,
             r.Status,
             r.DecisionReason,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/decision_dialog.dart';
@@ -48,7 +48,9 @@ class _BlockDialogState extends State<_BlockDialog> with ApiFormState, DecisionS
       icon: LucideIcons.ban,
       destructive: true,
       title: 'Blokirati korisnika ${widget.user.fullName}?',
-      message: 'Aktivne kartice se blokiraju, a trajni nalozi pauziraju. Korisnik dobija email s razlogom.',
+      message:
+          'Blokiraju se aktivne kartice i one koje je korisnik sam blokirao, a trajni nalozi se pauziraju. '
+          'Korisnik dobija email s razlogom.',
       confirmLabel: confirmLabel('Blokiraj'),
       confirmIcon: confirmIcon,
       onConfirm: () => decide(() => widget.onBlock(_reason.text.trim())),

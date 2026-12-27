@@ -4,12 +4,14 @@ using Microsoft.Extensions.Logging;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
+using Torvin.Model.Messages;
 using Torvin.Model.Requests;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Model.Validation;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Messaging;
 using Torvin.Services.Security;
 using Torvin.Services.StandingOrders;
 using Torvin.Services.StateMachines;
@@ -34,7 +36,7 @@ public interface IStandingOrderService
 
     Task<StandingOrderResponse> CancelAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<PagedResult<StandingOrderExecutionResponse>> GetMyExecutionsAsync(int id, BaseSearchObject search,
+    Task<PagedResult<StandingOrderExecutionResponse>> GetMyExecutionsAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken = default);
 
     Task<PagedResult<StandingOrderResponse>> GetAllAsync(AdminStandingOrderSearchObject search,
@@ -42,16 +44,21 @@ public interface IStandingOrderService
 
     Task<StandingOrderResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<PagedResult<StandingOrderExecutionResponse>> GetExecutionsAsync(int id, BaseSearchObject search,
+    Task<PagedResult<StandingOrderExecutionResponse>> GetExecutionsAsync(int id, StandingOrderExecutionSearchObject search,
+        CancellationToken cancellationToken = default);
+
+    Task<StandingOrderResponse> CancelByAdminAsync(int id, ReasonRequest request,
         CancellationToken cancellationToken = default);
 }
 
-// Trajni nalozi prijavljenog korisnika i admin nadzor (samo čitanje). API nalog zakazuje i računa sljedeće izvršenje
+// Trajni nalozi prijavljenog korisnika i admin nadzor (čitanje i otkazivanje uz razlog). API nalog zakazuje i računa sljedeće izvršenje
 // (NextRunCalculator), a izvršava ga Worker. Svaki prelaz ide kroz StandingOrderStateMachine i ostavlja audit zapis u
-// istom snimanju. Promjena naloga ne ide na red, jer je niko ne obrađuje: obavijest o izvršenju šalje Worker
+// istom snimanju. Promjena koju napravi vlasnik ne ide na red, jer je niko ne obrađuje. Otkazivanje admina ide, da vlasnik
+// dobije obavijest
 public sealed class StandingOrderService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
+    IMessagePublisher publisher,
     IAuditService audit,
     ILogger<StandingOrderService> logger) : IStandingOrderService
 {
@@ -119,8 +126,17 @@ public sealed class StandingOrderService(
             EndDate = endDate,
             NextExecutionAt = NextRunCalculator.ToRunUtc(request.StartDate),
         };
-        context.StandingOrders.Add(order);
-        await context.SaveChangesAsync(cancellationToken);
+        // Nalog i audit s njegovim ID-em su dva snimanja jedne akcije
+        await using (var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken))
+        {
+            context.StandingOrders.Add(order);
+            await context.SaveChangesAsync(cancellationToken);
+            audit.Add(AuditActions.StandingOrderCreated, nameof(StandingOrder), order.Id, userId, null,
+                new { Status = order.Status.ToString(), order.Amount, Frequency = order.Frequency.ToString(), order.StartDate, order.EndDate },
+                "Trajni nalog je zakazan.");
+            await context.SaveChangesAsync(cancellationToken);
+            await dbTransaction.CommitAsync(cancellationToken);
+        }
 
         logger.LogInformation("Trajni nalog {StandingOrderId}: korisnik {UserId} plaća korisniku {RecipientUserId}, {Frequency} od {StartDate}.",
             order.Id, userId, request.RecipientUserId, request.Frequency, request.StartDate);
@@ -182,7 +198,7 @@ public sealed class StandingOrderService(
     public Task<StandingOrderResponse> CancelAsync(int id, CancellationToken cancellationToken = default) =>
         ChangeAndSaveAsync(id, StandingOrderStatus.Cancelled, "Trajni nalog otkazan.", cancellationToken);
 
-    public async Task<PagedResult<StandingOrderExecutionResponse>> GetMyExecutionsAsync(int id, BaseSearchObject search,
+    public async Task<PagedResult<StandingOrderExecutionResponse>> GetMyExecutionsAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken = default)
     {
         var userId = currentUser.UserId;
@@ -212,7 +228,7 @@ public sealed class StandingOrderService(
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw new NotFoundException(NotFound);
 
-    public async Task<PagedResult<StandingOrderExecutionResponse>> GetExecutionsAsync(int id, BaseSearchObject search,
+    public async Task<PagedResult<StandingOrderExecutionResponse>> GetExecutionsAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken = default)
     {
         if (!await context.StandingOrders.AnyAsync(o => o.Id == id, cancellationToken))
@@ -221,6 +237,50 @@ public sealed class StandingOrderService(
         }
 
         return await ExecutionsPageAsync(id, search, cancellationToken);
+    }
+
+    // Admin zaustavlja tuđi nalog uz razlog koji vidi vlasnik. Račun vlasnika se ne provjerava, jer se otkazuje i nalog
+    // blokiranog korisnika
+    public async Task<StandingOrderResponse> CancelByAdminAsync(int id, ReasonRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var reason = (request.Reason ?? "").Trim();
+        if (reason.Length is < ReasonRequest.ReasonMinLength or > ReasonRequest.ReasonMaxLength)
+        {
+            throw ValidationException.ForField("reason", ReasonRequest.ReasonLengthMessage);
+        }
+
+        var order = await context.StandingOrders.FirstOrDefaultAsync(o => o.Id == id, cancellationToken)
+            ?? throw new NotFoundException(NotFound);
+        var oldStatus = order.Status;
+        StandingOrderStateMachine.EnsureCanChange(oldStatus, StandingOrderStatus.Cancelled);
+
+        order.Status = StandingOrderStatus.Cancelled;
+        order.NextExecutionAt = null;
+        order.CancellationReason = reason;
+        audit.Add(AuditActions.StandingOrderStatusChanged, nameof(StandingOrder), order.Id, currentUser.UserId,
+            new { Status = oldStatus.ToString() }, new { Status = order.Status.ToString(), CancellationReason = reason },
+            $"Administrator je otkazao trajni nalog. Razlog: {reason}");
+        await SaveAsync(cancellationToken);
+
+        logger.LogInformation("Trajni nalog {StandingOrderId}: {OldStatus} → {NewStatus}, otkazao administrator {AdminUserId}.",
+            order.Id, oldStatus, order.Status, currentUser.UserId);
+        await PublishCancelledAsync(order.Id, cancellationToken);
+        return await GetByIdAsync(order.Id, cancellationToken);
+    }
+
+    // Otkazivanje je već snimljeno, pa greška reda ne smije javiti da nije uspjelo. Ostaje u logu
+    private async Task PublishCancelledAsync(int orderId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await publisher.PublishAsync(QueueNames.StandingOrderCancelled, new StandingOrderCancelled(Guid.NewGuid(), orderId),
+                cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Otkazan trajni nalog {StandingOrderId} nije objavljen na red.", orderId);
+        }
     }
 
     private async Task<StandingOrderResponse> ChangeAndSaveAsync(int id, StandingOrderStatus toStatus, string description,
@@ -362,10 +422,15 @@ public sealed class StandingOrderService(
         }
     }
 
-    private Task<PagedResult<StandingOrderExecutionResponse>> ExecutionsPageAsync(int id, BaseSearchObject search,
+    private Task<PagedResult<StandingOrderExecutionResponse>> ExecutionsPageAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken)
     {
         var query = context.StandingOrderExecutions.AsNoTracking().Where(e => e.StandingOrderId == id);
+        if (search.Status is not null)
+        {
+            query = query.Where(e => e.Status == search.Status);
+        }
+
         if (!string.IsNullOrWhiteSpace(search.Fts))
         {
             var fts = search.Fts.Trim();
@@ -419,13 +484,16 @@ public sealed class StandingOrderService(
         o.UserId,
         o.User.FirstName,
         o.User.LastName,
+        o.User.PhotoKey,
         o.SourceCardId,
         o.SourceCard.Name,
         o.SourceCard.Last4Digits,
         o.SourceCard.Currency.Code,
+        o.SourceCard.CardStatus.Code == CardStatusCodes.Active,
         o.RecipientUserId,
         o.RecipientUser.FirstName,
         o.RecipientUser.LastName,
+        o.RecipientUser.PhotoKey,
         o.Amount,
         o.Note,
         o.Frequency,
@@ -433,5 +501,6 @@ public sealed class StandingOrderService(
         o.EndDate,
         o.NextExecutionAt,
         o.Status,
+        o.CancellationReason,
         o.CreatedAt);
 }

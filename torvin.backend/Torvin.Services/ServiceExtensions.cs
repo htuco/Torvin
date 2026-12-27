@@ -22,6 +22,7 @@ public static class ServiceExtensions
         services.AddScoped<IActiveUserCheck, ActiveUserCheck>();
         services.AddScoped<IEmailCodeService, EmailCodeService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IProfileService, ProfileService>();
 
         services.AddSingleton<ReferenceDataCache>();
         services.AddScoped<ICardTypeService, CardTypeService>();
@@ -46,6 +47,7 @@ public static class ServiceExtensions
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAdminDashboardService, AdminDashboardService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IAdministratorService, AdministratorService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<INewsService, NewsService>();

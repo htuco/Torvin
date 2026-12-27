@@ -17,7 +17,7 @@ namespace Torvin.Services.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -46,8 +46,8 @@ namespace Torvin.Services.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int>("EntityId")
                         .HasColumnType("int");
@@ -250,6 +250,9 @@ namespace Torvin.Services.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("CardStatuses");
 
                     b.HasData(
@@ -306,6 +309,15 @@ namespace Torvin.Services.Migrations
                             Description = "Kartica je trajno zatvorena.",
                             ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "Zatvorena"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Code = "Expired",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Kartici je prošao datum isteka.",
+                            ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "Istekla"
                         });
                 });
 
@@ -468,6 +480,9 @@ namespace Torvin.Services.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("Currencies");
 
                     b.HasData(
@@ -603,6 +618,10 @@ namespace Torvin.Services.Migrations
                     b.Property<decimal>("Amount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -912,6 +931,13 @@ namespace Torvin.Services.Migrations
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "User"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "SystemAdmin"
                         });
                 });
 
@@ -1032,6 +1058,10 @@ namespace Torvin.Services.Migrations
                     b.Property<decimal>("Amount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -1247,6 +1277,20 @@ namespace Torvin.Services.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("ReviewOutcome")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Score")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
@@ -1260,10 +1304,15 @@ namespace Torvin.Services.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ReviewedByUserId");
+
                     b.HasIndex("TransactionId")
                         .IsUnique();
 
-                    b.ToTable("TransactionAnomalies");
+                    b.ToTable("TransactionAnomalies", t =>
+                        {
+                            t.HasCheckConstraint("CK_TransactionAnomalies_ReviewOutcome", "[ReviewOutcome] BETWEEN 1 AND 2");
+                        });
                 });
 
             modelBuilder.Entity("Torvin.Services.Database.Entities.TransactionCategory", b =>
@@ -1384,6 +1433,9 @@ namespace Torvin.Services.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("TransactionStatuses");
 
                     b.HasData(
@@ -1442,6 +1494,9 @@ namespace Torvin.Services.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("TransactionTypes");
 
                     b.HasData(
@@ -1484,6 +1539,14 @@ namespace Torvin.Services.Migrations
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "Prenos između mojih kartica"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Code = "TopUp",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ModifiedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "Dopuna"
                         });
                 });
 
@@ -1532,9 +1595,17 @@ namespace Torvin.Services.Migrations
                     b.Property<DateTime>("ModifiedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("bit");
+
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PhotoKey")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
 
                     b.Property<byte[]>("ProfileImage")
                         .HasColumnType("varbinary(max)");
@@ -1546,6 +1617,10 @@ namespace Torvin.Services.Migrations
                     b.Property<int>("RoleId")
                         .HasColumnType("int");
 
+                    b.Property<int>("TokenVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1555,6 +1630,10 @@ namespace Torvin.Services.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("PhotoKey")
+                        .IsUnique()
+                        .HasFilter("[PhotoKey] IS NOT NULL");
 
                     b.HasIndex("RoleId");
 
@@ -1980,11 +2059,18 @@ namespace Torvin.Services.Migrations
 
             modelBuilder.Entity("Torvin.Services.Database.Entities.TransactionAnomaly", b =>
                 {
+                    b.HasOne("Torvin.Services.Database.Entities.User", "ReviewedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Torvin.Services.Database.Entities.Transaction", "Transaction")
                         .WithOne()
                         .HasForeignKey("Torvin.Services.Database.Entities.TransactionAnomaly", "TransactionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ReviewedByUser");
 
                     b.Navigation("Transaction");
                 });

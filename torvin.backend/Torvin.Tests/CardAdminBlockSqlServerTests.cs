@@ -88,4 +88,78 @@ public class CardAdminBlockSqlServerTests(SqlServerFixture database)
         Assert.Equal(AuditActions.CardStatusChanged, entry.Action);
         Assert.Equal("""{"Status":"Lost"}""", entry.NewValues);
     }
+
+    // Admin preuzima blokadu vlasnika, a vlasnik je u međuvremenu deblokirao karticu. Status se ne mijenja, pa bi bez
+    // provjere RowVersion ostao zapis o blokadi admina na aktivnoj kartici
+    [Fact]
+    public async Task AdminTakesOverBlock_WhileOwnerUnblocks_IsConflict()
+    {
+        int ownerId, adminId, cardId, blockedId;
+        await using (var context = database.CreateContext())
+        {
+            var owner = await TestUsers.AddAsync(context, $"tko.{Guid.NewGuid():N}"[..30], AppRoles.User);
+            adminId = (await TestUsers.AddAsync(context, $"tka.{Guid.NewGuid():N}"[..30], AppRoles.Admin)).Id;
+            ownerId = owner.Id;
+            cardId = (await TestCards.AddAsync(context, owner, 10m, last4: "4343")).Id;
+            blockedId = await context.CardStatuses.Where(s => s.Code == CardStatusCodes.Blocked).Select(s => s.Id).SingleAsync();
+            await Service(context, ownerId).BlockAsync(cardId);
+        }
+
+        var takeOver = new CardStatusChangeRequest { CardStatusId = blockedId, Reason = "Sumnjiva aktivnost." };
+        var competing = new BeforeFirstSave(async () =>
+        {
+            await using var other = database.CreateContext();
+            await Service(other, ownerId).UnblockAsync(cardId);
+        });
+        await using (var context = database.CreateContext(competing))
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(
+                () => Service(context, adminId, AppRoles.Admin).ChangeStatusAsync(cardId, takeOver));
+            Assert.Equal(CardService.Conflict, exception.Message);
+        }
+
+        await using var check = database.CreateContext();
+        Assert.Equal(CardStatusCodes.Active, (await Service(check, ownerId).GetMineByIdAsync(cardId)).CardStatusCode);
+        Assert.False(await check.AuditLogs.AnyAsync(a => a.EntityType == nameof(Card) && a.EntityId == cardId
+            && a.ActorUserId == adminId));
+    }
+
+    [Fact]
+    public async Task SetDefault_TwoRequestsAtOnce_LeaveExactlyOnePrimaryCard()
+    {
+        int ownerId, firstId, secondId;
+        await using (var context = database.CreateContext())
+        {
+            var owner = await TestUsers.AddAsync(context, $"def.{Guid.NewGuid():N}"[..30], AppRoles.User);
+            var active = await context.CardStatuses.SingleAsync(s => s.Code == CardStatusCodes.Active);
+            Card New(string last4) => new()
+            {
+                User = owner, CardTypeId = 1, CurrencyId = 1, CardStatus = active, Network = CardNetwork.Visa,
+                Last4Digits = last4, ExpiresAt = new DateOnly(2030, 12, 31),
+            };
+            var first = New("0001");
+            var second = New("0002");
+            context.Cards.AddRange(first, second);
+            await context.SaveChangesAsync();
+            (ownerId, firstId, secondId) = (owner.Id, first.Id, second.Id);
+        }
+
+        async Task SetAsync(int cardId)
+        {
+            await using var context = database.CreateContext();
+            try
+            {
+                await Service(context, ownerId).SetDefaultAsync(cardId);
+            }
+            catch (BusinessException exception) when (exception.Message == CardService.Conflict)
+            {
+                // Drugi zahtjev smije izgubiti, ali ne smije ostaviti dvije primarne
+            }
+        }
+
+        await Task.WhenAll(SetAsync(firstId), SetAsync(secondId));
+
+        await using var verify = database.CreateContext();
+        Assert.Equal(1, await verify.Cards.CountAsync(c => c.UserId == ownerId && c.IsDefault));
+    }
 }

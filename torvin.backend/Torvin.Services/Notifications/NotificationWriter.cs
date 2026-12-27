@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Torvin.Services.Database;
-using Torvin.Services.Database.Entities;
 
 namespace Torvin.Services.Notifications;
 

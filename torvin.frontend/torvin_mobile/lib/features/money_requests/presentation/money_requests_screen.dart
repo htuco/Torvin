@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -6,7 +6,8 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
-import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/filters.dart';
+import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../data/money_request_providers.dart';
@@ -27,47 +28,72 @@ class _MoneyRequestsScreenState extends ConsumerState<MoneyRequestsScreen> {
 
   void _newRequest() => context.push(AppRoutes.newMoneyRequest);
 
+  void _setStatus(MoneyRequestStatus? status) =>
+      setState(() => _filter = (direction: _filter.direction, status: status));
+
+  Future<void> _chooseStatus() async {
+    // Zapis oko vrijednosti razlikuje "Očisti" (svi statusi) od zatvaranja bez izbora
+    final chosen = await showFilterSheet<({MoneyRequestStatus? status})>(
+      context,
+      title: 'Status',
+      initial: (status: _filter.status),
+      cleared: (status: null),
+      builder: (_, value, change) => FilterPills<MoneyRequestStatus?>(
+        options: [('Svi', null), for (final status in MoneyRequestStatus.values) (status.label, status)],
+        selected: value.status,
+        onSelected: (status) => change((status: status)),
+      ),
+    );
+    if (chosen != null && mounted) {
+      _setStatus(chosen.status);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final filter = _filter;
     final requests = ref.watch(moneyRequestListProvider(filter));
+    // Lista ispod forme pređe na poslane tek kad je zahtjev poslan, da ga korisnik vidi na vrhu kad se vrati
+    ref.listen(
+      sentMoneyRequestsProvider,
+      (_, _) => setState(() => _filter = (direction: TransactionDirection.sent, status: null)),
+    );
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Zahtjevi za novac'),
         actions: [
-          IconButton(
-            tooltip: 'Novi zahtjev',
-            // Kvadrat 44 kao strelica lijevo (1g, 1p); razmak od ivice i veličinu ikone daje tema
-            style: IconButton.styleFrom(
-              fixedSize: const Size.square(AppConstants.subpageActionSize),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              // Bez providnog sloja pri pritisku, kao strelica lijevo (tema akcija zaglavlja ga inače vraća)
-              overlayColor: Colors.transparent,
-            ),
-            icon: const Icon(LucideIcons.plus),
-            onPressed: _newRequest,
-          ),
+          HeaderAddButton(tooltip: 'Novi zahtjev', onPressed: _newRequest),
         ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: AppConstants.detailsTopPadding),
-          FilterChips<TransactionDirection>(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+          TorvinSegmented<TransactionDirection>(
             options: const [('Primljeni', TransactionDirection.received), ('Poslani', TransactionDirection.sent)],
             selected: filter.direction,
             onSelected: (direction) => setState(() => _filter = (direction: direction, status: filter.status)),
           ),
-          const SizedBox(height: AppConstants.spacingSM),
-          FilterChips<MoneyRequestStatus?>(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
-            options: [('Svi statusi', null), for (final status in MoneyRequestStatus.values) (status.label, status)],
-            selected: filter.status,
-            onSelected: (status) => setState(() => _filter = (direction: filter.direction, status: status)),
-          ),
           const SizedBox(height: AppConstants.spacingMD),
+          TorvinFilterRow(
+            children: [
+              TorvinFilterButton(count: filter.status == null ? 0 : 1, onPressed: _chooseStatus),
+              TorvinFilterChip(
+                label: 'Status',
+                value: filter.status?.label,
+                icon: LucideIcons.circleDot,
+                onPressed: _chooseStatus,
+                onClear: () => _setStatus(null),
+              ),
+            ],
+          ),
+          if (filter.status != null && requests.value != null)
+            TorvinFilterSummary(
+              text: countText(requests.value!.totalCount, 'zahtjev', 'zahtjeva', 'zahtjeva'),
+              onClear: () => _setStatus(null),
+            ),
+          const SizedBox(height: AppConstants.filterSheetGap),
           Expanded(
             child: requests.when(
               loading: () => const SkeletonList(padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG)),

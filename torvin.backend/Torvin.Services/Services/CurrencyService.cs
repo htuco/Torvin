@@ -6,17 +6,25 @@ using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 
 namespace Torvin.Services.Services;
 
 public interface ICurrencyService
     : ICRUDService<CurrencyResponse, CurrencySearchObject, CurrencyInsertRequest, CurrencyUpdateRequest>;
 
-public sealed class CurrencyService(TorvinDbContext context, ReferenceDataCache cache, ILogger<CurrencyService> logger)
+public sealed class CurrencyService(
+    TorvinDbContext context,
+    ReferenceDataCache cache,
+    ICurrentUserService currentUser,
+    IAuditService audit,
+    ILogger<CurrencyService> logger)
     : BaseCRUDService<CurrencyResponse, CurrencySearchObject, Currency, CurrencyInsertRequest, CurrencyUpdateRequest>(
-        context, cache, logger), ICurrencyService
+        context, cache, currentUser, audit, logger), ICurrencyService
 {
     protected override string NotFoundMessage => "Valuta nije pronađena.";
+
+    protected override string Title => "Valuta";
 
     protected override IQueryable<Currency> AddFilter(IQueryable<Currency> query, CurrencySearchObject search)
     {
@@ -41,7 +49,7 @@ public sealed class CurrencyService(TorvinDbContext context, ReferenceDataCache 
     {
         if (await Context.Currencies.AnyAsync(currency => currency.Code == request.Code, cancellationToken))
         {
-            throw new BusinessException($"Valuta s kodom {request.Code} već postoji.");
+            throw ValidationException.ForField("code", $"Valuta s kodom {request.Code} već postoji.");
         }
     }
 

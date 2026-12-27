@@ -117,6 +117,8 @@ public class MoneyRequestServiceTests
         Assert.Equal(CurrencyCodes.BAM, response.CurrencyCode);
         Assert.Equal("Večera", response.Note);
         Assert.Equal(MoneyRequestStatus.Pending, response.Status);
+        var audit = await fixture.Context.AuditLogs.AsNoTracking().SingleAsync();
+        Assert.Equal((AuditActions.MoneyRequestCreated, response.Id, fixture.Requester.Id), (audit.Action, audit.EntityId, audit.ActorUserId));
         Assert.Null(response.RespondedAt);
         Assert.Null(response.TransactionId);
     }
@@ -227,6 +229,21 @@ public class MoneyRequestServiceTests
     }
 
     // ---------- Liste i detalji
+
+    [Fact]
+    public async Task PhotoKey_IsOfTheOtherPerson_ForBothSides()
+    {
+        var fixture = await NewFixtureAsync();
+        (fixture.Requester.PhotoKey, fixture.Payer.PhotoKey) = ("podnosilac", "platilac");
+        var request = await fixture.AddAsync(fixture.Requester, fixture.Payer, MoneyRequestStatus.Pending);
+
+        var asRequester = await fixture.Service.GetMineByIdAsync(request.Id);
+        fixture.ActAs(fixture.Payer);
+        var asPayer = await fixture.Service.GetMineByIdAsync(request.Id);
+
+        Assert.Equal("platilac", asRequester.CounterpartyPhotoKey);
+        Assert.Equal("podnosilac", asPayer.CounterpartyPhotoKey);
+    }
 
     [Fact]
     public async Task GetMine_FiltersByDirectionAndStatus_AndHidesOthers()
@@ -348,7 +365,7 @@ public class MoneyRequestServiceTests
         fixture.ActAs(fixture.Payer);
 
         var response = await fixture.Service.RejectAsync(request.Id,
-            new MoneyRequestRejectRequest { Reason = "  Nisam bio na večeri.  " });
+            new ReasonRequest { Reason = "  Nisam bio na večeri.  " });
 
         Assert.Equal(MoneyRequestStatus.Rejected, response.Status);
         Assert.Equal("Nisam bio na večeri.", response.RejectionReason);
@@ -370,8 +387,8 @@ public class MoneyRequestServiceTests
         var request = await fixture.AddAsync(fixture.Requester, fixture.Payer, MoneyRequestStatus.Pending);
         fixture.ActAs(fixture.Payer);
 
-        await FieldErrorAsync(() => fixture.Service.RejectAsync(request.Id, new MoneyRequestRejectRequest { Reason = reason }),
-            "reason", MoneyRequestRejectRequest.ReasonLengthMessage);
+        await FieldErrorAsync(() => fixture.Service.RejectAsync(request.Id, new ReasonRequest { Reason = reason }),
+            "reason", ReasonRequest.ReasonLengthMessage);
         Assert.Equal(MoneyRequestStatus.Pending, (await fixture.ReloadAsync(request)).Status);
     }
 
@@ -434,7 +451,7 @@ public class MoneyRequestServiceTests
         fixture.ActAs(fixture.Payer);
 
         var exception = await Assert.ThrowsAsync<BusinessException>(() =>
-            fixture.Service.RejectAsync(request.Id, new MoneyRequestRejectRequest { Reason = "Predomislio sam se." }));
+            fixture.Service.RejectAsync(request.Id, new ReasonRequest { Reason = "Predomislio sam se." }));
 
         Assert.Equal(MoneyRequestStateMachine.AcceptedCannotBeRejected, exception.Message);
     }
@@ -473,7 +490,7 @@ public class MoneyRequestServiceTests
         {
             MoneyRequestStatus.Accepted => fixture.Service.AcceptAsync(request.Id),
             MoneyRequestStatus.Rejected => fixture.Service.RejectAsync(request.Id,
-                new MoneyRequestRejectRequest { Reason = "Nisam bio na večeri." }),
+                new ReasonRequest { Reason = "Nisam bio na večeri." }),
             _ => fixture.Service.CancelAsync(request.Id),
         });
 

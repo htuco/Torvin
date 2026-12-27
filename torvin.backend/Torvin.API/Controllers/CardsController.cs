@@ -23,6 +23,12 @@ public sealed class CardsController(ICardService cardService, IReceiveCodeServic
     public Task<CardResponse> GetById(int id, CancellationToken cancellationToken) =>
         cardService.GetMineByIdAsync(id, cancellationToken);
 
+    // Historija kartice: transakcije i štednja zajedno, najnovije prvo
+    [HttpGet("{id:int}/movements")]
+    public Task<PagedResult<CardMovementResponse>> GetMovements(int id, [FromQuery] BaseSearchObject search,
+        CancellationToken cancellationToken) =>
+        transactionService.GetCardMovementsAsync(id, search, cancellationToken);
+
     [HttpPost]
     public async Task<IActionResult> Create(CardInsertRequest request, CancellationToken cancellationToken) =>
         StatusCode(StatusCodes.Status201Created, await cardService.CreateAsync(request, cancellationToken));
@@ -37,6 +43,11 @@ public sealed class CardsController(ICardService cardService, IReceiveCodeServic
         await cardService.ResendCodeAsync(id, cancellationToken);
         return NoContent();
     }
+
+    // Na primarnu karticu stiže novac poslan korisniku
+    [HttpPost("{id:int}/default")]
+    public Task<CardResponse> SetDefault(int id, CancellationToken cancellationToken) =>
+        cardService.SetDefaultAsync(id, cancellationToken);
 
     [HttpPost("{id:int}/block")]
     public Task<CardResponse> Block(int id, CancellationToken cancellationToken) =>
@@ -55,7 +66,7 @@ public sealed class CardsController(ICardService cardService, IReceiveCodeServic
     public Task<CardResponse> Cancel(int id, CancellationToken cancellationToken) =>
         cardService.CancelAsync(id, cancellationToken);
 
-    // Cijeli balans izgubljene ili ukradene kartice na moju aktivnu karticu iste valute. Pravi transakciju, pa je 201
+    // Prenos na moju drugu aktivnu karticu iste valute (s prijavljene kartice cijeli balans). Pravi transakciju, pa je 201
     [HttpPost("{id:int}/move-balance")]
     public async Task<IActionResult> MoveBalance(int id, CardBalanceMoveRequest request, CancellationToken cancellationToken) =>
         StatusCode(StatusCodes.Status201Created, await transactionService.MoveBalanceAsync(id, request, cancellationToken));

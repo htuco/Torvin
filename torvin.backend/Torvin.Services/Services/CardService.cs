@@ -13,7 +13,9 @@ using Torvin.Model.Validation;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Messaging;
+using Torvin.Services.Notifications;
 using Torvin.Services.Security;
+using Torvin.Services.StandingOrders;
 using Torvin.Services.StateMachines;
 
 namespace Torvin.Services.Services;
@@ -32,6 +34,8 @@ public interface ICardService
 
     Task ResendCodeAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<CardResponse> SetDefaultAsync(int id, CancellationToken cancellationToken = default);
+
     Task<CardResponse> BlockAsync(int id, CancellationToken cancellationToken = default);
 
     Task<CardResponse> UnblockAsync(int id, CancellationToken cancellationToken = default);
@@ -44,9 +48,11 @@ public interface ICardService
 
     Task<CardResponse> ChangeStatusAsync(int id, CardStatusChangeRequest request, CancellationToken cancellationToken = default);
 
+    Task<bool> ExpireAsync(CardExpiryDue message, CancellationToken cancellationToken = default);
+
     Task<CardResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    Task BlockActiveCardsAsync(int userId, string reason, CancellationToken cancellationToken = default);
+    Task BlockCardsAsync(int userId, string reason, CancellationToken cancellationToken = default);
 }
 
 // Kartice korisnika i ručna promjena statusa od strane admina. Svaki prelaz ide kroz CardStateMachine, ostavlja
@@ -65,22 +71,26 @@ public sealed class CardService(
     public const int MaxExpiryYears = 10;
 
     public const string NotFound = "Kartica nije pronađena.";
-    public static readonly string TooManyCards = $"Možete imati najviše {MaxOpenCards} kartica koje nisu zatvorene ni prijavljene.";
+    public static readonly string TooManyCards = $"Možete imati najviše {MaxOpenCards} kartica koje nisu zatvorene, prijavljene ni istekle.";
     public const string CardExpired = "Kartica je istekla. Unesite karticu koja još važi.";
     public static readonly string ExpiryTooFar = $"Datum isteka može biti najviše {MaxExpiryYears} godina unaprijed.";
     public const string CardTypeMissing = "Odabrani tip kartice ne postoji.";
     public const string CurrencyMissing = "Odabrana valuta ne postoji.";
     public const string StatusMissing = "Odabrani status ne postoji.";
     public const string CodeOnlyForPending = "Kod se šalje samo za karticu koja čeka aktivaciju.";
+    public const string OnlyPendingIsActivated = "Kodom se aktivira samo kartica koja čeka aktivaciju.";
     public static readonly string ResendTooSoon =
         $"Novi kod možete tražiti {EmailCodeService.ResendInterval.TotalSeconds:0} sekundi poslije prethodnog.";
     public const string BlockedByAdmin = "Karticu je blokirao administrator. Obratite se podršci.";
+    public const string BlockedBySystemAdmin = "Karticu je blokirao administrator sistema, pa njen status mijenja samo on.";
     public const string CloseNeedsZeroBalance = "Kartica s balansom većim od 0 ne može se zatvoriti.";
+    public const string OnlyActiveDefault = "Samo aktivna kartica može biti primarna.";
     public const string Conflict = "Kartica je u međuvremenu promijenjena. Osvježite podatke i pokušajte ponovo.";
 
     private static readonly string[] OpenStatuses = [CardStatusCodes.Pending, CardStatusCodes.Active, CardStatusCodes.Blocked];
 
-    // Iz ovih statusa se ne izlazi, pa kartica u njima ne može ostati podrazumijevana za primanje novca
+    // Iz ovih statusa se ne izlazi, pa kartica u njima ne može ostati podrazumijevana za primanje novca. Istekla ostaje
+    // primarna kao i blokirana, jer je nije ugasio vlasnik, a uplate svejedno idu samo na aktivnu karticu
     private static readonly string[] FinalStatuses = [CardStatusCodes.Lost, CardStatusCodes.Stolen, CardStatusCodes.Closed];
 
     public async Task<PagedResult<CardResponse>> GetMineAsync(CardSearchObject search,
@@ -151,9 +161,18 @@ public sealed class CardService(
             Last4Digits = last4,
             ExpiresAt = expiresAt,
         };
-        context.Cards.Add(card);
-        var code = await codes.CreateForCardAsync(card, cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
+        string code;
+        // Kartica i audit s njenim ID-em su dva snimanja jedne akcije
+        await using (var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken))
+        {
+            context.Cards.Add(card);
+            code = await codes.CreateForCardAsync(card, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+            audit.Add(AuditActions.CardCreated, nameof(Card), card.Id, userId, null,
+                new { Status = CardStatusCodes.Pending }, $"Dodana je kartica •••• {last4}.");
+            await context.SaveChangesAsync(cancellationToken);
+            await dbTransaction.CommitAsync(cancellationToken);
+        }
 
         // Mail se traži tek kad je kartica snimljena. Kartica tada već postoji, pa greška reda ne smije javiti da
         // dodavanje nije uspjelo (ponovni pokušaj bi dobio "već dodana"). Korisnik traži novi kod kroz resend-code
@@ -166,6 +185,12 @@ public sealed class CardService(
     {
         var card = await LoadOwnAsync(id, cancellationToken);
         CardStateMachine.EnsureCanChange(card.CardStatus.Code, CardStatusCodes.Active, CardActor.Owner);
+
+        // Blokirana kartica se deblokira, a ne aktivira: zaostao kod bi inače uklonio i blokadu administratora
+        if (card.CardStatus.Code != CardStatusCodes.Pending)
+        {
+            throw new BusinessException(OnlyPendingIsActivated);
+        }
 
         var token = await codes.FindValidForCardAsync(card.Id, request.Code, cancellationToken)
             ?? throw new BusinessException(AuthService.InvalidCode);
@@ -212,6 +237,36 @@ public sealed class CardService(
         logger.LogInformation("Korisnik {UserId} je dobio novi kod za karticu {CardId}.", user.Id, card.Id);
     }
 
+    public async Task<CardResponse> SetDefaultAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var card = await LoadOwnAsync(id, cancellationToken);
+        if (card.CardStatus.Code != CardStatusCodes.Active)
+        {
+            throw new BusinessException(OnlyActiveDefault);
+        }
+
+        if (card.IsDefault)
+        {
+            return await GetResponseAsync(card.Id, cancellationToken);
+        }
+
+        // Jedinstveni indeks dozvoljava jednu primarnu po korisniku, pa se stara gasi prije nego što se nova upali.
+        // Od dva istovremena zahtjeva drugi pada na RowVersion ili na indeksu i dobija konflikt
+        await using var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var previous = await context.Cards.Where(c => c.UserId == card.UserId && c.IsDefault)
+            .ToListAsync(cancellationToken);
+        previous.ForEach(c => c.IsDefault = false);
+        await SaveAsync(() => context.SaveChangesAsync(cancellationToken));
+
+        card.IsDefault = true;
+        audit.Add(AuditActions.CardDefaultChanged, nameof(Card), card.Id, currentUser.UserId,
+            new { CardId = previous.FirstOrDefault()?.Id }, new { CardId = card.Id }, "Korisnik je promijenio primarnu karticu.");
+        await SaveAsync(() => context.SaveChangesAsync(cancellationToken));
+        await dbTransaction.CommitAsync(cancellationToken);
+
+        return await GetResponseAsync(card.Id, cancellationToken);
+    }
+
     public async Task<CardResponse> BlockAsync(int id, CancellationToken cancellationToken = default)
     {
         var card = await LoadOwnAsync(id, cancellationToken);
@@ -228,9 +283,16 @@ public sealed class CardService(
             "Korisnik je deblokirao karticu.", null, cancellationToken);
     }
 
+    // S prijavljene kartice vlasnik prebacuje cijeli balans, pa bi prijavom zaobišao blokadu administratora. Takva kartica već
+    // ne radi, a kao izgubljenu je može označiti administrator
     public async Task<CardResponse> ReportAsync(int id, CardReportRequest request, CancellationToken cancellationToken = default)
     {
         var card = await LoadOwnAsync(id, cancellationToken);
+        if (card.CardStatus.Code == CardStatusCodes.Blocked)
+        {
+            await EnsureNotBlockedByAdminAsync(card.Id, cancellationToken);
+        }
+
         var stolen = request.Reason == CardReportReason.Stolen;
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         var description = note
@@ -265,6 +327,20 @@ public sealed class CardService(
             ?? throw ValidationException.ForField("cardStatusId", StatusMissing);
 
         CardStateMachine.EnsureCanChange(card.CardStatus.Code, target.Code, CardActor.Admin);
+        if (card.CardStatus.Code == CardStatusCodes.Blocked
+            && (await BlockedByAdminAsync([card.Id], cancellationToken)).TryGetValue(card.Id, out var blockedBy))
+        {
+            if (blockedBy == AppRoles.SystemAdmin && currentUser.Role != AppRoles.SystemAdmin)
+            {
+                throw new ForbiddenException(BlockedBySystemAdmin);
+            }
+
+            if (target.Code == CardStatusCodes.Blocked)
+            {
+                throw new BusinessException(CardStateMachine.SameStatus);
+            }
+        }
+
         if (target.Code == CardStatusCodes.Closed && card.Balance > 0)
         {
             throw new BusinessException(CloseNeedsZeroBalance);
@@ -291,15 +367,57 @@ public sealed class CardService(
         return await GetResponseAsync(id, cancellationToken);
     }
 
-    // Admin blokira korisnika: njegove aktivne kartice postaju blokirane od strane admina, pa ih korisnik poslije
-    // aktivacije ne može sam deblokirati, a nalozi s njih se pauziraju. Ne snima i ne šalje CardStatusChanged:
-    // pozivalac snima sve u jednoj transakciji, a korisnik o blokadi dobija jedan email. Tri upita bez obzira na broj
-    // kartica: kartice, status Blocked i nalozi svih kartica odjednom
-    public async Task BlockActiveCardsAsync(int userId, string reason, CancellationToken cancellationToken = default)
+    // Worker: kartica kojoj je prošao zadnji dan važenja postaje istekla. Status, audit bez aktera, pauza naloga i
+    // notifikacija su jedno snimanje. Vraća false kad nema šta da se promijeni: kartica još važi ili više nije u
+    // statusu iz kojeg ističe, pa ista poruka dvaput ne pravi drugu notifikaciju.
+    // Karticu koju je blokirao admin sistem ne dira: s istekle se balans može prebaciti, pa bi istek zaobišao blokadu.
+    // Istekne kad je admin deblokira
+    public async Task<bool> ExpireAsync(CardExpiryDue message, CancellationToken cancellationToken = default)
+    {
+        var card = await context.Cards.Include(c => c.CardStatus).Include(c => c.Currency)
+            .FirstOrDefaultAsync(c => c.Id == message.CardId, cancellationToken);
+        if (card is null || !IsPastExpiry(card)
+            || !CardStateMachine.CanChange(card.CardStatus.Code, CardStatusCodes.Expired, CardActor.System))
+        {
+            logger.LogInformation("Kartica {CardId} ne ističe (ne postoji, još važi ili više nije u upotrebi), poruka {MessageId} se preskače.",
+                message.CardId, message.MessageId);
+            return false;
+        }
+
+        if (card.CardStatus.Code == CardStatusCodes.Blocked
+            && (await BlockedByAdminAsync([card.Id], cancellationToken)).ContainsKey(card.Id))
+        {
+            logger.LogInformation("Karticu {CardId} je blokirao administrator, pa ističe tek poslije deblokade.", card.Id);
+            return false;
+        }
+
+        var oldCode = await ApplyStatusAsync(card, CardStatusCodes.Expired, CardActor.System,
+            "Kartici je prošao datum isteka.", cancellationToken);
+        context.Notifications.Add(NotificationTemplates.CardExpired(card.UserId, card.Id, card.Last4Digits,
+            card.Balance > 0 ? NotificationTemplates.Amount(card.Balance, card.Currency.Code) : null,
+            // Pauza još nije snimljena, pa se čita iz ovog snimanja, a ne iz baze
+            context.StandingOrders.Local.Any(o => o.SourceCardId == card.Id && o.Status == StandingOrderStatus.Paused))
+            .ToNotification(message.MessageId));
+        await SaveAsync(() => context.SaveChangesAsync(cancellationToken));
+
+        logger.LogInformation("Kartica {CardId}: {OldStatus} → {NewStatus}, istekla {ExpiresAt}.", card.Id, oldCode,
+            CardStatusCodes.Expired, card.ExpiresAt);
+        return true;
+    }
+
+    // Admin blokira korisnika: njegove aktivne kartice postaju blokirane od strane admina, kao i one koje je korisnik sam
+    // blokirao, pa ih poslije aktivacije računa ne može sam deblokirati ni prijaviti. Nalozi s njih se pauziraju. Ne snima
+    // i ne šalje CardStatusChanged: pozivalac snima sve u jednoj transakciji, a korisnik o blokadi dobija jedan email.
+    // Četiri upita bez obzira na broj kartica: kartice, ko je blokirao, status Blocked i nalozi svih kartica odjednom
+    public async Task BlockCardsAsync(int userId, string reason, CancellationToken cancellationToken = default)
     {
         var cards = await context.Cards.Include(c => c.CardStatus)
-            .Where(c => c.UserId == userId && c.CardStatus.Code == CardStatusCodes.Active)
+            .Where(c => c.UserId == userId
+                && (c.CardStatus.Code == CardStatusCodes.Active || c.CardStatus.Code == CardStatusCodes.Blocked))
             .ToListAsync(cancellationToken);
+        var byAdmin = await BlockedByAdminAsync(
+            [.. cards.Where(c => c.CardStatus.Code == CardStatusCodes.Blocked).Select(c => c.Id)], cancellationToken);
+        cards.RemoveAll(c => c.CardStatus.Code == CardStatusCodes.Blocked && byAdmin.ContainsKey(c.Id));
         if (cards.Count == 0)
         {
             return;
@@ -311,7 +429,7 @@ public sealed class CardService(
             ApplyStatus(card, blocked, CardActor.Admin, reason);
         }
 
-        await PauseStandingOrdersAsync([.. cards.Select(c => c.Id)], cancellationToken);
+        await PauseStandingOrdersAsync([.. cards.Select(c => c.Id)], currentUser.UserId, cancellationToken);
     }
 
     // Korisnik vidi samo svoje kartice. Tuđa kartica daje isti odgovor kao nepostojeća, da se ne otkrije da postoji
@@ -339,7 +457,7 @@ public sealed class CardService(
         var oldCode = ApplyStatus(card, await StatusAsync(toCode, cancellationToken), actor, description);
         if (oldCode == CardStatusCodes.Active)
         {
-            await PauseStandingOrdersAsync([card.Id], cancellationToken);
+            await PauseStandingOrdersAsync([card.Id], ActorId(actor), cancellationToken);
         }
 
         return oldCode;
@@ -353,6 +471,13 @@ public sealed class CardService(
         CardStateMachine.EnsureCanChange(oldCode, status.Code, actor);
 
         card.CardStatus = status;
+        if (oldCode == status.Code)
+        {
+            // Preuzeta blokada ne mijenja nijednu kolonu, a upis mora provjeriti RowVersion: vlasnik je možda upravo
+            // deblokirao karticu
+            context.Entry(card).Property(c => c.CardStatusId).IsModified = true;
+        }
+
         if (FinalStatuses.Contains(status.Code))
         {
             card.IsDefault = false;
@@ -360,15 +485,22 @@ public sealed class CardService(
 
         // Blokiranje ima svoju akciju, jer se po njoj zna ko je karticu blokirao (vidi EnsureNotBlockedByAdminAsync)
         audit.Add(status.Code == CardStatusCodes.Blocked ? AuditActions.CardBlocked : AuditActions.CardStatusChanged,
-            nameof(Card), card.Id, currentUser.UserId, new { Status = oldCode }, new { Status = status.Code }, description);
+            nameof(Card), card.Id, ActorId(actor), new { Status = oldCode }, new { Status = status.Code }, description);
 
         return oldCode;
     }
 
-    // Nalog ne smije trošiti karticu koja nije aktivna (blokirana, izgubljena, ukradena, zatvorena). Pauzira se, a ne
+    // Istek radi Worker, u kojem nema prijavljenog korisnika, pa audit nema aktera
+    private int? ActorId(CardActor actor) => actor == CardActor.System ? null : currentUser.UserId;
+
+    // Kartica važi do kraja zadnjeg dana, po lokalnom kalendaru korisnika
+    internal static bool IsPastExpiry(Card card) => card.ExpiresAt < NextRunCalculator.LocalDate(DateTime.UtcNow);
+
+    // Nalog ne smije trošiti karticu koja nije aktivna (blokirana, izgubljena, ukradena, istekla, zatvorena). Pauzira se, a ne
     // obara, da ga korisnik nastavi kad deblokira karticu ili izmjenom odabere drugu. Deblokiranje ga ne nastavlja samo,
     // jer nastavak opet pomjera novac
-    private async Task PauseStandingOrdersAsync(IReadOnlyCollection<int> cardIds, CancellationToken cancellationToken)
+    private async Task PauseStandingOrdersAsync(IReadOnlyCollection<int> cardIds, int? actorUserId,
+        CancellationToken cancellationToken)
     {
         var orders = await context.StandingOrders
             .Where(o => cardIds.Contains(o.SourceCardId) && o.Status == StandingOrderStatus.Active)
@@ -379,7 +511,7 @@ public sealed class CardService(
             StandingOrderStateMachine.EnsureCanChange(order.Status, StandingOrderStatus.Paused);
             order.Status = StandingOrderStatus.Paused;
             order.NextExecutionAt = null;
-            audit.Add(AuditActions.StandingOrderStatusChanged, nameof(StandingOrder), order.Id, currentUser.UserId,
+            audit.Add(AuditActions.StandingOrderStatusChanged, nameof(StandingOrder), order.Id, actorUserId,
                 new { Status = nameof(StandingOrderStatus.Active) }, new { Status = nameof(StandingOrderStatus.Paused) },
                 "Trajni nalog je pauziran jer kartica više nije aktivna.");
         }
@@ -423,6 +555,12 @@ public sealed class CardService(
         try
         {
             await publisher.PublishAsync(QueueNames.CardStatus, message, cancellationToken);
+
+            // Kartica je istekla dok je čekala kod ili bila blokirana. Zakazivač bi je našao tek sutra, a dotle bi radila
+            if (card.CardStatus.Code == CardStatusCodes.Active && IsPastExpiry(card))
+            {
+                await publisher.PublishAsync(QueueNames.CardExpiryDue, new CardExpiryDue(Guid.NewGuid(), card.Id), cancellationToken);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -436,15 +574,16 @@ public sealed class CardService(
     // Korisnik ne može sam poništiti blokadu koju je postavio administrator
     private async Task EnsureNotBlockedByAdminAsync(int cardId, CancellationToken cancellationToken)
     {
-        if ((await BlockedByAdminAsync([cardId], cancellationToken)).Contains(cardId))
+        if ((await BlockedByAdminAsync([cardId], cancellationToken)).ContainsKey(cardId))
         {
             throw new BusinessException(BlockedByAdmin);
         }
     }
 
     // Ko je karticu blokirao zna samo audit trag, a odlučuje posljednje blokiranje svake kartice. Jedan upit
-    // vrati sva blokiranja traženih kartica (ima ih malo po kartici), a posljednje po kartici se bira u memoriji
-    private async Task<HashSet<int>> BlockedByAdminAsync(IReadOnlyCollection<int> cardIds,
+    // vrati sva blokiranja traženih kartica (ima ih malo po kartici), a posljednje po kartici se bira u memoriji.
+    // Vraća samo kartice koje je blokirao administrator, s njegovom rolom
+    private async Task<Dictionary<int, string>> BlockedByAdminAsync(IReadOnlyCollection<int> cardIds,
         CancellationToken cancellationToken)
     {
         var blocks = await context.AuditLogs.AsNoTracking()
@@ -461,10 +600,9 @@ public sealed class CardService(
 
         return blocks
             .GroupBy(b => b.EntityId)
-            .Where(g => g.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id).First().Role
-                == AppRoles.Admin)
-            .Select(g => g.Key)
-            .ToHashSet();
+            .Select(g => g.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id).First())
+            .Where(b => AppRoles.IsAdministrator(b.Role))
+            .ToDictionary(b => b.EntityId, b => b.Role!);
     }
 
     // Oznaka blokade administratora za karticu i listu. Audit se čita samo za blokirane kartice, jednim upitom
@@ -480,7 +618,9 @@ public sealed class CardService(
         }
 
         var byAdmin = await BlockedByAdminAsync(blockedIds, cancellationToken);
-        return [.. cards.Select(c => byAdmin.Contains(c.Id) ? c with { IsBlockedByAdmin = true } : c)];
+        return [.. cards.Select(c => byAdmin.TryGetValue(c.Id, out var role)
+            ? c with { IsBlockedByAdmin = true, IsBlockedBySystemAdmin = role == AppRoles.SystemAdmin }
+            : c)];
     }
 
     private Task<CardStatus> StatusAsync(string code, CancellationToken cancellationToken) =>
@@ -531,6 +671,11 @@ public sealed class CardService(
             query = query.Where(c => c.CardTypeId == search.CardTypeId);
         }
 
+        if (search.CurrencyId is not null)
+        {
+            query = query.Where(c => c.CurrencyId == search.CurrencyId);
+        }
+
         // Admin pretraga ima i vlasnika, pa je njena pretraga posebno u GetAllAsync
         if (search is not AdminCardSearchObject && !string.IsNullOrWhiteSpace(search.Fts))
         {
@@ -568,7 +713,12 @@ public sealed class CardService(
     // Iz broja se uzimaju samo mreža i zadnje 4 cifre, a sam broj se dalje ne prosljeđuje
     private static (CardNetwork Network, string Last4) ReadNumber(string number)
     {
-        if (number.Length != CardNumber.Length || !CardNumber.IsValidLuhn(number))
+        if (number.Length != CardNumber.Length || !number.All(char.IsAsciiDigit))
+        {
+            throw ValidationException.ForField("cardNumber", CardNumberAttribute.InvalidLength);
+        }
+
+        if (!CardNumber.IsValidLuhn(number))
         {
             throw ValidationException.ForField("cardNumber", CardNumberAttribute.InvalidNumber);
         }
@@ -590,7 +740,7 @@ public sealed class CardService(
 
         year += 2000;
         var expiresAt = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = NextRunCalculator.LocalDate(DateTime.UtcNow);
         if (expiresAt < today)
         {
             throw ValidationException.ForField("expiry", CardExpired);

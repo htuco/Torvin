@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Boje iz dizajn sistema v2 koje `ColorScheme` nema: statusi, sidebar, tabela, grafikoni i kartice.
 ///
@@ -29,21 +29,21 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     required this.charts,
     required this.cardPrimary,
     required this.cardDark,
-    required this.cardSlate,
-    required this.cardBlocked,
     required this.balanceGradient,
     required this.carouselDot,
     required this.subdued,
     required this.badgeText,
-    required this.listDivider,
     required this.errorBorder,
     required this.chartBar,
     required this.dockBorder,
-    required this.dockShadow,
     required this.dockActive,
     required this.dockHighlight,
     required this.dockActiveIcon,
     required this.dockBadgeText,
+    required this.toast,
+    required this.toastBorder,
+    required this.toastText,
+    required this.filterClear,
   });
 
   final Color successDot;
@@ -71,8 +71,6 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
 
   final Color cardPrimary;
   final Color cardDark;
-  final Color cardSlate;
-  final Color cardBlocked;
 
   /// Jedini gradijent u dizajnu: kartica ukupnog balansa.
   final List<Color> balanceGradient;
@@ -86,23 +84,28 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
   /// Broj na badgeu sidebara admina (`warningDot` pozadina): tamni u obje teme, kao u AdminSidebar2 i AdminSidebar2Dark.
   final Color badgeText;
 
-  /// Razdjelnik između redova liste (transakcije, kartice). Redovi podataka imaju svjetliji razdjelnik iz teme.
-  final Color listDivider;
 
   /// Ivica kartice greške ispod liste (1s), na podlozi `errorTint`.
   final Color errorBorder;
 
-  /// Stupac grafikona volumena na admin dashboardu (2a), svjetliji od primarne kojom je označen današnji dan.
+  /// Stupac grafikona volumena na admin dashboardu (2a), svjetliji od primarne (v3: prigušen u tamnoj temi desktopa, za male dane).
   final Color chartBar;
 
-  /// Donja navigacija (dock): ivica trake, sjena, podloga i ikona aktivnog taba, gornji odsjaj podloge (u svijetloj
+  /// Donja navigacija (dock): ivica trake, podloga i ikona aktivnog taba, gornji odsjaj podloge (u svijetloj
   /// temi iste boje kao podloga, pa se ne vidi) i broj na bedžu.
   final Color dockBorder;
-  final Color dockShadow;
   final Color dockActive;
   final Color dockHighlight;
   final Color dockActiveIcon;
   final Color dockBadgeText;
+
+  /// Toast (dizajn v3 §1): taman u obje teme, a u tamnoj ga od pozadine odvaja ivica.
+  final Color toast;
+  final Color toastBorder;
+  final Color toastText;
+
+  /// Krug oko X u uključenom čipu filtera (12 % primarne preko tinta, kao puna boja).
+  final Color filterClear;
 
   static const TorvinColors light = TorvinColors(
     successDot: Color(0xFF2E9E5B),
@@ -128,21 +131,21 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     charts: [Color(0xFFE7000B), Color(0xFFD69200), Color(0xFF45556C), Color(0xFF2E9E5B), Color(0xFF90A1B9)],
     cardPrimary: Color(0xFFE7000B),
     cardDark: Color(0xFF262626),
-    cardSlate: Color(0xFF45556C),
-    cardBlocked: Color(0xFF62748E),
     balanceGradient: [Color(0xFF0A0A0A), Color(0xFF262626)],
     carouselDot: Color(0xFFCAD5E2),
     subdued: Color(0xFF90A1B9),
     badgeText: Color(0xFF0A0A0A),
-    listDivider: Color(0xFFE2E8F0),
     errorBorder: Color(0xFFFFC9C9),
     chartBar: Color(0xFFFF6467),
     dockBorder: Color(0xFFE2E8F0),
-    dockShadow: Color(0x1F0F172A),
     dockActive: Color(0xFFFEF2F2),
     dockHighlight: Color(0xFFFEF2F2),
     dockActiveIcon: Color(0xFFE7000B),
     dockBadgeText: Color(0xFFFDFDFD),
+    filterClear: Color(0xFFF7D5D6),
+    toast: Color(0xFF0A0A0A),
+    toastBorder: Color(0xFF0A0A0A),
+    toastText: Color(0xFFFFFFFF),
   );
 
   static const TorvinColors dark = TorvinColors(
@@ -168,21 +171,36 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     charts: [Color(0xFFFF6662), Color(0xFFFF9710), Color(0xFF00BCC8), Color(0xFF4CB332), Color(0xFF9499FA)],
     cardPrimary: Color(0xFFE7000B),
     cardDark: Color(0xFF262626),
-    cardSlate: Color(0xFF45556C),
-    cardBlocked: Color(0xFF62748E),
     balanceGradient: [Color(0xFF18181B), Color(0xFF27272A)],
     carouselDot: Color(0xFF525252),
     subdued: Color(0xFF90A1B9),
     badgeText: Color(0xFF0A0A0A),
-    listDivider: Color(0xFF27272A),
     errorBorder: Color(0xFF5C1A1D),
     chartBar: Color(0xFFFF6662),
     dockBorder: Color(0xFF2A2A2E),
-    dockShadow: Color(0xA6000000),
     dockActive: Color(0xFF2A2A2E),
     dockHighlight: Color(0xFF37373A),
     dockActiveIcon: Color(0xFFFF6467),
     dockBadgeText: Color(0xFF0A0A0A),
+    filterClear: Color(0xFF47161A),
+    toast: Color(0xFF18181B),
+    toastBorder: Color(0xFF404040),
+    toastText: Color(0xFFFFFFFF),
+  );
+
+  /// Tamna tema desktopa (dizajn v3): meni u boji pozadine, bez zebre i s tamnijim stupcima grafikona.
+  static final TorvinColors adminDark = dark.copyWith(
+    sidebar: const Color(0xFF0B0B0D),
+    sidebarText: const Color(0xFFB4B4BC),
+    sidebarBorder: const Color(0xFF232327),
+    tableHeader: const Color(0xFF1C1C20),
+    tableZebra: const Color(0xFF141417),
+    // Svjetlije od `#6B6B73` iz dizajna: sitan tekst mora imati kontrast 4,5:1
+    subdued: const Color(0xFF85858D),
+    chartBar: const Color(0xFF3A1A1D),
+    warningTint: const Color(0xFF2A2410),
+    warningChip: const Color(0xFFF0B232),
+    warningText: const Color(0xFFF0B232),
   );
 
   @override
@@ -209,21 +227,21 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
     List<Color>? charts,
     Color? cardPrimary,
     Color? cardDark,
-    Color? cardSlate,
-    Color? cardBlocked,
     List<Color>? balanceGradient,
     Color? carouselDot,
     Color? subdued,
     Color? badgeText,
-    Color? listDivider,
     Color? errorBorder,
     Color? chartBar,
     Color? dockBorder,
-    Color? dockShadow,
     Color? dockActive,
     Color? dockHighlight,
     Color? dockActiveIcon,
     Color? dockBadgeText,
+    Color? toast,
+    Color? toastBorder,
+    Color? toastText,
+    Color? filterClear,
   }) {
     return TorvinColors(
       successDot: successDot ?? this.successDot,
@@ -248,21 +266,21 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       charts: charts ?? this.charts,
       cardPrimary: cardPrimary ?? this.cardPrimary,
       cardDark: cardDark ?? this.cardDark,
-      cardSlate: cardSlate ?? this.cardSlate,
-      cardBlocked: cardBlocked ?? this.cardBlocked,
       balanceGradient: balanceGradient ?? this.balanceGradient,
       carouselDot: carouselDot ?? this.carouselDot,
       subdued: subdued ?? this.subdued,
       badgeText: badgeText ?? this.badgeText,
-      listDivider: listDivider ?? this.listDivider,
       errorBorder: errorBorder ?? this.errorBorder,
       chartBar: chartBar ?? this.chartBar,
       dockBorder: dockBorder ?? this.dockBorder,
-      dockShadow: dockShadow ?? this.dockShadow,
       dockActive: dockActive ?? this.dockActive,
       dockHighlight: dockHighlight ?? this.dockHighlight,
       dockActiveIcon: dockActiveIcon ?? this.dockActiveIcon,
       dockBadgeText: dockBadgeText ?? this.dockBadgeText,
+      toast: toast ?? this.toast,
+      toastBorder: toastBorder ?? this.toastBorder,
+      toastText: toastText ?? this.toastText,
+      filterClear: filterClear ?? this.filterClear,
     );
   }
 
@@ -298,21 +316,21 @@ class TorvinColors extends ThemeExtension<TorvinColors> {
       charts: mixAll(charts, other.charts),
       cardPrimary: mix(cardPrimary, other.cardPrimary),
       cardDark: mix(cardDark, other.cardDark),
-      cardSlate: mix(cardSlate, other.cardSlate),
-      cardBlocked: mix(cardBlocked, other.cardBlocked),
       balanceGradient: mixAll(balanceGradient, other.balanceGradient),
       carouselDot: mix(carouselDot, other.carouselDot),
       subdued: mix(subdued, other.subdued),
       badgeText: mix(badgeText, other.badgeText),
-      listDivider: mix(listDivider, other.listDivider),
       errorBorder: mix(errorBorder, other.errorBorder),
       chartBar: mix(chartBar, other.chartBar),
       dockBorder: mix(dockBorder, other.dockBorder),
-      dockShadow: mix(dockShadow, other.dockShadow),
       dockActive: mix(dockActive, other.dockActive),
       dockHighlight: mix(dockHighlight, other.dockHighlight),
       dockActiveIcon: mix(dockActiveIcon, other.dockActiveIcon),
       dockBadgeText: mix(dockBadgeText, other.dockBadgeText),
+      toast: mix(toast, other.toast),
+      toastBorder: mix(toastBorder, other.toastBorder),
+      toastText: mix(toastText, other.toastText),
+      filterClear: mix(filterClear, other.filterClear),
     );
   }
 }

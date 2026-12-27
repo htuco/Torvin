@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/decision_dialog.dart';
 import '../data/admin_news_repository.dart';
-import '../data/news_image_file.dart';
+import '../../../shared/image_file.dart';
 import 'time_field.dart';
 
 /// Nova obavijest (`news` je `null`) ili izmjena postojeće. Slika je lijevo, a polja desno.
@@ -41,11 +41,11 @@ class _NewsFormDialog extends ConsumerStatefulWidget {
   ConsumerState<_NewsFormDialog> createState() => _NewsFormDialogState();
 }
 
-class _NewsFormDialogState extends ConsumerState<_NewsFormDialog> with ApiFormState, DecisionState {
+class _NewsFormDialogState extends ConsumerState<_NewsFormDialog> with ApiFormState, DecisionState, UnsavedInput {
   late final _title = TextEditingController(text: widget.news?.title);
   late final _content = TextEditingController(text: widget.news?.content);
 
-  NewsImageFile? _image;
+  ImageFile? _image;
 
   /// Izabran fajl nije upotrebljiv. Ranija slika tada ostaje.
   String? _pickError;
@@ -96,14 +96,14 @@ class _NewsFormDialogState extends ConsumerState<_NewsFormDialog> with ApiFormSt
   Future<void> _pickImage() async {
     clearServerError('');
     try {
-      final image = await ref.read(newsImagePickerProvider).pick();
+      final image = await ref.read(imageFilePickerProvider).pick();
       if (image != null && mounted) {
         setState(() {
           _image = image;
           _pickError = null;
         });
       }
-    } on NewsImageException catch (error) {
+    } on ImageFileException catch (error) {
       _failPick(error.message);
     } on Exception {
       _failPick('Slika nije učitana. Provjerite da imate pristup fajlu.');
@@ -140,7 +140,12 @@ class _NewsFormDialogState extends ConsumerState<_NewsFormDialog> with ApiFormSt
   };
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_title.text, _content.text, _image, _scheduled, _date, _time);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     return TorvinDialog(
       icon: LucideIcons.newspaper,
       title: _news == null ? 'Nova obavijest' : 'Uredi obavijest',
@@ -171,7 +176,7 @@ class _NewsFormDialogState extends ConsumerState<_NewsFormDialog> with ApiFormSt
     );
   }
 
-  Widget _imageField() => FormField<NewsImageFile>(
+  Widget _imageField() => FormField<ImageFile>(
     validator: (_) => _image == null && _news == null ? _pickError ?? 'Slika je obavezna.' : null,
     forceErrorText: serverError('image'),
     builder: (field) {

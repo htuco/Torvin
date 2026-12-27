@@ -32,7 +32,9 @@ class CardResponse {
     required this.createdAt,
     required this.userFirstName,
     required this.userLastName,
+    this.userPhotoKey,
     required this.isBlockedByAdmin,
+    this.isBlockedBySystemAdmin = false,
   });
 
   factory CardResponse.fromJson(Map<String, dynamic> json) => CardResponse(
@@ -52,7 +54,9 @@ class CardResponse {
         createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
         userFirstName: json['userFirstName'] as String,
         userLastName: json['userLastName'] as String,
+        userPhotoKey: json['userPhotoKey'] as String?,
         isBlockedByAdmin: json['isBlockedByAdmin'] as bool,
+        isBlockedBySystemAdmin: json['isBlockedBySystemAdmin'] as bool? ?? false,
       );
 
   final int id;
@@ -72,9 +76,13 @@ class CardResponse {
   final DateTime createdAt;
   final String userFirstName;
   final String userLastName;
+  final String? userPhotoKey;
 
-  /// Blokadu je postavio administrator, pa je vlasnik ne može sam poništiti.
+  /// Blokadu je postavio administrator, pa je vlasnik ne može sam poništiti ni prijavom.
   final bool isBlockedByAdmin;
+
+  /// Blokadu je postavio administrator sistema, pa je običan administrator ne mijenja.
+  final bool isBlockedBySystemAdmin;
 
   String get holderName => '$userFirstName $userLastName';
 

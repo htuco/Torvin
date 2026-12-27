@@ -8,6 +8,7 @@ public sealed record ReceiveCodeRecipientResponse(
     int UserId,
     string FirstName,
     string LastName,
+    string? PhotoKey,
     string Username,
     CardNetwork Network,
     string Last4Digits,

@@ -72,6 +72,22 @@ public class NotificationServiceTests
     }
 
     [Fact]
+    public async Task GetMine_Fts_SearchesTitleAndMessage_WithinUnread()
+    {
+        var (context, me, other) = await NewDatabaseAsync();
+        var unread = await AddAsync(context, me);
+        await AddAsync(context, me, isRead: true);
+        await AddAsync(context, other);
+        var service = Service(context, me);
+
+        Assert.Equal(2, (await service.GetMineAsync(new NotificationSearchObject { Fts = " novac " })).TotalCount);
+        Assert.Equal(2, (await service.GetMineAsync(new NotificationSearchObject { Fts = "Tekst" })).TotalCount);
+        Assert.Equal(0, (await service.GetMineAsync(new NotificationSearchObject { Fts = "kartica" })).TotalCount);
+        var both = await service.GetMineAsync(new NotificationSearchObject { Fts = "novac", UnreadOnly = true });
+        Assert.Equal(unread.Id, Assert.Single(both.Items).Id);
+    }
+
+    [Fact]
     public async Task GetMine_UnreadOnly_SkipsRead()
     {
         var (context, me, _) = await NewDatabaseAsync();

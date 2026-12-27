@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -12,7 +12,7 @@ import '../../../app/widgets/search_field.dart';
 import '../data/news_providers.dart';
 import 'news_tile.dart';
 
-/// Segment News na ekranu Obavijesti: pretraga po naslovu i lista objavljenih obavijesti.
+/// Segment Novosti na ekranu Obavijesti: pretraga po naslovu i lista objavljenih obavijesti.
 class NewsList extends ConsumerStatefulWidget {
   const NewsList({super.key});
 
@@ -32,7 +32,7 @@ class _NewsListState extends ConsumerState<NewsList> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
-          child: SearchField(label: 'Pretraga', hint: 'Naslov', onSearch: (text) => setState(() => _fts = text)),
+          child: SearchField.list(hint: 'Naslov', onSearch: (text) => setState(() => _fts = text)),
         ),
         const SizedBox(height: AppConstants.spacingMD),
         Expanded(

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/widgets/amount_field.dart';
@@ -57,6 +57,15 @@ void main() {
     expect(find.text('Naziv je obavezan.'), findsOneWidget);
     expect(find.text('Iznos je obavezan.'), findsOneWidget);
     expect(fake.sent('POST', '/savings-goals'), isEmpty);
+  });
+
+  testWidgets('izlaz s unesenim podacima pita', (tester) async {
+    await pumpAt(tester, api(), '/savings/new');
+    await tester.enterText(find.widgetWithText(TorvinTextField, 'Naziv'), 'Auto');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Odbaciti izmjene?'), findsOneWidget);
   });
 
   testWidgets('novi cilj šalje naziv, iznos, valutu i rok bez roka, pa otvara detalje', (tester) async {

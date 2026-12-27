@@ -17,6 +17,7 @@ public class StandingOrderConfiguration : IEntityTypeConfiguration<StandingOrder
 
         builder.Property(o => o.Amount).HasPrecision(19, 4);
         builder.Property(o => o.Note).HasMaxLength(200);
+        builder.Property(o => o.CancellationReason).HasMaxLength(200);
 
         // Nalog mijenjaju korisnik (izmjena, pauza, otkazivanje), blokiranje kartice i Worker pri izvršenju. Upis uspijeva
         // samo ako niko u međuvremenu nije promijenio status ni termin, pa drugi od dva istovremena upisa dobije konflikt.

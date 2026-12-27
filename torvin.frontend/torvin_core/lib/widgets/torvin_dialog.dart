@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_constants.dart';
@@ -28,9 +28,17 @@ Future<T?> showTorvinDialog<T>(
     );
 
 /// Otvara bottom sheet (1q) nad istim zatamnjenjem kao dijalog: površina s gornjim uglovima 24 i ručicom na vrhu.
-/// Tastatura podiže sheet, a klik van njega ga zatvara bez vrijednosti.
+/// Tastatura podiže sheet, a klik van njega ga zatvara bez vrijednosti. Klizi odozdo, osim kad je kretanje na uređaju
+/// isključeno.
 Future<T?> showTorvinSheet<T>(BuildContext context, {required WidgetBuilder builder}) => _showOverDimmedScreen<T>(
       context,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppConstants.sheetSlideDuration,
+      transition: (animation, child) => SlideTransition(
+        position: animation.drive(
+          Tween(begin: const Offset(0, 1), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic)),
+        ),
+        child: child,
+      ),
       (context) {
         final scheme = Theme.of(context).colorScheme;
         return Align(
@@ -52,18 +60,17 @@ Future<T?> showTorvinSheet<T>(BuildContext context, {required WidgetBuilder buil
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Ručica ima boju neaktivne tačke karusela u obje teme (1q)
                       Center(
                         child: Container(
                           width: AppConstants.sheetHandleWidth,
                           height: AppConstants.sheetHandleHeight,
                           decoration: BoxDecoration(
-                            color: context.torvinColors.carouselDot,
+                            color: scheme.outline,
                             borderRadius: BorderRadius.circular(AppConstants.sheetHandleHeight / 2),
                           ),
                         ),
                       ),
-                      const SizedBox(height: AppConstants.spacingMD),
+                      const SizedBox(height: AppConstants.filterSheetGap),
                       Builder(builder: builder),
                     ],
                   ),
@@ -75,13 +82,23 @@ Future<T?> showTorvinSheet<T>(BuildContext context, {required WidgetBuilder buil
       },
     );
 
-Future<T?> _showOverDimmedScreen<T>(BuildContext context, WidgetBuilder layout) {
+/// `transition` pomjera samo sadržaj, a zatamnjenje se uvijek pojavi na mjestu.
+Future<T?> _showOverDimmedScreen<T>(
+  BuildContext context,
+  WidgetBuilder layout, {
+  Duration duration = const Duration(milliseconds: 200),
+  Widget Function(Animation<double> animation, Widget child)? transition,
+}) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Zatvori',
     barrierColor: Colors.transparent,
-    pageBuilder: (context, _, _) => DialogBackdrop(child: Builder(builder: layout)),
+    transitionDuration: duration,
+    pageBuilder: (context, animation, _) {
+      final content = Builder(builder: layout);
+      return DialogBackdrop(child: transition == null ? content : transition(animation, content));
+    },
   );
 }
 
@@ -109,7 +126,7 @@ class DialogBackdrop extends StatelessWidget {
   }
 }
 
-/// Pitanje prije nepovratne akcije. Vraća `true` samo kad korisnik potvrdi, a "Odustani", X i klik van dijaloga
+/// Pitanje prije nepovratne akcije. Vraća `true` samo kad korisnik potvrdi, a X i klik van dijaloga
 /// vraćaju `false`. `destructive` boji potvrdu u boju greške, za akciju koja se ne može vratiti.
 Future<bool> showConfirmDialog(
   BuildContext context, {
@@ -133,8 +150,28 @@ Future<bool> showConfirmDialog(
   return confirmed ?? false;
 }
 
-/// Okvir dijaloga iz DS v2: ikona, naslov, poruka, opciona polja, savjet i dva dugmeta. X gore desno
-/// zatvara dijalog kao "Odustani" (upute §6).
+/// X gore desno na dijalogu i sheetu (dizajn v3 §6): zaobljen kvadrat 40 na sivoj podlozi.
+class TorvinCloseButton extends StatelessWidget {
+  const TorvinCloseButton({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Zatvori',
+    icon: const Icon(LucideIcons.x),
+    onPressed: onPressed,
+    style: IconButton.styleFrom(
+      fixedSize: const Size.square(AppConstants.closeButtonSize),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.radiusIcon)),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+  );
+}
+
+/// Okvir dijaloga: ikona, naslov, poruka, opciona polja, savjet i dugmad. X gore desno zatvara dijalog bez
+/// potvrde (upute §6), osim forme s nesačuvanim unosom (`UnsavedInput`).
 class TorvinDialog extends StatelessWidget {
   const TorvinDialog({
     super.key,
@@ -147,9 +184,10 @@ class TorvinDialog extends StatelessWidget {
     this.destructive = false,
     this.child,
     this.confirmIcon,
-    this.cancelLabel = 'Odustani',
+    this.cancelLabel,
     this.stackedActions = false,
     this.busy = false,
+    this.onClose,
   });
 
   final IconData icon;
@@ -170,16 +208,20 @@ class TorvinDialog extends StatelessWidget {
   /// Nepovratna akcija: ikona i dugme potvrde su u boji greške.
   final bool destructive;
 
-  /// Dugme koje zatvara dijalog bez potvrde ("Uredi" u potvrdi transfera, 1l, jer vraća na formu).
-  final String cancelLabel;
+  /// Drugo dugme, samo kad radi nešto svoje ("Uredi" u potvrdi transfera, 1l, vraća na formu). Bez njega dijalog ima
+  /// samo X i potvrdu.
+  final String? cancelLabel;
 
   /// Dugmad jedno ispod drugog (1l): potvrda preko cijele širine, a ispod tekstualno dugme 44. Inače stoje jedno do
   /// drugog (1h).
   final bool stackedActions;
 
   /// Zahtjev dijaloga traje (dijalog koji sam šalje, npr. odbijanje s razlogom): potvrda ima `loader-circle` i ostaje
-  /// u svojoj boji, a X, "Odustani", Nazad i klik van dijaloga ga ne zatvaraju, da se ishod ne izgubi.
+  /// u svojoj boji, a X, Nazad i klik van dijaloga ga ne zatvaraju, da se ishod ne izgubi.
   final bool busy;
+
+  /// Šta radi X. Bez njega X radi isto što i Nazad, pa forma s nesačuvanim unosom prvo pita (`UnsavedInput`).
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +254,8 @@ class TorvinDialog extends StatelessWidget {
       icon: busy ? const ButtonLoader() : (confirmIcon == null ? null : Icon(confirmIcon)),
       label: Text(confirmLabel),
     );
-    final VoidCallback? close = busy ? null : () => Navigator.of(context).pop();
+    final VoidCallback? close = busy ? null : onClose ?? () => Navigator.of(context).maybePop();
+    final cancel = cancelLabel;
 
     // Nazad i klik van dijaloga (`maybePop`) ne zatvaraju dijalog dok zahtjev traje
     return PopScope(
@@ -220,7 +263,7 @@ class TorvinDialog extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+          borderRadius: BorderRadius.circular(AppConstants.radiusSheet),
           boxShadow: const [AppConstants.dialogShadow],
         ),
         child: Material(
@@ -248,7 +291,7 @@ class TorvinDialog extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    IconButton(tooltip: 'Zatvori', icon: const Icon(LucideIcons.x), onPressed: close),
+                    TorvinCloseButton(onPressed: close),
                   ],
                 ),
                 const SizedBox(height: AppConstants.spacingMD),
@@ -260,7 +303,9 @@ class TorvinDialog extends StatelessWidget {
                 if (child != null) ...[const SizedBox(height: AppConstants.spacingMD), child],
                 if (note != null) ...[const SizedBox(height: AppConstants.spacingMD), InfoNote(note)],
                 const SizedBox(height: AppConstants.spacingMD),
-                if (stackedActions) ...[
+                if (cancel == null)
+                  confirm
+                else if (stackedActions) ...[
                   confirm,
                   const SizedBox(height: AppConstants.spacingSM),
                   TextButton(
@@ -270,13 +315,13 @@ class TorvinDialog extends StatelessWidget {
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     onPressed: close,
-                    child: Text(cancelLabel),
+                    child: Text(cancel),
                   ),
                 ] else
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton(onPressed: close, child: Text(cancelLabel)),
+                        child: OutlinedButton(onPressed: close, child: Text(cancel)),
                       ),
                       const SizedBox(width: AppConstants.spacingRow),
                       Expanded(child: confirm),

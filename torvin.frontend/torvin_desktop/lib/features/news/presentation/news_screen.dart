@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -70,7 +70,7 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
       news = await ref.refresh(newsDetailProvider(id).future);
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, 'Obavijest nije učitana. ${error.message}');
+        showTorvinSnackBar(context, 'Obavijest nije učitana. ${error.message}', isError: true);
       }
       return;
     } finally {
@@ -146,7 +146,10 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
       cells: (row) => [
         NewsImage(row.imageUrl, width: AppConstants.newsThumbWidth, height: AppConstants.newsThumbHeight),
         CellText(row.title, strong: true, selected: row.id == selected),
-        if (selected == null) ...[CellText(DateFormatter.dateTime(row.publishedAt)), CellText(row.authorName)],
+        if (selected == null) ...[
+          CellText(DateFormatter.dateTime(row.publishedAt)),
+          CellText.person(row.authorName, photoKey: row.authorPhotoKey, starred: row.isAuthorSystemAdmin),
+        ],
         NewsStatusChip(row),
       ],
       filters: FilterBar(

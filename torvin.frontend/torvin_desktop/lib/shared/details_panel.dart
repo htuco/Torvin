@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
+
+import 'system_admin.dart';
+import 'user_avatar.dart';
 
 // Dijelovi panela detalja desno od tabele (2d), zajednički za sve ekrane s detaljima
 
-/// Kartica panela kao u 2d: zaobljenje 20, ivica i sjena. Sadržaj je unutar ivice i odsječen po zaobljenju (kao
-/// `overflow:hidden`), pa skrolovan tekst ne prelazi preko ivice kartice.
+/// Kartica sadržaja i panela (v3): zaobljenje 12, ivica i bez sjene. Sadržaj je unutar ivice i odsječen po
+/// zaobljenju (kao `overflow:hidden`), pa skrolovan tekst ne prelazi preko ivice kartice.
 class PanelCard extends StatelessWidget {
   const PanelCard({super.key, required this.child});
 
@@ -17,14 +20,13 @@ class PanelCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+        borderRadius: BorderRadius.circular(AppConstants.adminRadius),
         border: Border.all(color: scheme.outline),
-        boxShadow: const [AppConstants.cardShadow],
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppConstants.borderWidthThin),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppConstants.radiusCard - AppConstants.borderWidthThin),
+          borderRadius: BorderRadius.circular(AppConstants.adminRadius - AppConstants.borderWidthThin),
           child: child,
         ),
       ),
@@ -59,12 +61,25 @@ class PanelError extends StatelessWidget {
 
 /// Zaglavlje panela koji samo čita: ikona u krugu tinta primarne, naslov 18/24 sa statusom ispod i X (2d).
 class PanelHeader extends StatelessWidget {
-  const PanelHeader({super.key, required this.icon, required this.title, required this.onClose, this.status});
+  const PanelHeader({
+    super.key,
+    this.icon,
+    this.avatar,
+    required this.title,
+    required this.onClose,
+    this.status,
+    this.starred = false,
+  });
 
-  final IconData icon;
+  /// Ikona u krugu, ili slika osobe ([avatar]).
+  final IconData? icon;
+  final Widget? avatar;
   final String title;
   final Widget? status;
   final VoidCallback onClose;
+
+  /// Naslov je ime administratora sistema.
+  final bool starred;
 
   @override
   Widget build(BuildContext context) {
@@ -78,18 +93,19 @@ class PanelHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: AppConstants.detailsPanelIconSize,
-            height: AppConstants.detailsPanelIconSize,
-            decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
-            child: Icon(icon, size: AppConstants.iconSize, color: scheme.primary),
-          ),
+          avatar ??
+              Container(
+                width: AppConstants.detailsPanelIconSize,
+                height: AppConstants.detailsPanelIconSize,
+                decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
+                child: Icon(icon, size: AppConstants.iconSize, color: scheme.primary),
+              ),
           const SizedBox(width: AppConstants.detailsPanelIconGap),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.titleLarge),
+                StarredName(name: Text(title, style: theme.textTheme.titleLarge), starred: starred),
                 if (status case final status?) ...[const SizedBox(height: AppConstants.spacingXS), status],
               ],
             ),
@@ -103,7 +119,7 @@ class PanelHeader extends StatelessWidget {
 
 /// Dugmad na dnu panela koja otvaraju povezan zapis na drugom ekranu.
 class PanelLinks extends StatelessWidget {
-  const PanelLinks({super.key, required this.children});
+  const PanelLinks({super.key, required this.children, this.last = true});
 
   /// Dva dugmeta s ikonom staju jedno do drugog tek s užim bočnim paddingom.
   static final ButtonStyle pairStyle = OutlinedButton.styleFrom(
@@ -112,14 +128,17 @@ class PanelLinks extends StatelessWidget {
 
   final List<Widget> children;
 
+  /// Red iznad drugog reda dugmadi je 8 od njega, a zadnji 20 od dna panela.
+  final bool last;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppConstants.detailsPanelPadding,
         0,
         AppConstants.detailsPanelPadding,
-        AppConstants.detailsPanelPadding,
+        last ? AppConstants.detailsPanelPadding : AppConstants.spacingSM,
       ),
       child: Row(
         children: [
@@ -261,7 +280,20 @@ class PanelContentSection extends StatelessWidget {
 }
 
 class InfoItem {
-  const InfoItem(this.label, this.value, {this.wide = false, this.strong = false});
+  const InfoItem(this.label, this.value, {this.wide = false, this.strong = false, this.starred = false})
+    : person = null,
+      photoKey = null;
+
+  /// Vrijednost je osoba, sa svojom slikom. `value` smije imati i dodatak iza imena (kartica), pa se ime šalje posebno.
+  const InfoItem.person(
+    this.label,
+    this.value, {
+    required this.photoKey,
+    String? person,
+    this.wide = false,
+    this.starred = false,
+  }) : person = person ?? value,
+       strong = false;
 
   final String label;
   final String value;
@@ -271,6 +303,12 @@ class InfoItem {
 
   /// Iznos: 14/600 kao "Ukupan balans" u 2d.
   final bool strong;
+
+  final String? person;
+  final String? photoKey;
+
+  /// Vrijednost je ime administratora sistema.
+  final bool starred;
 }
 
 /// Mreža dvije kolone iz 2d: labela 13/18 sekundarna iznad vrijednosti 13/18 500, razmak 12 između redova i 16
@@ -322,12 +360,19 @@ class _InfoCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.textTheme.bodySmall;
+    final value = StarredName(
+      name: Text(
+        info.value,
+        style: info.strong ? theme.textTheme.titleSmall : text?.copyWith(fontWeight: FontWeight.w500),
+      ),
+      starred: info.starred,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(info.label, style: text?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        Text(info.value, style: info.strong ? theme.textTheme.titleSmall : text?.copyWith(fontWeight: FontWeight.w500)),
+        if (info.person case final person?) PersonName(name: person, photoKey: info.photoKey, child: value) else value,
       ],
     );
   }

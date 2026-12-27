@@ -19,6 +19,7 @@ public class CardStateMachineTests
         { CardStatusCodes.Pending, CardStatusCodes.Closed, CardActor.Admin },
         { CardStatusCodes.Active, CardStatusCodes.Blocked, CardActor.Admin },
         { CardStatusCodes.Blocked, CardStatusCodes.Active, CardActor.Admin },
+        { CardStatusCodes.Blocked, CardStatusCodes.Blocked, CardActor.Admin },
         { CardStatusCodes.Active, CardStatusCodes.Lost, CardActor.Admin },
         { CardStatusCodes.Active, CardStatusCodes.Stolen, CardActor.Admin },
         { CardStatusCodes.Blocked, CardStatusCodes.Lost, CardActor.Admin },
@@ -43,9 +44,10 @@ public class CardStateMachineTests
         { CardStatusCodes.Blocked, CardStatusCodes.Closed, CardActor.Owner, CardStateMachine.OnlyAdminCloses },
         { CardStatusCodes.Closed, CardStatusCodes.Closed, CardActor.Owner, CardStateMachine.SameStatus },
         { CardStatusCodes.Active, CardStatusCodes.Active, CardActor.Owner, CardStateMachine.SameStatus },
+        { CardStatusCodes.Blocked, CardStatusCodes.Blocked, CardActor.Owner, CardStateMachine.SameStatus },
         { CardStatusCodes.Lost, CardStatusCodes.Stolen, CardActor.Admin, CardStateMachine.NotAllowed },
         { CardStatusCodes.Active, CardStatusCodes.Pending, CardActor.Admin, CardStateMachine.NotAllowed },
-        { "Expired", CardStatusCodes.Active, CardActor.Admin, CardStateMachine.NotAllowed },
+        { "Suspended", CardStatusCodes.Active, CardActor.Admin, CardStateMachine.NotAllowed },
     };
 
     [Theory]
@@ -80,17 +82,19 @@ public class CardStateMachineTests
         }
     }
 
-    // Balans se prebacuje samo s kartica koje nemaju izlaz. Blokirana se može deblokirati, pa novac nije zarobljen
+    // Aktivna prebacuje iznos, a kartice bez izlaza cijeli balans. Blokirana se može deblokirati, pa novac nije zarobljen
     [Theory]
     [InlineData(CardStatusCodes.Lost, true)]
     [InlineData(CardStatusCodes.Stolen, true)]
+    [InlineData(CardStatusCodes.Expired, true)]
     [InlineData(CardStatusCodes.Pending, false)]
-    [InlineData(CardStatusCodes.Active, false)]
+    [InlineData(CardStatusCodes.Active, true)]
     [InlineData(CardStatusCodes.Blocked, false)]
     [InlineData(CardStatusCodes.Closed, false)]
-    public void MoveBalance_OnlyFromLostOrStolen(string status, bool allowed)
+    public void MoveBalance_OnlyFromActiveOrCardWithoutWayBack(string status, bool allowed)
     {
         Assert.Equal(allowed, CardStateMachine.CanMoveBalance(status));
+        Assert.Equal(allowed && status != CardStatusCodes.Active, CardStateMachine.MovesWholeBalance(status));
         if (allowed)
         {
             CardStateMachine.EnsureCanMoveBalance(status);

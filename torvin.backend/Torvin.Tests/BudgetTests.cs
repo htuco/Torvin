@@ -141,6 +141,7 @@ public class BudgetTests
         await f.SpendAsync(40m, category: Zabava);
         await f.SpendAsync(50m, at: InMonth.AddMonths(1));
         await f.SpendAsync(60m, type: TransactionTypeCodes.OwnCardTransfer, to: f.OwnSecondCard);
+        await f.SpendAsync(60m, type: TransactionTypeCodes.TopUp, to: f.OwnSecondCard);
         await f.SpendAsync(70m, from: f.OtherCard, to: f.Card);
         var reversed = await TestTransactions.AddAsync(f.Context, f.Card, f.OtherCard, 80m,
             statusCode: TransactionStatusCodes.Reversed, createdAt: InMonth);

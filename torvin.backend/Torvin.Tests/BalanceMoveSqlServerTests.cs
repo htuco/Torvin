@@ -12,7 +12,7 @@ using Torvin.Services.Services;
 
 namespace Torvin.Tests;
 
-// Prebacivanje balansa izgubljene ili ukradene kartice nad pravim SQL Serverom: dva istovremena zahtjeva, prevod
+// Prenos između mojih kartica, i s izgubljene ili ukradene, nad pravim SQL Serverom: dva istovremena zahtjeva, prevod
 // "moje strane" u historiji, Početna i zatvaranje kartice poslije prebacivanja
 [Collection(SqlServerCollection.Name)]
 [Trait("Category", "SqlServer")]
@@ -70,6 +70,26 @@ public class BalanceMoveSqlServerTests(SqlServerFixture database)
         Assert.Equal(0m, await BalanceAsync(lostId));
         Assert.Equal(30m, await BalanceAsync(firstId));
         Assert.Equal(150m, await BalanceAsync(secondId));
+    }
+
+    [Fact]
+    public async Task TwoTransfersFromActiveCard_OnlyOneSpendsTheBalance()
+    {
+        var (ownerId, _, fromId, toId) = await OwnerAsync();
+
+        // Oba prenosa pročitaju balans 30, a zajedno traže 40
+        var competing = new BeforeFirstSave(async () =>
+        {
+            await using var other = database.CreateContext();
+            await Transactions(other, ownerId).MoveBalanceAsync(fromId, new CardBalanceMoveRequest { ToCardId = toId, Amount = 20m });
+        });
+        await using var context = database.CreateContext(competing);
+        var exception = await Assert.ThrowsAsync<BusinessException>(() => Transactions(context, ownerId)
+            .MoveBalanceAsync(fromId, new CardBalanceMoveRequest { ToCardId = toId, Amount = 20m }));
+
+        Assert.Equal(CardService.Conflict, exception.Message);
+        Assert.Equal(10m, await BalanceAsync(fromId));
+        Assert.Equal(50m, await BalanceAsync(toId));
     }
 
     [Fact]

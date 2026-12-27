@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/widgets/search_field.dart';
@@ -35,7 +35,7 @@ void main() {
     expect(find.byTooltip('Obriši pretragu'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'Selma');
-    await tester.pump(SearchField.delay);
+    await tester.pump(SearchDebounce.delay);
     expect(searches, ['Selma']);
     expect(find.byTooltip('Obriši pretragu'), findsOneWidget);
 

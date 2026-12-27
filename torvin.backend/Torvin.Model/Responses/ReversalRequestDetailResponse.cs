@@ -6,4 +6,6 @@ public sealed record ReversalRequestDetailResponse(
     ReversalTransactionResponse OriginalTransaction,
     string? CorrectiveTransactionReferenceNumber,
     string? DecidedByFirstName,
-    string? DecidedByLastName);
+    string? DecidedByLastName,
+    string? DecidedByPhotoKey,
+    bool IsDeciderSystemAdmin);

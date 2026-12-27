@@ -18,7 +18,23 @@ void main() {
 
   test('aktivna se blokira, prijavljuje i prima novac', () {
     expect(enabled(CardStatusCodes.active), {CardAction.block, CardAction.report, CardAction.receive});
-    expect(reasons(CardStatusCodes.active), isEmpty);
+    expect(reasons(CardStatusCodes.active), {noBalanceToTransferReason});
+  });
+
+  test('aktivna prebacuje iznos samo uz balans i drugu aktivnu karticu iste valute', () {
+    CardActionState transfer({required double balance, required bool target}) => cardActionsFor(
+      CardStatusCodes.active,
+      balance: balance,
+      currencyCode: 'BAM',
+      hasTargetCard: target,
+    )[CardAction.ownTransfer]!;
+
+    expect(transfer(balance: 120, target: true).enabled, isTrue);
+    expect(transfer(balance: 120, target: false).reason, moveBalanceNeedsCardReason('BAM'));
+    expect(transfer(balance: 0, target: true).reason, noBalanceToTransferReason);
+    for (final status in [CardStatusCodes.pending, CardStatusCodes.blocked, CardStatusCodes.lost]) {
+      expect(cardActionsFor(status, balance: 120, hasTargetCard: true), isNot(contains(CardAction.ownTransfer)));
+    }
   });
 
   test('blokirana se deblokira i prijavljuje, ali ne prima novac', () {
@@ -26,22 +42,24 @@ void main() {
     expect(reasons(CardStatusCodes.blocked), {receiveNeedsActiveReason});
   });
 
-  test('blokadu administratora vlasnik ne poništava, ali karticu i dalje može prijaviti', () {
-    expect(enabled(CardStatusCodes.blocked, blockedByAdmin: true), {CardAction.report});
+  test('blokadu administratora vlasnik ne poništava, ni prijavom gubitka', () {
+    expect(enabled(CardStatusCodes.blocked, blockedByAdmin: true), isEmpty);
     expect(reasons(CardStatusCodes.blocked, blockedByAdmin: true), {blockedByAdminReason, receiveNeedsActiveReason});
   });
 
-  test('izgubljena, ukradena i zatvorena nemaju nijednu akciju, uz razlog iz state machine-a', () {
+  test('izgubljena, ukradena, istekla i zatvorena nemaju nijednu akciju, uz razlog iz state machine-a', () {
     expect(enabled(CardStatusCodes.lost), isEmpty);
     expect(reasons(CardStatusCodes.lost), {lostReason});
     expect(enabled(CardStatusCodes.stolen), isEmpty);
     expect(reasons(CardStatusCodes.stolen), {stolenReason});
+    expect(enabled(CardStatusCodes.expired), isEmpty);
+    expect(reasons(CardStatusCodes.expired), {expiredReason});
     expect(enabled(CardStatusCodes.closed), isEmpty);
     expect(reasons(CardStatusCodes.closed), {closedReason});
   });
 
-  test('izgubljena ili ukradena s balansom: prebacivanje, a bez ciljne kartice onemogućeno uz razlog', () {
-    for (final status in [CardStatusCodes.lost, CardStatusCodes.stolen]) {
+  test('izgubljena, ukradena ili istekla s balansom: prebacivanje, a bez ciljne kartice onemogućeno uz razlog', () {
+    for (final status in [CardStatusCodes.lost, CardStatusCodes.stolen, CardStatusCodes.expired]) {
       final withTarget = cardActionsFor(status, balance: 120, currencyCode: 'BAM', hasTargetCard: true);
       final withoutTarget = cardActionsFor(status, balance: 120, currencyCode: 'BAM');
 

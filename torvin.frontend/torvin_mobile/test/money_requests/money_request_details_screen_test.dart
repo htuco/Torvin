@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -68,7 +68,7 @@ void main() {
     await tester.tap(find.text('Prihvati'));
     await tester.pumpAndSettle();
     expect(find.text('Prihvatiti zahtjev za 30,00 BAM?'), findsOneWidget);
-    await tester.tap(inDialog('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori').last);
     await tester.pumpAndSettle();
     expect(fake.sent('POST', '/money-requests/4/accept'), isEmpty);
 
@@ -250,12 +250,20 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.byType(ButtonLoader), findsOneWidget);
-    await tester.tap(inDialog('Odustani'), warnIfMissed: false);
+    await tester.tap(find.byTooltip('Zatvori').last, warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(TorvinDialog), findsOneWidget);
 
     await tester.pumpAndSettle(delay);
     expect(find.byType(TorvinDialog), findsNothing);
     expect(find.text('Zahtjev je odbijen.'), findsOneWidget);
+  });
+
+  testWidgets('zahtjev koji je otkazao administrator pokazuje njegov razlog', (tester) async {
+    final cancelled = {...moneyRequestJson(status: 'Cancelled'), 'cancellationReason': 'Prijava prevare'};
+    await pumpAt(tester, api(cancelled), '/money-requests/4');
+
+    expect(find.text('Razlog otkazivanja'), findsOneWidget);
+    expect(find.text('Prijava prevare'), findsOneWidget);
   });
 }

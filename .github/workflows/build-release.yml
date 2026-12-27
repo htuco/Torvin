@@ -3,6 +3,10 @@ name: build-release
 # Pokreće se ručno. Windows build se ne može napraviti na macOS-u, a predaja traži Windows Release i APK
 on:
   workflow_dispatch:
+    inputs:
+      android_api_url:
+        description: Adresa API-ja za APK (emulator 10.0.2.2, telefon preko USB-a localhost)
+        default: http://10.0.2.2:5080
 
 jobs:
   windows:
@@ -17,7 +21,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.5
+          flutter-version: 3.50.4
           cache: true
 
       - name: Windows build
@@ -26,6 +30,15 @@ jobs:
           flutter clean
           flutter pub get
           flutter build windows --release --dart-define=API_BASE_URL=http://localhost:5080
+
+      # Bez ovih biblioteka se .exe ne pokreće na računaru koji nema Visual Studio ni Visual C++ Redistributable
+      - name: Visual C++ biblioteke uz aplikaciju
+        shell: pwsh
+        run: |
+          $crt = Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT' -Directory | Select-Object -Last 1
+          if (-not $crt) { throw 'Visual C++ biblioteke nisu nađene.' }
+          $release = 'torvin.frontend/torvin_desktop/build/windows/x64/runner/Release'
+          'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll' | ForEach-Object { Copy-Item (Join-Path $crt.FullName $_) $release -ErrorAction Stop }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -41,20 +54,22 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.5
+          flutter-version: 3.50.4
           cache: true
 
       - name: Android build
         working-directory: torvin.frontend/torvin_mobile
+        env:
+          API_URL: ${{ inputs.android_api_url }}
         run: |
           flutter clean
           flutter pub get
-          flutter build apk --release --dart-define=API_BASE_URL=http://10.0.2.2:5080
+          flutter build apk --release --dart-define=API_BASE_URL="$API_URL"
 
       - uses: actions/upload-artifact@v4
         with:

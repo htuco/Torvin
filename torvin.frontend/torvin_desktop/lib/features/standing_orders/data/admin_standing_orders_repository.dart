@@ -2,18 +2,21 @@ import 'package:torvin_core/torvin_core.dart';
 
 /// Trajni nalog s vlasnikom. API šalje isti oblik vlasniku i administratoru, a ime vlasnika treba samo administratoru.
 class AdminStandingOrderResponse {
-  const AdminStandingOrderResponse({required this.order, required this.owner});
+  const AdminStandingOrderResponse({required this.order, required this.owner, this.ownerPhotoKey});
 
   factory AdminStandingOrderResponse.fromJson(Map<String, dynamic> json) => AdminStandingOrderResponse(
     order: StandingOrderResponse.fromJson(json),
     owner: '${json['ownerFirstName']} ${json['ownerLastName']}',
+    ownerPhotoKey: json['ownerPhotoKey'] as String?,
   );
 
   final StandingOrderResponse order;
   final String owner;
+  final String? ownerPhotoKey;
 }
 
-/// Nadzor trajnih naloga (`admin/standing-orders`), samo čitanje: nalogom upravlja vlasnik, a izvršava ga Worker.
+/// Nadzor trajnih naloga (`admin/standing-orders`): nalogom upravlja vlasnik, izvršava ga Worker, a administrator ga može
+/// samo otkazati uz razlog.
 class AdminStandingOrdersRepository {
   const AdminStandingOrdersRepository(this._api);
 
@@ -50,13 +53,20 @@ class AdminStandingOrdersRepository {
   Future<AdminStandingOrderResponse> getById(int id) async =>
       AdminStandingOrderResponse.fromJson((await _api.get('/admin/standing-orders/$id'))!);
 
+  Future<void> cancel(int id, {required String reason}) =>
+      _api.post('/admin/standing-orders/$id/cancel', body: {'reason': reason});
+
   /// Pokušaji izvršenja, najnoviji prvi.
   Future<PagedResult<StandingOrderExecutionResponse>> getExecutions(
     int id, {
     required int page,
     required int pageSize,
+    StandingOrderExecutionStatus? status,
   }) async {
-    final json = await _api.get('/admin/standing-orders/$id/executions', query: {'page': page, 'pageSize': pageSize});
+    final json = await _api.get(
+      '/admin/standing-orders/$id/executions',
+      query: {'page': page, 'pageSize': pageSize, 'status': status?.apiName},
+    );
     return PagedResult.fromJson(json!, StandingOrderExecutionResponse.fromJson);
   }
 }

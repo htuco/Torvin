@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -41,7 +42,7 @@ class FakeThemeModeStorage implements ThemeModeStorage {
 class FakeApi {
   FakeApi(this.routes);
 
-  final Map<String, http.Response Function(http.Request request)> routes;
+  final Map<String, FutureOr<http.Response> Function(http.Request request)> routes;
   final List<http.Request> requests = [];
 
   http.Client get client => MockClient((request) async {
@@ -63,13 +64,14 @@ http.Response json(int statusCode, Object body) =>
 http.Response page(List<Object> items, {int? totalCount, int page = 1, int pageSize = 10}) =>
     json(200, {'items': items, 'totalCount': totalCount ?? items.length, 'page': page, 'pageSize': pageSize});
 
-/// Administrator iz seeda, prijavljen sat vremena.
-AuthSession adminSession() => AuthSession(
+/// Administrator iz seeda, prijavljen sat vremena. `role: 'SystemAdmin'` je administrator sistema.
+AuthSession adminSession({String role = 'Admin', bool mustChangePassword = false}) => AuthSession(
       token: 'token-admin',
       expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
-      role: 'Admin',
+      role: role,
       firstName: 'Admin',
       lastName: 'Torvin',
+      mustChangePassword: mustChangePassword,
     );
 
 /// Pokrene cijelu admin aplikaciju (bez sesije ili s `session`) na prozoru `size` i otvori `location` kroz pravi

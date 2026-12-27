@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -6,6 +6,7 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/details_panel.dart';
+import '../../../app/widgets/filters.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/progress_bar.dart';
@@ -37,6 +38,9 @@ class SavingsGoalDetailsScreen extends ConsumerStatefulWidget {
 
 class _SavingsGoalDetailsScreenState extends ConsumerState<SavingsGoalDetailsScreen> {
   bool _busy = false;
+
+  /// Filter historije; `null` je "Sve".
+  SavingsMovementType? _type;
 
   /// Uplata i povlačenje mijenjaju i balans kartice, pa se osvježe i kartice i Početna.
   Future<void> _move(SavingsGoalResponse goal, List<CardResponse> cards, {required bool deposit}) async {
@@ -88,14 +92,17 @@ class _SavingsGoalDetailsScreenState extends ConsumerState<SavingsGoalDetailsScr
       if (mounted) {
         showTorvinSnackBar(context, 'Cilj „${goal.name}” je obrisan.');
         context.pop();
-        // Obrisan cilj se ne traži ponovo (404 dok ekran odlazi), nego samo lista i Početna
+        // Obrisan cilj se ne traži ponovo (404 dok ekran odlazi), nego samo lista, Početna i
+        // historija kartica, iz koje se više ne otvara
         ref.invalidate(savingsGoalListProvider);
+        ref.invalidate(savingsSummaryProvider);
         ref.invalidate(dashboardProvider);
+        ref.invalidate(cardMovementsProvider);
       }
     } on ApiException catch (error) {
       if (mounted) {
         refreshSavings(ref);
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } finally {
       if (mounted) {
@@ -127,7 +134,7 @@ class _SavingsGoalDetailsScreenState extends ConsumerState<SavingsGoalDetailsScr
     String money(double amount) => MoneyFormatter.format(amount, currency: goal.currencyCode);
 
     return LoadMoreListener(
-      onLoadMore: () => ref.read(savingsMovementsProvider(goal.id).notifier).loadMore(),
+      onLoadMore: () => ref.read(savingsMovementsProvider((goalId: goal.id, type: _type)).notifier).loadMore(),
       child: ListView(
         padding: SavingsGoalDetailsScreen._padding.withBottomInset(context),
         children: [
@@ -158,7 +165,12 @@ class _SavingsGoalDetailsScreenState extends ConsumerState<SavingsGoalDetailsScr
           const SizedBox(height: AppConstants.detailsBlockGap),
           const SectionHeader(title: 'Historija'),
           const SizedBox(height: AppConstants.spacingRow),
-          _Movements(goalId: goal.id, currency: goal.currencyCode),
+          _Movements(
+            goalId: goal.id,
+            currency: goal.currencyCode,
+            type: _type,
+            onType: (type) => setState(() => _type = type),
+          ),
         ],
       ),
     );
@@ -288,29 +300,71 @@ class _Actions extends ConsumerWidget {
 
 /// Uplate i povlačenja, najnovija prva. Uplata je "+" (novac ulazi na cilj), povlačenje "−".
 class _Movements extends ConsumerWidget {
-  const _Movements({required this.goalId, required this.currency});
+  const _Movements({required this.goalId, required this.currency, required this.type, required this.onType});
 
   final int goalId;
 
   /// Kretanje nema svoju valutu: uvijek je u valuti cilja.
   final String currency;
+  final SavingsMovementType? type;
+  final ValueChanged<SavingsMovementType?> onType;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final movements = ref.watch(savingsMovementsProvider(goalId));
+    final provider = savingsMovementsProvider((goalId: goalId, type: type));
+    final movements = ref.watch(provider);
+    // Prazna historija nema šta filtrirati
+    final empty = type == null && (movements.value?.items.isEmpty ?? false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!empty) ...[
+          TorvinSegmented<SavingsMovementType?>(
+            padding: EdgeInsets.zero,
+            options: const [
+              ('Sve', null),
+              ('Uplate', SavingsMovementType.deposit),
+              ('Povlačenja', SavingsMovementType.withdrawal),
+            ],
+            selected: type,
+            onSelected: onType,
+          ),
+          const SizedBox(height: AppConstants.spacingRow),
+        ],
+        _list(ref, provider, movements),
+      ],
+    );
+  }
+
+  Widget _list(
+    WidgetRef ref,
+    AsyncNotifierProvider<SavingsMovements, PagedList<SavingsMovementResponse>> provider,
+    AsyncValue<PagedList<SavingsMovementResponse>> movements,
+  ) {
     return movements.when(
       loading: () => const SkeletonPanel(),
       error: (error, _) => ErrorState(
         title: 'Historija se nije učitala',
         message: ApiException.messageOf(error),
-        onRetry: () => ref.invalidate(savingsMovementsProvider(goalId)),
+        onRetry: () => ref.invalidate(provider),
       ),
       data: (page) => page.items.isEmpty
-          ? const EmptyState(
-              icon: LucideIcons.history,
-              title: 'Još nema uplata',
-              message: 'Svaka uplata i povlačenje pojaviće se ovdje.',
-            )
+          ? switch (type) {
+              null => const EmptyState(
+                icon: LucideIcons.history,
+                title: 'Još nema uplata',
+                message: 'Svaka uplata i povlačenje pojaviće se ovdje.',
+              ),
+              final type => EmptyState(
+                icon: LucideIcons.searchX,
+                title: type == SavingsMovementType.deposit ? 'Nema uplata' : 'Nema povlačenja',
+                message: 'Nijedno kretanje na ovom cilju nije te vrste.',
+                actionLabel: 'Prikaži sve',
+                onAction: () => onType(null),
+                actionStyle: EmptyStateAction.outlined,
+              ),
+            }
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -320,7 +374,7 @@ class _Movements extends ConsumerWidget {
                 PagedListFooter(
                   page: page,
                   title: 'Starija kretanja se nisu učitala',
-                  onRetry: () => ref.read(savingsMovementsProvider(goalId).notifier).loadMore(),
+                  onRetry: () => ref.read(provider.notifier).loadMore(),
                 ),
               ],
             ),

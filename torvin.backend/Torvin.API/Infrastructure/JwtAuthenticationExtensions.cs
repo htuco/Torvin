@@ -63,10 +63,13 @@ public static class JwtAuthenticationExtensions
         }
 
         var userId = context.Principal?.FindFirst(TorvinClaims.UserId)?.Value;
+        // Token bez verzije je izdan prije nego što je verzija uvedena, pa vrijedi kao nulta
+        var version = context.Principal?.FindFirst(TorvinClaims.TokenVersion)?.Value ?? "0";
         if (!int.TryParse(userId, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
-            || !await services.GetRequiredService<IActiveUserCheck>().IsActiveAsync(id, cancellationToken))
+            || !int.TryParse(version, NumberStyles.None, CultureInfo.InvariantCulture, out var tokenVersion)
+            || !await services.GetRequiredService<IActiveUserCheck>().IsActiveAsync(id, tokenVersion, cancellationToken))
         {
-            context.Fail("Korisnik je blokiran.");
+            context.Fail("Korisnik je blokiran ili je lozinka promijenjena.");
         }
     }
 

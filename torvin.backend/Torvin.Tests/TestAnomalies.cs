@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using Torvin.Services.Anomalies;
 using Torvin.Services.Configuration;
 

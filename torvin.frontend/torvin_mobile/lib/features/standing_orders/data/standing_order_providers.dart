@@ -29,19 +29,22 @@ final standingOrderProvider = FutureProvider.autoDispose.family<StandingOrderRes
   retry: noRetry,
 );
 
+/// Nalog i filter njegovih pokušaja; `status: null` daje sve.
+typedef StandingOrderExecutionsKey = ({int orderId, StandingOrderExecutionStatus? status});
+
 /// Historija pokušaja jednog naloga.
 class StandingOrderExecutions extends PagedNotifier<StandingOrderExecutionResponse> {
-  StandingOrderExecutions(this.orderId);
+  StandingOrderExecutions(this.key);
 
-  final int orderId;
+  final StandingOrderExecutionsKey key;
 
   @override
   Future<PagedResult<StandingOrderExecutionResponse>> fetchPage(int page) =>
-      ref.read(standingOrdersRepositoryProvider).executions(orderId, page: page);
+      ref.read(standingOrdersRepositoryProvider).executions(key.orderId, page: page, status: key.status);
 }
 
 final standingOrderExecutionsProvider = AsyncNotifierProvider.autoDispose
-    .family<StandingOrderExecutions, PagedList<StandingOrderExecutionResponse>, int>(
+    .family<StandingOrderExecutions, PagedList<StandingOrderExecutionResponse>, StandingOrderExecutionsKey>(
       StandingOrderExecutions.new,
       retry: noRetry,
     );

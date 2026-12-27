@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -57,7 +57,7 @@ class _TransactionCategoryFieldState extends ConsumerState<TransactionCategoryFi
       );
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
         setState(() => _attempt++);
       }
     } finally {

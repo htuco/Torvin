@@ -11,7 +11,7 @@ namespace Torvin.API.Controllers;
 // listama transakcija i kartica, pa desktop pravi "PDF za prikazani skup" istim parametrima
 [ApiController]
 [Route("admin/reports")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminReportsController(IReportService reportService) : ControllerBase
 {
     private const string PdfContentType = "application/pdf";

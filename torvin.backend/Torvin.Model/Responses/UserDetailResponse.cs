@@ -5,4 +5,6 @@ public sealed record UserDetailResponse(
     UserResponse User,
     IReadOnlyList<CurrencyBalanceResponse> Balances,
     IReadOnlyList<CardResponse> Cards,
-    IReadOnlyList<AdminTransactionResponse> RecentTransactions);
+    IReadOnlyList<AdminTransactionResponse> RecentTransactions,
+    // Tada ga običan administrator ne može aktivirati
+    bool IsBlockedBySystemAdmin);

@@ -32,6 +32,18 @@ abstract final class Validators {
 
   static String? email(String? value) => _matchesOrEmpty(_email, value) ? null : emailMessage;
 
+  /// Pozivni broj koji forme dodaju unesenom broju.
+  static const String dialCode = '+387';
+
+  /// Uneseni broj uz pozivni +387, bez vodeće nule, a `null` za prazan unos. Broj koji već počinje s + ostaje.
+  static String? fullPhone(String input) {
+    final phone = input.trim();
+    if (phone.isEmpty) {
+      return null;
+    }
+    return phone.startsWith('+') ? phone : '$dialCode ${phone.replaceFirst(RegExp('^0+'), '')}';
+  }
+
   /// Telefon nije obavezan, pa prazno polje prolazi.
   static String? phone(String? value) => _matchesOrEmpty(_phone, value) ? null : phoneMessage;
 
@@ -69,7 +81,8 @@ abstract final class Validators {
 
   static final RegExp _cardNumber = RegExp(r'^[0-9]{16}$');
 
-  static const String cardNumberMessage = 'Broj kartice nije ispravan. Unesite 16 cifara bez razmaka.';
+  static const String cardNumberLengthMessage = 'Broj kartice ima tačno 16 cifara, bez razmaka.';
+  static const String cardNumberMessage = 'Broj kartice nije važeći. Provjerite cifre (npr. 4111111111111111).';
   static const String cardNetworkMessage = 'Podržane su samo Visa i Mastercard kartice.';
 
   /// Isto kao `CardNumberAttribute` na backendu: 16 cifara, kontrolna cifra (Luhn) i mreža Visa ili Mastercard.
@@ -77,7 +90,11 @@ abstract final class Validators {
     if (value == null || value.isEmpty) {
       return null;
     }
-    if (!_cardNumber.hasMatch(value) || !_isValidLuhn(value)) {
+    if (!_cardNumber.hasMatch(value)) {
+      return cardNumberLengthMessage;
+    }
+    // Kontrolna cifra otkriva grešku u kucanju, pa poruka ne govori o dužini
+    if (!_isValidLuhn(value)) {
       return cardNumberMessage;
     }
     return _isSupportedNetwork(value) ? null : cardNetworkMessage;
@@ -158,6 +175,20 @@ abstract final class Validators {
   static const String nicknameMessage = 'Nadimak može imati najviše $nicknameMaxLength znakova.';
 
   static String? nickname(String? value) => maxLength(nicknameMaxLength, nicknameMessage)(value);
+
+  /// Napomena uz ishod pregleda anomalije, isto kao `AnomalyReviewRequest` na backendu.
+  static const int reviewNoteMinLength = 5;
+  static const int reviewNoteMaxLength = 500;
+  static const String reviewNoteMessage = 'Napomena mora imati 5–500 znakova.';
+  static const String reviewNoteRequiredMessage = 'Za sumnjivu transakciju napomena je obavezna.';
+
+  static String? reviewNote(String? value, {required bool required}) {
+    final length = (value ?? '').trim().length;
+    if (length == 0) {
+      return required ? reviewNoteRequiredMessage : null;
+    }
+    return length < reviewNoteMinLength || length > reviewNoteMaxLength ? reviewNoteMessage : null;
+  }
 
   static const String reasonRequiredMessage = 'Razlog je obavezan.';
 

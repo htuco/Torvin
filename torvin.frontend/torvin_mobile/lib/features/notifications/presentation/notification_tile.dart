@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../data/notification_response.dart';
@@ -86,9 +86,9 @@ class NotificationTile extends StatelessWidget {
                         ],
                       ],
                     ),
-                    Text(notification.message, maxLines: 3, overflow: TextOverflow.ellipsis, style: muted),
+                    Text(notification.message, maxLines: 5, overflow: TextOverflow.ellipsis, style: muted),
                     const SizedBox(height: AppConstants.statusRowGap),
-                    Text(DateFormatter.recent(notification.createdAt), style: muted),
+                    Text(DateFormatter.recentTime(notification.createdAt), style: muted),
                   ],
                 ),
               ),

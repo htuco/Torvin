@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../app/widgets/person_list_tile.dart';
@@ -16,6 +16,7 @@ class StandingOrderTile extends StatelessWidget {
     return PersonListTile(
       firstName: order.recipientFirstName,
       lastName: order.recipientLastName,
+      photoKey: order.recipientPhotoKey,
       subtitle: [order.frequency.label, if (next != null) 'Sljedeće ${DateFormatter.date(next)}'].join(' · '),
       statusLabel: order.status.label,
       statusTone: order.status.tone,

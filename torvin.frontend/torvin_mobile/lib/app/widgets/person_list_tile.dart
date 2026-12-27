@@ -1,15 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import 'initials_avatar.dart';
+import 'photo_avatar.dart';
 
-/// Red liste zapisa s drugom osobom (zahtjev za novac, trajni nalog), u mjerama reda historije (1o): avatar
-/// inicijala, ime, podnaslov sa statusom i iznos bez predznaka, jer zapis ne pomjera novac sam. Dodir otvara detalje.
+/// Red liste zapisa s drugom osobom (zahtjev za novac, trajni nalog), u mjerama reda historije (1o): avatar,
+/// ime, podnaslov sa statusom i iznos bez predznaka, jer zapis ne pomjera novac sam. Dodir otvara detalje.
 class PersonListTile extends StatelessWidget {
   const PersonListTile({
     super.key,
     required this.firstName,
     required this.lastName,
+    required this.photoKey,
     required this.subtitle,
     required this.statusLabel,
     required this.statusTone,
@@ -20,6 +21,9 @@ class PersonListTile extends StatelessWidget {
 
   final String firstName;
   final String lastName;
+
+  /// `null` kad osoba nema sliku.
+  final String? photoKey;
   final String subtitle;
   final String statusLabel;
   final StatusTone statusTone;
@@ -39,7 +43,7 @@ class PersonListTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD, vertical: AppConstants.spacingRow),
         child: Row(
           children: [
-            InitialsAvatar(firstName: firstName, lastName: lastName),
+            PhotoAvatar(photoKey: photoKey, firstName: firstName, lastName: lastName),
             const SizedBox(width: AppConstants.spacingRow),
             Expanded(
               child: Column(

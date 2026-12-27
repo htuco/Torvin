@@ -130,7 +130,7 @@ public class TransactionCompletedHandlerTests
         var notification = await context.Notifications.AsNoTracking().SingleAsync();
         Assert.Equal(owner.Id, notification.UserId);
         Assert.Equal(NotificationType.TransactionSent, notification.Type);
-        Assert.Equal("Balans prebačen", notification.Title);
+        Assert.Equal("Novac prebačen", notification.Title);
         Assert.Equal("Prebačeno 120,00 BAM s kartice •••• 1111 na karticu •••• 2222.", notification.Message);
         Assert.Equal(message.TransactionId, notification.RelatedEntityId);
     }

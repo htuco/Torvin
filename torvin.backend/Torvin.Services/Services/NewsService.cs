@@ -44,25 +44,30 @@ public sealed class NewsService(
     TorvinDbContext context,
     ICurrentUserService currentUser,
     IOptions<NewsImageOptions> imageOptions,
+    IAuditService audit,
     ILogger<NewsService> logger) : INewsService
 {
     public const int MaxPublishDaysAhead = 365;
 
     public const string NotFound = "Obavijest nije pronađena.";
+    public const string WrittenBySystemAdmin = "Obavijest je objavio administrator sistema, pa je mijenja samo on.";
     public const string TitleRequired = "Naslov je obavezan.";
     public const string ContentRequired = "Tekst je obavezan.";
     public const string PublishedAtInPast = "Datum objave mora biti u budućnosti. Za objavu odmah ostavite datum prazan.";
     public const string PublishedAtTooFar = "Objava se može zakazati najviše godinu dana unaprijed.";
     public const string PublishedAtLocked = "Datum objave se ne mijenja kad je obavijest već objavljena.";
 
-    public Task<PagedResult<NewsResponse>> GetPublishedAsync(NewsSearchObject search,
-        CancellationToken cancellationToken = default) =>
-        PageAsync(
+    public async Task<PagedResult<NewsResponse>> GetPublishedAsync(NewsSearchObject search,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await PageAsync(
             Filter(Published(DateTime.UtcNow), search).OrderByDescending(n => n.PublishedAt).ThenByDescending(n => n.Id),
             search, cancellationToken);
+        return page with { Items = page.Items.Select(WithoutAuthorPhoto).ToList() };
+    }
 
     public async Task<NewsResponse> GetPublishedByIdAsync(int id, CancellationToken cancellationToken = default) =>
-        await SingleAsync(Published(DateTime.UtcNow).Where(n => n.Id == id), cancellationToken);
+        WithoutAuthorPhoto(await SingleAsync(Published(DateTime.UtcNow).Where(n => n.Id == id), cancellationToken));
 
     public Task<PagedResult<NewsResponse>> GetAllAsync(AdminNewsSearchObject search,
         CancellationToken cancellationToken = default)
@@ -99,8 +104,16 @@ public sealed class NewsService(
             ImageContentType = contentType,
             PublishedAt = publishedAt,
         };
-        context.News.Add(news);
-        await context.SaveChangesAsync(cancellationToken);
+        await using (var transaction = await context.Database.BeginTransactionAsync(cancellationToken))
+        {
+            context.News.Add(news);
+            await context.SaveChangesAsync(cancellationToken);
+            // Zapis pokazuje na ID, koji postoji tek poslije snimanja
+            audit.Add(AuditActions.NewsCreated, nameof(News), news.Id, currentUser.UserId, null,
+                new { news.Title, news.PublishedAt }, title);
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         logger.LogInformation("Obavijest {NewsId} je kreirana, objava {PublishedAt}.", news.Id, publishedAt);
         return await GetByIdAsync(news.Id, cancellationToken);
@@ -111,9 +124,13 @@ public sealed class NewsService(
     {
         var news = await context.News.FirstOrDefaultAsync(n => n.Id == id, cancellationToken)
             ?? throw new NotFoundException(NotFound);
+        await EnsureMayChangeAsync(news, cancellationToken);
 
         var (title, content) = ValidText(request);
         var now = DateTime.UtcNow;
+        var oldTitle = news.Title;
+        var oldPublishedAt = news.PublishedAt;
+        var changed = new List<string>();
 
         // Objavljenu su korisnici već vidjeli i dobili notifikaciju, pa se ne može ni sakriti ni objaviti drugi put.
         // Forma šalje i nepromijenjen datum, pa smeta samo drugačiji
@@ -134,10 +151,36 @@ public sealed class NewsService(
         {
             (news.Image, news.ImageContentType) =
                 await ImageUpload.ReadAsync(image, imageOptions.Value.MaxBytes, cancellationToken);
+            changed.Add("slika");
+        }
+
+        // Tekst i slika su predugi za trag, pa se samo navede da su promijenjeni
+        if (news.Content != content)
+        {
+            changed.Add("tekst");
         }
 
         news.Title = title;
         news.Content = content;
+        var oldValues = new Dictionary<string, object>();
+        var newValues = new Dictionary<string, object>();
+        if (oldTitle != title)
+        {
+            (oldValues[nameof(News.Title)], newValues[nameof(News.Title)]) = (oldTitle, title);
+        }
+
+        if (oldPublishedAt != news.PublishedAt)
+        {
+            (oldValues[nameof(News.PublishedAt)], newValues[nameof(News.PublishedAt)]) = (oldPublishedAt, news.PublishedAt);
+        }
+
+        // Naslov stoji u opisu, jer izmjena samo teksta ili slike inače ne bi rekla koja je to obavijest
+        if (changed.Count > 0 || newValues.Count > 0)
+        {
+            audit.Add(AuditActions.NewsUpdated, nameof(News), id, currentUser.UserId, oldValues, newValues,
+                changed.Count == 0 ? title : $"{title}. Promijenjeno: {string.Join(", ", changed)}.");
+        }
+
         await context.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Obavijest {NewsId} je izmijenjena.", id);
@@ -148,8 +191,11 @@ public sealed class NewsService(
     {
         var news = await context.News.FirstOrDefaultAsync(n => n.Id == id, cancellationToken)
             ?? throw new NotFoundException(NotFound);
+        await EnsureMayChangeAsync(news, cancellationToken);
 
         // SoftDeleteInterceptor briše mekano. Notifikacije o njoj ostaju, a detalji tada vraćaju 404
+        audit.Add(AuditActions.NewsDeleted, nameof(News), id, currentUser.UserId, new { news.Title, news.PublishedAt }, null,
+            news.Title);
         context.News.Remove(news);
         await context.SaveChangesAsync(cancellationToken);
 
@@ -159,7 +205,7 @@ public sealed class NewsService(
     public async Task<NewsImage> GetImageAsync(int id, CancellationToken cancellationToken = default)
     {
         // Admin vidi sliku i zakazane objave (forma i tabela na desktopu), a korisnik samo objavljene
-        var query = currentUser.Role == AppRoles.Admin ? context.News.AsNoTracking() : Published(DateTime.UtcNow);
+        var query = AppRoles.IsAdministrator(currentUser.Role) ? context.News.AsNoTracking() : Published(DateTime.UtcNow);
 
         return await query.Where(n => n.Id == id)
             .Select(n => new NewsImage(n.Image, n.ImageContentType))
@@ -168,6 +214,15 @@ public sealed class NewsService(
     }
 
     public static string ImageUrl(int id, DateTime modifiedAt) => $"/news/{id}/image?v={modifiedAt.Ticks}";
+
+    private async Task EnsureMayChangeAsync(News news, CancellationToken cancellationToken)
+    {
+        if (currentUser.Role != AppRoles.SystemAdmin && await context.Users.AnyAsync(
+            u => u.Id == news.AuthorUserId && u.Role.Name == AppRoles.SystemAdmin, cancellationToken))
+        {
+            throw new ForbiddenException(WrittenBySystemAdmin);
+        }
+    }
 
     private IQueryable<News> Published(DateTime now) => context.News.AsNoTracking().Where(n => n.PublishedAt <= now);
 
@@ -181,6 +236,9 @@ public sealed class NewsService(
 
         return query;
     }
+
+    // Korisnik ne vidi autora, pa ne dobija ni ključ slike administratora
+    private static NewsResponse WithoutAuthorPhoto(NewsResponse news) => news with { AuthorPhotoKey = null };
 
     // Lista i detalji čitaju red bez slike, a URL slike se sastavlja poslije upita, jer SQL ne prevodi Ticks
     private static async Task<PagedResult<NewsResponse>> PageAsync(IOrderedQueryable<News> query, BaseSearchObject search,
@@ -201,10 +259,11 @@ public sealed class NewsService(
 
     private static Expression<Func<News, NewsRow>> ToRow(DateTime now) => n => new NewsRow(
         n.Id, n.Title, n.Content, n.PublishedAt, n.PublishedAt <= now, n.ModifiedAt,
-        n.AuthorUser.FirstName + " " + n.AuthorUser.LastName);
+        n.AuthorUser.FirstName + " " + n.AuthorUser.LastName, n.AuthorUser.PhotoKey, n.AuthorUser.Role.Name == AppRoles.SystemAdmin);
 
     private static NewsResponse ToResponse(NewsRow row) => new(row.Id, row.Title, row.Content,
-        ImageUrl(row.Id, row.ModifiedAt), row.PublishedAt, row.IsPublished, row.AuthorName);
+        ImageUrl(row.Id, row.ModifiedAt), row.PublishedAt, row.IsPublished, row.AuthorName,
+        row.AuthorPhotoKey, row.IsAuthorSystemAdmin);
 
     private static (string Title, string Content) ValidText(NewsRequest request)
     {
@@ -249,5 +308,5 @@ public sealed class NewsService(
     private static DateTime ToUtc(DateTime value) => DateTime.SpecifyKind(value.ToUniversalTime(), DateTimeKind.Utc);
 
     private sealed record NewsRow(int Id, string Title, string Content, DateTime PublishedAt, bool IsPublished,
-        DateTime ModifiedAt, string AuthorName);
+        DateTime ModifiedAt, string AuthorName, string? AuthorPhotoKey, bool IsAuthorSystemAdmin);
 }

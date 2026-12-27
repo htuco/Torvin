@@ -20,8 +20,17 @@ public class User : BaseEntity
     // Posljednja uspješna prijava, za admin detalj korisnika
     public DateTime? LastLoginAt { get; set; }
 
+    // Token nosi broj s kojim je izdan. Promjena lozinke ga poveća, pa svi raniji tokeni prestaju važiti
+    public int TokenVersion { get; set; }
+
+    // Privremena lozinka koju je dao administrator sistema. Dok je korisnik ne zamijeni, token ne otvara ništa drugo
+    public bool MustChangePassword { get; set; }
+
     public byte[]? ProfileImage { get; set; }
     public string? ProfileImageContentType { get; set; }
+
+    // Nasumična adresa slike, nova uz svaku sliku. Server je šalje samo uz ime osobe, pa se slike ne mogu skidati redom po ID-u
+    public string? PhotoKey { get; set; }
 
     public ICollection<Card> Cards { get; set; } = [];
 }

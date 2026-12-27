@@ -1,10 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
-import 'package:torvin_mobile/app/widgets/amount_field.dart';
 
 import '../support/fake_api.dart';
 
@@ -54,6 +53,34 @@ void main() {
     await tester.scrollUntilVisible(find.text('Povlačenje'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('+200,00 BAM'), findsOneWidget);
     expect(find.text('${MoneyFormatter.minus}50,00 BAM'), findsOneWidget);
+  });
+
+  testWidgets('filter historije ide na server, a prazan rezultat vraća na sve', (tester) async {
+    final fake = api(savingsGoalJson(), movements: [movementJson()]);
+    fake.routes['GET /savings-goals/3/movements'] = (request) =>
+        json(200, page([if (request.url.queryParameters['type'] != 'Withdrawal') movementJson()]));
+    await pumpAt(tester, fake, '/savings/3');
+    Future<void> tap(String label) async {
+      await tester.scrollUntilVisible(find.text(label), 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Povlačenja');
+    expect(fake.sent('GET', '/savings-goals/3/movements').last.url.queryParameters['type'], 'Withdrawal');
+    expect(find.text('Nema povlačenja'), findsOneWidget);
+
+    await tap('Prikaži sve');
+    expect(fake.sent('GET', '/savings-goals/3/movements').last.url.queryParameters.containsKey('type'), isFalse);
+    expect(find.text('+200,00 BAM'), findsOneWidget);
+  });
+
+  testWidgets('cilj bez kretanja nema filter', (tester) async {
+    await pumpAt(tester, api(savingsGoalJson()), '/savings/3');
+    await tester.scrollUntilVisible(find.text('Još nema uplata'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Povlačenja'), findsNothing);
   });
 
   testWidgets('uplata šalje karticu i iznos iz dijaloga i javlja uspjeh', (tester) async {
@@ -113,11 +140,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Obrisati cilj „Auto”?'), findsOneWidget);
     final loads = fake.sent('GET', '/savings-goals/3').length;
+    final lists = fake.sent('GET', '/savings-goals').length;
     await tester.tap(inDialog(find.text('Obriši cilj')));
     await tester.pumpAndSettle();
 
     // Obrisan cilj se ne traži ponovo dok ekran odlazi
     expect(fake.sent('GET', '/savings-goals/3'), hasLength(loads));
+    // Lista i sažetak iznad nje
+    expect(fake.sent('GET', '/savings-goals'), hasLength(lists + 2));
 
     expect(fake.sent('DELETE', '/savings-goals/3'), hasLength(1));
     expect(find.text('Cilj „Auto” je obrisan.'), findsOneWidget);

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -25,7 +25,7 @@ class NewsDetailsScreen extends ConsumerWidget {
     final news = ref.watch(newsDetailsProvider(newsId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('News')),
+      appBar: AppBar(title: const Text('Novosti')),
       body: SafeArea(
         bottom: false,
         child: news.when(
@@ -53,7 +53,7 @@ class NewsDetailsScreen extends ConsumerWidget {
         Text(news.title, style: theme.textTheme.titleLarge),
         const SizedBox(height: AppConstants.spacingSM),
         Text(
-          DateFormatter.date(news.publishedAt),
+          DateFormatter.dateTimeComma(news.publishedAt),
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: AppConstants.spacingMD),

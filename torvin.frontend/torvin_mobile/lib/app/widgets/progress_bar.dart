@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Traka napretka iz 1b (kartice Štednja i Budžet): visina 8, zaobljenje 4, podloga `surfaceContainerHigh`, a punjenje

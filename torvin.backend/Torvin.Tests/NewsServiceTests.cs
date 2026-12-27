@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -7,6 +8,7 @@ using Torvin.Model.Requests;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Configuration;
 using Torvin.Services.Database;
+using Torvin.Services.Database.Entities;
 using Torvin.Services.Images;
 using Torvin.Services.Security;
 using Torvin.Services.Services;
@@ -34,7 +36,7 @@ public class NewsServiceTests
 
     private static NewsService Service(TorvinDbContext context, int userId, string role) =>
         new(context, new TestCurrentUser(userId, role), Options.Create(new NewsImageOptions { MaxBytes = TestImages.MaxBytes }),
-            NullLogger<NewsService>.Instance);
+            new AuditService(context, new HttpContextAccessor()), NullLogger<NewsService>.Instance);
 
     private static NewsRequest Request(string title = "Naslov", DateTime? publishedAt = null) =>
         new() { Title = title, Content = "Tekst obavijesti", PublishedAt = publishedAt };
@@ -43,6 +45,46 @@ public class NewsServiceTests
     {
         var exception = await Assert.ThrowsAsync<ValidationException>(action);
         return Assert.Single(exception.Errors[ImageUpload.Field]);
+    }
+
+    [Fact]
+    public async Task NewsOfSystemAdministrator_IsChangedOnlyByHim_ButHeMayChangeAny()
+    {
+        var (context, admin, _) = await SetupAsync();
+        var systemUser = await TestUsers.AddAsync(context, "sistem", AppRoles.SystemAdmin);
+        var system = Service(context, systemUser.Id, AppRoles.SystemAdmin);
+        var image = () => TestImages.File(TestImages.Png(), "image/png", "slika.png");
+
+        var protectedNews = await system.CreateAsync(Request(), image());
+        Assert.True(protectedNews.IsAuthorSystemAdmin);
+        Assert.Equal(NewsService.WrittenBySystemAdmin, (await Assert.ThrowsAsync<ForbiddenException>(
+            () => admin.UpdateAsync(protectedNews.Id, Request("Izmjena"), null))).Message);
+        await Assert.ThrowsAsync<ForbiddenException>(() => admin.DeleteAsync(protectedNews.Id));
+        Assert.Equal("Izmjena", (await system.UpdateAsync(protectedNews.Id, Request("Izmjena"), null)).Title);
+
+        var ordinary = await admin.CreateAsync(Request(), image());
+        Assert.False(ordinary.IsAuthorSystemAdmin);
+        await system.DeleteAsync(ordinary.Id);
+    }
+
+    [Fact]
+    public async Task CreateUpdateAndDelete_AreAudited_WithoutTextAndImage()
+    {
+        var (context, admin, _) = await SetupAsync();
+        var news = await admin.CreateAsync(Request(), TestImages.File(TestImages.Png(), "image/png", "slika.png"));
+        await admin.UpdateAsync(news.Id, Request(), null);
+        await admin.UpdateAsync(news.Id, new NewsRequest { Title = "Novi naslov", Content = "Povjerljiv tekst" }, null);
+        await admin.DeleteAsync(news.Id);
+
+        var logs = await context.AuditLogs.AsNoTracking().OrderBy(a => a.Id).ToListAsync();
+        // Snimanje bez ijedne izmjene ne ostavlja zapis
+        Assert.Equal([AuditActions.NewsCreated, AuditActions.NewsUpdated, AuditActions.NewsDeleted], logs.Select(a => a.Action));
+        Assert.All(logs, a => Assert.Equal(news.Id, a.EntityId));
+        Assert.Contains("Novi naslov", logs[1].NewValues);
+        Assert.DoesNotContain(nameof(News.PublishedAt), logs[1].NewValues);
+        Assert.Equal("Novi naslov. Promijenjeno: tekst.", logs[1].Description);
+        Assert.Equal(("Naslov", "Novi naslov"), (logs[0].Description, logs[2].Description));
+        Assert.DoesNotContain(logs, a => $"{a.OldValues}{a.NewValues}".Contains("Povjerljiv"));
     }
 
     [Fact]
@@ -111,6 +153,19 @@ public class NewsServiceTests
 
         Assert.Equal(NewsService.PublishedAtInPast, Assert.Single(past.Errors["publishedAt"]));
         Assert.Equal(NewsService.PublishedAtTooFar, Assert.Single(far.Errors["publishedAt"]));
+    }
+
+    [Fact]
+    public async Task AuthorPhotoKey_GoesOnlyToAdministrators()
+    {
+        var (context, admin, user) = await SetupAsync();
+        (await context.Users.SingleAsync(u => u.LastName == "admin")).PhotoKey = "autor";
+        var created = await admin.CreateAsync(Request(), TestImages.File(TestImages.Png(), "image/png"));
+
+        Assert.Equal("autor", created.AuthorPhotoKey);
+        Assert.Equal("autor", Assert.Single((await admin.GetAllAsync(new AdminNewsSearchObject())).Items).AuthorPhotoKey);
+        Assert.Null(Assert.Single((await user.GetPublishedAsync(new NewsSearchObject())).Items).AuthorPhotoKey);
+        Assert.Null((await user.GetPublishedByIdAsync(created.Id)).AuthorPhotoKey);
     }
 
     [Fact]

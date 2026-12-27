@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import 'admin_auth_frame.dart';
+
+/// Prijava za administratore.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
-
-  static const double maxWidth = 420;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -16,32 +17,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppConstants.spacingLG),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: LoginScreen.maxWidth),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppConstants.spacingXL),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Align(alignment: Alignment.centerLeft, child: TorvinLogo(height: 32)),
-                    const SizedBox(height: AppConstants.spacingLG),
-                    Text('Torvin Admin', style: theme.textTheme.headlineSmall),
-                    const SizedBox(height: AppConstants.spacingXS),
-                    Text('Prijava za administratore', style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: AppConstants.spacingLG),
-                    LoginForm(app: ClientApp.desktop, notice: _notice),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+    return AdminAuthFrame(
+      title: 'Prijava',
+      subtitle: 'Unesite podatke administratorskog računa.',
+      child: LoginForm(
+        app: ClientApp.desktop,
+        notice: _notice,
+        fieldGap: AdminAuthStyle.fieldGap,
+        submitGap: AdminAuthStyle.submitGap,
+        topGap: 0,
+        passwordIconSize: AdminAuthStyle.eyeIconSize,
+        submitIcon: LucideIcons.arrowRight,
+        clearPasswordOnError: true,
+        // Tekst iz dizajna je samo za pogrešne podatke. Zaključan račun ili nedostupan server kažu svoj razlog
+        errorBuilder: (error) => LoginForm.isWrongCredentials(error)
+            ? const AdminAuthError(
+                title: 'Pogrešni podaci za prijavu.',
+                'Provjerite korisničko ime i lozinku.',
+              )
+            : AdminAuthError(error.message),
       ),
     );
   }

@@ -36,6 +36,12 @@ public sealed class NotificationService(TorvinDbContext context, ICurrentUserSer
             query = query.Where(n => !n.IsRead);
         }
 
+        if (!string.IsNullOrWhiteSpace(search.Fts))
+        {
+            var fts = search.Fts.Trim();
+            query = query.Where(n => n.Title.Contains(fts) || n.Message.Contains(fts));
+        }
+
         return query
             .OrderByDescending(n => n.CreatedAt)
             .ThenByDescending(n => n.Id)

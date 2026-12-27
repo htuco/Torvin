@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -25,6 +25,47 @@ void main() {
     }
   });
 
+  test('i teme komponenata koriste Inter, a ne font uređaja', () {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme, AppTheme.desktopLightTheme, AppTheme.desktopDarkTheme]) {
+      final styles = {
+        'zaglavlje': theme.appBarTheme.titleTextStyle,
+        'primarno dugme': theme.filledButtonTheme.style!.textStyle!.resolve({}),
+        'sporedno dugme': theme.outlinedButtonTheme.style!.textStyle!.resolve({}),
+        'tekst dugme': theme.textButtonTheme.style!.textStyle!.resolve({}),
+        'čip': theme.chipTheme.labelStyle,
+        'izabran čip': theme.chipTheme.secondaryLabelStyle,
+        'snackbar': theme.snackBarTheme.contentTextStyle,
+        'tooltip': theme.tooltipTheme.textStyle,
+        'hint': theme.inputDecorationTheme.hintStyle,
+      };
+      for (final MapEntry(:key, :value) in styles.entries) {
+        expect(value!.fontFamily, AppTheme.fontFamily, reason: key);
+      }
+    }
+  });
+
+  testWidgets('tekst filter čipa se vidi: tamni na neizabranom, a svijetli na izabranom', (tester) async {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      await tester.pumpWidget(MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: Row(children: [
+            ChoiceChip(label: const Text('Sve'), selected: true, onSelected: (_) {}),
+            ChoiceChip(label: const Text('Poslano'), selected: false, onSelected: (_) {}),
+          ]),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      TextStyle styleOf(String label) =>
+          tester.widget<RichText>(find.descendant(of: find.text(label), matching: find.byType(RichText))).text.style!;
+
+      expect(styleOf('Sve').color, theme.colorScheme.onInverseSurface);
+      expect(styleOf('Poslano').color, theme.colorScheme.onSurface);
+      expect(styleOf('Poslano').fontFamily, AppTheme.fontFamily);
+    }
+  });
+
   test('dugme visine 48 (mobilna) ima tekst 15/600, a dugme visine 40 (desktop) 14/600', () {
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
       final style = theme.filledButtonTheme.style!.textStyle!.resolve({})!;
@@ -37,17 +78,29 @@ void main() {
     }
   });
 
+  test('razmak slova je 0 u svim stilovima osim naslova grupe u sidebaru', () {
+    final text = AppTheme.lightTheme.textTheme;
+    for (final style in [
+      text.displayLarge, text.displayMedium, text.displaySmall, text.headlineLarge, text.headlineMedium,
+      text.headlineSmall, text.titleLarge, text.titleMedium, text.titleSmall, text.bodyLarge, text.bodyMedium,
+      text.bodySmall, text.labelLarge, text.labelMedium,
+    ]) {
+      expect(style!.letterSpacing, 0);
+    }
+    expect(text.labelSmall!.letterSpacing, 0.88);
+  });
+
   test('obje teme registruju TorvinColors', () {
     expect(AppTheme.lightTheme.extension<TorvinColors>(), TorvinColors.light);
     expect(AppTheme.darkTheme.extension<TorvinColors>(), TorvinColors.dark);
   });
 
-  test('zaglavlje podekrana mobilne: naslov 17/600 u sredini i strelica 12 od ivice; desktop ostaje Material', () {
+  test('zaglavlje podekrana mobilne: naslov 18/600 u sredini i dugme nazad 24 od ivice; desktop ostaje Material', () {
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
       final appBar = theme.appBarTheme;
       expect(appBar.centerTitle, isTrue);
       expect(appBar.leadingWidth, AppConstants.subpageLeadingWidth);
-      expect((appBar.titleTextStyle!.fontSize, appBar.titleTextStyle!.fontWeight), (17, FontWeight.w600));
+      expect((appBar.titleTextStyle!.fontSize, appBar.titleTextStyle!.fontWeight), (18, FontWeight.w600));
       expect(theme.actionIconTheme?.backButtonIconBuilder, isNotNull);
     }
     for (final theme in [AppTheme.desktopLightTheme, AppTheme.desktopDarkTheme]) {
@@ -76,7 +129,7 @@ void main() {
     }
   });
 
-  testWidgets('strelica Nazad na mobilnoj je chevron-left 24', (tester) async {
+  testWidgets('dugme Nazad na mobilnoj je kvadrat 44 s ivicom i chevronom 22 (dizajn v3 §1)', (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.lightTheme,
       home: const Scaffold(body: SizedBox()),
@@ -86,9 +139,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final icon = tester.widget<Icon>(find.descendant(of: find.byType(BackButton), matching: find.byType(Icon)));
-    expect((icon.icon, icon.size), (LucideIcons.chevronLeft, 24));
-    // Centar strelice je 34 od lijeve ivice, kao kvadrat 44 na 12 u dizajnu
-    expect(tester.getCenter(find.byType(BackButton)).dx, 34);
+    expect((icon.icon, icon.size), (LucideIcons.chevronLeft, 22));
+    final box = find.descendant(of: find.byType(BackButton), matching: find.byType(DecoratedBox)).last;
+    expect(tester.getSize(box), const Size.square(AppConstants.subpageActionSize));
+    final decoration = tester.widget<DecoratedBox>(box).decoration as BoxDecoration;
+    expect(decoration.border, Border.all(color: AppTheme.lightTheme.colorScheme.outline));
+    expect(tester.takeException(), isNull);
+    // Kvadrat 44 je 24 od lijeve ivice, kao sadržaj
+    expect(tester.getCenter(find.byType(BackButton)).dx, 24 + 44 / 2);
   });
 
   testWidgets(

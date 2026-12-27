@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Exceptions;
 using Torvin.Model.Requests;
@@ -41,6 +42,7 @@ public sealed class AssistantService(
     public const int CardsInContext = 10;
     public const int TransactionsInContext = 10;
     public const int HistoryInContext = 6;
+    public const int RecipientsInContext = 10;
 
     public async Task<AssistantAnswerResponse> AskAsync(AssistantQuestionRequest request,
         CancellationToken cancellationToken = default)
@@ -173,10 +175,10 @@ public sealed class AssistantService(
                 .Where(c => c.UserId == userId)
                 .OrderByDescending(c => c.CreatedAt)
                 .Take(CardsInContext)
-                .Select(c => new { c.Last4Digits, Type = c.CardType.Name, Status = c.CardStatus.Name, c.Currency.Code })
+                .Select(c => new { c.Id, c.Last4Digits, Type = c.CardType.Name, Status = c.CardStatus.Name, c.Currency.Code })
                 .ToListAsync(cancellationToken);
-            sources.AddRange(cards.Select(c => new AssistantSource("Kartica",
-                $"•••• {c.Last4Digits}, {c.Type}, {c.Code.Trim()}, status {c.Status}")));
+            sources.AddRange(cards.Select(c => new AssistantSource(AssistantSourceTypes.Card,
+                $"•••• {c.Last4Digits}, {c.Type}, {c.Code.Trim()}, status {c.Status}", c.Id)));
         }
 
         if (AssistantPrompt.AsksAboutTransactions(question))
@@ -187,8 +189,9 @@ public sealed class AssistantService(
                 .Take(TransactionsInContext)
                 .Select(t => new
                 {
+                    t.Id,
                     t.CreatedAt,
-                    Sent = t.SenderUserId == userId,
+                    Sent = t.SenderUserId == userId && t.TransactionType.Code != TransactionTypeCodes.TopUp,
                     t.Amount,
                     t.Currency.Code,
                     Type = t.TransactionType.Name,
@@ -197,14 +200,32 @@ public sealed class AssistantService(
                 })
                 .ToListAsync(cancellationToken);
             var culture = CultureInfo.GetCultureInfo("bs-Latn-BA");
-            sources.AddRange(transactions.Select(t => new AssistantSource("Transakcija",
+            sources.AddRange(transactions.Select(t => new AssistantSource(AssistantSourceTypes.Transaction,
                 $"{NextRunCalculator.LocalDate(t.CreatedAt).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}, {(t.Sent ? "poslano" : "primljeno")} "
-                + $"{t.Amount.ToString("N2", culture)} {t.Code.Trim()}, {t.Type}, status {t.Status}, referenca {t.ReferenceNumber}")));
+                + $"{t.Amount.ToString("N2", culture)} {t.Code.Trim()}, {t.Type}, status {t.Status}, referenca {t.ReferenceNumber}", t.Id)));
         }
 
-        var data = sources.Count == 0
+        var lines = sources.Select(s => $"- {s.Type}: {s.Description}").ToList();
+        if (AssistantPrompt.AsksAboutRecipients(question))
+        {
+            // Modelu ide samo broj. Ko su primaoci zna aplikacija, po ID-u zapisa s vlastite liste
+            var mine = context.FavoriteRecipients.AsNoTracking().Where(f => f.UserId == userId);
+            var total = await mine.CountAsync(cancellationToken);
+            var favorites = await mine
+                .OrderBy(f => f.RecipientUser.LastName).ThenBy(f => f.RecipientUser.FirstName).ThenBy(f => f.Id)
+                .Take(RecipientsInContext)
+                .Select(f => f.Id)
+                .ToListAsync(cancellationToken);
+            sources.AddRange(favorites.Select(id =>
+                new AssistantSource(AssistantSourceTypes.Recipient, "Omiljeni primalac", id)));
+            lines.Add(total == 0
+                ? "- Korisnik nema omiljenih primalaca. Dodaju se iz detalja transakcije."
+                : $"- Broj omiljenih primalaca korisnika: {total}. Aplikacija ispod odgovora prikazuje njih {favorites.Count}.");
+        }
+
+        var data = lines.Count == 0
             ? "Za ovo pitanje nema podataka korisnika."
-            : "Podaci prijavljenog korisnika:\n" + string.Join("\n", sources.Select(s => $"- {s.Type}: {s.Description}"));
+            : "Podaci prijavljenog korisnika:\n" + string.Join("\n", lines);
         return (data, sources);
     }
 

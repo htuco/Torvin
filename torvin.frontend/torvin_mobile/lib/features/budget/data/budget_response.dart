@@ -8,6 +8,13 @@ enum BudgetState {
 
   final String apiName;
 
+  /// Postotak od kojeg je budžet "blizu limita", isto kao `BudgetMath.NearPercent` na serveru.
+  static const int nearPercent = 80;
+
+  /// Stanje zbira više budžeta, istim pravilom kojim server računa jedan budžet. Iznosi su u feninzima.
+  static BudgetState of(int spent, int limit) =>
+      spent > limit ? over : (spent * 100 >= limit * nearPercent ? near : ok);
+
   static BudgetState fromApi(String value) => values.firstWhere(
     (state) => state.apiName == value,
     orElse: () => throw FormatException('Nepoznato stanje budžeta: $value'),

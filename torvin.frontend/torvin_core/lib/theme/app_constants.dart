@@ -46,9 +46,9 @@ class AppConstants {
   static const double buttonHeight = 48;
   static const double buttonHeightDesktop = 40;
 
-  static const double topBarHeight = 64;
-  static const double sidebarWidth = 248;
-  static const double sidebarItemHeight = 40;
+  static const double topBarHeight = 56;
+  static const double sidebarWidth = 244;
+  static const double sidebarItemHeight = 34;
   static const double avatarSize = 32;
   static const double statusDotSize = 8;
   static const double chipHeight = 28;
@@ -68,6 +68,16 @@ class AppConstants {
   static const double otpBoxHeightLarge = 60;
   static const double otpCursorHeight = 26;
 
+  /// Toast (dizajn v3 §1): pločica s paddingom 14/16 i zaobljenjem 16, krug 28 s ikonom 16, 12 do teksta. Na širokom
+  /// ekranu nije šira od 420.
+  static const double radiusToast = 16;
+  static const EdgeInsets toastPadding = EdgeInsets.symmetric(vertical: 14, horizontal: 16);
+  static const double toastIconBox = 28;
+  static const double toastIconSize = 16;
+  static const double toastMaxWidth = 420;
+  static const EdgeInsets toastInset = EdgeInsets.fromLTRB(16, 5, 16, 14);
+  static const BoxShadow toastShadow = BoxShadow(color: Color(0x400F172A), offset: Offset(0, 12), blurRadius: 28);
+
   /// Ikona uz grešku ispod polja.
   static const double fieldNoteIconSize = 14;
 
@@ -81,6 +91,26 @@ class AppConstants {
 
   /// Najveća širina poruke praznog stanja.
   static const double emptyMessageWidth = 240;
+
+  /// Standard filtera (dizajn v3 §6): segmenti 36 sa zaobljenjem 10 u okviru s paddingom 4 i razmakom 2, bedž na
+  /// dugmetu "Filteri" 18, X u uključenom čipu u krugu 22 koji je 6 od ivice, a brzi izbor u sheetu visok 40.
+  static const double segmentInset = 4;
+  static const double segmentGap = 2;
+  static const double segmentHeight = 36;
+  static const double segmentRadius = 10;
+  static const BoxShadow segmentShadow = BoxShadow(color: Color(0x1F0F172A), offset: Offset(0, 1), blurRadius: 3);
+  static const double filterBadgeSize = 18;
+  static const double filterClearSize = 22;
+  static const double filterClearInset = 8;
+  static const double filterIconSize = 16;
+  static const double filterClearIconSize = 12;
+  static const double filterChipStart = 12;
+  static const double filterChipEnd = 10;
+  static const double searchIconStart = 14;
+  static const double searchIconGap = 6;
+  static const double filterSheetGap = 20;
+  static const double filterPillHeight = 40;
+  static const double closeButtonSize = 40;
 
   /// Filter čip iznad liste.
   static const double filterChipHeight = 36;
@@ -111,8 +141,8 @@ class AppConstants {
   /// sjena dijaloga okrenuta prema gore.
   static const double radiusSheet = 24;
   static const double sheetHandleWidth = 40;
-  static const double sheetHandleHeight = 4;
-  static const EdgeInsets sheetPadding = EdgeInsets.fromLTRB(spacingLG, 12, spacingLG, 32);
+  static const double sheetHandleHeight = 5;
+  static const EdgeInsets sheetPadding = EdgeInsets.fromLTRB(spacingLG, 12, spacingLG, 36);
   static const BoxShadow sheetShadow = BoxShadow(color: Color(0x1A000000), offset: Offset(0, -8), blurRadius: 24);
 
   /// Višeredno polje (obrazloženje u 1q) je visoko najmanje 72.
@@ -122,13 +152,24 @@ class AppConstants {
   static const double sheetTitleSize = 20;
   static const double sheetTitleLineHeight = 28;
 
-  /// Stranica QR koda za primanje: kod 220 u okviru s paddingom 16 i ivicom 1, pa je okvir 254 (toliki je skeleton).
-  static const double qrSize = 220;
-  static const double qrFrameSize = qrSize + 2 * spacingMD + 2 * borderWidthThin;
+  /// QR za primanje: kod 212 na bijeloj podlozi s paddingom 16, pa odbrojavanje i "Novi kod". Zadnji minut
+  /// je u boji upozorenja, a kucanje iznosa traži novi kod poslije 600 ms.
+  static const double qrSize = 212;
+  static const double qrFrameSize = qrSize + 2 * spacingMD;
+  static const double qrPanelPadding = 20;
+  static const double receiveCardRowHeight = 80;
+  static const double receiveBadgePadding = 6;
+  static const double countdownIconSize = 16;
+  static const double countdownIconGap = 6;
+  static const double countdownBarHeight = 3;
+  static const double countdownSkeletonWidth = 110;
+  static const double fieldClearSize = 24;
+  static const double fieldClearIconSize = 14;
+  static const Duration receiveCodeWarning = Duration(minutes: 1);
+  static const Duration receiveCodeTypingDelay = Duration(milliseconds: 600);
 
-  /// Malo dugme u zaglavlju ekrana ("Nova" na listi kartica): visina 40, padding 14.
+  /// Visina malog dugmeta ("Pokušaj ponovo" u sekciji ekrana).
   static const double compactButtonHeight = 40;
-  static const double compactButtonPadding = 14;
 
   /// Ikona u malom dugmetu 40 ("Pokušaj ponovo" u sekciji ekrana, DS).
   static const double compactButtonIconSize = 14;
@@ -152,16 +193,6 @@ class AppConstants {
   static const double dockLabelLineHeight = 14;
   static const Duration dockSlideDuration = Duration(milliseconds: 250);
 
-  /// Gradijent iza docka počinje 54 iznad prostora koji dock zauzima, a punu boju pozadine dostiže na 55 % visine.
-  static const double dockFadeHeight = 54;
-  static const double dockFadeStop = 0.55;
-
-  /// Sjena docka: pomak i zamućenje za svijetlu i tamnu temu (boja je u `TorvinColors`).
-  static const double dockShadowOffsetLight = 14;
-  static const double dockShadowBlurLight = 30;
-  static const double dockShadowOffsetDark = 18;
-  static const double dockShadowBlurDark = 36;
-
   /// Broj nepročitanih na tabu Obavijesti: 18 s prstenom 2 u boji trake izvan njega, gornji desni ugao 6 iznad i 9
   /// desno od ikone, tekst 11/18 700. Iznad 99 piše "99+".
   static const double tabBadgeSize = 18;
@@ -181,9 +212,8 @@ class AppConstants {
   static const double carouselDotActiveWidth = 20;
   static const double balanceCurrencySize = 20;
 
-  /// Kartice napretka na Početnoj (1b, Štednja i Budžet) i traka napretka: ikona 16 uz naslov 13/500, traka visoka 8
+  /// Kartice napretka na Početnoj (1b, Štednja i Budžet) i traka napretka: traka visoka 8
   /// sa zaobljenjem 4, iznos 16/600.
-  static const double progressIconSize = 16;
   static const double progressBarHeight = 8;
   static const double progressBarRadius = 4;
 
@@ -204,6 +234,68 @@ class AppConstants {
   static const double emptyCardIconBox = 48;
   static const double emptyCardIconSize = 22;
 
+  /// Avatar u redu transakcije (v3 §1) i zaglavlje grupe 12/16.
+  static const double transactionRowAvatar = 42;
+
+  /// Prsten napretka i pločica Usluga na Početnoj (v3 §3).
+  static const double ringWidth = 4;
+  static const double ringDash = 4;
+  static const double progressCardGap = 12;
+  static const double serviceIconGap = 10;
+  static const double transactionRowPadding = 10;
+  /// Panel zadnjih transakcija na Početnoj: zaglavlje prve grupe 14 od vrha, a zadnji red 18 od dna.
+  static const EdgeInsets homeListPadding = EdgeInsets.only(top: 2, bottom: 8);
+
+  /// Razmak sekcija na Početnoj ispod "Moje kartice".
+  static const double homeSectionGap = 48;
+
+  /// Profil (v3 §8): avatar 96 s prstenom 4 i inicijalima 32, rub dugmeta kamere 3, segment teme 44×34 i odjava 52.
+  static const double profileAvatarSize = 96;
+  static const double profileInitialsSize = 32;
+  static const double avatarRing = 4;
+  static const double cameraBorder = 3;
+  static const double themeSegmentWidth = 44;
+  static const double themeSegmentHeight = 34;
+  static const double signOutHeight = 52;
+
+  /// Logo mreže na kartici (320) i na maloj pločici desktopa (44×30).
+  static const double cardNetworkLogoHeight = 22;
+  static const double thumbNetworkLogoHeight = 11;
+
+  /// Kontakt kartica omiljenog: slika 56 lijevo od imena.
+  static const double contactAvatarSize = 56;
+  static const double contactInitialsSize = 18;
+  static const Duration sheetSlideDuration = Duration(milliseconds: 250);
+
+  /// Početna: strana karusela stoji 10 s, a prelazi za 400 ms.
+  static const Duration homeSlideInterval = Duration(seconds: 10);
+  static const Duration homeSlideDuration = Duration(milliseconds: 400);
+
+  /// Pregled budžeta (v3 §10): prsten 96 debljine 10.
+  static const double overviewRingSize = 96;
+  static const double overviewRingWidth = 10;
+  static const double overviewAmountLineHeight = 32;
+  static const double summaryPadding = 20;
+  static const double dialCodeGap = 10;
+
+  /// Admin okvir: kartica zaobljenja 12, stavka menija 8 s ikonom 17, dugme trake 34.
+  static const double adminRadius = 12;
+  static const double navRadius = 8;
+  static const double navIconSize = 17;
+  static const double topBarButton = 34;
+  static const double kpiLabelIconSize = 15;
+  static const double headerActionHeight = 36;
+  static const double headerActionRadius = 9;
+  static const double adminChipHeight = 20;
+  static const double adminChipRadius = 6;
+  static const EdgeInsets pendingQueuePadding = EdgeInsets.fromLTRB(20, 18, 20, 6);
+
+  /// Pojavljivanje sekcije: 250 ms, priđe 12 odozdo.
+  static const Duration appearDuration = Duration(milliseconds: 250);
+  static const double appearOffset = 12;
+  static const double serviceIconBox = 38;
+  static const double servicePadding = 14;
+
   /// Red liste transakcija (1b, 1g, 1o): naslov i iznos 15 s visinom reda 20.
   static const double listRowLineHeight = 20;
 
@@ -223,16 +315,15 @@ class AppConstants {
   static const double alertRowLineHeight = 20;
   static const double alertIconOffset = 2;
 
-  /// Zaglavlje podekrana mobilne (1g, 1k, 1p): naslov 17/600 u sredini i strelica 24 u kvadratu 44, 12 od ivice.
-  /// Mjesto za strelicu je široko 68 (12 + 44 + 12), da joj je centar 34 od ivice kao u dizajnu.
-  static const double subpageTitleSize = 17;
-  static const double subpageBackIconSize = 24;
-  static const double subpageLeadingWidth = 68;
+  /// Zaglavlje podekrana mobilne (dizajn v3 §1): naslov 18/600 u sredini i chevron 22 u kvadratu 44. Dugme nazad i
+  /// desna akcija su 24 od ivice, kao sadržaj, pa je mjesto za dugme nazad široko 92 (24 + 44 + 24).
+  static const double subpageBackIconSize = 22;
+  static const double subpageLeadingWidth = 92;
 
-  /// Desna akcija zaglavlja podekrana (1g, 1p): ikona 22 u kvadratu 44, 12 od ivice, kao strelica lijevo.
+  /// Desna akcija zaglavlja: ikona 22 u kvadratu 44.
   static const double subpageActionSize = 44;
   static const double subpageActionIconSize = 22;
-  static const double subpageActionInset = 12;
+  static const double subpageActionInset = spacingLG;
 
   /// Skeleton učitavanja (DS "Učitavanje", 1s): blok 88, a red ima kvadrat 40, linije 12 i 10 (zaobljenja 8 i 5)
   /// s razmakom 6 i iznos 12 desno. Širine se smjenjuju po redu: naslov i podnaslov kao dio širine, iznos u pikselima.
@@ -251,10 +342,53 @@ class AppConstants {
   static const double statusLabelDotSize = 7;
   static const double statusRowGap = 2;
 
-  /// Kartica iz paketa `u_credit_card`: 300 široka s omjerom 1,5789, pa je 190 visoka. Toliki je skeleton kartice, a tri
-  /// takve popune listu kartica na telefonu iz dizajna.
-  static const double packageCardHeight = 190;
-  static const int skeletonCards = 3;
+  /// Lice kartice (dizajn v3 §2): zaobljenje 18, sjena `0 14 30`; mala kartica 48×32 zaobljenja 7. U snopu svaka
+  /// viri 72, a raširene su jedna ispod druge s razmakom 16.
+  static const double cardFaceRadius = 18;
+  static const BoxShadow cardFaceShadow = BoxShadow(color: Color(0x2E0F172A), offset: Offset(0, 14), blurRadius: 30);
+  static const double miniCardWidth = 48;
+  static const double miniCardHeight = 32;
+  static const double miniCardRadius = 7;
+  static const double walletStep = 72;
+
+  /// Snop se pri otvaranju ekrana raširi s 40 na 72. Povlačenje nadolje razmiče kartice za trećinu povučenog.
+  static const double walletClosedStep = 40;
+  static const double walletPullFactor = 1 / 3;
+  static const double walletSummarySkeletonWidth = 200;
+  static const double balanceRowHeight = 52;
+  static const Duration walletSpreadDuration = Duration(milliseconds: 350);
+
+  /// Let kartice na njene detalje. Sekcije ispod nje priđu odozdo, svaka sljedeća 12 dalje od prethodne.
+  static const Duration cardOpenDuration = Duration(milliseconds: 350);
+  static const double cardSectionRise = 12;
+  static const int cardSectionRiseSteps = 8;
+  static const BoxShadow walletShadow = BoxShadow(color: Color(0x1A0F172A), offset: Offset(0, -6), blurRadius: 16);
+
+  /// Zaglavlje taba (v3 §1): naslov 30/38.
+  static const double tabTitleSize = 30;
+  static const double tabTitleLineHeight = 38;
+
+  /// Detalji kartice (§5): sadržaj 14 ispod zaglavlja, sekcija 44 iznad naslova i 20 ispod, pločica primarne 40.
+  static const double cardDetailsTop = 14;
+  static const double cardSectionGap = 44;
+  static const double cardSectionTitleGap = 20;
+  static const double primaryIconBox = 40;
+  static const double primarySwitchPadding = 10;
+  static const double copyIconSize = 16;
+  static const double panelInset = 4;
+
+  /// "Raspoloživo" na detaljima kartice: iznos 30/38 s valutom 16.
+  static const double availableAmountSize = 30;
+  static const double availableAmountLineHeight = 38;
+  static const double availableCurrencySize = 16;
+  static const double availableHeight = 56;
+  static const double cardActionSkeletonWidth = 72;
+
+  /// Na širokom ekranu kartica ne raste preko ovoga, da ne zauzme cijeli prikaz.
+  static const double cardFaceMaxWidth = 400;
+
+  /// Strane karusela na Početnoj (balans i novosti) imaju omjer slika novosti, pa se slika ne odsijeca.
+  static const double homeSlideRatio = 16 / 9;
 
   /// Prazna lista kartica (1i): isprekidana kartica 240×148 s ikonom 32, naslov 24 ispod nje.
   static const double noCardsWidth = 240;
@@ -267,7 +401,7 @@ class AppConstants {
   static const double detailsTopPadding = 4;
   static const double detailsBlockGap = 20;
 
-  /// Dugme u zaglavlju historije (1o): kvadrat 44 s ikonom 20.
+  /// Dugme u zaglavlju taba: kvadrat 44.
   static const double headerButtonSize = 44;
   static const double headerButtonIconSize = 20;
 
@@ -325,13 +459,12 @@ class AppConstants {
   static const double sidebarItemGap = 2;
 
   /// Badge broja u stavci sidebara (AdminSidebar2, "Poništenja"): najmanje 22×20, padding 6, zaobljenje 12, broj 11/20.
-  static const double sidebarBadgeMinWidth = 22;
   static const double sidebarBadgeHeight = 20;
   static const double sidebarBadgePadding = 6;
-  static const double sidebarBadgeTextSize = 11;
 
   /// Sadržaj ekrana admina (2d): padding 24 gore i dolje, 32 lijevo i desno, a 20 između zaglavlja i sadržaja.
-  static const EdgeInsets adminContentPadding = EdgeInsets.symmetric(vertical: spacingLG, horizontal: spacingXL);
+  static const EdgeInsets adminContentPadding = EdgeInsets.symmetric(vertical: spacingLG, horizontal: adminGutter);
+  static const double adminGutter = 28;
   static const double adminSectionGap = 20;
 
   /// Panel detalja admina (2d): padding 20, ikona zaglavlja 56 pa 14 do naslova, X 36, mreža 12 između redova i 16
@@ -351,11 +484,6 @@ class AppConstants {
   /// Greška servera u dijalogu admina (2f): kutija s paddingom 10/14, ikona 18 pa 10 do teksta 13/18.
   static const EdgeInsets dialogErrorPadding = EdgeInsets.symmetric(vertical: 10, horizontal: 14);
   static const double dialogErrorIconGap = 10;
-
-  /// Top bar admina: ikone 16, razdjelnik 1×20, razmak između grupa desno 16, a ikona ↔ "Odjava" 6.
-  static const double topBarIconSize = 16;
-  static const double topBarDividerHeight = 20;
-  static const double topBarActionGap = 6;
 
   /// Tabela admina (2d): zaglavlje 36 (padding 10 + linija 16) plus ivica gore i dolje, red 52 plus donja ivica,
   /// ćelija 16 od ivice. Paginacija ima dugmad 32 (zadnja stranica 40) s razmakom 4 i strelice 13 (veličina teksta
@@ -401,9 +529,9 @@ class AppConstants {
   static const double dashboardGap = 16;
   static const double rangeToggleInset = 3;
   static const double rangeToggleGap = 2;
-  static const double rangeSegmentHeight = 32;
+  static const double rangeSegmentHeight = 28;
   static const double rangeSegmentPadding = 14;
-  static const double rangeSegmentRadius = 9;
+  static const double rangeSegmentRadius = 6;
 
   /// Obavijesti admina: slika u tabeli 56×40, u panelu visine 200, a forma je dijalog od 720 s kolonom slike 240×160.
   static const double newsThumbWidth = 56;
@@ -416,13 +544,11 @@ class AppConstants {
   /// Zbirovi izvještaja: uži od kartice, da iznos ostane blizu naziva grupe.
   static const double reportPreviewMaxWidth = 640;
 
-  /// KPI kartica (2a): padding 16/20, 6 između redova, ikona 16 u kućici 32, vrijednost 26/34.
+  /// KPI kartica (v3 §5): padding 16/20, 10 između redova, siva ikona 15 uz naziv, vrijednost 26/30.
   static const EdgeInsets kpiCardPadding = EdgeInsets.symmetric(vertical: 16, horizontal: 20);
-  static const double kpiCardGap = 6;
-  static const double kpiIconBox = 32;
-  static const double kpiIconSize = 16;
+  static const double kpiCardGap = 10;
   static const double kpiValueSize = 26;
-  static const double kpiValueLineHeight = 34;
+  static const double kpiValueLineHeight = 30;
 
   /// Grafikon volumena (2a): kartica s paddingom 20/24, visina crteža 160, Y osa 40 široka i 12 od stupaca, stupci
   /// 6 jedan od drugog sa zaobljenjem 4 gore, oznake osa 11/12, a tooltip s paddingom 6/12 i zaobljenjem 12.
@@ -437,13 +563,11 @@ class AppConstants {
   static const double chartAxisLabelLineHeight = 12;
   static const EdgeInsets chartTooltipPadding = EdgeInsets.symmetric(vertical: 6, horizontal: 12);
 
-  /// "Čeka na obradu" (2a): kartica 320 s paddingom 20, naslov 12 od prvog reda, redovi 4 jedan od drugog s
-  /// paddingom 10, ikona 18 u kućici 36, broj 18.
+  /// "Čeka na obradu" (v3 §5): kartica 320, redovi s paddingom 12, ikona 17 i broj 15.
   static const double pendingQueueWidth = 320;
   static const double pendingQueueTitleGap = 12;
-  static const double pendingQueueRowPadding = 10;
-  static const double pendingQueueIconBox = 36;
-  static const double pendingQueueCountSize = 18;
+  static const double pendingQueueRowPadding = 12;
+  static const double pendingQueueCountSize = 15;
 
   /// Tabela "Posljednje transakcije" (2a): red 44 plus donja ivica, prva i zadnja ćelija 24 od ivice kartice.
   static const double recentTableRowHeight = 44 + borderWidthThin;
@@ -452,6 +576,18 @@ class AppConstants {
   /// Korisnik u tabeli (2d): avatar 32 i 10 do imena. Pločica kartice u panelu 44×30 sa zaobljenjem 8 i tačka
   /// statusa 5 od riječi, a tab panela ima padding 12/4 i 20 do sljedećeg (16 + razmak 4).
   static const double userAvatarGap = 10;
+
+  /// Slika uz ime u tabeli i u redu podataka panela, sa svojim razmakom i veličinom inicijala.
+  static const double personAvatarSize = 20;
+  static const double personAvatarGap = 6;
+  static const double personInitialsSize = 9;
+
+  /// Izabrana slika u dijalogu "Moja slika" na desktopu.
+  static const double photoPreviewSize = 96;
+  static const double photoPreviewInitialsSize = 32;
+
+  /// U užoj koloni ime ima prednost i slika se ne crta.
+  static const double personAvatarMinWidth = 130;
   static const double cardThumbWidth = 44;
   static const double cardThumbHeight = 30;
   static const EdgeInsets detailsTabPadding = EdgeInsets.symmetric(vertical: 12, horizontal: 4);

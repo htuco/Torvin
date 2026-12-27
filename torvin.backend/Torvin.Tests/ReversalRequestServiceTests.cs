@@ -145,6 +145,7 @@ public class ReversalRequestServiceTests
     [Theory]
     [InlineData(TransactionTypeCodes.OwnCardTransfer, TransactionStatusCodes.Completed)]
     [InlineData(TransactionTypeCodes.Correction, TransactionStatusCodes.Completed)]
+    [InlineData(TransactionTypeCodes.TopUp, TransactionStatusCodes.Completed)]
     [InlineData(TransactionTypeCodes.StandingOrder, TransactionStatusCodes.Completed)]
     [InlineData(TransactionTypeCodes.Transfer, TransactionStatusCodes.Failed)]
     public async Task Create_ForNonReversibleTransaction_IsRejected(string typeCode, string statusCode)

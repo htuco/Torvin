@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -196,7 +196,7 @@ class _UserCell extends StatelessWidget {
 
     return Row(
       children: [
-        UserAvatar(firstName: row.firstName, lastName: row.lastName, selected: selected),
+        UserAvatar(firstName: row.firstName, lastName: row.lastName, photoKey: row.photoKey, selected: selected),
         const SizedBox(width: AppConstants.userAvatarGap),
         Expanded(
           child: Column(

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
@@ -71,6 +71,7 @@ void main() {
       'Tipovi transakcija': ('/transaction-types', ['Naziv', 'Kod', 'Akcije']),
       'Statusi transakcija': ('/transaction-statuses', ['Naziv', 'Kod', 'Akcije']),
       'Kategorije': ('/transaction-categories', ['Naziv', 'Opis', 'Akcije']),
+      'Uloge': ('/roles', ['Naziv', 'Opis', 'Akcije']),
     };
     for (final MapEntry(key: tab, value: (path, columns)) in tabs.entries) {
       await _tap(tester, find.text(tab));
@@ -80,6 +81,25 @@ void main() {
       expect([for (final column in table.columns) column.label], columns, reason: tab);
       expect(tester.takeException(), isNull, reason: tab);
     }
+  });
+
+  testWidgets('sistemska uloga se ne mijenja ni ne briše, a dodana može oboje', (tester) async {
+    final api = _api({
+      'GET /roles': (_) => page([
+        {'id': 4, 'name': 'Revizor'},
+        {'id': 1, 'name': 'Admin'},
+      ]),
+    });
+    await _open(tester, api, tab: 'Uloge');
+
+    expect(find.text(AppRoles.description(AppRoles.admin)!), findsOneWidget);
+    expect(find.byTooltip('Uredi'), findsOneWidget);
+    expect(find.byTooltip('Obriši'), findsOneWidget);
+    expect(find.byTooltip('Sistemska uloga se ne može mijenjati.'), findsOneWidget);
+    expect(find.byTooltip('Sistemski zapis se ne može obrisati.'), findsOneWidget);
+
+    await _tap(tester, find.text('Dodaj ulogu'));
+    expect(_field('Opis'), findsNothing);
   });
 
   testWidgets('promjena taba briše pretragu, i onu koja još čeka', (tester) async {
@@ -131,6 +151,19 @@ void main() {
       'newestFirst': 'true',
     });
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+  });
+
+  testWidgets('X s unesenim podacima pita i ne šalje ništa', (tester) async {
+    final api = _api();
+    await _open(tester, api, tab: 'Valute');
+    await _tap(tester, find.text('Dodaj valutu'));
+    await tester.enterText(_field('Kod'), 'CHF');
+    await tester.pump();
+    await _tap(tester, find.byTooltip('Zatvori'));
+    expect(find.text('Odbaciti izmjene?'), findsOneWidget);
+    await _tap(tester, find.text('Odbaci'));
+    expect(find.byType(TorvinDialog), findsNothing);
+    expect(api.sent('POST', '/currencies'), isEmpty);
   });
 
   testWidgets('zauzet kod ostaje u dijalogu s porukom servera', (tester) async {
@@ -193,7 +226,7 @@ void main() {
     await _tap(tester, _confirm('Obriši'));
     expect(find.textContaining(reason, findRichText: true), findsOneWidget);
 
-    await _tap(tester, find.text('Odustani'));
+    await _tap(tester, find.byTooltip('Zatvori'));
     expect(api.sent('GET', '/currencies'), hasLength(2)); // lista se ponovo učita
     expect(find.text('CHF'), findsOneWidget);
   });
@@ -201,7 +234,7 @@ void main() {
   testWidgets('sistemski zapis se ne može obrisati, a zapis s novim kodom može', (tester) async {
     final api = _api({
       'GET /card-statuses': (_) => page([
-        {'id': 7, 'code': 'Expired', 'name': 'Istekla', 'description': null},
+        {'id': 8, 'code': 'Suspended', 'name': 'Suspendovana', 'description': null},
         {'id': 1, 'code': 'Active', 'name': 'Aktivna', 'description': null},
       ]),
     });

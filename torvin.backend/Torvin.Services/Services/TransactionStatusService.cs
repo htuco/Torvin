@@ -7,17 +7,25 @@ using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 
 namespace Torvin.Services.Services;
 
 public interface ITransactionStatusService
     : ICRUDService<TransactionStatusResponse, TransactionStatusSearchObject, TransactionStatusInsertRequest, TransactionStatusUpdateRequest>;
 
-public sealed class TransactionStatusService(TorvinDbContext context, ReferenceDataCache cache, ILogger<TransactionStatusService> logger)
+public sealed class TransactionStatusService(
+    TorvinDbContext context,
+    ReferenceDataCache cache,
+    ICurrentUserService currentUser,
+    IAuditService audit,
+    ILogger<TransactionStatusService> logger)
     : BaseCRUDService<TransactionStatusResponse, TransactionStatusSearchObject, TransactionStatus, TransactionStatusInsertRequest, TransactionStatusUpdateRequest>(
-        context, cache, logger), ITransactionStatusService
+        context, cache, currentUser, audit, logger), ITransactionStatusService
 {
     protected override string NotFoundMessage => "Status transakcije nije pronađen.";
+
+    protected override string Title => "Status transakcije";
 
     protected override IQueryable<TransactionStatus> AddFilter(IQueryable<TransactionStatus> query, TransactionStatusSearchObject search)
     {
@@ -42,7 +50,7 @@ public sealed class TransactionStatusService(TorvinDbContext context, ReferenceD
     {
         if (await Context.TransactionStatuses.AnyAsync(item => item.Code == request.Code, cancellationToken))
         {
-            throw new BusinessException($"Status transakcije s kodom {request.Code} već postoji.");
+            throw ValidationException.ForField("code", $"Status transakcije s kodom {request.Code} već postoji.");
         }
     }
 

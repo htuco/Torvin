@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -7,6 +7,7 @@ import '../../../shared/card_thumb.dart';
 import '../../../shared/decision_dialog.dart';
 import '../../../shared/details_panel.dart';
 import '../../../shared/panel_transaction_row.dart';
+import '../../../shared/system_admin.dart';
 import '../../../shared/user_avatar.dart';
 import '../data/user_providers.dart';
 import '../data/user_response.dart';
@@ -92,6 +93,9 @@ class _DetailsState extends ConsumerState<_Details> {
     final detail = widget.detail;
     final user = detail.user;
     final lastLogin = user.lastLoginAt;
+    final activateDisabled = detail.isBlockedBySystemAdmin && !ref.watch(isSystemAdminProvider)
+        ? 'Korisnika je blokirao administrator sistema, pa ga aktivira samo on.'
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -106,7 +110,7 @@ class _DetailsState extends ConsumerState<_Details> {
             children: [
               Row(
                 children: [
-                  UserAvatar(firstName: user.firstName, lastName: user.lastName, large: true),
+                  UserAvatar(firstName: user.firstName, lastName: user.lastName, photoKey: user.photoKey, large: true),
                   const SizedBox(width: AppConstants.detailsPanelIconGap),
                   Expanded(
                     child: Column(
@@ -143,10 +147,13 @@ class _DetailsState extends ConsumerState<_Details> {
               ),
               const SizedBox(height: AppConstants.spacingMD),
               if (user.status == UserStatus.blocked)
-                OutlinedButton.icon(
-                  onPressed: _activate,
-                  icon: const Icon(LucideIcons.userCheck, size: AppConstants.detailsActionIconSize),
-                  label: const Text('Aktiviraj'),
+                DisabledReason(
+                  reason: activateDisabled,
+                  child: OutlinedButton.icon(
+                    onPressed: activateDisabled == null ? _activate : null,
+                    icon: const Icon(LucideIcons.userCheck, size: AppConstants.detailsActionIconSize),
+                    label: const Text('Aktiviraj'),
+                  ),
                 )
               else
                 OutlinedButton.icon(
@@ -297,7 +304,10 @@ class _TransactionList extends StatelessWidget {
             Text('Korisnik još nema transakcija.', style: text?.copyWith(color: secondary))
           else
             for (final transaction in transactions)
-              PanelTransactionRow(transaction: transaction, sent: transaction.senderUserId == user.id),
+              PanelTransactionRow(
+                transaction: transaction,
+                sent: !transaction.isTopUp && transaction.senderUserId == user.id,
+              ),
         ],
       ),
     );

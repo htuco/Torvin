@@ -24,7 +24,7 @@ void main() {
   testWidgets('segment News prikazuje listu, a dodir otvara detalje', (tester) async {
     await pumpAt(tester, api([newsJson()]), '/notifications');
 
-    await tester.tap(find.text('News'));
+    await tester.tap(find.text('Novosti'));
     await tester.pumpAndSettle();
     expect(find.text('Radovi na sistemu'), findsOneWidget);
     expect(find.text('Označi sve').hitTestable(), findsNothing);
@@ -38,7 +38,7 @@ void main() {
   testWidgets('bez obavijesti stoji prazno stanje', (tester) async {
     await pumpAt(tester, api([]), '/notifications');
 
-    await tester.tap(find.text('News'));
+    await tester.tap(find.text('Novosti'));
     await tester.pumpAndSettle();
 
     expect(find.text('Još nema novosti'), findsOneWidget);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/decision_dialog.dart';
@@ -32,7 +32,6 @@ class _ReferenceFormDialog extends StatefulWidget {
   const _ReferenceFormDialog({required this.kind, required this.item, required this.onSave, required this.outcome});
 
   /// Granice iz requesta šifarnika na backendu.
-  static const int nameMaxLength = 50;
   static const int descriptionMaxLength = 200;
   static const int symbolMaxLength = 5;
 
@@ -45,7 +44,7 @@ class _ReferenceFormDialog extends StatefulWidget {
   State<_ReferenceFormDialog> createState() => _ReferenceFormDialogState();
 }
 
-class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiFormState, DecisionState {
+class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiFormState, DecisionState, UnsavedInput {
   late final _code = TextEditingController(text: widget.item?.code);
   late final _name = TextEditingController(text: widget.item?.name);
   late final _symbol = TextEditingController(text: widget.item?.symbol);
@@ -73,7 +72,12 @@ class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiForm
   );
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_code.text, _name.text, _symbol.text, _description.text);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     final kind = widget.kind;
     final adding = widget.item == null;
     final fields = [
@@ -98,8 +102,8 @@ class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiForm
         validator: Validators.combine([
           Validators.required('Naziv je obavezan.'),
           Validators.trimmedMaxLength(
-            _ReferenceFormDialog.nameMaxLength,
-            'Naziv može imati najviše ${_ReferenceFormDialog.nameMaxLength} znakova.',
+            kind.nameMaxLength,
+            'Naziv može imati najviše ${kind.nameMaxLength} znakova.',
           ),
         ]),
         forceErrorText: serverError('name'),

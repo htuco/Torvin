@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -50,7 +50,7 @@ class _MoneyRequestDetailsScreenState extends ConsumerState<MoneyRequestDetailsS
       }
     } on ApiException catch (error) {
       if (mounted) {
-        showTorvinSnackBar(context, error.message);
+        showTorvinSnackBar(context, error.message, isError: true);
       }
     } finally {
       if (mounted) {
@@ -149,6 +149,7 @@ class _MoneyRequestDetailsScreenState extends ConsumerState<MoneyRequestDetailsS
   Widget _details(MoneyRequestResponse request) {
     final note = request.note;
     final reason = request.rejectionReason;
+    final cancellationReason = request.cancellationReason;
     final respondedAt = request.respondedAt;
 
     return ListView(
@@ -157,6 +158,7 @@ class _MoneyRequestDetailsScreenState extends ConsumerState<MoneyRequestDetailsS
         PersonHeaderCard(
           firstName: request.counterpartyFirstName,
           lastName: request.counterpartyLastName,
+          photoKey: request.counterpartyPhotoKey,
           amount: request.amount,
           currency: request.currencyCode,
           statusLabel: request.status.label,
@@ -188,6 +190,8 @@ class _MoneyRequestDetailsScreenState extends ConsumerState<MoneyRequestDetailsS
                 text: DateFormatter.dateTimeComma(respondedAt),
               ),
             if (reason != null) DetailsRow.text(icon: LucideIcons.circleX, label: 'Razlog odbijanja', text: reason),
+            if (cancellationReason != null)
+              DetailsRow.text(icon: LucideIcons.circleX, label: 'Razlog otkazivanja', text: cancellationReason),
           ],
         ),
         ..._actions(request),

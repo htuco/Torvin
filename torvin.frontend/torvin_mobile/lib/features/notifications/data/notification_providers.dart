@@ -10,22 +10,36 @@ import 'notifications_repository.dart';
 final notificationsRepositoryProvider =
     Provider<NotificationsRepository>((ref) => NotificationsRepository(ref.watch(apiClientProvider)));
 
-/// Moje notifikacije, najnovija prva. Argument `true` daje samo nepročitane.
-class NotificationList extends PagedNotifier<NotificationResponse> {
-  NotificationList(this.unreadOnly);
+/// Filter liste: samo nepročitane i tekst iz naslova ili poruke.
+typedef NotificationFilter = ({bool unreadOnly, String fts});
 
-  final bool unreadOnly;
+/// Moje notifikacije, najnovija prva.
+class NotificationList extends PagedNotifier<NotificationResponse> {
+  NotificationList(this.filter);
+
+  final NotificationFilter filter;
 
   @override
   Future<PagedResult<NotificationResponse>> fetchPage(int page) =>
-      ref.read(notificationsRepositoryProvider).getPage(page: page, unreadOnly: unreadOnly);
+      ref.read(notificationsRepositoryProvider).getPage(page: page, unreadOnly: filter.unreadOnly, fts: filter.fts);
 }
 
 final notificationListProvider =
-    AsyncNotifierProvider.autoDispose.family<NotificationList, PagedList<NotificationResponse>, bool>(
+    AsyncNotifierProvider.autoDispose.family<NotificationList, PagedList<NotificationResponse>, NotificationFilter>(
   NotificationList.new,
   retry: noRetry,
 );
+
+/// Raste kad polling nađe novu notifikaciju, pa otvoreni ekrani učitaju nove podatke. Prvo čitanje broja poslije
+/// prijave ga ne mijenja, jer su ekrani tada tek učitani.
+class NewNotifications extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void arrived() => state++;
+}
+
+final newNotificationsProvider = NotifierProvider<NewNotifications, int>(NewNotifications.new);
 
 /// Broj nepročitanih za badge, osvježen pollingom svakih 30 s dok je aplikacija na ekranu. U pozadini polling staje,
 /// a kad se aplikacija vrati, broj se odmah osvježi. Bez prijave ne radi ništa i broj je 0.
@@ -34,10 +48,14 @@ class NotificationPoller extends Notifier<int> {
 
   Timer? _timer;
 
+  /// Broj je bar jednom pročitan u ovoj prijavi.
+  bool _known = false;
+
   @override
   int build() {
     // Nova prijava (ili odjava) pravi poller iznova, pa broj prethodnog korisnika ne ostaje
     final session = ref.watch(authControllerProvider).value;
+    _known = false;
     if (session == null) {
       return 0;
     }
@@ -69,7 +87,12 @@ class NotificationPoller extends Notifier<int> {
     try {
       final count = await ref.read(notificationsRepositoryProvider).unreadCount();
       if (ref.mounted) {
+        final arrived = _known && count > state;
+        _known = true;
         state = count;
+        if (arrived) {
+          ref.read(newNotificationsProvider.notifier).arrived();
+        }
       }
     } on ApiException {
       return;

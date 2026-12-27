@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Zaglavlje taba (1f, 1o): naslov 28/36 lijevo i opciona akcija desno, gore 8, sa strane 24 i 16 do sadržaja. Tab
@@ -21,7 +21,15 @@ class TabHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineMedium)),
+          Expanded(
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontSize: AppConstants.tabTitleSize,
+                height: AppConstants.tabTitleLineHeight / AppConstants.tabTitleSize,
+              ),
+            ),
+          ),
           ?action,
         ],
       ),

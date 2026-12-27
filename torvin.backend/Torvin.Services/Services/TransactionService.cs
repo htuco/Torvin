@@ -34,6 +34,9 @@ public interface ITransactionService
 
     Task<TransactionResponse> GetMineByIdAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<PagedResult<CardMovementResponse>> GetCardMovementsAsync(int cardId, BaseSearchObject search,
+        CancellationToken cancellationToken = default);
+
     Task<TransactionResponse> PayMoneyRequestAsync(int moneyRequestId, MoneyRequestPayRequest request,
         CancellationToken cancellationToken = default);
 
@@ -41,6 +44,9 @@ public interface ITransactionService
         CancellationToken cancellationToken = default);
 
     Task<StandingOrderExecutionStatus?> ExecuteStandingOrderAsync(StandingOrderDue message,
+        CancellationToken cancellationToken = default);
+
+    Task<AdminTransactionResponse> TopUpAsync(int cardId, CardTopUpRequest request,
         CancellationToken cancellationToken = default);
 
     Task<TransactionResponse> SetCategoryAsync(int id, TransactionCategoryAssignRequest request,
@@ -52,8 +58,8 @@ public interface ITransactionService
     Task<AdminTransactionResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 }
 
-// Interni prenos s kartice prijavljenog korisnika na karticu drugog korisnika, prebacivanje balansa izgubljene ili
-// ukradene kartice na svoju karticu, plaćanje prihvaćenog zahtjeva za novac, povrat odobrenog poništenja, izvršenje trajnog naloga (Worker) i historija iz pogleda učesnika. Prenos je u valuti kartice pošiljaoca, a primalac
+// Interni prenos s kartice prijavljenog korisnika na karticu drugog korisnika, prenos između svojih kartica (s izgubljene
+// ili ukradene cijeli balans), plaćanje prihvaćenog zahtjeva za novac, povrat odobrenog poništenja, izvršenje trajnog naloga (Worker) i historija iz pogleda učesnika. Prenos je u valuti kartice pošiljaoca, a primalac
 // mora imati aktivnu karticu u istoj valuti
 public sealed class TransactionService(
     TorvinDbContext context,
@@ -69,7 +75,9 @@ public sealed class TransactionService(
     public const string NotFound = "Transakcija nije pronađena.";
     public const string DateRangeInvalid = "Datum do ne može biti prije datuma od.";
     public const string AmountRangeInvalid = "Iznos do ne može biti manji od iznosa od.";
+    public const string WholeBalanceOnly = "S izgubljene, ukradene ili istekle kartice prebacuje se cijeli balans, bez iznosa.";
     public const string NothingToMove = "Na kartici nema novca za prebacivanje.";
+    public const string TopUpOwnerBlocked = "Račun vlasnika kartice je blokiran, pa se sredstva ne mogu dodati.";
     public const string SameCard = "Odaberite drugu karticu.";
 
     public static string CardNotActive(string last4) => $"Kartica •••• {last4} nije aktivna.";
@@ -140,8 +148,8 @@ public sealed class TransactionService(
             CardService.Conflict, cancellationToken);
     }
 
-    // Cijeli balans izgubljene ili ukradene kartice ide na moju aktivnu karticu iste valute. Izvorna kartica ostaje u
-    // svom statusu s balansom 0, pa je admin može zatvoriti
+    // Prenos na moju drugu aktivnu karticu iste valute: s aktivne iznos po izboru, a s izgubljene ili ukradene cijeli
+    // balans. Prijavljena kartica ostaje u svom statusu s balansom 0, pa je admin može zatvoriti
     public async Task<TransactionResponse> MoveBalanceAsync(int fromCardId, CardBalanceMoveRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -154,11 +162,7 @@ public sealed class TransactionService(
         var fromCard = await OwnCardAsync(userId, fromCardId, cancellationToken)
             ?? throw new NotFoundException(CardService.NotFound);
         CardStateMachine.EnsureCanMoveBalance(fromCard.CardStatus.Code);
-        if (fromCard.Balance <= 0)
-        {
-            throw new BusinessException(NothingToMove);
-        }
-
+        var amount = AmountToMove(fromCard, request.Amount);
         if (request.ToCardId == fromCard.Id)
         {
             throw ValidationException.ForField("toCardId", SameCard);
@@ -176,11 +180,10 @@ public sealed class TransactionService(
             throw ValidationException.ForField("toCardId", CurrencyMismatch(fromCard.Currency.Code));
         }
 
-        var amount = fromCard.Balance;
         var transaction = await NewTransactionAsync(fromCard, toCard, amount, TransactionTypeCodes.OwnCardTransfer,
             cancellationToken);
         return await PostAsync(dbTransaction, transaction, fromCard, toCard, string.Create(CultureInfo.InvariantCulture,
-            $"Prebacivanje balansa {amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} ({fromCard.CardStatus.Name}) na karticu •••• {toCard.Last4Digits}."),
+            $"Prebacivanje {amount:0.00} {fromCard.Currency.Code} s kartice •••• {fromCard.Last4Digits} ({fromCard.CardStatus.Name}) na karticu •••• {toCard.Last4Digits}."),
             CardService.Conflict, cancellationToken);
     }
 
@@ -266,10 +269,7 @@ public sealed class TransactionService(
 
         // Provjereno i pri podnošenju, ali se ovdje vraća novac, pa se ne oslanja na stanje od prije nekoliko dana
         var original = reversal.Transaction;
-        if (original.TransactionStatus.Code != TransactionStatusCodes.Completed)
-        {
-            throw new BusinessException(ReversalRequestService.NotReversible);
-        }
+        TransactionStateMachine.EnsureCanChange(original.TransactionStatus.Code, TransactionStatusCodes.Reversed);
 
         var fromCard = await ReversalCardAsync(original.ReceiverCardId, cancellationToken);
         var toCard = await ReversalCardAsync(original.SenderCardId, cancellationToken);
@@ -401,6 +401,59 @@ public sealed class TransactionService(
         return StandingOrderExecutionStatus.Succeeded;
     }
 
+    // Admin dodaje novac na aktivnu karticu. Kartice pošiljaoca nema, pa ne ide kroz BookAsync, ali pravila su ista:
+    // balans, transakcija i audit su jedna DB transakcija, a događaj ide poslije Commit. Blokada računa blokira i kartice,
+    // ali ih admin može deblokirati prije računa, pa se vlasnik provjerava posebno
+    public async Task<AdminTransactionResponse> TopUpAsync(int cardId, CardTopUpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Money.IsValidAmount(request.Amount))
+        {
+            throw ValidationException.ForField("amount", Money.InvalidAmount);
+        }
+
+        // Dužina se provjerava i poslije Trim, da razmaci ne prođu kao razlog
+        var reason = (request.Reason ?? "").Trim();
+        if (reason.Length < CardTopUpRequest.ReasonMinLength)
+        {
+            throw ValidationException.ForField("reason", CardTopUpRequest.ReasonLengthMessage);
+        }
+
+        await using var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        var card = await context.Cards.Include(c => c.CardStatus).Include(c => c.Currency)
+            .FirstOrDefaultAsync(c => c.Id == cardId, cancellationToken)
+            ?? throw new NotFoundException(CardService.NotFound);
+        if (card.CardStatus.Code != CardStatusCodes.Active)
+        {
+            throw new BusinessException(CardNotActive(card.Last4Digits));
+        }
+
+        if (!await context.Users.AnyAsync(u => u.Id == card.UserId && u.IsActive, cancellationToken))
+        {
+            throw new BusinessException(TopUpOwnerBlocked);
+        }
+
+        var transaction = await NewTransactionAsync(card, card, request.Amount, TransactionTypeCodes.TopUp, cancellationToken);
+        transaction.SenderCardId = null;
+        transaction.Note = reason;
+
+        var oldValues = new { CardBalance = card.Balance.ToString("0.00", CultureInfo.InvariantCulture) };
+        card.Balance += request.Amount;
+        context.Transactions.Add(transaction);
+        await SaveAsync(CardService.Conflict, cancellationToken);
+
+        audit.Add(AuditActions.CardTopUp, nameof(Transaction), transaction.Id, currentUser.UserId, oldValues,
+            new { CardBalance = card.Balance.ToString("0.00", CultureInfo.InvariantCulture) },
+            string.Create(CultureInfo.InvariantCulture,
+                $"Dopuna {request.Amount:0.00} {card.Currency.Code} na karticu •••• {card.Last4Digits}. Razlog: {reason}"));
+        await SaveAsync(CardService.Conflict, cancellationToken);
+        await dbTransaction.CommitAsync(cancellationToken);
+
+        await PublishCompletedAsync(transaction, card.Currency.Code, cancellationToken);
+        return await GetByIdAsync(transaction.Id, cancellationToken);
+    }
+
     public Task<PagedResult<TransactionResponse>> GetMineAsync(TransactionSearchObject search,
         CancellationToken cancellationToken = default)
     {
@@ -420,6 +473,57 @@ public sealed class TransactionService(
             .ThenByDescending(r => r.Transaction.Id)
             .Select(ToResponse)
             .ToPagedResultAsync(search, cancellationToken);
+    }
+
+    // Historija kartice: transakcije i štednja zajedno, jer oboje mijenja njen balans. Baza spoji i poreda samo ključeve
+    // i vrati jednu stranicu, pa se redovi čitaju s još najviše dva upita, bez obzira na veličinu stranice
+    public async Task<PagedResult<CardMovementResponse>> GetCardMovementsAsync(int cardId, BaseSearchObject search,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        if (!await context.Cards.AnyAsync(c => c.Id == cardId && c.UserId == userId, cancellationToken))
+        {
+            throw new NotFoundException(CardService.NotFound);
+        }
+
+        // Pokreti obrisanog cilja su i dalje promijenili balans
+        var onCard = context.SavingsMovements.IgnoreQueryFilters().AsNoTracking().Where(m => m.CardId == cardId);
+        var savings = onCard;
+        if (!string.IsNullOrWhiteSpace(search.Fts))
+        {
+            var fts = search.Fts.Trim();
+            savings = savings.Where(m => m.SavingsGoal.Name.Contains(fts));
+        }
+
+        var keys = await Filter(Mine(userId), new TransactionSearchObject { CardId = cardId, Fts = search.Fts }, userId)
+            .Select(t => new { t.CreatedAt, IsSavings = false, t.Id })
+            .Concat(savings.Select(m => new { m.CreatedAt, IsSavings = true, m.Id }))
+            .OrderByDescending(k => k.CreatedAt).ThenByDescending(k => k.IsSavings).ThenByDescending(k => k.Id)
+            .ToPagedResultAsync(search, cancellationToken);
+
+        var transactionIds = keys.Items.Where(k => !k.IsSavings).Select(k => k.Id).ToList();
+        var savingsIds = keys.Items.Where(k => k.IsSavings).Select(k => k.Id).ToList();
+        var transactions = transactionIds.Count == 0
+            ? []
+            : await WithMySide(Mine(userId).Where(t => transactionIds.Contains(t.Id)), userId, cardId)
+                .Select(ToResponse)
+                .ToDictionaryAsync(t => t.Id, cancellationToken);
+        var movements = savingsIds.Count == 0
+            ? []
+            : await onCard.Where(m => savingsIds.Contains(m.Id))
+                .Select(m => new
+                {
+                    m.Id,
+                    Response = new CardSavingsResponse(m.SavingsGoal.IsDeleted ? null : m.SavingsGoalId, m.SavingsGoal.Name,
+                        m.Type, m.Amount, m.Card.Currency.Code, m.CreatedAt),
+                })
+                .ToDictionaryAsync(m => m.Id, m => m.Response, cancellationToken);
+
+        return new PagedResult<CardMovementResponse>(
+            [.. keys.Items.Select(k => k.IsSavings
+                ? new CardMovementResponse(null, movements[k.Id])
+                : new CardMovementResponse(transactions[k.Id], null))],
+            keys.TotalCount, keys.Page, keys.PageSize);
     }
 
     // Pošiljalac dodjeljuje kategoriju svom trošku i poslije prenosa, jer plaćanje zahtjeva i trajni nalog nastaju bez
@@ -549,7 +653,8 @@ public sealed class TransactionService(
             return AuthService.AccountBlocked;
         }
 
-        if (fromCard.CardStatus.Code != CardStatusCodes.Active)
+        // Kad Worker krene poslije pauze, nalog i istek iste kartice obrađuju dva consumera, pa nalog može stići prvi
+        if (fromCard.CardStatus.Code != CardStatusCodes.Active || CardService.IsPastExpiry(fromCard))
         {
             return CardNotActive(fromCard.Last4Digits);
         }
@@ -574,6 +679,29 @@ public sealed class TransactionService(
         audit.Add(AuditActions.StandingOrderStatusChanged, nameof(StandingOrder), order.Id, null,
             new { Status = order.Status.ToString() }, new { Status = toStatus.ToString() }, description);
         order.Status = toStatus;
+    }
+
+    private static decimal AmountToMove(Card fromCard, decimal? requested)
+    {
+        if (CardStateMachine.MovesWholeBalance(fromCard.CardStatus.Code))
+        {
+            // Poslan iznos se odbija, da korisnik ne misli da je prebacio samo dio
+            if (requested is not null)
+            {
+                throw ValidationException.ForField("amount", WholeBalanceOnly);
+            }
+
+            return fromCard.Balance > 0 ? fromCard.Balance : throw new BusinessException(NothingToMove);
+        }
+
+        if (requested is not { } amount || !Money.IsValidAmount(amount))
+        {
+            throw ValidationException.ForField("amount", Money.InvalidAmount);
+        }
+
+        return amount <= fromCard.Balance
+            ? amount
+            : throw ValidationException.ForField("amount", InsufficientFunds(fromCard.Last4Digits));
     }
 
     private Task<Card?> OwnCardAsync(int userId, int cardId, CancellationToken cancellationToken) =>
@@ -760,9 +888,9 @@ public sealed class TransactionService(
             query = query.Where(t => (t.Note != null && t.Note.Contains(fts))
                 || t.ReferenceNumber.Contains(fts)
                 || (t.SenderUserId == userId
-                    ? t.ReceiverUser.FirstName.Contains(fts) || t.ReceiverUser.LastName.Contains(fts)
+                    ? (t.ReceiverUser.FirstName + " " + t.ReceiverUser.LastName).Contains(fts)
                         || t.ReceiverUser.Username.Contains(fts)
-                    : t.SenderUser.FirstName.Contains(fts) || t.SenderUser.LastName.Contains(fts)
+                    : (t.SenderUser.FirstName + " " + t.SenderUser.LastName).Contains(fts)
                         || t.SenderUser.Username.Contains(fts)));
         }
 
@@ -869,11 +997,13 @@ public sealed class TransactionService(
             t.SenderUserId,
             t.SenderUser.FirstName,
             t.SenderUser.LastName,
+            t.SenderUser.PhotoKey,
             t.SenderCardId,
             t.SenderCard != null ? t.SenderCard.Last4Digits : null,
             t.ReceiverUserId,
             t.ReceiverUser.FirstName,
             t.ReceiverUser.LastName,
+            t.ReceiverUser.PhotoKey,
             t.ReceiverCardId,
             t.ReceiverCard != null ? t.ReceiverCard.Last4Digits : null,
             context.TransactionAnomalies.Where(a => a.TransactionId == t.Id && a.IsAnomaly)
@@ -884,7 +1014,7 @@ public sealed class TransactionService(
     // Transakcija i strana s koje je gledam. Prenos između mojih kartica ima mene i kao pošiljaoca i kao primaoca, pa
     // je moja strana pošiljalac kad sam poslao i (ako lista ima filter kartice) kad je ta kartica kartica pošiljaoca.
     // Na izvornoj kartici je tako poslano, a na ciljnoj primljeno. Kod prenosa drugom korisniku to je isto kao
-    // "ja sam pošiljalac"
+    // "ja sam pošiljalac". Dopuna je uvijek primljena, iako je vlasnik upisan i kao pošiljalac
     private sealed class MyTransaction
     {
         public Transaction Transaction { get; init; } = null!;
@@ -895,7 +1025,8 @@ public sealed class TransactionService(
         query.Select(t => new MyTransaction
         {
             Transaction = t,
-            Sent = t.SenderUserId == userId && (cardId == null || t.SenderCardId == cardId),
+            Sent = t.SenderUserId == userId && t.TransactionType.Code != TransactionTypeCodes.TopUp
+                && (cardId == null || t.SenderCardId == cardId),
         });
 
     // Polja zavise od strane (smjer, moja kartica, druga strana), pa projekcija ide ručno, i dalje u jednom upitu
@@ -919,6 +1050,7 @@ public sealed class TransactionService(
         r.Sent ? r.Transaction.ReceiverUserId : r.Transaction.SenderUserId,
         r.Sent ? r.Transaction.ReceiverUser.FirstName : r.Transaction.SenderUser.FirstName,
         r.Sent ? r.Transaction.ReceiverUser.LastName : r.Transaction.SenderUser.LastName,
+        r.Sent ? r.Transaction.ReceiverUser.PhotoKey : r.Transaction.SenderUser.PhotoKey,
         r.Sent
             ? (r.Transaction.ReceiverCard != null ? r.Transaction.ReceiverCard.Last4Digits : null)
             : (r.Transaction.SenderCard != null ? r.Transaction.SenderCard.Last4Digits : null),

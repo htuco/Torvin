@@ -27,3 +27,12 @@ final newsDetailsProvider = FutureProvider.autoDispose.family<NewsResponse, int>
   (ref, id) async => NewsResponse.fromJson((await ref.read(apiClientProvider).get('/news/$id'))!),
   retry: noRetry,
 );
+
+/// Koliko novosti stoji u karuselu na Početnoj.
+const latestNewsCount = 3;
+
+/// Najnovije obavijesti za karusel na Početnoj.
+final latestNewsProvider = FutureProvider.autoDispose<List<NewsResponse>>((ref) async {
+  final json = await ref.read(apiClientProvider).get('/news', query: {'page': 1, 'pageSize': latestNewsCount});
+  return PagedResult.fromJson(json!, NewsResponse.fromJson).items;
+}, retry: noRetry);

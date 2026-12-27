@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -85,7 +85,6 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with ApiF
               key: _emailField,
               controller: _email,
               label: 'Email',
-              hint: 'ime@domena.ba',
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               onChanged: clearServerError,

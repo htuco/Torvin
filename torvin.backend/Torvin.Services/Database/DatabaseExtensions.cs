@@ -10,9 +10,6 @@ namespace Torvin.Services.Database;
 
 public static class DatabaseExtensions
 {
-    // SQL Server kontejner ima samo sa korisnika, a njegova lozinka je SQL_SA_PASSWORD
-    private const string DatabaseUser = "sa";
-
     public static IServiceCollection AddTorvinDatabase(this IServiceCollection services)
     {
         services.AddSingleton<AuditFieldsInterceptor>();
@@ -41,7 +38,7 @@ public static class DatabaseExtensions
         {
             DataSource = $"{database.Host},{database.Port}",
             InitialCatalog = database.Name,
-            UserID = DatabaseUser,
+            UserID = database.User,
             Password = database.Password,
             // Lokalni SQL Server kontejner ima samopotpisan certifikat
             TrustServerCertificate = true,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_desktop/shared/filter_bar.dart';
@@ -31,13 +31,29 @@ void main() {
     expect(find.byTooltip('Obriši pretragu'), findsNothing);
   });
 
+  testWidgets('kad ekran obriše tekst, pretraga koja još čeka se otkaže', (tester) async {
+    final searches = <String>[];
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await pumpBar(tester, [
+      Expanded(child: FilterSearchField(controller: controller, hint: 'Pretraga', onSearch: searches.add)),
+    ]);
+
+    await tester.enterText(find.byType(TextField), 'amra');
+    await tester.pump(const Duration(milliseconds: 100));
+    controller.clear();
+    await tester.pump(SearchDebounce.delay);
+
+    expect(searches, isEmpty);
+  });
+
   testWidgets('pretraga ne prima više od 100 znakova, kao server', (tester) async {
     await pumpBar(tester, [Expanded(child: FilterSearchField(hint: 'Pretraga', onSearch: (_) {}))]);
 
     await tester.enterText(find.byType(TextField), 'a' * 120);
-    await tester.pump(FilterSearchField.delay);
+    await tester.pump(SearchDebounce.delay);
 
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text.length, FilterSearchField.maxLength);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text.length, SearchDebounce.maxLength);
   });
 
   testWidgets('padajuća lista vraća izbor, i "Svi" kao null', (tester) async {

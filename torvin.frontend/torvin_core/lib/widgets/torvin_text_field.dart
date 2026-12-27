@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_constants.dart';
@@ -15,6 +15,7 @@ class TorvinTextField extends FormField<String> {
     super.key,
     required String label,
     required TextEditingController controller,
+    FocusNode? focusNode,
     String? hint,
     String? helper,
     FormFieldValidator<String>? validator,
@@ -41,6 +42,8 @@ class TorvinTextField extends FormField<String> {
     Widget? labelAction,
     // Ivica greške bez poruke ispod polja, kad poruka stoji na drugom mjestu (okvir greške prijave)
     bool highlightError = false,
+    // Ivica fokusa i bez fokusa, kad polje ima vrijednost koja već važi (iznos u QR kodu)
+    bool highlighted = false,
     super.enabled,
   }) : super(
           initialValue: controller.text,
@@ -82,6 +85,7 @@ class TorvinTextField extends FormField<String> {
                 const SizedBox(height: AppConstants.spacingSM),
                 TextField(
                   controller: controller,
+                  focusNode: focusNode,
                   enabled: enabled,
                   obscureText: obscureText,
                   minLines: minLines,
@@ -121,7 +125,7 @@ class TorvinTextField extends FormField<String> {
                         : null,
                     suffixIcon: suffix,
                     // Greška ne ide u Material red ispod polja nego u `FieldNote`, pa se ivica bira ovdje
-                    enabledBorder: hasError ? inputTheme.errorBorder : null,
+                    enabledBorder: hasError ? inputTheme.errorBorder : (highlighted ? inputTheme.focusedBorder : null),
                     focusedBorder: hasError ? inputTheme.focusedErrorBorder : null,
                   ),
                 ),

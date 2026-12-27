@@ -198,7 +198,8 @@ public partial class CardServiceTests
         Assert.Equal(QueueNames.CardStatus, queue);
         Assert.Equal((created.Id, CardStatusCodes.Pending, CardStatusCodes.Active, fixture.Owner.Id),
             (changed.CardId, changed.OldStatusCode, changed.NewStatusCode, changed.ChangedByUserId));
-        var audit = await fixture.Context.AuditLogs.SingleAsync(a => a.EntityId == created.Id);
+        Assert.Equal(1, await fixture.Context.AuditLogs.CountAsync(a => a.EntityId == created.Id && a.Action == AuditActions.CardCreated));
+        var audit = await fixture.Context.AuditLogs.SingleAsync(a => a.EntityId == created.Id && a.Action != AuditActions.CardCreated);
         Assert.Equal(AuditActions.CardStatusChanged, audit.Action);
         Assert.Equal("""{"Status":"Pending"}""", audit.OldValues);
         Assert.Equal("""{"Status":"Active"}""", audit.NewValues);
@@ -218,8 +219,9 @@ public partial class CardServiceTests
         await fixture.Service.ReportAsync(created.Id, new CardReportRequest { Reason = CardReportReason.Lost });
 
         var entries = await fixture.Context.AuditLogs.Where(a => a.EntityId == created.Id).ToListAsync();
-        var values = entries.SelectMany(a => new[] { a.OldValues!, a.NewValues! }).ToList();
-        Assert.Equal(8, values.Count);
+        // Dodavanje nema staru vrijednost
+        var values = entries.SelectMany(a => new[] { a.OldValues, a.NewValues }).OfType<string>().ToList();
+        Assert.Equal(9, values.Count);
         Assert.All(values, json =>
         {
             Assert.Equal(["Status"], JsonDocument.Parse(json).RootElement.EnumerateObject().Select(p => p.Name));
@@ -293,6 +295,58 @@ public partial class CardServiceTests
         }
 
         Assert.Equal(CardStatusCodes.Active, (await fixture.Context.Cards.Include(c => c.CardStatus).SingleAsync()).CardStatus.Code);
+    }
+
+    [Fact]
+    public async Task SetDefault_MovesTheFlagAndWritesAudit()
+    {
+        var fixture = await NewFixtureAsync();
+        var first = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, isDefault: true, last4: "0001");
+        var second = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, last4: "0002");
+        fixture.ActAs(fixture.Owner);
+
+        var response = await fixture.Service.SetDefaultAsync(second.Id);
+
+        Assert.True(response.IsDefault);
+        Assert.False(first.IsDefault);
+        Assert.Single(fixture.Context.AuditLogs.Where(a => a.Action == AuditActions.CardDefaultChanged));
+    }
+
+    [Fact]
+    public async Task SetDefault_ForeignCard_IsNotFound()
+    {
+        var fixture = await NewFixtureAsync();
+        var foreign = await AddCardAsync(fixture, fixture.Other, CardStatusCodes.Active);
+        fixture.ActAs(fixture.Owner);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => fixture.Service.SetDefaultAsync(foreign.Id));
+        Assert.False(foreign.IsDefault);
+    }
+
+    [Fact]
+    public async Task SetDefault_BlockedCard_IsRejected()
+    {
+        var fixture = await NewFixtureAsync();
+        var blocked = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Blocked);
+        fixture.ActAs(fixture.Owner);
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.SetDefaultAsync(blocked.Id));
+
+        Assert.Equal(CardService.OnlyActiveDefault, exception.Message);
+    }
+
+    [Fact]
+    public async Task GetMine_FiltersByCurrency()
+    {
+        var fixture = await NewFixtureAsync();
+        await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, last4: "0001");
+        var other = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active, last4: "0002");
+        other.CurrencyId = 2;
+        await fixture.Context.SaveChangesAsync();
+
+        var page = await fixture.Service.GetMineAsync(new() { CurrencyId = 2 });
+
+        Assert.Equal("0002", page.Items.Single().Last4Digits);
     }
 
     [Fact]
@@ -451,7 +505,7 @@ public partial class CardServiceTests
     }
 
     [Fact]
-    public async Task Report_OfCardBlockedByAdmin_IsAllowed_AndNoLongerMarked()
+    public async Task Report_OfCardBlockedByAdmin_IsRejected_UntilAdminDecides()
     {
         var fixture = await NewFixtureAsync();
         var card = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active);
@@ -460,11 +514,87 @@ public partial class CardServiceTests
             new CardStatusChangeRequest { CardStatusId = await StatusIdAsync(fixture, CardStatusCodes.Blocked), Reason = "Provjera." });
         fixture.ActAs(fixture.Owner);
 
+        // Prijavljena kartica dozvoljava prebacivanje balansa, pa bi vlasnik prijavom zaobišao blokadu
+        var report = new CardReportRequest { Reason = CardReportReason.Lost };
+        var exception = await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.ReportAsync(card.Id, report));
+        Assert.Equal(CardService.BlockedByAdmin, exception.Message);
+        Assert.Equal(CardStatusCodes.Blocked, (await fixture.Service.GetMineByIdAsync(card.Id)).CardStatusCode);
+
+        // Administrator je može označiti kao izgubljenu, pa novac nije zarobljen. Oznaka blokade tada više ne važi
+        fixture.ActAs(fixture.Admin, AppRoles.Admin);
+        var lost = await fixture.Service.ChangeStatusAsync(card.Id,
+            new CardStatusChangeRequest { CardStatusId = await StatusIdAsync(fixture, CardStatusCodes.Lost), Reason = "Izgubljena." });
+        Assert.Equal(CardStatusCodes.Lost, lost.CardStatusCode);
+        Assert.False(lost.IsBlockedByAdmin);
+    }
+
+    // Vlasnik je sam blokirao karticu, a admin tu blokadu preuzme. Drugi put nema šta preuzeti
+    [Fact]
+    public async Task AdminTakesOverOwnerBlock_SoOwnerCannotUnblockOrReport()
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active);
+        await fixture.Service.BlockAsync(card.Id);
+        var request = new CardStatusChangeRequest
+        {
+            CardStatusId = await StatusIdAsync(fixture, CardStatusCodes.Blocked), Reason = "Sumnjiva aktivnost.",
+        };
+
+        fixture.ActAs(fixture.Admin, AppRoles.Admin);
+        var taken = await fixture.Service.ChangeStatusAsync(card.Id, request);
+        var again = await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.ChangeStatusAsync(card.Id, request));
+        fixture.ActAs(fixture.Owner);
+        var unblock = await Assert.ThrowsAsync<BusinessException>(() => fixture.Service.UnblockAsync(card.Id));
+        var report = await Assert.ThrowsAsync<BusinessException>(
+            () => fixture.Service.ReportAsync(card.Id, new CardReportRequest { Reason = CardReportReason.Stolen }));
+
+        Assert.True(taken.IsBlockedByAdmin);
+        Assert.Equal(CardStateMachine.SameStatus, again.Message);
+        Assert.Equal((CardService.BlockedByAdmin, CardService.BlockedByAdmin), (unblock.Message, report.Message));
+    }
+
+    // Kod koji je ostao važeći poslije aktivacije ne smije vratiti blokiranu karticu u upotrebu
+    [Fact]
+    public async Task Verify_BlockedCardWithValidCode_IsRejected()
+    {
+        var fixture = await NewFixtureAsync();
+        var created = await fixture.Service.CreateAsync(Insert());
+        var card = await fixture.Context.Cards.SingleAsync(c => c.Id == created.Id);
+        card.CardStatusId = await StatusIdAsync(fixture, CardStatusCodes.Blocked);
+        await fixture.Context.SaveChangesAsync();
+        fixture.Context.ChangeTracker.Clear();
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(
+            () => fixture.Service.VerifyAsync(created.Id, new CardVerifyRequest { Code = LastCode(fixture) }));
+
+        Assert.Equal(CardService.OnlyPendingIsActivated, exception.Message);
+        Assert.Equal(CardStatusCodes.Blocked, (await fixture.Service.GetMineByIdAsync(created.Id)).CardStatusCode);
+    }
+
+    // Stara blokada administratora ne smeta kad ju je on uklonio, ni kad je karticu kasnije blokirao vlasnik
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Report_AfterAdminUnblocked_IsAllowed(bool blockedByOwner)
+    {
+        var fixture = await NewFixtureAsync();
+        var card = await AddCardAsync(fixture, fixture.Owner, CardStatusCodes.Active);
+        fixture.ActAs(fixture.Admin, AppRoles.Admin);
+        foreach (var status in new[] { CardStatusCodes.Blocked, CardStatusCodes.Active })
+        {
+            await fixture.Service.ChangeStatusAsync(card.Id,
+                new CardStatusChangeRequest { CardStatusId = await StatusIdAsync(fixture, status), Reason = "Provjera." });
+        }
+
+        fixture.ActAs(fixture.Owner);
+        if (blockedByOwner)
+        {
+            await fixture.Service.BlockAsync(card.Id);
+        }
+
         var reported = await fixture.Service.ReportAsync(card.Id, new CardReportRequest { Reason = CardReportReason.Lost });
 
-        // Oznaka važi samo dok je kartica blokirana, a prijava gubitka je dozvoljena i poslije blokade administratora
         Assert.Equal(CardStatusCodes.Lost, reported.CardStatusCode);
-        Assert.False(reported.IsBlockedByAdmin);
     }
 
     [Fact]

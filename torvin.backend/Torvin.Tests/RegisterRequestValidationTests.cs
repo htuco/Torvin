@@ -1,20 +1,33 @@
 using System.ComponentModel.DataAnnotations;
 using Torvin.Model.Requests;
+using Torvin.Model.Validation;
 
 namespace Torvin.Tests;
 
 public class RegisterRequestValidationTests
 {
-    private static List<ValidationResult> Validate(string? phone)
+    private static List<ValidationResult> Validate(string? phone, string email = "amina@torvin.local")
     {
         var request = new RegisterRequest
         {
-            FirstName = "Amina", LastName = "Hodžić", Username = "amina", Email = "amina@torvin.local",
+            FirstName = "Amina", LastName = "Hodžić", Username = "amina", Email = email,
             PhoneNumber = phone, Password = "Torvin.2026!", ConfirmPassword = "Torvin.2026!",
         };
         var results = new List<ValidationResult>();
         Validator.TryValidateObject(request, new ValidationContext(request), results, validateAllProperties: true);
         return results;
+    }
+
+    // Isto pravilo kao forma: domena mora imati tačku
+    [Theory]
+    [InlineData("a@b")]
+    [InlineData("amina torvin.local")]
+    [InlineData("amina@@torvin.local")]
+    public void InvalidEmail_GetsFormatMessage(string email)
+    {
+        var error = Assert.Single(Validate(null, email));
+
+        Assert.Equal(EmailFormatAttribute.InvalidEmail, error.ErrorMessage);
     }
 
     [Theory]

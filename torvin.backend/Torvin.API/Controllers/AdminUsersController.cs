@@ -12,7 +12,7 @@ namespace Torvin.API.Controllers;
 // Obje akcije vraćaju osvježen detalj
 [ApiController]
 [Route("admin/users")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminUsersController(IUserService userService) : ControllerBase
 {
     [HttpGet]
@@ -24,7 +24,7 @@ public sealed class AdminUsersController(IUserService userService) : ControllerB
         userService.GetByIdAsync(id, cancellationToken);
 
     [HttpPost("{id:int}/block")]
-    public Task<UserDetailResponse> Block(int id, UserBlockRequest request, CancellationToken cancellationToken) =>
+    public Task<UserDetailResponse> Block(int id, ReasonRequest request, CancellationToken cancellationToken) =>
         userService.BlockAsync(id, request, cancellationToken);
 
     [HttpPost("{id:int}/activate")]

@@ -3,6 +3,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import '../../../shared/admin_transaction_response.dart';
 import '../../../shared/panel_pager.dart';
+import '../../audit/data/audit_labels.dart';
 import '../../audit/data/admin_audit_repository.dart';
 import '../../transactions/data/transaction_providers.dart';
 import 'admin_cards_repository.dart';
@@ -47,7 +48,7 @@ class CardFilter {
 class CardFilterNotifier extends Notifier<CardFilter> {
   @override
   CardFilter build() {
-    ref.watch(authControllerProvider.select((auth) => auth.value?.token));
+    ref.watch(signInCountProvider);
     return const CardFilter();
   }
 
@@ -107,14 +108,19 @@ final cardCountProvider = FutureProvider.autoDispose<int>(
 );
 
 /// Kartica čiji su detalji otvoreni desno; `null` kad panel nije otvoren.
+///
+/// Nije `autoDispose`, jer je Anomalije postave prije nego što se ovaj ekran otvori. Traje jednu prijavu.
 class SelectedCard extends Notifier<int?> {
   @override
-  int? build() => null;
+  int? build() {
+    ref.watch(signInCountProvider);
+    return null;
+  }
 
   void select(int? id) => state = id;
 }
 
-final selectedCardProvider = NotifierProvider.autoDispose<SelectedCard, int?>(SelectedCard.new);
+final selectedCardProvider = NotifierProvider<SelectedCard, int?>(SelectedCard.new);
 
 /// Detalji jedne kartice i promjena statusa. Server vraća karticu s novim statusom, pa se panel i red tabele
 /// mijenjaju bez ponovnog učitavanja liste, a historija se čita ponovo.
@@ -134,6 +140,14 @@ class CardDetail extends AsyncNotifier<CardResponse> {
     state = AsyncData(card);
     ref.read(cardListProvider.notifier).replace(card);
     ref.invalidate(cardHistoryProvider);
+  }
+
+  Future<void> topUp({required int amountCents, required String reason}) async {
+    await ref.read(adminCardsRepositoryProvider).topUp(id, amountCents: amountCents, reason: reason);
+    if (ref.mounted) {
+      reload();
+      ref.invalidate(cardTransactionsProvider);
+    }
   }
 
   /// Ponovo učita karticu, tabelu i historiju, npr. kad je drugi administrator već promijenio status.
@@ -162,12 +176,19 @@ final cardTransactionsProvider = FutureProvider.autoDispose.family<PagedResult<A
 /// Jedna promjena statusa kartice, s nazivima iz šifarnika umjesto kodova iz audit traga.
 class CardStatusChange {
   const CardStatusChange({
+    required this.action,
     required this.from,
     required this.to,
     required this.description,
     required this.actor,
     required this.createdAt,
+    this.isActorSystemAdmin = false,
+    this.isSystem = false,
+    this.actorPhotoKey,
   });
+
+  /// Naziv akcije, za zapis koji ne mijenja status (primarna kartica).
+  final String action;
 
   /// `null` kad zapis nema stari status.
   final String? from;
@@ -175,6 +196,11 @@ class CardStatusChange {
   final String? description;
   final String actor;
   final DateTime createdAt;
+  final bool isActorSystemAdmin;
+
+  /// Promjenu je uradio sistem (istek), pa nema osobe ni slike.
+  final bool isSystem;
+  final String? actorPhotoKey;
 }
 
 /// Historija statusa je u audit tragu, u kojem su kodovi statusa.
@@ -183,18 +209,25 @@ final cardHistoryProvider = FutureProvider.autoDispose.family<PagedResult<CardSt
   key,
 ) async {
   final repository = ref.read(adminAuditRepositoryProvider);
-  final statuses = await ref.watch(cardStatusesProvider.future);
-  final logs = await repository.getForCard(key.cardId, page: key.page, pageSize: PanelPager.pageSize);
+  final statusesLoad = ref.watch(cardStatusesProvider.future);
+  final logsLoad = repository.getForCard(key.cardId, page: key.page, pageSize: PanelPager.pageSize);
+  // `Future.wait` baci samu grešku servera, a `.wait` nad zapisom bi je umotao pa bi se poruka izgubila
+  await Future.wait([statusesLoad, logsLoad]);
+  final (statuses, logs) = (await statusesLoad, await logsLoad);
   final names = {for (final status in statuses) status.code: status.name};
   return PagedResult(
     items: [
       for (final log in logs.items)
         CardStatusChange(
+          action: AuditLabels.actions[log.action] ?? log.action,
           from: names[log.oldValues['Status']],
           to: names[log.newValues['Status']],
           description: log.description,
           actor: log.actor,
           createdAt: log.createdAt,
+          isActorSystemAdmin: log.isActorSystemAdmin,
+          isSystem: log.isSystem,
+          actorPhotoKey: log.actorPhotoKey,
         ),
     ],
     totalCount: logs.totalCount,

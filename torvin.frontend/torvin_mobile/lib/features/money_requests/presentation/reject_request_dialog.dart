@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Odbijanje zahtjeva uvijek ima razlog (upute §7.2), jer ga podnosilac vidi u notifikaciji i detaljima. Dijalog sam

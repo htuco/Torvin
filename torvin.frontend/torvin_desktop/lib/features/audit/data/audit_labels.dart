@@ -1,5 +1,6 @@
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../anomalies/data/anomaly_response.dart';
 import 'audit_log_response.dart';
 
 /// Jedna promijenjena vrijednost iz audit zapisa, spremna za prikaz.
@@ -10,9 +11,14 @@ abstract final class AuditLabels {
   static const String none = '—';
 
   static const Map<String, String> actions = {
+    'CardCreated': 'Kartica dodana',
+    'MoneyRequestCreated': 'Zahtjev poslan',
+    'StandingOrderCreated': 'Nalog zakazan',
+    'SavingsGoalCreated': 'Cilj štednje dodan',
     'CardBlocked': 'Kartica blokirana',
     'CardStatusChanged': 'Status kartice',
     'TransactionCompleted': 'Transakcija izvršena',
+    'CardTopUp': 'Dopuna kartice',
     'MoneyRequestStatusChanged': 'Status zahtjeva',
     'ReversalRequested': 'Poništenje zatraženo',
     'ReversalCancelled': 'Poništenje otkazano',
@@ -20,10 +26,25 @@ abstract final class AuditLabels {
     'ReversalRejected': 'Poništenje odbijeno',
     'StandingOrderStatusChanged': 'Status naloga',
     'StandingOrderUpdated': 'Nalog izmijenjen',
+    'CardDefaultChanged': 'Primarna kartica',
     'SavingsDeposit': 'Uplata na štednju',
     'SavingsWithdrawal': 'Povlačenje štednje',
-    'UserDeactivated': 'Korisnik blokiran',
-    'UserActivated': 'Korisnik aktiviran',
+    // Isti kod za korisnika i za administratora
+    'UserDeactivated': 'Račun blokiran',
+    'UserActivated': 'Račun aktiviran',
+    'UserRegistered': 'Račun registrovan',
+    'ProfileUpdated': 'Profil izmijenjen',
+    'PasswordChanged': 'Lozinka promijenjena',
+    'PasswordReset': 'Lozinka resetovana',
+    'AdministratorCreated': 'Administrator dodan',
+    'AdministratorPasswordReset': 'Nova lozinka admina',
+    'AnomalyReviewed': 'Anomalija pregledana',
+    'NewsCreated': 'Obavijest dodana',
+    'NewsUpdated': 'Obavijest izmijenjena',
+    'NewsDeleted': 'Obavijest obrisana',
+    'ReferenceCreated': 'Šifarnik: dodavanje',
+    'ReferenceUpdated': 'Šifarnik: izmjena',
+    'ReferenceDeleted': 'Šifarnik: brisanje',
   };
 
   static const String card = 'Card';
@@ -36,22 +57,47 @@ abstract final class AuditLabels {
     'ReversalRequest': 'Poništenje',
     'StandingOrder': 'Trajni nalog',
     'SavingsGoal': 'Cilj štednje',
+    'TransactionAnomaly': 'Anomalija',
+    'News': 'Obavijest',
+    'Role': 'Uloga',
+    'CardType': 'Tip kartice',
+    'CardStatus': 'Status kartice',
+    'Currency': 'Valuta',
+    'TransactionType': 'Tip transakcije',
+    'TransactionStatus': 'Status transakcije',
+    'TransactionCategory': 'Kategorija',
   };
 
   static const Map<String, String> _fields = {
     'Status': 'Status',
     'IsActive': 'Status računa',
+    'FirstName': 'Ime',
+    'LastName': 'Prezime',
+    'PhoneNumber': 'Telefon',
+    'Title': 'Naslov',
+    'PublishedAt': 'Objava',
+    'Code': 'Kod',
+    'Name': 'Naziv',
+    'Symbol': 'Simbol',
+    'Description': 'Opis',
+    'Username': 'Korisničko ime',
+    'Email': 'E-mail',
+    'Role': 'Uloga',
     'FromCardBalance': 'Balans pošiljaoca',
     'ToCardBalance': 'Balans primaoca',
     'CardBalance': 'Balans kartice',
     'SavingsAmount': 'Ušteđeno',
     'Amount': 'Iznos',
+    'TargetAmount': 'Ciljni iznos',
     'Frequency': 'Učestalost',
     'StartDate': 'Početak',
     'EndDate': 'Kraj',
     'Note': 'Napomena',
     'RejectionReason': 'Razlog odbijanja',
+    'CancellationReason': 'Razlog otkazivanja',
     'DecisionReason': 'Obrazloženje',
+    'ReviewOutcome': 'Ishod pregleda',
+    'ReviewNote': 'Napomena',
   };
 
   /// Kod koji ova verzija ne poznaje prikaže se kakav jeste, da zapis ne nestane iz traga.
@@ -85,14 +131,20 @@ abstract final class AuditLabels {
     }
     return switch (field) {
           'Status' => _status(entityType, '$value', cardStatuses),
+          'ReviewOutcome' => AnomalyOutcome.values.where((item) => item.apiName == value).firstOrNull?.label,
+          'Role' => value == AppRoles.admin ? 'Administrator' : null,
           'IsActive' => value == true ? 'Aktivan' : 'Blokiran',
           'Frequency' => StandingOrderFrequency.values.where((item) => item.apiName == value).firstOrNull?.label,
+          'PublishedAt' => switch (DateTime.tryParse('$value')) {
+            final at? => DateFormatter.dateTimeComma(at),
+            null => null,
+          },
           'StartDate' || 'EndDate' => switch (DateTime.tryParse('$value')) {
             final date? => DateFormatter.date(date),
             null => null,
           },
           // Balans transakcije je u zapisu tekst ("1245.00"), a štednje broj. Valuta nije zapisana.
-          'FromCardBalance' || 'ToCardBalance' || 'CardBalance' || 'SavingsAmount' || 'Amount' => switch (num.tryParse(
+          'FromCardBalance' || 'ToCardBalance' || 'CardBalance' || 'SavingsAmount' || 'TargetAmount' || 'Amount' => switch (num.tryParse(
             '$value',
           )) {
             final amount? => MoneyFormatter.amountText(amount),

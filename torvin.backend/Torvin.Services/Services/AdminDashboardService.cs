@@ -71,7 +71,7 @@ public sealed class AdminDashboardService(TorvinDbContext context, ITransactionS
             .FirstOrDefaultAsync(cancellationToken);
 
         // Promet su uspješne transakcije. Poništena (Reversed) više nije promet, kao ni kod budžeta
-        var turnover = await Completed()
+        var turnover = await Turnover()
             .Where(t => t.CreatedAt >= previousStart && t.CreatedAt < periodEnd)
             .GroupBy(t => t.Currency.Code)
             .OrderBy(g => g.Key)
@@ -118,7 +118,7 @@ public sealed class AdminDashboardService(TorvinDbContext context, ITransactionS
     private async Task<IReadOnlyList<AdminDailyVolumeResponse>> VolumeAsync(DateOnly from, DateOnly to,
         DateTime periodStart, DateTime periodEnd, CancellationToken cancellationToken)
     {
-        var hours = await Completed()
+        var hours = await Turnover()
             .Where(t => t.Currency.Code == TurnoverCurrencyCode && t.CreatedAt >= periodStart && t.CreatedAt < periodEnd)
             .GroupBy(t => new { t.CreatedAt.Year, t.CreatedAt.Month, t.CreatedAt.Day, t.CreatedAt.Hour })
             .Select(g => new { g.Key, Amount = g.Sum(t => t.Amount), Count = g.Count() })
@@ -139,6 +139,12 @@ public sealed class AdminDashboardService(TorvinDbContext context, ITransactionS
         return volume;
     }
 
-    private IQueryable<Transaction> Completed() =>
-        context.Transactions.AsNoTracking().Where(t => t.TransactionStatus.Code == TransactionStatusCodes.Completed);
+    // Promet je novac koji je prešao drugom korisniku. Dopuna je ulaz u sistem, prenos između svojih kartica može
+    // ponavljati isti iznos, a korekcija samo vraća poništen prenos, pa bi sve tri dizale promet bez ijednog plaćanja
+    private static readonly string[] NotTurnover =
+        [TransactionTypeCodes.TopUp, TransactionTypeCodes.OwnCardTransfer, TransactionTypeCodes.Correction];
+
+    private IQueryable<Transaction> Turnover() =>
+        context.Transactions.AsNoTracking().Where(t => t.TransactionStatus.Code == TransactionStatusCodes.Completed
+            && !NotTurnover.Contains(t.TransactionType.Code));
 }

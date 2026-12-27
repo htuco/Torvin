@@ -41,6 +41,22 @@ public class CardStatusChangedHandlerTests
     }
 
     [Fact]
+    public async Task BlockedCardWithPausedOrders_TellsOwnerThatOrdersStopped()
+    {
+        var (context, owner, admin, card) = await NewAsync();
+        context.StandingOrders.Add(new StandingOrder
+        {
+            UserId = owner.Id, SourceCardId = card.Id, RecipientUserId = admin.Id, Amount = 10m,
+            Frequency = StandingOrderFrequency.Monthly, StartDate = new DateOnly(2026, 1, 1), Status = StandingOrderStatus.Paused,
+        });
+        await context.SaveChangesAsync();
+
+        await CardHandler(context).HandleAsync(Body(Changed(card, CardStatusCodes.Active, CardStatusCodes.Blocked, owner)), "id", default);
+
+        Assert.Equal("Kartica •••• 4821 je blokirana. Trajni nalozi s ove kartice su pauzirani.", (await SingleAsync(context)).Message);
+    }
+
+    [Fact]
     public async Task StolenCard_GetsStatusChanged()
     {
         var (context, owner, _, card) = await NewAsync();
@@ -50,6 +66,18 @@ public class CardStatusChangedHandlerTests
         var notification = await SingleAsync(context);
         Assert.Equal(NotificationType.CardStatusChanged, notification.Type);
         Assert.Equal("Kartica prijavljena kao ukradena", notification.Title);
+    }
+
+    [Fact]
+    public async Task SystemAdministratorUnblocksCard_NotifiesOwner()
+    {
+        var (context, owner, _, card) = await NewAsync();
+        var system = await TestUsers.AddAsync(context, "sistem", AppRoles.SystemAdmin);
+
+        await CardHandler(context).HandleAsync(
+            Body(Changed(card, CardStatusCodes.Blocked, CardStatusCodes.Active, system, "Provjera je završena.")), "id", default);
+
+        Assert.Equal(owner.Id, (await SingleAsync(context)).UserId);
     }
 
     [Fact]

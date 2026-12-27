@@ -67,7 +67,7 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
     }
 
     [Fact]
-    public async Task Block_BlocksOnlyActiveCards_PausesOrders_AuditsAndSendsOneEmail()
+    public async Task Block_BlocksCardsInUse_PausesOrders_AuditsAndSendsOneEmail()
     {
         int adminId, userId, activeId, secondActiveId, pendingId, lostId, orderId, secondOrderId;
         await using (var context = database.CreateContext())
@@ -89,7 +89,7 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
         var publisher = new FakeMessagePublisher();
         await using (var context = database.CreateContext())
         {
-            var detail = await Service(context, adminId, publisher).BlockAsync(userId, new UserBlockRequest { Reason = Reason });
+            var detail = await Service(context, adminId, publisher).BlockAsync(userId, new ReasonRequest { Reason = Reason });
             Assert.Equal(UserStatus.Blocked, detail.User.Status);
         }
 
@@ -132,31 +132,33 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
         var users = Service(service, adminId);
 
         var self = await Assert.ThrowsAsync<BusinessException>(
-            () => users.BlockAsync(adminId, new UserBlockRequest { Reason = Reason }));
+            () => users.BlockAsync(adminId, new ReasonRequest { Reason = Reason }));
         Assert.Equal(UserService.AdminCannotBeBlocked, self.Message);
 
         var blank = await Assert.ThrowsAsync<ValidationException>(
-            () => users.BlockAsync(userId, new UserBlockRequest { Reason = "      " }));
-        Assert.Equal([UserBlockRequest.ReasonLengthMessage], blank.Errors["reason"]);
+            () => users.BlockAsync(userId, new ReasonRequest { Reason = "      " }));
+        Assert.Equal([ReasonRequest.ReasonLengthMessage], blank.Errors["reason"]);
 
-        await Assert.ThrowsAsync<NotFoundException>(() => users.BlockAsync(int.MaxValue, new UserBlockRequest { Reason = Reason }));
+        await Assert.ThrowsAsync<NotFoundException>(() => users.BlockAsync(int.MaxValue, new ReasonRequest { Reason = Reason }));
 
-        await users.BlockAsync(userId, new UserBlockRequest { Reason = Reason });
+        await users.BlockAsync(userId, new ReasonRequest { Reason = Reason });
         var again = await Assert.ThrowsAsync<BusinessException>(
-            () => users.BlockAsync(userId, new UserBlockRequest { Reason = Reason }));
+            () => users.BlockAsync(userId, new ReasonRequest { Reason = Reason }));
         Assert.Equal(UserStateMachine.AlreadyBlocked, again.Message);
     }
 
     [Fact]
     public async Task Activate_RestoresAccount_ButCardsStayBlockedByAdmin()
     {
-        int adminId, userId, cardId;
+        int adminId, userId, cardId, blockedByOwnerId;
         await using (var context = database.CreateContext())
         {
             adminId = (await TestUsers.AddAsync(context, Name("adm"), AppRoles.Admin)).Id;
             var user = await TestUsers.AddAsync(context, Name("act"), AppRoles.User);
             userId = user.Id;
             cardId = (await TestCards.AddAsync(context, user, 10m, last4: "4444")).Id;
+            // Ovu je korisnik sam blokirao, pa je blokada računa preuzima
+            blockedByOwnerId = (await TestCards.AddAsync(context, user, 5m, CardStatusCodes.Blocked, last4: "4445")).Id;
         }
 
         await using (var context = database.CreateContext())
@@ -165,17 +167,22 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
             var notBlocked = await Assert.ThrowsAsync<BusinessException>(() => users.ActivateAsync(userId));
             Assert.Equal(UserStateMachine.NotBlocked, notBlocked.Message);
 
-            await users.BlockAsync(userId, new UserBlockRequest { Reason = Reason });
+            await users.BlockAsync(userId, new ReasonRequest { Reason = Reason });
             var detail = await users.ActivateAsync(userId);
             Assert.Equal(UserStatus.Active, detail.User.Status);
-            Assert.True(Assert.Single(detail.Cards).IsBlockedByAdmin);
+            Assert.Equal(2, detail.Cards.Count);
+            Assert.All(detail.Cards, card => Assert.True(card.IsBlockedByAdmin));
         }
 
         await using var owner = database.CreateContext();
         var cards = new CardService(owner, new FixedCurrentUser(userId, AppRoles.User), new EmailCodeService(owner),
             new FakeMessagePublisher(), new AuditService(owner, new HttpContextAccessor()), NullLogger<CardService>.Instance);
-        var exception = await Assert.ThrowsAsync<BusinessException>(() => cards.UnblockAsync(cardId));
-        Assert.Equal(CardService.BlockedByAdmin, exception.Message);
+        foreach (var id in new[] { cardId, blockedByOwnerId })
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(() => cards.UnblockAsync(id));
+            Assert.Equal(CardService.BlockedByAdmin, exception.Message);
+        }
+
         Assert.Contains(AuditActions.UserActivated, await owner.AuditLogs.Where(a => a.EntityId == userId
             && a.EntityType == nameof(User)).Select(a => a.Action).ToListAsync());
     }
@@ -196,7 +203,7 @@ public class AdminUsersSqlServerTests(SqlServerFixture database)
         var check = new ActiveUserCheck(context2, cache);
         Assert.True(await check.IsActiveAsync(userId));
 
-        await Service(context2, adminId, activeUserCheck: check).BlockAsync(userId, new UserBlockRequest { Reason = Reason });
+        await Service(context2, adminId, activeUserCheck: check).BlockAsync(userId, new ReasonRequest { Reason = Reason });
         Assert.False(await check.IsActiveAsync(userId));
 
         await Service(context2, adminId, activeUserCheck: check).ActivateAsync(userId);

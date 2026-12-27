@@ -15,9 +15,9 @@ enum ReferenceKind {
     label: 'Statusi kartica',
     singular: 'Status kartice',
     accusative: 'status kartice',
-    nameExample: 'Istekla',
-    codeExample: 'Expired',
-    descriptionExample: 'Kartici je istekao rok važenja',
+    nameExample: 'Suspendovana',
+    codeExample: 'Suspended',
+    descriptionExample: 'Kartica ne radi dok traje provjera',
     systemCodes: {
       CardStatusCodes.pending,
       CardStatusCodes.active,
@@ -25,6 +25,7 @@ enum ReferenceKind {
       CardStatusCodes.lost,
       CardStatusCodes.stolen,
       CardStatusCodes.closed,
+      CardStatusCodes.expired,
     },
   ),
   currencies(
@@ -50,6 +51,7 @@ enum ReferenceKind {
       TransactionTypeCodes.standingOrder,
       TransactionTypeCodes.moneyRequest,
       TransactionTypeCodes.ownCardTransfer,
+      TransactionTypeCodes.topUp,
     },
   ),
   transactionStatuses(
@@ -69,6 +71,18 @@ enum ReferenceKind {
     feminine: true,
     nameExample: 'Putovanja',
     descriptionExample: 'Karte, hoteli i izleti',
+  ),
+
+  roles(
+    path: '/roles',
+    label: 'Uloge',
+    singular: 'Uloga',
+    accusative: 'ulogu',
+    feminine: true,
+    nameExample: 'Revizor',
+    nameMaxLength: 20,
+    // Uloga nema kod, pa se sistemska prepozna po nazivu
+    systemCodes: {AppRoles.admin, AppRoles.user, AppRoles.systemAdmin},
   );
 
   const ReferenceKind({
@@ -82,6 +96,7 @@ enum ReferenceKind {
     this.descriptionExample,
     this.systemCodes = const {},
     this.hasSymbol = false,
+    this.nameMaxLength = 50,
   });
 
   final String path;
@@ -105,7 +120,15 @@ enum ReferenceKind {
   final Set<String> systemCodes;
   final bool hasSymbol;
 
+  /// Granica iz requesta na backendu.
+  final int nameMaxLength;
+
   bool get hasCode => codeExample != null;
+
+  /// Uloge imaju opis iz aplikacije, a ne iz baze.
+  bool get showsDescription => hasDescription || this == roles;
+
+  bool isSystem({required String name, required String? code}) => systemCodes.contains(this == roles ? name : code);
 
   bool get hasDescription => descriptionExample != null;
 

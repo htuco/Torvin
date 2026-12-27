@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -53,7 +53,7 @@ class _AddCardForm extends ConsumerStatefulWidget {
   ConsumerState<_AddCardForm> createState() => _AddCardFormState();
 }
 
-class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_AddCardForm> {
+class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_AddCardForm>, UnsavedInput {
   static const int _nameMaxLength = 50;
   static const int _cardNumberLength = 16;
 
@@ -103,7 +103,12 @@ class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_A
   }
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_cardTypeId, _currencyId, _name.text, _number.text, _expiryMonth, _expiryYear);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppConstants.spacingLG).withBottomInset(context),
       child: Form(
@@ -155,7 +160,7 @@ class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_A
               controller: _number,
               label: 'Broj kartice',
               hint: '16 cifara',
-              helper: '16 cifara bez razmaka. Čuvaju se samo zadnje 4.',
+              helper: '16 cifara bez razmaka, npr. 4111111111111111. Čuvaju se samo zadnje 4.',
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
               inputFormatters: [

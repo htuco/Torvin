@@ -7,7 +7,7 @@ public sealed class ResetPasswordRequest
 {
     [Required(ErrorMessage = "Email je obavezan.")]
     [MaxLength(256, ErrorMessage = "Email može imati najviše 256 znakova.")]
-    [EmailAddress(ErrorMessage = "Email nije u ispravnom formatu (npr. ime@domena.ba).")]
+    [EmailFormat]
     public string Email { get; set; } = "";
 
     [Required(ErrorMessage = "Kod je obavezan.")]

@@ -53,6 +53,8 @@ public class RegistrationTests
         Assert.Equal("amina@torvin.local", user.Email);
         Assert.Equal(AppRoles.User, user.Role.Name);
         Assert.False(user.EmailConfirmed);
+        var audit = await context.AuditLogs.AsNoTracking().SingleAsync();
+        Assert.Equal((AuditActions.UserRegistered, user.Id, null), (audit.Action, audit.EntityId, audit.NewValues));
         var (queue, message) = Assert.Single(publisher.Published);
         Assert.Equal(QueueNames.Email, queue);
         Assert.Equal("amina@torvin.local", Assert.IsType<EmailRequested>(message).To);

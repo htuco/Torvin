@@ -7,17 +7,25 @@ using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Security;
 
 namespace Torvin.Services.Services;
 
 public interface ITransactionTypeService
     : ICRUDService<TransactionTypeResponse, TransactionTypeSearchObject, TransactionTypeInsertRequest, TransactionTypeUpdateRequest>;
 
-public sealed class TransactionTypeService(TorvinDbContext context, ReferenceDataCache cache, ILogger<TransactionTypeService> logger)
+public sealed class TransactionTypeService(
+    TorvinDbContext context,
+    ReferenceDataCache cache,
+    ICurrentUserService currentUser,
+    IAuditService audit,
+    ILogger<TransactionTypeService> logger)
     : BaseCRUDService<TransactionTypeResponse, TransactionTypeSearchObject, TransactionType, TransactionTypeInsertRequest, TransactionTypeUpdateRequest>(
-        context, cache, logger), ITransactionTypeService
+        context, cache, currentUser, audit, logger), ITransactionTypeService
 {
     protected override string NotFoundMessage => "Tip transakcije nije pronađen.";
+
+    protected override string Title => "Tip transakcije";
 
     protected override IQueryable<TransactionType> AddFilter(IQueryable<TransactionType> query, TransactionTypeSearchObject search)
     {
@@ -42,7 +50,7 @@ public sealed class TransactionTypeService(TorvinDbContext context, ReferenceDat
     {
         if (await Context.TransactionTypes.AnyAsync(item => item.Code == request.Code, cancellationToken))
         {
-            throw new BusinessException($"Tip transakcije s kodom {request.Code} već postoji.");
+            throw ValidationException.ForField("code", $"Tip transakcije s kodom {request.Code} već postoji.");
         }
     }
 

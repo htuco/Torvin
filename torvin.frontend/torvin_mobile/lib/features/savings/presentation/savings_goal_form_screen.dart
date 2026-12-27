@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -107,7 +107,7 @@ class _SavingsGoalForm extends ConsumerStatefulWidget {
   ConsumerState<_SavingsGoalForm> createState() => _SavingsGoalFormState();
 }
 
-class _SavingsGoalFormState extends ConsumerState<_SavingsGoalForm> with ApiFormState<_SavingsGoalForm> {
+class _SavingsGoalFormState extends ConsumerState<_SavingsGoalForm> with ApiFormState<_SavingsGoalForm>, UnsavedInput {
   /// Najviše 100 znakova, kao `SavingsGoalInsertRequest.Name`.
   static const int nameMaxLength = 100;
 
@@ -173,7 +173,12 @@ class _SavingsGoalFormState extends ConsumerState<_SavingsGoalForm> with ApiForm
   });
 
   @override
-  Widget build(BuildContext context) {
+  Object get input => (_name.text, _target.text, _currencyId, _deadline);
+
+  @override
+  Widget build(BuildContext context) => guardInput(_form(context));
+
+  Widget _form(BuildContext context) {
     const padding = SavingsGoalFormScreen.padding;
     final today = _today;
     final isEdit = widget.goal != null;

@@ -89,6 +89,8 @@ public class SavingsGoalServiceTests
         Assert.Equal(("Auto", 0m, 8000m, 0, 30, CurrencyCodes.BAM), (goal.Name, goal.CurrentAmount, goal.RemainingAmount,
             goal.Percent, goal.DaysLeft, goal.CurrencyCode));
         Assert.Null(goal.AchievedAt);
+        var audit = await f.Context.AuditLogs.AsNoTracking().SingleAsync();
+        Assert.Equal((AuditActions.SavingsGoalCreated, goal.Id, f.Owner.Id), (audit.Action, audit.EntityId, audit.ActorUserId));
     }
 
     [Fact]
@@ -297,7 +299,7 @@ public class SavingsGoalServiceTests
         await Assert.ThrowsAsync<NotFoundException>(() => f.Service.UpdateAsync(id, new() { Name = "X", TargetAmount = 10m }));
         await Assert.ThrowsAsync<NotFoundException>(() => f.Service.DeleteAsync(id));
         await Assert.ThrowsAsync<NotFoundException>(() => f.Service.DepositAsync(id, f.Move(10m)));
-        await Assert.ThrowsAsync<NotFoundException>(() => f.Service.GetMovementsAsync(id, new BaseSearchObject()));
+        await Assert.ThrowsAsync<NotFoundException>(() => f.Service.GetMovementsAsync(id, new SavingsMovementSearchObject()));
         Assert.Equal(0, (await f.Service.GetMineAsync(new SavingsGoalSearchObject())).TotalCount);
     }
 
@@ -326,9 +328,28 @@ public class SavingsGoalServiceTests
         await f.Service.DepositAsync(id, f.Move(100m));
         await f.Service.WithdrawAsync(id, f.Move(30m));
 
-        var movements = await f.Service.GetMovementsAsync(id, new BaseSearchObject());
+        var movements = await f.Service.GetMovementsAsync(id, new SavingsMovementSearchObject());
 
         Assert.Equal([SavingsMovementType.Withdrawal, SavingsMovementType.Deposit], movements.Items.Select(m => m.Type));
         Assert.All(movements.Items, m => Assert.Equal("3020", m.CardLast4));
+    }
+
+    [Fact]
+    public async Task Movements_FilterByTypeAndCard()
+    {
+        var f = await FixtureAsync();
+        var id = await f.CreateAsync();
+        await f.Service.DepositAsync(id, f.Move(100m));
+        await f.Service.WithdrawAsync(id, f.Move(30m));
+
+        var deposits = await f.Service.GetMovementsAsync(id,
+            new SavingsMovementSearchObject { Type = SavingsMovementType.Deposit });
+        var byCard = await f.Service.GetMovementsAsync(id, new SavingsMovementSearchObject { Fts = "3020" });
+        var otherCard = await f.Service.GetMovementsAsync(id, new SavingsMovementSearchObject { Fts = "9999" });
+
+        Assert.Equal(100m, Assert.Single(deposits.Items).Amount);
+        Assert.Equal(1, deposits.TotalCount);
+        Assert.Equal(2, byCard.TotalCount);
+        Assert.Equal(0, otherCard.TotalCount);
     }
 }

@@ -1,16 +1,14 @@
-import 'dart:ui';
-
-import '../theme/torvin_colors.dart';
+import '../theme/card_skin.dart';
 import '../widgets/status_chip.dart';
 import 'card_status_codes.dart';
 
-/// Kako kartica izgleda: boja po tipu i ton statusa. Isto pravilo za mobilnu i desktop.
+/// Kako kartica izgleda: varijanta po tipu i ton statusa. Isto pravilo za mobilnu i desktop.
 abstract final class CardAppearance {
-  /// Tipovi iz baze nemaju boju, pa se boja bira po ID-u tipa redom kroz tri boje kartice iz DS v2
-  /// (1 Debitna → primarna, 2 Prepaid → tamna, 3 Poslovna → slate). Novi tip dobija sljedeću u krugu.
-  static Color color(TorvinColors colors, int cardTypeId) {
-    final palette = [colors.cardPrimary, colors.cardDark, colors.cardSlate];
-    return palette[(cardTypeId - 1) % palette.length];
+  /// Tipovi iz baze nemaju boju, pa se varijanta bira po ID-u tipa redom kroz tri (1 Debitna → crvena,
+  /// 2 Prepaid → grafit, 3 Poslovna → slate). Novi tip dobija sljedeću u krugu.
+  static CardSkin skin(int cardTypeId) {
+    const skins = [CardSkin.red, CardSkin.graphite, CardSkin.slate];
+    return skins[(cardTypeId - 1) % skins.length];
   }
 
   static StatusTone tone(String statusCode) => switch (statusCode) {
@@ -20,8 +18,7 @@ abstract final class CardAppearance {
         _ => StatusTone.error,
       };
 
-  /// Kartica koja se ne može koristiti dobija sivoplavu boju i katanac. Kartica na čekanju to nije, jer se
-  /// aktivira kodom.
+  /// Kartica koja se ne može koristiti je siva s oznakom. Kartica na čekanju to nije, jer se aktivira kodom.
   static bool isLocked(String statusCode) =>
       statusCode != CardStatusCodes.active && statusCode != CardStatusCodes.pending;
 }

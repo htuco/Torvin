@@ -71,7 +71,7 @@ final transactionStatusesProvider = FutureProvider.autoDispose<List<TransactionS
 class SelectedTransaction extends Notifier<int?> {
   @override
   int? build() {
-    ref.watch(authControllerProvider.select((auth) => auth.value?.token));
+    ref.watch(signInCountProvider);
     return null;
   }
 

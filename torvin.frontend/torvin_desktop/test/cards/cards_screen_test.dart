@@ -1,10 +1,11 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_desktop/features/cards/data/card_transitions.dart';
+import 'package:torvin_desktop/features/cards/presentation/card_status_dialog.dart';
 
 import '../support/fake_api.dart';
 
@@ -21,6 +22,7 @@ const Map<String, (int, String)> _statuses = {
   'Lost': (4, 'Izgubljena'),
   'Stolen': (5, 'Ukradena'),
   'Closed': (6, 'Zatvorena'),
+  'Expired': (7, 'Istekla'),
 };
 
 Map<String, dynamic> _card(String status, double balance) => {
@@ -61,6 +63,19 @@ Map<String, dynamic> _transaction({required bool sent}) => {
   'createdAt': '2026-05-05T10:00:00Z',
 };
 
+/// Dopuna: vlasnik je i pošiljalac i primalac, a kartice pošiljaoca nema.
+final Map<String, dynamic> _topUp = {
+  ..._transaction(sent: true),
+  'id': 9002,
+  'amount': 200.5,
+  'transactionTypeCode': 'TopUp',
+  'transactionTypeName': 'Dopuna',
+  'senderCardId': null,
+  'receiverUserId': _userId,
+  'receiverFirstName': 'Amra',
+  'receiverLastName': 'Hodžić',
+};
+
 class _Server {
   _Server({this.status = 'Active', this.balance = 1245});
 
@@ -70,6 +85,7 @@ class _Server {
   bool failDetail = false;
   bool failStatuses = false;
   bool failedTransaction = false;
+  bool toppedUp = false;
   String failedName = 'Neuspješna';
   double failedAmount = 55;
   http.Response? rejection;
@@ -94,8 +110,17 @@ class _Server {
       status = _statuses.entries.firstWhere((entry) => entry.value.$1 == id).key;
       return json(200, _card(status, balance));
     },
+    'POST $_path/$_id/top-up': (request) {
+      if (rejection case final rejection?) {
+        return rejection;
+      }
+      balance += (jsonDecode(request.body) as Map)['amount'] as num;
+      toppedUp = true;
+      return json(201, _topUp);
+    },
     'GET /admin/transactions': (request) => json(200, {
       'items': [
+        if (toppedUp) _topUp,
         if (failedTransaction)
           {
             ..._transaction(sent: true),
@@ -195,12 +220,15 @@ void main() {
       {
         'Pending': ['Closed'],
         'Active': ['Blocked', 'Lost', 'Stolen', 'Closed'],
-        'Blocked': ['Active', 'Lost', 'Stolen', 'Closed'],
+        'Blocked': ['Active', 'Blocked', 'Lost', 'Stolen', 'Closed'],
         'Lost': ['Closed'],
         'Stolen': ['Closed'],
         'Closed': <String>[],
+        'Expired': ['Closed'],
       },
     );
+    // Svoju blokadu administrator nema od koga preuzeti
+    expect(CardTransitions.from('Blocked', blockedByAdmin: true), ['Active', 'Lost', 'Stolen', 'Closed']);
   });
 
   for (final size in const [Size(1280, 800), Size(1440, 900)]) {
@@ -264,6 +292,31 @@ void main() {
     expect(find.text('Još nema kartica'), findsOneWidget);
   });
 
+  testWidgets('dijalog kaže šta status znači za novac i za blokadu vlasnika', (tester) async {
+    final card = CardResponse.fromJson({..._card('Blocked', 1245), 'isBlockedByAdmin': false});
+    final statuses = [
+      for (final MapEntry(:key, :value) in _statuses.entries) CardStatusResponse(id: value.$1, code: key, name: value.$2),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.desktopLightTheme,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showCardStatusDialog(context, card: card, statuses: statuses, onChange: (_, _) async {}),
+            child: const Text('otvori'),
+          ),
+        ),
+      ),
+    );
+    await _tap(tester, find.text('otvori'));
+
+    await _choose(tester, 'Blokirana');
+    expect(find.textContaining('Preuzimate blokadu koju je postavio vlasnik'), findsOneWidget);
+    await _choose(tester, 'Ukradena');
+    expect(find.textContaining('Vlasnik tada može prebaciti balans'), findsOneWidget);
+    expect(find.textContaining('Preuzimate blokadu'), findsNothing);
+  });
+
   testWidgets('promjena statusa traži izbor i razlog, pa mijenja red, panel i historiju', (tester) async {
     final server = _Server();
     await _open(tester, server);
@@ -298,11 +351,20 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(_inDialog(find.text('Zatvorena')), findsNothing);
-    await _tap(tester, _inDialog(find.text('Odustani')));
+    await _tap(tester, _inDialog(find.byTooltip('Zatvori')));
 
     server.balance = 0;
     await _tap(tester, find.byTooltip('Zatvori detalje'));
     await _tap(tester, find.text('Amra Hodžić'));
+    await _openDialog(tester);
+    await _choose(tester, 'Zatvorena');
+    expect(_inDialog(find.textContaining('ne može vratiti u upotrebu')), findsOneWidget);
+  });
+
+  testWidgets('istekla kartica se može samo zatvoriti, a sredstva se na nju ne dodaju', (tester) async {
+    await _open(tester, _Server(status: 'Expired', balance: 0));
+
+    expect(find.byTooltip('Sredstva se dodaju samo na aktivnu karticu.'), findsOneWidget);
     await _openDialog(tester);
     await _choose(tester, 'Zatvorena');
     expect(_inDialog(find.textContaining('ne može vratiti u upotrebu')), findsOneWidget);
@@ -313,6 +375,78 @@ void main() {
 
     expect(find.byTooltip('Zatvorena kartica ne može promijeniti status.'), findsOneWidget);
     await _openDialog(tester);
+    expect(find.byType(TorvinDialog), findsNothing);
+  });
+
+  testWidgets('dopuna traži iznos i razlog, pa osvježi balans, tabelu i transakcije', (tester) async {
+    final server = _Server();
+    await _open(tester, server);
+    await _tap(tester, find.text('Dodaj sredstva'));
+    final confirm = _inDialog(find.widgetWithText(FilledButton, 'Dodaj sredstva'));
+
+    await _tap(tester, confirm);
+    expect(find.text('Iznos je obavezan.'), findsOneWidget);
+    expect(find.text(Validators.reasonRequiredMessage), findsOneWidget);
+    expect(server.api.sent('POST', '$_path/$_id/top-up'), isEmpty);
+
+    await tester.enterText(_inDialog(find.byType(TextField)).first, '200,50');
+    await tester.enterText(_inDialog(find.byType(TextField)).last, '  Uplata na šalteru ');
+    await _tap(tester, confirm);
+
+    expect(
+      jsonDecode(server.api.sent('POST', '$_path/$_id/top-up').single.body),
+      {'amount': 200.5, 'reason': 'Uplata na šalteru'},
+    );
+    expect(find.byType(TorvinDialog), findsNothing);
+    expect(find.text('Sredstva su dodana na karticu •••• 4821.'), findsOneWidget);
+    expect(find.text('1.445,50 BAM'), findsNWidgets(2)); // red i panel
+    expect(find.text('+200,50 BAM'), findsOneWidget);
+    expect(find.textContaining('Administrator ·', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('dopuna koju server odbije ostaje u dijalogu', (tester) async {
+    final server = _Server()..rejection = json(400, {'message': 'Kartica •••• 4821 nije aktivna.'});
+    await _open(tester, server);
+    await _tap(tester, find.text('Dodaj sredstva'));
+    await tester.enterText(_inDialog(find.byType(TextField)).first, '10');
+    await tester.enterText(_inDialog(find.byType(TextField)).last, 'Uplata na šalteru');
+    await _tap(tester, _inDialog(find.widgetWithText(FilledButton, 'Dodaj sredstva')));
+
+    expect(find.textContaining('Sredstva nisu dodana.', findRichText: true), findsOneWidget);
+    expect(_inDialog(find.text('Pokušaj ponovo')), findsOneWidget);
+  });
+
+  testWidgets('dopuna bez jasnog odgovora ne nudi ponavljanje, nego ponovo čita karticu', (tester) async {
+    final server = _Server()..rejection = json(503, {'message': 'Servis nije dostupan.'});
+    await _open(tester, server);
+    await _tap(tester, find.text('Dodaj sredstva'));
+    await tester.enterText(_inDialog(find.byType(TextField)).first, '200,50');
+    await tester.enterText(_inDialog(find.byType(TextField)).last, 'Uplata na šalteru');
+    await _tap(tester, _inDialog(find.widgetWithText(FilledButton, 'Dodaj sredstva')));
+
+    expect(find.textContaining('Nije poznato da li su sredstva dodana.', findRichText: true), findsOneWidget);
+    expect(_inDialog(find.text('Pokušaj ponovo')), findsNothing);
+    await tester.enterText(_inDialog(find.byType(TextField)).last, 'Uplata na šalteru 2');
+    await tester.pumpAndSettle();
+    expect(_inDialog(find.text('Dodaj sredstva')), findsNothing);
+
+    // Server je dopunu ipak knjižio
+    server
+      ..balance += 200.5
+      ..toppedUp = true;
+    await _tap(tester, _inDialog(find.text('Zatvori i provjeri')));
+
+    expect(find.byType(TorvinDialog), findsNothing);
+    expect(server.api.sent('POST', '$_path/$_id/top-up'), hasLength(1));
+    expect(find.text('1.445,50 BAM'), findsNWidgets(2));
+    expect(find.text('+200,50 BAM'), findsOneWidget);
+  });
+
+  testWidgets('na karticu koja nije aktivna se ne dodaju sredstva, uz razlog', (tester) async {
+    await _open(tester, _Server(status: 'Blocked'));
+
+    expect(find.byTooltip('Sredstva se dodaju samo na aktivnu karticu.'), findsOneWidget);
+    await _tap(tester, find.text('Dodaj sredstva'));
     expect(find.byType(TorvinDialog), findsNothing);
   });
 
@@ -328,7 +462,7 @@ void main() {
     expect(_inDialog(find.text('Pokušaj ponovo')), findsOneWidget);
 
     server.status = 'Lost';
-    await _tap(tester, _inDialog(find.text('Odustani')));
+    await _tap(tester, _inDialog(find.byTooltip('Zatvori')));
     expect(find.text('Izgubljena'), findsNWidgets(2));
   });
 

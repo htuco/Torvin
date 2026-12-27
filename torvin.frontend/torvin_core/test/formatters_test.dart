@@ -94,9 +94,10 @@ void main() {
 
     test('zaglavlje dana: danas, jučer (i preko granice mjeseca) ili datum', () {
       final now = DateTime(2026, 6, 1, 9, 0);
-      expect(DateFormatter.dayHeader(DateTime(2026, 6, 1, 0, 5), now: now), 'Danas · 01.06.2026');
-      expect(DateFormatter.dayHeader(DateTime(2026, 5, 31, 23, 50), now: now), 'Jučer · 31.05.2026');
-      expect(DateFormatter.dayHeader(DateTime(2026, 5, 30, 12, 0), now: now), '30.05.2026');
+      expect(DateFormatter.dayHeader(DateTime(2026, 6, 1, 0, 5), now: now), 'Danas · 01.06.');
+      expect(DateFormatter.dayHeader(DateTime(2026, 5, 31, 23, 50), now: now), 'Jučer · 31.05.');
+      expect(DateFormatter.dayHeader(DateTime(2026, 5, 30, 12, 0), now: now), '30. maj');
+      expect(DateFormatter.dayHeader(DateTime(2025, 12, 18, 12, 0), now: now), '18. decembar 2025');
     });
 
     test('red zadnjih transakcija: danas i jučer s vremenom, starije samo datum', () {

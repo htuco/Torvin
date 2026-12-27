@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -43,9 +43,11 @@ void main() {
       return null;
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    // Testovi inače gase animacije (`flutter_test_config.dart`)
-    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures();
     await pumpAt(tester, api(), '/dashboard');
+    // Testovi inače gase animacije (`flutter_test_config.dart`). Uključuju se tek sad, jer se Vin na Početnoj stalno
+    // miče; kad se tab promijeni, Početna se ne vidi i njegova animacija stoji
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures();
+    await tester.pump();
     final start = tester.getRect(indicator).left;
 
     await tester.tap(tab('Transakcije'));
@@ -143,22 +145,19 @@ void main() {
     expect(tester.getRect(dropdown), before);
   });
 
-  testWidgets('gradijent je u tijelu okvira, pa ga snackbar prekriva a ne obrnuto', (tester) async {
+  testWidgets('dock nema sjenu, a iza njega nema gradijenta (primjedba 5)', (tester) async {
     await pumpAt(tester, api(), '/dashboard');
 
-    expect(find.ancestor(of: find.byType(DockFade), matching: dock), findsNothing);
-    final fade = tester.getRect(find.byType(DockFade));
-    expect(fade, const Rect.fromLTRB(0, 844 - 8 - 68 - 54, 800, 844));
-  });
-
-  testWidgets('uz otvorenu tastaturu nema gradijenta iznad nje', (tester) async {
-    await pumpAt(tester, api(), '/standing-orders/new');
-    expect(tester.getSize(find.byType(DockFade)).height, 8 + 68 + 54);
-
-    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-    await tester.pumpAndSettle();
-
-    expect(tester.getSize(find.byType(DockFade)).height, 0);
+    final bar = tester.widget<Container>(find.descendant(of: dock, matching: find.byType(Container)).first);
+    expect((bar.decoration! as BoxDecoration).boxShadow, isNull);
+    final gradients = find.byWidgetPredicate((widget) {
+      final decoration = widget is DecoratedBox ? widget.decoration : null;
+      // Gradijent iza docka je išao od providne boje pozadine
+      return decoration is BoxDecoration &&
+          decoration.gradient is LinearGradient &&
+          decoration.gradient!.colors.any((color) => color.a == 0);
+    });
+    expect(gradients, findsNothing);
   });
 
   testWidgets('slanje novca i dodavanje kartice idu preko cijelog ekrana, a Nazad vraća na tab s dockom',
@@ -174,7 +173,7 @@ void main() {
 
     await tester.tap(tab('Kartice'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Nova'));
+    await tester.tap(find.byTooltip('Nova kartica'));
     await tester.pumpAndSettle();
     expect(dock, findsNothing);
     await tester.binding.handlePopRoute();

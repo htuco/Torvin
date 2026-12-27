@@ -1,6 +1,4 @@
-import 'dart:async';
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -19,13 +17,19 @@ class SearchField extends StatefulWidget {
     this.forceErrorText,
     this.suffix,
     this.onChanged,
-  });
+  }) : plain = false;
 
-  /// Koliko se čeka poslije zadnjeg slova.
-  static const Duration delay = Duration(milliseconds: 300);
+  /// Pretraga liste (dizajn v3 §6): visina 48 na sivoj podlozi bez ivice i bez labele iznad polja.
+  const SearchField.list({super.key, required this.hint, required this.onSearch, this.controller})
+    : plain = true,
+      label = 'Pretraga',
+      helper = null,
+      validator = null,
+      forceErrorText = null,
+      suffix = null,
+      onChanged = null;
 
-  /// Najduža pretraga, isto kao `MaxLength` na `BaseSearchObject.Fts`.
-  static const int maxLength = 100;
+  final bool plain;
 
   final String label;
   final String hint;
@@ -47,76 +51,77 @@ class SearchField extends StatefulWidget {
   State<SearchField> createState() => _SearchFieldState();
 }
 
-class _SearchFieldState extends State<SearchField> {
-  late final TextEditingController _controller = widget.controller ?? TextEditingController();
-  Timer? _debounce;
-
-  /// X se prikazuje dok polje ima tekst, i kad ga ekran sam obriše (npr. "Ukloni filtere").
-  bool _hasText = false;
+class _SearchFieldState extends State<SearchField> with SearchDebounce {
+  @override
+  TextEditingController? get givenController => widget.controller;
 
   @override
-  void initState() {
-    super.initState();
-    _hasText = _controller.text.isNotEmpty;
-    _controller.addListener(_syncClear);
-  }
-
-  void _syncClear() {
-    if (_hasText != _controller.text.isNotEmpty) {
-      setState(() => _hasText = _controller.text.isNotEmpty);
-    }
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _controller.removeListener(_syncClear);
-    if (widget.controller == null) {
-      _controller.dispose();
-    }
-    super.dispose();
-  }
+  void search(String text) => widget.onSearch(text);
 
   void _onChanged(String value) {
     widget.onChanged?.call(value);
-    _debounce?.cancel();
-    _debounce = Timer(SearchField.delay, () => widget.onSearch(value.trim()));
+    searchLater(value);
   }
 
-  /// Brisanje je odmah, bez zakašnjenja, jer korisnik ne kuca.
   void _clear() {
-    _debounce?.cancel();
-    _controller.clear();
     widget.onChanged?.call('');
-    widget.onSearch('');
+    clearSearch();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.plain) {
+      return _listField(context);
+    }
     return TorvinTextField(
-      controller: _controller,
+      controller: controller,
       label: widget.label,
       hint: widget.hint,
       helper: widget.helper,
       textInputAction: TextInputAction.search,
-      inputFormatters: [LengthLimitingTextInputFormatter(SearchField.maxLength)],
+      inputFormatters: [LengthLimitingTextInputFormatter(SearchDebounce.maxLength)],
       autovalidateMode: AutovalidateMode.disabled,
       validator: widget.validator,
       forceErrorText: widget.forceErrorText,
       onChanged: _onChanged,
       prefix: const Icon(LucideIcons.search, size: AppConstants.iconSize),
-      suffix: widget.suffix ??
-          (_hasText
-              ? IconButton(
-                  tooltip: 'Obriši pretragu',
-                  icon: Icon(
-                    LucideIcons.x,
-                    size: AppConstants.iconSize,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  onPressed: _clear,
-                )
-              : null),
+      suffix: widget.suffix ?? (hasText ? _clearButton(context) : null),
+    );
+  }
+
+  Widget _clearButton(BuildContext context) => IconButton(
+    tooltip: 'Obriši pretragu',
+    icon: Icon(LucideIcons.x, size: AppConstants.iconSize, color: Theme.of(context).colorScheme.onSurfaceVariant),
+    onPressed: _clear,
+  );
+
+  Widget _listField(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+      borderSide: BorderSide.none,
+    );
+    return Semantics(
+      label: widget.label,
+      child: TextField(
+        controller: controller,
+        textInputAction: TextInputAction.search,
+        inputFormatters: [LengthLimitingTextInputFormatter(SearchDebounce.maxLength)],
+        onChanged: _onChanged,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          fillColor: scheme.surfaceContainer,
+          prefixIcon: const Padding(
+            padding: EdgeInsets.only(left: AppConstants.searchIconStart, right: AppConstants.searchIconGap),
+            child: Icon(LucideIcons.search, size: AppConstants.iconSize),
+          ),
+          prefixIconConstraints: const BoxConstraints(),
+          suffixIcon: hasText ? _clearButton(context) : null,
+          border: border,
+          enabledBorder: border,
+          focusedBorder: border,
+        ),
+      ),
     );
   }
 }

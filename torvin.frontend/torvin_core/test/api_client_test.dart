@@ -61,6 +61,22 @@ void main() {
     expect(error.fieldError('username'), isNull);
   });
 
+  test('POST s dužim rokom čeka sporiji odgovor, a kraći rok javlja da server ne odgovara', () async {
+    final api = ApiClient(
+      httpClient: MockClient((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        return http.Response('', 204);
+      }),
+      readToken: () async => null,
+      onUnauthorized: () {},
+    );
+
+    expect(await api.post('/assistant/messages', limit: const Duration(seconds: 5)), isNull);
+    final error = await _capture(api.post('/assistant/messages', limit: const Duration(milliseconds: 10)));
+    expect(error.statusCode, 0);
+    expect(error.message, ApiClient.unreachableMessage);
+  });
+
   group('multipart forma', () {
     final file = UploadFile(
       field: 'image',
@@ -116,6 +132,24 @@ void main() {
     expect(error.statusCode, 403);
     expect(error.message, 'Desktop aplikacija je namijenjena samo administratorima.');
     expect(error.fieldErrors, isEmpty);
+  });
+
+  test('401 za već zamijenjen token ne odjavljuje novu sesiju', () async {
+    unauthorizedCalls = 0;
+    var token = 'stari';
+    final api = ApiClient(
+      httpClient: MockClient((request) async {
+        // Token se zamijeni dok je zahtjev u letu (promjena lozinke).
+        token = 'novi';
+        return jsonResponse(401, {'message': 'Prijava je istekla.'});
+      }),
+      readToken: () async => token,
+      onUnauthorized: () => unauthorizedCalls++,
+    );
+
+    await _capture(api.get('/cards'));
+
+    expect(unauthorizedCalls, 0);
   });
 
   test('401 na zaštićenom pozivu odjavljuje, a na anonimnom ne', () async {

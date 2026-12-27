@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Torvin.Model.Constants;
 using Torvin.Model.Exceptions;
 using Torvin.Model.Responses;
 using Torvin.Model.SearchObjects;
@@ -23,6 +24,11 @@ public interface IReportService
         CancellationToken cancellationToken = default);
 
     Task<ReportFile> GetCardPdfAsync(AdminCardSearchObject search, CancellationToken cancellationToken = default);
+
+    Task<StatementPreviewResponse> GetStatementPreviewAsync(StatementSearchObject search,
+        CancellationToken cancellationToken = default);
+
+    Task<ReportFile> GetStatementPdfAsync(StatementSearchObject search, CancellationToken cancellationToken = default);
 }
 
 public sealed record ReportFile(byte[] Content, string FileName);
@@ -30,10 +36,13 @@ public sealed record ReportFile(byte[] Content, string FileName);
 // Dva PDF izvještaja admina (upute §2, prijava §4.1): transakcije i stanje kartica. Filteri su isti kao u admin
 // listama (AdminFilter), pa je izvještaj tačno prikazani skup. Pregled računa zbirove u bazi, a PDF iz redova koje
 // prikazuje, istim grupisanjem, pa su za iste podatke zbirovi isti. PDF se pravi u zahtjevu: admin čeka fajl, a limit redova ga drži kratkim
-public sealed class ReportService(TorvinDbContext context, ICurrentUserService currentUser, ILogger<ReportService> logger)
+public sealed partial class ReportService(TorvinDbContext context, ICurrentUserService currentUser, ILogger<ReportService> logger)
     : IReportService
 {
     public const int MaxRows = 10_000;
+
+    // Dopuna nema karticu ni korisnika koji šalje, pa u izvještaju i izvodu umjesto druge strane piše ko dodaje novac
+    public const string TopUpSource = "Administrator";
 
     public static string TooManyRows(int count) =>
         $"Izvještaj ima {ReportLayout.Count(count)} stavki, a najviše je {ReportLayout.Count(MaxRows)}. Suzite filtere.";
@@ -103,7 +112,9 @@ public sealed class ReportService(TorvinDbContext context, ICurrentUserService c
             .Select(t => new TransactionReportRow(
                 t.CreatedAt,
                 t.ReferenceNumber,
-                t.SenderUser.FirstName + " " + t.SenderUser.LastName,
+                t.TransactionType.Code == TransactionTypeCodes.TopUp
+                    ? TopUpSource
+                    : t.SenderUser.FirstName + " " + t.SenderUser.LastName,
                 t.ReceiverUser.FirstName + " " + t.ReceiverUser.LastName,
                 t.TransactionType.Name,
                 t.TransactionStatus.Name,
@@ -259,6 +270,12 @@ public sealed class ReportService(TorvinDbContext context, ICurrentUserService c
                     .FirstOrDefaultAsync(cancellationToken) ?? "nepoznat"
                 : "svi")}",
         ];
+
+        if (search.CurrencyId is { } currencyId)
+        {
+            parameters.Add($"Valuta: {await context.Currencies.AsNoTracking().Where(c => c.Id == currencyId)
+                .Select(c => c.Code).FirstOrDefaultAsync(cancellationToken) ?? "nepoznata"}");
+        }
 
         if (search.IsReported is { } reported)
         {

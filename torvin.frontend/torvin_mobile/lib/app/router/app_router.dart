@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
 
+import '../../features/assistant/presentation/assistant_screen.dart';
+import '../../features/assistant/presentation/faq_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
@@ -11,6 +13,7 @@ import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/cards/presentation/activate_card_screen.dart';
 import '../../features/cards/presentation/add_card_screen.dart';
 import '../../features/cards/presentation/card_details_screen.dart';
+import '../../features/cards/presentation/card_opening.dart';
 import '../../features/cards/presentation/cards_screen.dart';
 import '../../features/cards/presentation/receive_code_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
@@ -23,6 +26,8 @@ import '../../features/recipients/data/recipient_models.dart';
 import '../../features/recipients/presentation/favorites_screen.dart';
 import '../../features/recipients/presentation/scan_code_screen.dart';
 import '../../features/budget/data/budget_providers.dart';
+import '../../features/statements/presentation/statement_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/budget/presentation/budget_form_screen.dart';
 import '../../features/budget/presentation/budget_screen.dart';
 import '../../features/savings/presentation/savings_goal_details_screen.dart';
@@ -87,12 +92,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(observers: [TabMenuObserver(openMenu)], routes: [
             GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
             GoRoute(path: AppRoutes.favorites, builder: (_, _) => const FavoritesScreen()),
+            GoRoute(path: AppRoutes.assistant, builder: (_, _) => const AssistantScreen()),
+            GoRoute(path: AppRoutes.faq, builder: (_, _) => const FaqScreen()),
+            GoRoute(path: AppRoutes.statement, builder: (_, _) => const StatementScreen()),
+            GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfileScreen()),
             GoRoute(
               path: AppRoutes.moneyRequests,
               builder: (_, _) => const MoneyRequestsScreen(),
               routes: [
                 // "new" je prije ":id", da se ne pročita kao ID zahtjeva
-                GoRoute(path: 'new', builder: (_, _) => const NewMoneyRequestScreen()),
+                GoRoute(
+                  path: 'new',
+                  builder: (_, state) => NewMoneyRequestScreen(payer: state.extra as Recipient?),
+                ),
                 GoRoute(
                   path: ':id',
                   builder: (context, state) =>
@@ -162,7 +174,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(path: 'new', parentNavigatorKey: rootKey, builder: (_, _) => const AddCardScreen()),
                 GoRoute(
                   path: ':id',
-                  builder: (context, state) => _withId(context, state, (id) => CardDetailsScreen(cardId: id)),
+                  // Kartica otvorena iz snopa ili s Početne uleti u detalje, a ostali ulazi imaju običan prelaz
+                  pageBuilder: (context, state) {
+                    final opened = state.extra is OpenedCard ? state.extra! as OpenedCard : null;
+                    final screen = _withId(context, state, (id) => CardDetailsScreen(cardId: id, opened: opened));
+                    return opened?.from == null
+                        ? MaterialPage(key: state.pageKey, name: state.name, child: screen)
+                        : CardDetailsPage(key: state.pageKey, name: state.name, child: screen);
+                  },
                   routes: [
                     GoRoute(
                       path: 'activate',

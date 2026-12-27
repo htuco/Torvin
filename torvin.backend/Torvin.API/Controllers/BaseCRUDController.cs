@@ -15,7 +15,7 @@ public abstract class BaseCRUDController<TModel, TSearch, TInsert, TUpdate>(
     where TSearch : BaseSearchObject
 {
     [HttpPost]
-    [Authorize(Roles = AppRoles.Admin)]
+    [Authorize(Roles = AppRoles.Administrators)]
     public async Task<ActionResult<TModel>> Insert(TInsert request, CancellationToken cancellationToken)
     {
         var created = await service.InsertAsync(request, cancellationToken);
@@ -23,12 +23,12 @@ public abstract class BaseCRUDController<TModel, TSearch, TInsert, TUpdate>(
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = AppRoles.Admin)]
+    [Authorize(Roles = AppRoles.Administrators)]
     public Task<TModel> Update(int id, TUpdate request, CancellationToken cancellationToken) =>
         service.UpdateAsync(id, request, cancellationToken);
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = AppRoles.Admin)]
+    [Authorize(Roles = AppRoles.Administrators)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         await service.DeleteAsync(id, cancellationToken);

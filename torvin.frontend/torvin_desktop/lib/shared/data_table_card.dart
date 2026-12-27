@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Kolona tabele: naslov u zaglavlju, udio širine (`flex`) i poravnanje (iznosi desno).
@@ -53,15 +53,14 @@ class DataTableCard<T> extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppConstants.radiusCard),
+        borderRadius: BorderRadius.circular(AppConstants.adminRadius),
         border: Border.all(color: scheme.outline),
-        boxShadow: const [AppConstants.cardShadow],
       ),
       // Sadržaj je unutar ivice (kao `overflow:hidden` u 2d), pa zaglavlje i redovi ne prekrivaju ivicu kartice
       child: Padding(
         padding: const EdgeInsets.all(AppConstants.borderWidthThin),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppConstants.radiusCard - AppConstants.borderWidthThin),
+          borderRadius: BorderRadius.circular(AppConstants.adminRadius - AppConstants.borderWidthThin),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

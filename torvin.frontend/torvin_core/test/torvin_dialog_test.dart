@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -40,9 +40,10 @@ void main() {
     expect(find.text('Blokirati karticu •••• 4821?'), findsNothing);
   });
 
-  testWidgets('"Odustani" i X vraćaju false', (tester) async {
+  testWidgets('dijalog potvrde nema "Odustani", a X i klik van vraćaju false', (tester) async {
     final results = await pump(tester);
-    await tester.tap(find.text('Odustani'));
+    expect(find.text('Odustani'), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Otvori'));
@@ -120,7 +121,7 @@ void main() {
     await pump(tester);
     expect(confirmStyle(tester), isNull);
 
-    await tester.tap(find.text('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori'));
     await tester.pumpAndSettle();
     await pump(tester, destructive: true);
     expect(confirmStyle(tester)!.backgroundColor!.resolve({}), scheme.error);
@@ -145,7 +146,7 @@ void main() {
     expect(style.backgroundColor!.resolve({}), AppTheme.lightTheme.colorScheme.error);
   });
 
-  testWidgets('dok zahtjev traje, potvrda ima indikator, a X, "Odustani", Nazad i klik van ga ne zatvaraju',
+  testWidgets('dok zahtjev traje, potvrda ima indikator, a X, Nazad i klik van ga ne zatvaraju',
       (tester) async {
     var confirmed = 0;
     await tester.pumpWidget(MaterialApp(
@@ -182,7 +183,6 @@ void main() {
 
     await tester.tap(find.text('Odbij'), warnIfMissed: false);
     await tester.tap(find.byTooltip('Zatvori'), warnIfMissed: false);
-    await tester.tap(find.text('Odustani'), warnIfMissed: false);
     await tester.tapAt(const Offset(5, 5));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.binding.handlePopRoute();
@@ -192,7 +192,7 @@ void main() {
     expect(confirmed, 0);
   });
 
-  testWidgets('sheet (1q) stoji na dnu preko cijele širine, s uglovima 24 i ručicom 40×4, a klik van ga zatvara',
+  testWidgets('sheet (1q) stoji na dnu preko cijele širine, s uglovima 24 i ručicom 40×5, a klik van ga zatvara',
       (tester) async {
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
       String? result = 'otvoreno';
@@ -224,9 +224,9 @@ void main() {
         of: sheet,
         matching: find.byWidgetPredicate((widget) => widget is Container && widget.constraints?.maxWidth == 40),
       );
-      expect(tester.getSize(handle), const Size(40, 4));
+      expect(tester.getSize(handle), const Size(40, 5));
       expect((tester.widget<Container>(handle).decoration! as BoxDecoration).color,
-          theme.extension<TorvinColors>()!.carouselDot);
+          theme.colorScheme.outline);
       expect(tester.getRect(handle).top - rect.top, 12);
 
       await tester.tapAt(const Offset(20, 20));

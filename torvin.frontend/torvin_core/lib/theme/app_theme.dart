@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'app_constants.dart';
+import 'page_transitions.dart';
 import 'torvin_colors.dart';
 
 /// Svijetla i tamna tema iz dizajn sistema v2 (tema „Crvena”).
@@ -19,7 +21,22 @@ class AppTheme {
 
   /// Desktop: dugmad i inputi visine 40.
   static ThemeData get desktopLightTheme => theme(lightScheme(), TorvinColors.light, AppConstants.buttonHeightDesktop);
-  static ThemeData get desktopDarkTheme => theme(darkScheme(), TorvinColors.dark, AppConstants.buttonHeightDesktop);
+  static ThemeData get desktopDarkTheme =>
+      theme(adminDarkScheme(), TorvinColors.adminDark, AppConstants.buttonHeightDesktop);
+
+  /// Tamna tema desktopa: skoro crna pozadina, površine i ivice u neutralnim sivim.
+  static ColorScheme adminDarkScheme() => darkScheme().copyWith(
+    surface: const Color(0xFF0B0B0D),
+    onSurface: const Color(0xFFF4F4F5),
+    onSurfaceVariant: const Color(0xFF8B8B93),
+    surfaceContainerLowest: const Color(0xFF141417),
+    surfaceContainerLow: const Color(0xFF141417),
+    surfaceContainer: const Color(0xFF16161A),
+    surfaceContainerHigh: const Color(0xFF1E1E22),
+    surfaceContainerHighest: const Color(0xFF2A2A2F),
+    outline: const Color(0xFF232327),
+    outlineVariant: const Color(0xFF232327),
+  );
 
   static ColorScheme lightScheme() {
     return const ColorScheme(
@@ -100,7 +117,14 @@ class AppTheme {
       scheme.brightness == Brightness.light ? const Color(0xFFC10007) : const Color(0xFFE7000B);
 
   static ThemeData theme(ColorScheme scheme, TorvinColors colors, double controlHeight) {
-    final textTheme = _textTheme.apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+    // Font ide u samu skalu: teme komponenata (zaglavlje, dugmad, čipovi, snackbar) uzimaju stil odavde i zamjenjuju
+    // podrazumijevani, pa bi bez njega taj tekst bio u fontu uređaja
+    final base =
+        _textTheme.apply(fontFamily: fontFamily, bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+    // Naslov stranice na desktopu je 24/32, a na mobilnoj ostaje 28/36
+    final textTheme = controlHeight == AppConstants.buttonHeight
+        ? base
+        : base.copyWith(headlineMedium: base.headlineMedium!.copyWith(fontSize: 24, height: 32 / 24));
     final controlShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.radiusControl));
     final controlSize = WidgetStatePropertyAll(Size(controlHeight, controlHeight));
     const controlPadding = WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.spacingLG));
@@ -124,6 +148,17 @@ class AppTheme {
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,
       splashFactory: NoSplash.splashFactory,
+      pageTransitionsTheme: mobile
+          ? const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: TorvinPageTransitionsBuilder(),
+                // Cupertino prelaz čuva povlačenje s ivice za nazad
+                TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+              },
+            )
+          : PageTransitionsTheme(
+              builders: {for (final platform in TargetPlatform.values) platform: const NoPageTransitionsBuilder()},
+            ),
       hoverColor: scheme.surfaceContainer,
       highlightColor: Colors.transparent,
       extensions: [colors],
@@ -228,7 +263,7 @@ class AppTheme {
           side: BorderSide(color: scheme.outline),
         ),
       ),
-      // Mobilna: zaglavlje podekrana iz dizajna (naslov 17/600 u sredini, strelica 12 od ivice). Desktop ostaje Material
+      // Mobilna: zaglavlje podekrana iz dizajna (naslov 18/600 u sredini, dugme nazad 44×44 s ivicom). Desktop ostaje Material
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
@@ -241,14 +276,11 @@ class AppTheme {
         actionsIconTheme: mobile
             ? IconThemeData(color: scheme.onSurface, size: AppConstants.subpageActionIconSize)
             : null,
-        titleTextStyle: mobile
-            ? textTheme.titleLarge!.copyWith(fontSize: AppConstants.subpageTitleSize)
-            : textTheme.titleLarge,
+        titleTextStyle: textTheme.titleLarge,
       ),
       actionIconTheme: mobile
           ? ActionIconThemeData(
-              backButtonIconBuilder: (_) =>
-                  const Icon(LucideIcons.chevronLeft, size: AppConstants.subpageBackIconSize),
+              backButtonIconBuilder: (_) => _backIcon(scheme),
             )
           : null,
       listTileTheme: ListTileThemeData(
@@ -268,22 +300,21 @@ class AppTheme {
         color: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected) ? scheme.inverseSurface : scheme.surfaceContainerLowest,
         ),
-        labelStyle: WidgetStateTextStyle.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? textTheme.bodySmall!.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w600)
-              : textTheme.bodySmall!.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w500),
-        ),
+        // Dva obična stila, a ne `WidgetStateTextStyle`: čip ga spaja prije razrješenja, pa tekst ostane bez boje
+        // (bijel) i bez fonta. `ChoiceChip` izabranom sam daje `secondaryLabelStyle`
+        labelStyle: textTheme.bodySmall!.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w500),
+        secondaryLabelStyle: textTheme.bodySmall!.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w600),
         padding: const EdgeInsets.symmetric(horizontal: AppConstants.filterChipPadding),
         labelPadding: EdgeInsets.zero,
         pressElevation: 0,
         elevation: 0,
       ),
-      // DS nema toast, pa poruka uspjeha ili greške ide u snackbar istih boja kao tooltip
+      // Toast (dizajn v3 §1): tamna pločica je u `showTorvinSnackBar`, a snackbar oko nje je providan
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: scheme.inverseSurface,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface, fontWeight: FontWeight.w500),
-        shape: controlShape,
+        backgroundColor: Colors.transparent,
+        insetPadding: AppConstants.toastInset,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: colors.toastText, fontWeight: FontWeight.w500),
         elevation: 0,
       ),
       dividerTheme: DividerThemeData(color: scheme.outline, thickness: AppConstants.borderWidthThin, space: 0),
@@ -298,6 +329,27 @@ class AppTheme {
     );
   }
 
+  /// Kvadrat 44 s chevronom (dizajn v3 §1). `IconButton` u zaglavlju ostavlja ikoni najviše 40, pa je kvadrat crtan
+  /// preko tih granica, a mjesto u rasporedu mu je veličina chevrona.
+  static Widget _backIcon(ColorScheme scheme) => SizedBox.square(
+    dimension: AppConstants.subpageBackIconSize,
+    child: OverflowBox(
+      maxWidth: AppConstants.subpageActionSize,
+      maxHeight: AppConstants.subpageActionSize,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(AppConstants.radiusControl),
+          border: Border.all(color: scheme.outline),
+        ),
+        child: SizedBox.square(
+          dimension: AppConstants.subpageActionSize,
+          child: Icon(LucideIcons.chevronLeft, size: AppConstants.subpageBackIconSize, color: scheme.onSurface),
+        ),
+      ),
+    ),
+  );
+
   /// `gapPadding` je razmak oko Material labele u ivici, koje nemamo. Material 3 ga dodaje i na početak teksta, pa
   /// je 0, da tekst stoji 16 od ivice kao u dizajnu (DS polja).
   static OutlineInputBorder _inputBorder(Color color, double width) => OutlineInputBorder(
@@ -308,30 +360,30 @@ class AppTheme {
 
   /// Tipografska skala DS v2 (veličina/visina linije). `height` je visina linije podijeljena veličinom.
   static const TextTheme _textTheme = TextTheme(
-    displayLarge: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600),
-    displayMedium: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600),
+    displayLarge: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600, letterSpacing: 0),
+    displayMedium: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600, letterSpacing: 0),
     // Balans
-    displaySmall: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600),
-    headlineLarge: TextStyle(fontSize: 28, height: 36 / 28, fontWeight: FontWeight.w600),
+    displaySmall: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: FontWeight.w600, letterSpacing: 0),
+    headlineLarge: TextStyle(fontSize: 28, height: 36 / 28, fontWeight: FontWeight.w600, letterSpacing: 0),
     // H1
-    headlineMedium: TextStyle(fontSize: 28, height: 36 / 28, fontWeight: FontWeight.w600),
+    headlineMedium: TextStyle(fontSize: 28, height: 36 / 28, fontWeight: FontWeight.w600, letterSpacing: 0),
     // H2
-    headlineSmall: TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w600),
+    headlineSmall: TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w600, letterSpacing: 0),
     // H3
-    titleLarge: TextStyle(fontSize: 18, height: 24 / 18, fontWeight: FontWeight.w600),
+    titleLarge: TextStyle(fontSize: 18, height: 24 / 18, fontWeight: FontWeight.w600, letterSpacing: 0),
     // Iznos
-    titleMedium: TextStyle(fontSize: 16, height: 24 / 16, fontWeight: FontWeight.w600),
-    titleSmall: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600),
+    titleMedium: TextStyle(fontSize: 16, height: 24 / 16, fontWeight: FontWeight.w600, letterSpacing: 0),
+    titleSmall: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, letterSpacing: 0),
     // Tekst
-    bodyLarge: TextStyle(fontSize: 15, height: 22 / 15, fontWeight: FontWeight.w400),
+    bodyLarge: TextStyle(fontSize: 15, height: 22 / 15, fontWeight: FontWeight.w400, letterSpacing: 0),
     // Tabela
-    bodyMedium: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400),
+    bodyMedium: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, letterSpacing: 0),
     // Mali
-    bodySmall: TextStyle(fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w400),
+    bodySmall: TextStyle(fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w400, letterSpacing: 0),
     // Dugme
-    labelLarge: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600),
+    labelLarge: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, letterSpacing: 0),
     // Labela
-    labelMedium: TextStyle(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w500),
+    labelMedium: TextStyle(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w500, letterSpacing: 0),
     // Naslov grupe u sidebaru (velika slova, razmak 0,08 em)
     labelSmall: TextStyle(fontSize: 11, height: 16 / 11, fontWeight: FontWeight.w600, letterSpacing: 0.88),
   );

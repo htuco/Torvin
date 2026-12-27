@@ -9,10 +9,14 @@ class SavingsRepository {
   final ApiClient _api;
 
   /// Najnoviji cilj je prvi. `achieved`: `false` aktivni, `true` dostignuti, `null` svi.
-  Future<PagedResult<SavingsGoalResponse>> getPage({required int page, bool? achieved}) async {
+  Future<PagedResult<SavingsGoalResponse>> getPage({
+    required int page,
+    bool? achieved,
+    int pageSize = PagedNotifier.pageSize,
+  }) async {
     final json = await _api.get(
       '/savings-goals',
-      query: {'page': page, 'pageSize': PagedNotifier.pageSize, 'achieved': achieved},
+      query: {'page': page, 'pageSize': pageSize, 'achieved': achieved},
     );
     return PagedResult.fromJson(json!, SavingsGoalResponse.fromJson);
   }
@@ -74,10 +78,10 @@ class SavingsRepository {
       );
 
   /// Uplate i povlačenja, najnovija prva.
-  Future<PagedResult<SavingsMovementResponse>> movements(int id, {required int page}) async {
+  Future<PagedResult<SavingsMovementResponse>> movements(int id, {required int page, SavingsMovementType? type}) async {
     final json = await _api.get(
       '/savings-goals/$id/movements',
-      query: {'page': page, 'pageSize': PagedNotifier.pageSize},
+      query: {'page': page, 'pageSize': PagedNotifier.pageSize, 'type': type?.apiName},
     );
     return PagedResult.fromJson(json!, SavingsMovementResponse.fromJson);
   }

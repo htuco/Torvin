@@ -33,7 +33,7 @@ public sealed class MoneyRequestsController(IMoneyRequestService moneyRequestSer
         moneyRequestService.AcceptAsync(id, cancellationToken);
 
     [HttpPost("{id:int}/reject")]
-    public Task<MoneyRequestResponse> Reject(int id, MoneyRequestRejectRequest request, CancellationToken cancellationToken) =>
+    public Task<MoneyRequestResponse> Reject(int id, ReasonRequest request, CancellationToken cancellationToken) =>
         moneyRequestService.RejectAsync(id, request, cancellationToken);
 
     [HttpPost("{id:int}/cancel")]

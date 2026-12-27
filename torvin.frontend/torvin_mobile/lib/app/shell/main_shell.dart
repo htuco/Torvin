@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/notifications/data/notification_providers.dart';
+import '../refresh.dart';
 import 'torvin_dock.dart';
 
 /// Okvir prijavljenog korisnika: tab u tijelu i dock ispod njega. Svaki tab je grana `StatefulShellRoute`, pa
@@ -17,8 +18,23 @@ class MainShell extends ConsumerWidget {
   /// Meni otvoren u tabu (`TabMenuObserver`), inače `null`.
   final ValueListenable<Route<dynamic>?> openMenu;
 
-  // Ponovni dodir na aktivan tab vraća na njegov prvi ekran
-  void _select(int index) => navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
+  // Ponovni dodir na aktivan tab vraća na njegov prvi ekran, osim s forme koja prvo pita za nesačuvan unos
+  void _select(int index) {
+    final again = index == navigationShell.currentIndex;
+    if (again) {
+      final navigator = navigationShell.route.branches[index].navigatorKey.currentState;
+      Route<dynamic>? top;
+      navigator?.popUntil((route) {
+        top = route;
+        return true;
+      });
+      if (top?.popDisposition == RoutePopDisposition.doNotPop) {
+        navigator?.maybePop();
+        return;
+      }
+    }
+    navigationShell.goBranch(index, initialLocation: again);
+  }
 
   // Sakriveno drži svoje mjesto, pa se sadržaj ne pomjera dok je meni otvoren
   Widget _hideWhileMenuOpen(Widget child) => ValueListenableBuilder(
@@ -49,13 +65,7 @@ class MainShell extends ConsumerWidget {
       child: Scaffold(
         // Sadržaj ide i iza docka, a razmak koliki je dock dobija kroz `MediaQuery.padding.bottom`
         extendBody: true,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            navigationShell,
-            Positioned(left: 0, right: 0, bottom: 0, child: _hideWhileMenuOpen(const DockFade())),
-          ],
-        ),
+        body: RefreshOnNotification(child: navigationShell),
         bottomNavigationBar: _hideWhileMenuOpen(
           TorvinDock(currentIndex: navigationShell.currentIndex, onTap: _select, notificationsCount: unreadCount),
         ),

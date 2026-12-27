@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_constants.dart';
@@ -25,9 +25,9 @@ class SectionHeader extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Sve', style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
+                Text('Sve', style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onPrimaryContainer)),
                 const SizedBox(width: AppConstants.seeAllIconGap),
-                Icon(LucideIcons.chevronRight, size: AppConstants.seeAllIconSize, color: theme.colorScheme.primary),
+                Icon(LucideIcons.chevronRight, size: AppConstants.seeAllIconSize, color: theme.colorScheme.onPrimaryContainer),
               ],
             ),
           ),

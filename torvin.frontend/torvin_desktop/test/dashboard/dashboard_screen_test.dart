@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
@@ -83,7 +83,7 @@ void main() {
     expect(find.text('Promet · 30 dana'), findsOneWidget);
     expect(find.textContaining('1,28 mil.'), findsOneWidget);
     expect(find.text('−3,1 % u odnosu na prethodnih 30 dana'), findsOneWidget);
-    expect(find.text('Volumen transakcija · posljednjih 30 dana'), findsOneWidget);
+    expect(find.text('Volumen transakcija'), findsOneWidget);
     expect(find.text('Zahtjevi za poništenje'), findsOneWidget);
     expect(find.text('23'), findsOneWidget);
     expect(find.text('Izgubljene ili ukradene'), findsOneWidget);
@@ -114,7 +114,8 @@ void main() {
     );
     await pumpAdminAt(tester, api, '/dashboard', session: adminSession(), size: const Size(1440, 900));
 
-    expect(find.text('Promet u ostalim valutama (30 dana): 120,00 EUR'), findsOneWidget);
+    // Ostale valute su u napomeni KPI kartice prometa
+    expect(find.textContaining('+ 120,00 EUR'), findsOneWidget);
   });
 
   testWidgets('prekidač perioda šalje novi period', (tester) async {
@@ -125,7 +126,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.sent('GET', _path).last.url.queryParameters, {'range': 'Last7Days'});
-    expect(find.text('Volumen transakcija · posljednjih 7 dana'), findsOneWidget);
+    expect(find.text('Volumen transakcija'), findsOneWidget);
     expect(find.text('Promet · 7 dana'), findsOneWidget);
   });
 
@@ -192,6 +193,26 @@ void main() {
     expect(list.single.url.queryParameters, containsPair('status', 'Unverified'));
     expect(find.text('Neverifikovani'), findsOneWidget); // izabran u padajućoj listi statusa
   });
+
+  for (final (how, back) in [
+    ('"Nazad"', find.text('Nazad')),
+    ('meni', find.descendant(of: find.byType(InkWell), matching: find.text('Dashboard'))),
+  ]) {
+    testWidgets('povratak na Dashboard ($how) ponovo učita brojeve', (tester) async {
+      final api = _api((_) => json(200, _dashboard()));
+      await pumpAdminAt(tester, api, '/dashboard', session: adminSession());
+      expect(api.sent('GET', _path), hasLength(1));
+
+      await tester.tap(find.text('PDF izvještaj'));
+      await tester.pumpAndSettle();
+      expect(api.sent('GET', _path), hasLength(1));
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+
+      expect(api.sent('GET', _path), hasLength(2));
+      expect(find.text('Nazad'), findsNothing);
+    });
+  }
 
   testWidgets('"Sve transakcije" otvara ekran Transakcije', (tester) async {
     final api = _api((_) => json(200, _dashboard()));

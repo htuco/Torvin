@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/features/notifications/data/notification_providers.dart';
 
 import '../support/fake_api.dart';
 
@@ -22,6 +23,7 @@ Map<String, dynamic> standingOrderJson({
       'sourceCardId': sourceCardId,
       'sourceCardName': 'Glavna',
       'sourceCardLast4': '4821',
+      'isSourceCardActive': true,
       'currencyCode': 'BAM',
       'recipientUserId': 5,
       'recipientFirstName': 'Marko',
@@ -97,7 +99,29 @@ void main() {
     expect(find.text('Sljedeće izvršenje'), findsNothing);
   });
 
-  testWidgets('otkazivanje traži potvrdu, a "Odustani" ne šalje ništa', (tester) async {
+  testWidgets('nalog s neaktivnom karticom se ne može nastaviti, a ekran kaže zašto', (tester) async {
+    final fake = api({...standingOrderJson(status: 'Paused', nextExecutionAt: null), 'isSourceCardActive': false});
+    await pumpAt(tester, fake, '/standing-orders/9');
+
+    expect(find.textContaining('Kartica •••• 4821 nije aktivna.'), findsOneWidget);
+    await tester.tap(find.text('Nastavi'));
+    await tester.pumpAndSettle();
+    expect(fake.sent('POST', '/standing-orders/9/resume'), isEmpty);
+  });
+
+  testWidgets('nova notifikacija učita otvorene detalje bez ručnog osvježavanja', (tester) async {
+    final fake = api(standingOrderJson());
+    final container = await pumpAt(tester, fake, '/standing-orders/9');
+    expect(find.text('Aktivan'), findsOneWidget);
+
+    fake.routes['GET /standing-orders/9'] = (_) => json(200, standingOrderJson(status: 'Completed', nextExecutionAt: null));
+    container.read(newNotificationsProvider.notifier).arrived();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aktivan'), findsNothing);
+  });
+
+  testWidgets('otkazivanje traži potvrdu, a X ne šalje ništa', (tester) async {
     final fake = api(standingOrderJson());
     await pumpAt(tester, fake, '/standing-orders/9');
 
@@ -105,7 +129,7 @@ void main() {
     await tester.tap(find.text('Otkaži nalog'));
     await tester.pumpAndSettle();
     expect(find.text('Otkazati nalog za 350,00 BAM?'), findsOneWidget);
-    await tester.tap(inDialog('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori').last);
     await tester.pumpAndSettle();
     expect(fake.sent('POST', '/standing-orders/9/cancel'), isEmpty);
 
@@ -158,12 +182,34 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Detalji transakcije'), findsOneWidget);
   });
 
+  testWidgets('filter ishoda ide na server, a prazan rezultat vraća na sve', (tester) async {
+    final fake = api(standingOrderJson());
+    fake.routes['GET /standing-orders/9/executions'] = (request) =>
+        json(200, page([if (request.url.queryParameters['status'] != 'Failed') executionJson()]));
+    await pumpAt(tester, fake, '/standing-orders/9');
+    Future<void> tap(String label) async {
+      await tester.scrollUntilVisible(find.text(label), 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Neuspješni');
+    expect(fake.sent('GET', '/standing-orders/9/executions').last.url.queryParameters['status'], 'Failed');
+    expect(find.text('Nema neuspješnih pokušaja'), findsOneWidget);
+
+    await tap('Prikaži sve');
+    expect(find.text('Uspješno'), findsOneWidget);
+  });
+
   testWidgets('nalog bez pokušaja ima prazno stanje historije', (tester) async {
     await pumpAt(tester, api(standingOrderJson()), '/standing-orders/9');
 
     await tester.scrollUntilVisible(find.text('Nalog još nije izvršavan'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Nalog još nije izvršavan'), findsOneWidget);
+    expect(find.text('Neuspješni'), findsNothing);
   });
 
   testWidgets('jednokratni nalog ima Datum, bez reda Kraj', (tester) async {
@@ -176,5 +222,13 @@ void main() {
     expect(find.text('Jednokratno'), findsOneWidget);
     expect(find.text('Datum'), findsOneWidget);
     expect(find.text('Kraj'), findsNothing);
+  });
+
+  testWidgets('nalog koji je otkazao administrator pokazuje njegov razlog', (tester) async {
+    final cancelled = {...standingOrderJson(status: 'Cancelled'), 'cancellationReason': 'Prijava prevare'};
+    await pumpAt(tester, api(cancelled), '/standing-orders/9');
+
+    expect(find.text('Razlog otkazivanja'), findsOneWidget);
+    expect(find.text('Prijava prevare'), findsOneWidget);
   });
 }

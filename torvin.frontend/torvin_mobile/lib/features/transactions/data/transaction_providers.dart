@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -28,6 +28,9 @@ class TransactionFilter {
   final int? amountToCents;
 
   bool get isEmpty => this == none;
+
+  /// Broj uključenih filtera iz sheeta (period, kartica, iznos), za bedž na "Filteri".
+  int get sheetCount => [period, cardId, amountFromCents ?? amountToCents].nonNulls.length;
 
   TransactionFilter withFts(String? value) => TransactionFilter(
         fts: value,
@@ -87,6 +90,19 @@ class TransactionFilter {
   @override
   int get hashCode => Object.hash(fts, direction, period, cardId, amountFromCents, amountToCents);
 }
+
+/// Kartica na koju je drugi ekran tražio filter historije ("Sve" na detaljima kartice). Ekran historije ga primijeni
+/// i obriše.
+class RequestedCardFilter extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void request(int cardId) => state = cardId;
+
+  void clear() => state = null;
+}
+
+final requestedCardFilterProvider = NotifierProvider<RequestedCardFilter, int?>(RequestedCardFilter.new);
 
 /// Moje transakcije s filterima, najnovije prve.
 class TransactionHistory extends PagedNotifier<TransactionResponse> {

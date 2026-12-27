@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -10,7 +10,7 @@ import '../data/standing_order_providers.dart';
 import 'standing_order_details_panel.dart';
 
 /// Nadzor trajnih naloga: svi nalozi s pretragom, statusom i učestalošću, a desno detalji s pokušajima izvršenja.
-/// Samo čitanje.
+/// Nalog se može samo otkazati.
 class StandingOrdersScreen extends ConsumerStatefulWidget {
   const StandingOrdersScreen({super.key});
 
@@ -51,6 +51,13 @@ class _StandingOrdersScreenState extends ConsumerState<StandingOrdersScreen> {
     final selected = ref.watch(selectedStandingOrderProvider);
     final select = ref.read(selectedStandingOrderProvider.notifier).select;
 
+    // Otkazan zapis ispadne iz filtera, pa zadnja stranica može ostati prazna
+    ref.listen(standingOrderListProvider, (_, next) {
+      if (lastPageWhenEmpty(next) case final page?) {
+        filters.goToPage(page);
+      }
+    });
+
     return AdminListPage<AdminStandingOrderResponse>(
       title: 'Trajni nalozi',
       subtitle: count == null ? null : '${CountFormatter.format(count)} ukupno',
@@ -59,8 +66,8 @@ class _StandingOrdersScreenState extends ConsumerState<StandingOrdersScreen> {
       cells: (row) {
         final order = row.order;
         return [
-          CellText(row.owner, strong: true, selected: order.id == selected),
-          if (selected == null) CellText(order.recipientName),
+          CellText.person(row.owner, photoKey: row.ownerPhotoKey, strong: true, selected: order.id == selected),
+          if (selected == null) CellText.person(order.recipientName, photoKey: order.recipientPhotoKey),
           CellMoney(order.amount, currency: order.currencyCode),
           if (selected == null) ...[
             CellText(order.frequency.label),

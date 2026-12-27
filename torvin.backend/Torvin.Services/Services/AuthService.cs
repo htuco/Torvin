@@ -28,6 +28,8 @@ public interface IAuthService
     Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default);
 
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
+
+    Task<LoginResponse> ChangePasswordAsync(PasswordChangeRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class AuthService(
@@ -37,12 +39,14 @@ public sealed class AuthService(
     ICurrentUserService currentUser,
     IEmailCodeService codes,
     IMessagePublisher publisher,
+    IActiveUserCheck activeUsers,
+    IAuditService audit,
     ILogger<AuthService> logger) : IAuthService
 {
     public const int MaxFailedLogins = 5;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
-    // Koliko posljednjih lozinki reset ne smije ponoviti
+    // Koliko posljednjih lozinki reset i promjena ne smiju ponoviti
     public const int PasswordHistoryDepth = 3;
 
     public const string AccountBlocked = "Račun je blokiran. Obratite se podršci.";
@@ -58,6 +62,10 @@ public sealed class AuthService(
     public const string EmailTaken = "Email je već registrovan.";
     public const string PasswordContainsIdentity = "Lozinka ne smije sadržati korisničko ime ni email.";
     public const string PasswordRecentlyUsed = "Nova lozinka ne smije biti jedna od zadnje tri.";
+    public const string CurrentPasswordWrong = "Trenutna lozinka nije ispravna.";
+    public const string AccountChangedMeanwhile = "Račun je u međuvremenu promijenjen. Pokušajte ponovo.";
+    public const string PasswordChangedMeanwhile = "Lozinka je u međuvremenu promijenjena. Prijavite se ponovo.";
+    public const string TooManyPasswordAttempts = "Previše pogrešnih pokušaja. Pokušajte ponovo kasnije.";
     public const string Registered = "Registracija je uspjela. Poslali smo kod za potvrdu na vaš email.";
 
     // Lozinka se provjerava i za nepostojeći račun, da trajanje odgovora ne otkrije koji računi postoje
@@ -139,11 +147,12 @@ public sealed class AuthService(
         {
             ResetFailures(u);
             u.LastLoginAt = now;
-        }, cancellationToken);
+        }, cancellationToken, InvalidCredentials);
 
-        var token = tokens.Issue(user.Id, user.Role.Name);
+        var token = tokens.Issue(user.Id, user.Role.Name, user.TokenVersion, user.MustChangePassword);
         logger.LogInformation("Korisnik {UserId} se prijavio u aplikaciju {App}.", user.Id, request.App);
-        return new LoginResponse(token.Token, token.ExpiresAt, user.Role.Name, user.FirstName, user.LastName);
+        return new LoginResponse(token.Token, token.ExpiresAt, user.Role.Name, user.FirstName, user.LastName,
+            user.MustChangePassword);
     }
 
     public Task LogoutAsync(CancellationToken cancellationToken = default) =>
@@ -154,7 +163,7 @@ public sealed class AuthService(
         // Korisnička imena i emailovi se čuvaju malim slovima, kao što ih prijava i traži
         var username = Normalize(request.Username);
         var email = Normalize(request.Email);
-        await EnsureAvailableAsync(username, email, cancellationToken);
+        await context.EnsureUsernameAndEmailFreeAsync(username, email, cancellationToken);
         EnsurePasswordHasNoIdentity(request.Password, username, email, "password");
 
         // Rola se nikad ne čita iz requesta: svaka registracija je običan korisnik (upute §5)
@@ -172,16 +181,24 @@ public sealed class AuthService(
         context.UserPasswords.Add(new UserPassword { User = user, PasswordHash = PasswordHasher.Hash(request.Password) });
         var code = await codes.CreateAsync(user, EmailTokenPurpose.Registration, cancellationToken);
 
-        try
+        // Račun i audit s njegovim ID-em su dva snimanja jedne akcije
+        await using (var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken))
         {
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                // Dvije istovremene registracije istog imena ili emaila: druga naiđe na unique indeks
+                context.ChangeTracker.Clear();
+                await context.EnsureUsernameAndEmailFreeAsync(username, email, cancellationToken);
+                throw;
+            }
+
+            audit.Add(AuditActions.UserRegistered, nameof(User), user.Id, user.Id, null, null, null);
             await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Dvije istovremene registracije istog imena ili emaila: druga naiđe na unique indeks
-            context.ChangeTracker.Clear();
-            await EnsureAvailableAsync(username, email, cancellationToken);
-            throw;
+            await dbTransaction.CommitAsync(cancellationToken);
         }
 
         // Mail se traži tek kad je korisnik snimljen, da Worker ne šalje kod za račun koji ne postoji
@@ -210,10 +227,7 @@ public sealed class AuthService(
             ?? throw new BusinessException(InvalidCode);
 
         token.User.EmailConfirmed = true;
-        if (!await codes.UseAsync(token, cancellationToken))
-        {
-            throw new BusinessException(InvalidCode);
-        }
+        await UseCodeAsync(token, cancellationToken);
 
         logger.LogInformation("Korisnik {UserId} je potvrdio email.", token.UserId);
     }
@@ -289,53 +303,104 @@ public sealed class AuthService(
         // Provjere lozinke idu tek uz ispravan kod, da odgovor ne otkrije korisničko ime vlasnika emaila.
         // Odbijena lozinka ne troši kod, pa korisnik može odmah pokušati s drugom
         EnsurePasswordHasNoIdentity(request.NewPassword, user.Username, user.Email, "newPassword");
-        var recentHashes = await context.UserPasswords.AsNoTracking()
-            .Where(p => p.UserId == user.Id)
-            .OrderByDescending(p => p.CreatedAt)
-            .ThenByDescending(p => p.Id)
-            .Take(PasswordHistoryDepth)
-            .Select(p => p.PasswordHash)
-            .ToListAsync(cancellationToken);
-        if (recentHashes.Any(hash => PasswordHasher.Verify(request.NewPassword, hash)))
-        {
-            throw ValidationException.ForField("newPassword", PasswordRecentlyUsed);
-        }
+        await EnsureNotRecentlyUsedAsync(user.Id, request.NewPassword, cancellationToken);
 
         context.UserPasswords.Add(new UserPassword { UserId = user.Id, PasswordHash = PasswordHasher.Hash(request.NewPassword) });
         user.FailedLoginCount = 0;
         user.LockoutEndAt = null;
         // Kod je stigao na ovaj email, pa je i vlasništvo emaila dokazano
         user.EmailConfirmed = true;
+        user.MustChangePassword = false;
+        user.TokenVersion++;
+        audit.Add(AuditActions.PasswordReset, nameof(User), user.Id, user.Id, null, null, "Nova lozinka preko koda s emaila.");
 
-        if (!await codes.UseAsync(token, cancellationToken))
-        {
-            throw new BusinessException(InvalidCode);
-        }
+        await UseCodeAsync(token, cancellationToken);
+
+        activeUsers.Forget(user.Id);
 
         logger.LogInformation("Korisnik {UserId} je promijenio lozinku preko koda za reset.", user.Id);
     }
 
-    private static string Normalize(string value) => value.Trim().ToLowerInvariant();
-
-    // Sve zauzete vrijednosti se vraćaju odjednom, da korisnik ne ispravlja formu dvaput
-    private async Task EnsureAvailableAsync(string username, string email, CancellationToken cancellationToken)
+    // Potroši kod zajedno s izmjenama računa koje je pozivalac već postavio
+    private async Task UseCodeAsync(EmailToken token, CancellationToken cancellationToken)
     {
-        var errors = new Dictionary<string, string[]>();
-        if (await context.Users.AnyAsync(u => u.Username == username, cancellationToken))
+        bool used;
+        try
         {
-            errors["username"] = [UsernameTaken];
+            used = await codes.UseAsync(token, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Lozinka ili stanje prijave su promijenjeni između čitanja i upisa. Kod nije potrošen
+            throw new BusinessException(AccountChangedMeanwhile);
         }
 
-        if (await context.Users.AnyAsync(u => u.Email == email, cancellationToken))
+        if (!used)
         {
-            errors["email"] = [EmailTaken];
-        }
-
-        if (errors.Count > 0)
-        {
-            throw new ValidationException(errors);
+            throw new BusinessException(InvalidCode);
         }
     }
+
+    // Stara lozinka se uvijek provjerava, a pogrešna se broji kao pogrešna prijava, da ukraden token ne može
+    // pogađati lozinku bez ograničenja
+    public async Task<LoginResponse> ChangePasswordAsync(PasswordChangeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = currentUser.UserId;
+        var user = await context.Users.Include(u => u.Role).FirstAsync(u => u.Id == userId, cancellationToken);
+        var now = DateTime.UtcNow;
+        if (user.LockoutEndAt > now)
+        {
+            throw new BusinessException(TooManyPasswordAttempts);
+        }
+
+        var currentHash = await context.UserPasswords.AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
+            .Select(p => p.PasswordHash)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (currentHash is null || !PasswordHasher.Verify(request.CurrentPassword, currentHash))
+        {
+            await RegisterFailedLoginAsync(user, now, cancellationToken);
+            throw ValidationException.ForField("currentPassword", CurrentPasswordWrong);
+        }
+
+        EnsurePasswordHasNoIdentity(request.NewPassword, user.Username, user.Email, "newPassword");
+        await EnsureNotRecentlyUsedAsync(userId, request.NewPassword, cancellationToken);
+
+        context.UserPasswords.Add(new UserPassword { UserId = userId, PasswordHash = PasswordHasher.Hash(request.NewPassword) });
+        audit.Add(AuditActions.PasswordChanged, nameof(User), userId, userId, null, null, null);
+        await UpdateLoginStateAsync(user, u =>
+        {
+            ResetFailures(u);
+            u.MustChangePassword = false;
+            u.TokenVersion++;
+        }, cancellationToken, PasswordChangedMeanwhile);
+        activeUsers.Forget(userId);
+
+        var token = tokens.Issue(user.Id, user.Role.Name, user.TokenVersion, user.MustChangePassword);
+        logger.LogInformation("Korisnik {UserId} je promijenio lozinku.", userId);
+        return new LoginResponse(token.Token, token.ExpiresAt, user.Role.Name, user.FirstName, user.LastName,
+            user.MustChangePassword);
+    }
+
+    private async Task EnsureNotRecentlyUsedAsync(int userId, string password, CancellationToken cancellationToken)
+    {
+        var recentHashes = await context.UserPasswords.AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
+            .Take(PasswordHistoryDepth)
+            .Select(p => p.PasswordHash)
+            .ToListAsync(cancellationToken);
+        if (recentHashes.Any(hash => PasswordHasher.Verify(password, hash)))
+        {
+            throw ValidationException.ForField("newPassword", PasswordRecentlyUsed);
+        }
+    }
+
+    private static string Normalize(string value) => value.Trim().ToLowerInvariant();
 
     // Lozinka koja sadrži korisničko ime ili dio emaila prije @ se lako pogađa
     private static void EnsurePasswordHasNoIdentity(string password, string username, string email, string field)
@@ -367,9 +432,13 @@ public sealed class AuthService(
     }
 
     // Brojač je concurrency token: kad dva zahtjeva istovremeno mijenjaju stanje prijave, drugi upis padne,
-    // stanje se pročita ponovo i izmjena primijeni na svježe vrijednosti, pa se nijedan pokušaj ne izgubi
-    private async Task UpdateLoginStateAsync(User user, Action<User> apply, CancellationToken cancellationToken)
+    // stanje se pročita ponovo i izmjena primijeni na svježe vrijednosti, pa se nijedan pokušaj ne izgubi.
+    // Upis koji se oslanja na provjerenu lozinku zadaje passwordChanged: kad je lozinka u međuvremenu promijenjena, ne
+    // ponavlja se nego odbija s tom porukom
+    private async Task UpdateLoginStateAsync(User user, Action<User> apply, CancellationToken cancellationToken,
+        string? passwordChanged = null)
     {
+        var version = user.TokenVersion;
         for (var attempt = 1; ; attempt++)
         {
             apply(user);
@@ -381,25 +450,29 @@ public sealed class AuthService(
             catch (DbUpdateConcurrencyException) when (attempt < MaxConcurrencyRetries)
             {
                 await context.Entry(user).ReloadAsync(cancellationToken);
+                if (passwordChanged is not null && user.TokenVersion != version)
+                {
+                    throw new BusinessException(passwordChanged);
+                }
             }
         }
     }
 
-    // Desktop je samo za administratore, a mobilna samo za korisnike (prijava teme §4)
     private static void ResetFailures(User user)
     {
         user.FailedLoginCount = 0;
         user.LockoutEndAt = null;
     }
 
+    // Desktop je samo za administratore, a mobilna samo za korisnike (prijava teme §4)
     private static void EnsureAppMatchesRole(ClientApp app, string role)
     {
-        if (app == ClientApp.Desktop && role != AppRoles.Admin)
+        if (app == ClientApp.Desktop && !AppRoles.IsAdministrator(role))
         {
             throw new ForbiddenException("Desktop aplikacija je namijenjena samo administratorima.");
         }
 
-        if (app == ClientApp.Mobile && role == AppRoles.Admin)
+        if (app == ClientApp.Mobile && AppRoles.IsAdministrator(role))
         {
             throw new ForbiddenException("Mobilna aplikacija je namijenjena korisnicima. Administratori koriste desktop aplikaciju.");
         }

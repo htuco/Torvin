@@ -62,9 +62,11 @@ class StandingOrderResponse {
     required this.sourceCardId,
     required this.sourceCardName,
     required this.sourceCardLast4,
+    required this.isSourceCardActive,
     required this.currencyCode,
     required this.recipientFirstName,
     required this.recipientLastName,
+    this.recipientPhotoKey,
     required this.amount,
     required this.note,
     required this.frequency,
@@ -72,6 +74,7 @@ class StandingOrderResponse {
     required this.endDate,
     required this.nextExecutionAt,
     required this.status,
+    this.cancellationReason,
   });
 
   factory StandingOrderResponse.fromJson(Map<String, dynamic> json) => StandingOrderResponse(
@@ -79,9 +82,11 @@ class StandingOrderResponse {
     sourceCardId: json['sourceCardId'] as int,
     sourceCardName: json['sourceCardName'] as String?,
     sourceCardLast4: json['sourceCardLast4'] as String,
+    isSourceCardActive: json['isSourceCardActive'] as bool,
     currencyCode: json['currencyCode'] as String,
     recipientFirstName: json['recipientFirstName'] as String,
     recipientLastName: json['recipientLastName'] as String,
+    recipientPhotoKey: json['recipientPhotoKey'] as String?,
     amount: (json['amount'] as num).toDouble(),
     note: json['note'] as String?,
     frequency: StandingOrderFrequency.fromApi(json['frequency'] as String),
@@ -89,6 +94,7 @@ class StandingOrderResponse {
     endDate: json['endDate'] == null ? null : _date(json['endDate'] as String),
     nextExecutionAt: json['nextExecutionAt'] == null ? null : DateTime.parse(json['nextExecutionAt'] as String).toUtc(),
     status: StandingOrderStatus.fromApi(json['status'] as String),
+    cancellationReason: json['cancellationReason'] as String?,
   );
 
   final int id;
@@ -97,9 +103,13 @@ class StandingOrderResponse {
   final int sourceCardId;
   final String? sourceCardName;
   final String sourceCardLast4;
+
+  /// Nalog se ne može nastaviti dok njegova kartica nije aktivna.
+  final bool isSourceCardActive;
   final String currencyCode;
   final String recipientFirstName;
   final String recipientLastName;
+  final String? recipientPhotoKey;
   final double amount;
   final String? note;
   final StandingOrderFrequency frequency;
@@ -111,6 +121,9 @@ class StandingOrderResponse {
   /// UTC trenutak sljedećeg izvršenja (08:00 po lokalnom vremenu).
   final DateTime? nextExecutionAt;
   final StandingOrderStatus status;
+
+  /// Razlog administratora. Nalog koji je otkazao vlasnik ga nema.
+  final String? cancellationReason;
 
   String get recipientName => '$recipientFirstName $recipientLastName';
 

@@ -10,7 +10,7 @@ namespace Torvin.API.Controllers;
 // Admin dashboard jednim pozivom: KPI, promet i grafikon za izabrani period, posljednje transakcije i "Čeka na obradu"
 [ApiController]
 [Route("admin/dashboard")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Administrators)]
 public sealed class AdminDashboardController(IAdminDashboardService dashboardService) : ControllerBase
 {
     [HttpGet]

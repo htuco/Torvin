@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -93,5 +93,17 @@ void main() {
       // Upozorenje u redu 1o je #8F6400, a ne boja riječi u chipu
       expect(TorvinColors.light.warningText, const Color(0xFF8F6400));
     });
+  });
+
+  testWidgets('tekstualni status se u uskom prostoru prelomi umjesto da prelije', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: const Scaffold(
+        body: Center(child: SizedBox(width: 60, child: StatusLabel(label: 'Na čekanju', tone: StatusTone.neutral))),
+      ),
+    ));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Na čekanju'), findsOneWidget);
   });
 }

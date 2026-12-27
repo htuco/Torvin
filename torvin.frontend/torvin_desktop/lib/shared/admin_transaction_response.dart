@@ -8,15 +8,18 @@ class AdminTransactionResponse {
     required this.referenceNumber,
     required this.amount,
     required this.currencyCode,
+    required this.transactionTypeCode,
     required this.transactionTypeName,
     required this.transactionStatusCode,
     required this.transactionStatusName,
     required this.senderUserId,
     required this.senderFirstName,
     required this.senderLastName,
+    this.senderPhotoKey,
     required this.receiverUserId,
     required this.receiverFirstName,
     required this.receiverLastName,
+    this.receiverPhotoKey,
     required this.createdAt,
     this.transactionCategoryName,
     this.note,
@@ -31,15 +34,18 @@ class AdminTransactionResponse {
     referenceNumber: json['referenceNumber'] as String,
     amount: (json['amount'] as num).toDouble(),
     currencyCode: json['currencyCode'] as String,
+    transactionTypeCode: json['transactionTypeCode'] as String,
     transactionTypeName: json['transactionTypeName'] as String,
     transactionStatusCode: json['transactionStatusCode'] as String,
     transactionStatusName: json['transactionStatusName'] as String,
     senderUserId: json['senderUserId'] as int,
     senderFirstName: json['senderFirstName'] as String,
     senderLastName: json['senderLastName'] as String,
+    senderPhotoKey: json['senderPhotoKey'] as String?,
     receiverUserId: json['receiverUserId'] as int,
     receiverFirstName: json['receiverFirstName'] as String,
     receiverLastName: json['receiverLastName'] as String,
+    receiverPhotoKey: json['receiverPhotoKey'] as String?,
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
     transactionCategoryName: json['transactionCategoryName'] as String?,
     note: json['note'] as String?,
@@ -53,15 +59,18 @@ class AdminTransactionResponse {
   final String referenceNumber;
   final double amount;
   final String currencyCode;
+  final String transactionTypeCode;
   final String transactionTypeName;
   final String transactionStatusCode;
   final String transactionStatusName;
   final int senderUserId;
   final String senderFirstName;
   final String senderLastName;
+  final String? senderPhotoKey;
   final int receiverUserId;
   final String receiverFirstName;
   final String receiverLastName;
+  final String? receiverPhotoKey;
   final DateTime createdAt;
   final String? transactionCategoryName;
   final String? note;
@@ -76,7 +85,10 @@ class AdminTransactionResponse {
 
   bool get isAnomaly => anomalyScore != null;
 
-  String get sender => '$senderFirstName $senderLastName';
+  /// Dopuna administratora: vlasnik kartice je upisan i kao pošiljalac, a kartice pošiljaoca nema.
+  bool get isTopUp => transactionTypeCode == TransactionTypeCodes.topUp;
+
+  String get sender => isTopUp ? 'Administrator' : '$senderFirstName $senderLastName';
 
   String get receiver => '$receiverFirstName $receiverLastName';
 

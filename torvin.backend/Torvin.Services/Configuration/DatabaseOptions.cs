@@ -15,6 +15,9 @@ public sealed class DatabaseOptions
     [Required(ErrorMessage = EnvVars.DbName + ConfigRules.NotSet)]
     public string Name { get; set; } = "";
 
+    [Required(ErrorMessage = EnvVars.DbUser + ConfigRules.NotSet)]
+    public string User { get; set; } = "";
+
     [Required(ErrorMessage = EnvVars.SqlSaPassword + ConfigRules.NotSet)]
     public string Password { get; set; } = "";
 }

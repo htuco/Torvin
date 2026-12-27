@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -57,7 +57,16 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
       columns: selected == null ? AuditScreen.columns : AuditScreen.compactColumns,
       cells: (row) => [
         CellText(DateFormatter.dateTimeComma(row.createdAt)),
-        CellText(row.actor, strong: true, selected: row.id == selected?.id),
+        if (row.isSystem)
+          CellText(row.actor, strong: true, selected: row.id == selected?.id)
+        else
+          CellText.person(
+            row.actor,
+            photoKey: row.actorPhotoKey,
+            strong: true,
+            selected: row.id == selected?.id,
+            starred: row.isActorSystemAdmin,
+          ),
         CellText(AuditLabels.action(row.action)),
         if (selected == null) ...[
           CellText(AuditLabels.entityType(row.entityType)),
@@ -69,7 +78,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
       empty: const (
         icon: LucideIcons.scrollText,
         title: 'Audit trag je prazan',
-        message: 'Ovdje se bilježe promjene kartica, naloga, zahtjeva i korisnika.',
+        message: 'Ovdje se bilježe promjene kartica, naloga, zahtjeva, računa, obavijesti i šifarnika.',
       ),
       noMatch: const (
         icon: LucideIcons.searchX,

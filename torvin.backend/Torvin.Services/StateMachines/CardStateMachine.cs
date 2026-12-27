@@ -7,6 +7,9 @@ public enum CardActor
 {
     Owner = 1,
     Admin = 2,
+
+    // Worker, kad kartici prođe datum isteka
+    System = 3,
 }
 
 // Jedino mjesto koje odlučuje koji prelaz statusa kartice je dozvoljen i kome. Radi nad stalnim kodovima statusa,
@@ -16,13 +19,14 @@ public static class CardStateMachine
     public const string SameStatus = "Kartica je već u tom statusu.";
     public const string StolenCannotBeActivated = "Kartica prijavljena kao ukradena ne može se ponovo aktivirati.";
     public const string LostCannotBeActivated = "Kartica prijavljena kao izgubljena ne može se ponovo aktivirati.";
+    public const string ExpiredCannotBeUsed = "Istekla kartica ne može se ponovo koristiti.";
     public const string ClosedIsFinal = "Zatvorena kartica ne može promijeniti status.";
     public const string PendingNeedsCode = "Kartica još nije aktivirana kodom iz emaila.";
     public const string OnlyAdminCloses = "Karticu može zatvoriti samo administrator.";
     public const string NotAllowed = "Ovaj prelaz statusa kartice nije dozvoljen.";
-    public const string BalanceMoveNotAllowed = "Balans se može prebaciti samo s izgubljene ili ukradene kartice.";
+    public const string BalanceMoveNotAllowed = "Novac se može prebaciti samo s aktivne, izgubljene, ukradene ili istekle kartice.";
 
-    // Lost, Stolen i Closed nemaju izlaz: kartica se ne vraća u upotrebu, a historija ostaje. Karticu na čekanju
+    // Lost, Stolen, Expired i Closed nemaju izlaz: kartica se ne vraća u upotrebu, a historija ostaje. Karticu na čekanju
     // vlasnik može otkazati (zatvoriti), jer inače zauzima mjesto u granici otvorenih kartica
     private static readonly HashSet<(string From, string To)> OwnerTransitions =
     [
@@ -42,6 +46,8 @@ public static class CardStateMachine
         (CardStatusCodes.Pending, CardStatusCodes.Closed),
         (CardStatusCodes.Active, CardStatusCodes.Blocked),
         (CardStatusCodes.Blocked, CardStatusCodes.Active),
+        // Preuzima blokadu vlasnika, da je on više ne može sam ukloniti. Ko je već blokirao, provjerava servis
+        (CardStatusCodes.Blocked, CardStatusCodes.Blocked),
         (CardStatusCodes.Active, CardStatusCodes.Lost),
         (CardStatusCodes.Active, CardStatusCodes.Stolen),
         (CardStatusCodes.Blocked, CardStatusCodes.Lost),
@@ -50,10 +56,23 @@ public static class CardStateMachine
         (CardStatusCodes.Blocked, CardStatusCodes.Closed),
         (CardStatusCodes.Lost, CardStatusCodes.Closed),
         (CardStatusCodes.Stolen, CardStatusCodes.Closed),
+        (CardStatusCodes.Expired, CardStatusCodes.Closed),
     ];
 
-    public static bool CanChange(string fromCode, string toCode, CardActor actor) =>
-        (actor == CardActor.Admin ? AdminTransitions : OwnerTransitions).Contains((fromCode, toCode));
+    // Istek ne bira korisnik ni admin. Izgubljena i ukradena kartica već ne rade, pa njihov razlog ostaje
+    private static readonly HashSet<(string From, string To)> SystemTransitions =
+    [
+        (CardStatusCodes.Pending, CardStatusCodes.Expired),
+        (CardStatusCodes.Active, CardStatusCodes.Expired),
+        (CardStatusCodes.Blocked, CardStatusCodes.Expired),
+    ];
+
+    public static bool CanChange(string fromCode, string toCode, CardActor actor) => (actor switch
+    {
+        CardActor.Admin => AdminTransitions,
+        CardActor.System => SystemTransitions,
+        _ => OwnerTransitions,
+    }).Contains((fromCode, toCode));
 
     public static void EnsureCanChange(string fromCode, string toCode, CardActor actor)
     {
@@ -63,10 +82,14 @@ public static class CardStateMachine
         }
     }
 
-    // Izgubljena i ukradena kartica nemaju izlaz, pa vlasnik s njih prebaci balans na svoju aktivnu karticu. Blokiranu
-    // karticu vlasnik ili admin mogu deblokirati, pa novac na njoj nije zarobljen
+    // S aktivne kartice vlasnik prebacuje iznos po izboru. Izgubljena, ukradena i istekla nemaju izlaz, pa s njih ide
+    // cijeli balans.
+    // Blokiranu karticu vlasnik ili admin mogu deblokirati, pa novac na njoj nije zarobljen
     public static bool CanMoveBalance(string statusCode) =>
-        statusCode is CardStatusCodes.Lost or CardStatusCodes.Stolen;
+        statusCode == CardStatusCodes.Active || MovesWholeBalance(statusCode);
+
+    public static bool MovesWholeBalance(string statusCode) =>
+        statusCode is CardStatusCodes.Lost or CardStatusCodes.Stolen or CardStatusCodes.Expired;
 
     public static void EnsureCanMoveBalance(string statusCode)
     {
@@ -85,6 +108,7 @@ public static class CardStateMachine
         (CardStatusCodes.Closed, _) => ClosedIsFinal,
         (CardStatusCodes.Pending, _) => PendingNeedsCode,
         (_, CardStatusCodes.Closed) when actor == CardActor.Owner => OnlyAdminCloses,
+        (CardStatusCodes.Expired, _) => ExpiredCannotBeUsed,
         _ => NotAllowed,
     };
 }

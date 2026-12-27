@@ -38,7 +38,7 @@ public interface ISavingsGoalService
 
     Task<SavingsGoalResponse> WithdrawAsync(int id, SavingsMoveRequest request, CancellationToken cancellationToken = default);
 
-    Task<PagedResult<SavingsMovementResponse>> GetMovementsAsync(int id, BaseSearchObject search,
+    Task<PagedResult<SavingsMovementResponse>> GetMovementsAsync(int id, SavingsMovementSearchObject search,
         CancellationToken cancellationToken = default);
 }
 
@@ -136,8 +136,16 @@ public sealed class SavingsGoalService(
             CurrencyId = request.CurrencyId,
             Deadline = request.Deadline,
         };
-        context.SavingsGoals.Add(goal);
-        await context.SaveChangesAsync(cancellationToken);
+        // Cilj i audit s njegovim ID-em su dva snimanja jedne akcije
+        await using (var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken))
+        {
+            context.SavingsGoals.Add(goal);
+            await context.SaveChangesAsync(cancellationToken);
+            audit.Add(AuditActions.SavingsGoalCreated, nameof(SavingsGoal), goal.Id, userId, null,
+                new { goal.Name, goal.TargetAmount }, $"Napravljen je cilj štednje „{name}”.");
+            await context.SaveChangesAsync(cancellationToken);
+            await dbTransaction.CommitAsync(cancellationToken);
+        }
 
         logger.LogInformation("Cilj štednje {SavingsGoalId} napravio korisnik {UserId}.", goal.Id, userId);
         return await GetMineByIdAsync(goal.Id, cancellationToken);
@@ -202,7 +210,7 @@ public sealed class SavingsGoalService(
         CancellationToken cancellationToken = default) =>
         MoveAsync(id, request, SavingsMovementType.Withdrawal, cancellationToken);
 
-    public async Task<PagedResult<SavingsMovementResponse>> GetMovementsAsync(int id, BaseSearchObject search,
+    public async Task<PagedResult<SavingsMovementResponse>> GetMovementsAsync(int id, SavingsMovementSearchObject search,
         CancellationToken cancellationToken = default)
     {
         var userId = currentUser.UserId;
@@ -211,8 +219,19 @@ public sealed class SavingsGoalService(
             throw new NotFoundException(NotFound);
         }
 
-        return await context.SavingsMovements.AsNoTracking()
-            .Where(m => m.SavingsGoalId == id)
+        var query = context.SavingsMovements.AsNoTracking().Where(m => m.SavingsGoalId == id);
+        if (search.Type is not null)
+        {
+            query = query.Where(m => m.Type == search.Type);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search.Fts))
+        {
+            var fts = search.Fts.Trim();
+            query = query.Where(m => m.Card.Last4Digits.Contains(fts) || (m.Card.Name != null && m.Card.Name.Contains(fts)));
+        }
+
+        return await query
             .OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
             .Select(m => new SavingsMovementResponse(m.Id, m.Type, m.Amount, m.CardId, m.Card.Name, m.Card.Last4Digits,
                 m.CreatedAt))

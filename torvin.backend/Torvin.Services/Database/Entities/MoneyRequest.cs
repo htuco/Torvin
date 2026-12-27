@@ -24,6 +24,9 @@ public class MoneyRequest : BaseEntity
     // Obavezan kad platilac odbije zahtjev
     public string? RejectionReason { get; set; }
 
+    // Postavljen samo kad je otkazao administrator
+    public string? CancellationReason { get; set; }
+
     public int? TransactionId { get; set; }
     public Transaction? Transaction { get; set; }
 }

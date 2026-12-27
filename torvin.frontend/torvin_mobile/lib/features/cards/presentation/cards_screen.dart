@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -6,50 +8,62 @@ import 'package:torvin_core/torvin_core.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../app/widgets/bottom_inset.dart';
 import '../../../app/widgets/dashed_border.dart';
-import '../../../app/widgets/filter_chips.dart';
+import '../../../app/widgets/filters.dart';
+import '../../../app/widgets/header_add_button.dart';
 import '../../../app/widgets/load_more_listener.dart';
 import '../../../app/widgets/paged_list_footer.dart';
 import '../../../app/widgets/tab_header.dart';
 import '../data/card_providers.dart';
-import 'virtual_card_view.dart';
+import 'card_opening.dart';
+import 'card_wallet.dart';
 
 /// Lista mojih kartica (1f) s filterom po statusu, praznim stanjem (1i) i greškom (1j). Tab nema `AppBar`, nego
 /// zaglavlje 28/36 u sadržaju, kao Početna.
 class CardsScreen extends ConsumerStatefulWidget {
   const CardsScreen({super.key});
 
-  /// "1 virtuelna kartica", "3 virtuelne kartice", "5 virtuelnih kartica" (i 11–14 virtuelnih kartica), kao 1f.
+  /// "1 kartica", "3 kartice", "5 kartica" (dizajn v3 §4).
   @visibleForTesting
-  static String countLabel(int count) {
-    final lastTwo = count % 100;
-    final last = count % 10;
-    if (last == 1 && lastTwo != 11) {
-      return '$count virtuelna kartica';
-    }
-    final few = last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14);
-    return '$count ${few ? 'virtuelne kartice' : 'virtuelnih kartica'}';
-  }
+  static String countLabel(int count) =>
+      countText(count, 'kartica', 'kartice', 'kartica');
 
   @override
   ConsumerState<CardsScreen> createState() => _CardsScreenState();
 }
 
 class _CardsScreenState extends ConsumerState<CardsScreen> {
-  /// ID statusa iz filtera, a `null` je "Sve".
-  int? _statusId;
+  CardFilter _filter = noCardFilter;
+  bool _expanded = false;
+
+  /// Kartica otvorena iz snopa, zbog koje ostale skliznu dolje. Red u listi stanja ne pomjera ništa.
+  int? _openedId;
+
+  final ValueNotifier<double> _pull = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _pull.dispose();
+    super.dispose();
+  }
+
+  void _update(CardFilter filter) {
+    // Lista koja se još vraća s povlačenja nestane prije nego što javi nulu
+    _pull.value = 0;
+    setState(() => _filter = filter);
+  }
 
   void _addCard() => context.push(AppRoutes.newCard);
 
   @override
   Widget build(BuildContext context) {
-    final cards = ref.watch(cardListProvider(_statusId));
+    final cards = ref.watch(cardListProvider(_filter));
     // Dok broj otvorenih kartica nije poznat, dugme je dostupno, a granicu i dalje čuva server
     final limitReached = (ref.watch(openCardCountProvider).value ?? 0) >= maxOpenCards;
     // Bez ijedne kartice (1i) i kod greške (1j) zaglavlje je samo naslov, kao u dizajnu: "Dodaj" je u samom stanju, a
     // filter nema šta da filtrira. Greška ostaje i dok traje "Pokušaj ponovo", pa i zaglavlje ostaje isto
     final controls = switch (cards) {
       AsyncError() => false,
-      AsyncData(:final value) when value.items.isEmpty && _statusId == null => false,
+      AsyncData(:final value) when value.items.isEmpty && _filter == noCardFilter => false,
       _ => true,
     };
 
@@ -61,7 +75,9 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
           children: [
             TabHeader(
               title: 'Kartice',
-              action: controls ? _NewCardButton(onPressed: limitReached ? null : _addCard) : null,
+              action: controls
+                  ? HeaderAddButton(tooltip: 'Nova kartica', onPressed: limitReached ? null : _addCard)
+                  : null,
             ),
             if (controls) ...[
               if (limitReached)
@@ -74,25 +90,30 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                   ),
                   child: InfoNote(tooManyCardsMessage),
                 ),
-              _StatusFilter(selected: _statusId, onSelected: (id) => setState(() => _statusId = id)),
-              const SizedBox(height: AppConstants.spacingMD),
+              _CardFilters(filter: _filter, onChanged: _update),
+              // Stoji i dok se učitava, da lista ispod ne skoči
+              if (_filter != noCardFilter)
+                TorvinFilterSummary(
+                  text: switch (cards.value) {
+                    final page? => CardsScreen.countLabel(page.totalCount),
+                    null => 'Učitavanje…',
+                  },
+                  onClear: () => _update(noCardFilter),
+                ),
+              const SizedBox(height: AppConstants.filterSheetGap),
             ],
             Expanded(
               child: cards.when(
-                // Sive kartice veličine kartice iz paketa
                 loading: () => const SkeletonList(
                   rows: 0,
-                  blocks: AppConstants.skeletonCards,
-                  blockWidth: AppConstants.carouselCardWidth,
-                  blockHeight: AppConstants.packageCardHeight,
-                  gap: AppConstants.spacingMD,
+                  top: CardWalletSkeleton(),
                   padding: EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
                 ),
                 error: (error, _) => _state(
                   ErrorState.screen(
                     title: 'Kartice se nisu učitale',
                     message: ApiException.messageOf(error),
-                    onRetry: () => ref.invalidate(cardListProvider(_statusId)),
+                    onRetry: () => ref.invalidate(cardListProvider(_filter)),
                   ),
                 ),
                 data: (page) => page.items.isEmpty ? _state(_empty()) : _list(page),
@@ -111,14 +132,14 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
   );
 
   Widget _empty() {
-    if (_statusId != null) {
+    if (_filter != noCardFilter) {
       return EmptyState.screen(
         icon: LucideIcons.searchX,
-        title: 'Nema kartica s ovim statusom',
-        message: 'Izaberite drugi status ili prikažite sve kartice.',
+        title: 'Nema kartica za ove filtere',
+        message: 'Uklonite neki filter ili prikažite sve kartice.',
         actionLabel: 'Prikaži sve',
         actionStyle: EmptyStateAction.outlined,
-        onAction: () => setState(() => _statusId = null),
+        onAction: () => _update(noCardFilter),
         bottomInset: AppConstants.screenStateBottomInset,
       );
     }
@@ -126,12 +147,25 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
     return _NoCards(onAdd: _addCard);
   }
 
-  Widget _list(PagedList<CardResponse> page) {
-    final theme = Theme.of(context);
+  void _open(CardResponse card, {CardPlace? from}) {
+    setState(() => _openedId = from == null ? null : card.id);
+    openCard(context, card, from: from);
+  }
 
-    return LoadMoreListener(
-      onLoadMore: () => ref.read(cardListProvider(_statusId).notifier).loadMore(),
+  bool _onScroll(ScrollUpdateNotification notification) {
+    _pull.value = math.max(0, -notification.metrics.pixels);
+    return false;
+  }
+
+  Widget _list(PagedList<CardResponse> page) {
+    final stacked = CardWallet.front(page.items).length > 1;
+    final list = LoadMoreListener(
+      onLoadMore: () => ref.read(cardListProvider(_filter).notifier).loadMore(),
       child: ListView(
+        // Povlačenje ispod vrha razmiče snop, pa lista mora moći preći svoj kraj
+        physics: MediaQuery.disableAnimationsOf(context)
+            ? null
+            : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: const EdgeInsets.fromLTRB(
           AppConstants.spacingLG,
           0,
@@ -139,67 +173,65 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
           AppConstants.spacingLG,
         ).withBottomInset(context),
         children: [
-          Text(
-            CardsScreen.countLabel(page.totalCount),
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
-          for (final card in page.items) ...[
-            const SizedBox(height: AppConstants.spacingMD),
-            InkWell(
-              onTap: () => context.push(AppRoutes.cardDetails(card.id)),
-              borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-              child: VirtualCardView(card: card, showName: true),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppConstants.secondaryActionHeight),
+            child: Row(
+              children: [
+                // Uz uključen filter broj je već u sažetku filtera
+                Expanded(child: _Summary(page: page, showCount: _filter == noCardFilter)),
+                if (stacked)
+                  _SpreadButton(expanded: _expanded, onPressed: () => setState(() => _expanded = !_expanded)),
+              ],
             ),
-          ],
+          ),
+          const SizedBox(height: AppConstants.spacingSM),
+          CardWallet(
+            cards: page.items,
+            pull: _pull,
+            expanded: _expanded,
+            openedId: _openedId,
+            onOpen: (card) => _open(card, from: CardPlace.wallet),
+          ),
+          const SizedBox(height: AppConstants.spacingMD),
+          SlideAway(
+            active: _openedId != null,
+            child: CardBalances(cards: page.items, onOpen: _open),
+          ),
           PagedListFooter(
             page: page,
             title: 'Ostale kartice se nisu učitale',
-            onRetry: () => ref.read(cardListProvider(_statusId).notifier).loadMore(),
+            onRetry: () => ref.read(cardListProvider(_filter).notifier).loadMore(),
           ),
         ],
       ),
     );
+    return NotificationListener<ScrollUpdateNotification>(onNotification: _onScroll, child: list);
   }
 }
 
-/// "Nova" (1f): visina 40, padding 14, plus 18 i razmak 6, tint primarne. Kad je granica kartica dostignuta, dugme je
-/// onemogućeno (muted s ivicom), a razlog stoji ispod zaglavlja.
-class _NewCardButton extends StatelessWidget {
-  const _NewCardButton({required this.onPressed});
+/// Snop raširen trajno, jer se povlačenje ne vidi.
+class _SpreadButton extends StatelessWidget {
+  const _SpreadButton({required this.expanded, required this.onPressed});
 
-  final VoidCallback? onPressed;
+  final bool expanded;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return TextButton(
-      onPressed: onPressed,
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(0, AppConstants.compactButtonHeight)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppConstants.compactButtonPadding)),
-        // Bez dodirne površine 48, da zaglavlje bude visoko koliko dugme (40), kao u 1f
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, AppConstants.secondaryActionHeight),
+        padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingSM),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        // Dugme 40 ima tekst 14 (1f), a tema daje 15 samo dugmetu 48
-        textStyle: WidgetStatePropertyAll(theme.textTheme.labelLarge),
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled) ? scheme.surfaceContainerHigh : scheme.primaryContainer,
-        ),
-        foregroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled) ? scheme.onSurfaceVariant : scheme.onPrimaryContainer,
-        ),
-        side: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled) ? BorderSide(color: scheme.outline) : BorderSide.none,
-        ),
       ),
-      // Razmak ikone je 6 (1f), a dugme s ikonom iz Fluttera ima 8
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(LucideIcons.plus, size: AppConstants.buttonIconSize),
-          SizedBox(width: AppConstants.chipGap),
-          Text('Nova'),
-        ],
+      onPressed: onPressed,
+      icon: Icon(
+        expanded ? LucideIcons.chevronsDownUp : LucideIcons.chevronsUpDown,
+        size: AppConstants.iconSize,
+      ),
+      label: Text(
+        expanded ? 'Skupi' : 'Raširi',
+        semanticsLabel: expanded ? 'Skupi snop kartica' : 'Raširi snop kartica',
       ),
     );
   }
@@ -243,37 +275,161 @@ class _NoCards extends StatelessWidget {
   }
 }
 
-/// Čipovi "Sve" i statusi iz baze. Dok statusi stižu (ili ako ne stignu) stoji samo "Sve", a lista radi i
-/// bez filtera.
-class _StatusFilter extends ConsumerWidget {
-  const _StatusFilter({required this.selected, required this.onSelected});
+/// "2 kartice · ukupno 1.560,71 BAM + 906,50 EUR". Zbir se piše samo kad su sve kartice učitane, a zatvorene,
+/// izgubljene, ukradene i istekle u njega ne ulaze.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.page, required this.showCount});
 
-  final int? selected;
-  final ValueChanged<int?> onSelected;
+  static const _gone = {
+    CardStatusCodes.closed,
+    CardStatusCodes.lost,
+    CardStatusCodes.stolen,
+    CardStatusCodes.expired,
+  };
+
+  final PagedList<CardResponse> page;
+  final bool showCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cents = <String, int>{};
+    for (final card in page.items.where((card) => !_gone.contains(card.cardStatusCode))) {
+      final balance = (card.balance * 100).round();
+      cents.update(card.currencyCode, (sum) => sum + balance, ifAbsent: () => balance);
+    }
+    final total = [for (final MapEntry(:key, :value) in cents.entries) '${MoneyFormatter.centsText(value)}\u00A0$key'];
+    final sum = page.items.length == page.totalCount && total.isNotEmpty ? total.join(' + ') : null;
+
+    return Text.rich(
+      TextSpan(
+        text: showCount ? CardsScreen.countLabel(page.totalCount) : null,
+        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+        children: [
+          if (sum != null)
+            TextSpan(
+              text: showCount ? ' · ukupno $sum' : 'Ukupno $sum',
+              style: TextStyle(fontWeight: FontWeight.w400, color: theme.colorScheme.onSurfaceVariant),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Segmenti za najčešće statuse i čipovi za status, valutu i tip. Segment i čip statusa dijele istu vrijednost.
+/// Dok šifarnici stižu (ili ako ne stignu) lista radi i bez filtera.
+class _CardFilters extends ConsumerWidget {
+  const _CardFilters({required this.filter, required this.onChanged});
+
+  final CardFilter filter;
+  final ValueChanged<CardFilter> onChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statuses = ref.watch(cardStatusesProvider);
-    final loaded = statuses.value ?? const <CardStatusResponse>[];
-    final chips = FilterChips<int?>(
-      options: [('Sve', null), for (final status in loaded) (status.name, status.id)],
-      selected: selected,
-      onSelected: onSelected,
-      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
-    );
-    if (!statuses.hasError) {
-      return chips;
+    final loadedStatuses = statuses.value ?? const <CardStatusResponse>[];
+    final typesState = ref.watch(cardTypesProvider);
+    final currenciesState = ref.watch(currenciesProvider);
+    final types = typesState.value ?? const <CardTypeResponse>[];
+    final currencies = currenciesState.value ?? const <CurrencyResponse>[];
+    final failed = [statuses, typesState, currenciesState].where((state) => state.hasError).firstOrNull;
+    int? idOf(String code) => loadedStatuses.where((s) => s.code == code).firstOrNull?.id;
+
+    Future<void> open({bool status = false, bool currency = false, bool type = false}) async {
+      final single = [status, currency, type].where((shown) => shown).length == 1;
+      final chosen = await showFilterSheet<CardFilter>(
+        context,
+        title: !single ? 'Filteri' : (status ? 'Status' : (currency ? 'Valuta' : 'Tip')),
+        initial: filter,
+        cleared: (
+          statusId: status ? null : filter.statusId,
+          typeId: type ? null : filter.typeId,
+          currencyId: currency ? null : filter.currencyId,
+        ),
+        builder: (_, value, change) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppConstants.filterSheetGap,
+          children: [
+            if (status)
+              FilterPills<int?>(
+                title: single ? null : 'Status',
+                options: [('Svi', null), for (final s in loadedStatuses) (s.name, s.id)],
+                selected: value.statusId,
+                onSelected: (id) => change((statusId: id, typeId: value.typeId, currencyId: value.currencyId)),
+              ),
+            if (currency)
+              FilterPills<int?>(
+                title: single ? null : 'Valuta',
+                options: [('Sve', null), for (final c in currencies) (c.code, c.id)],
+                selected: value.currencyId,
+                onSelected: (id) => change((statusId: value.statusId, typeId: value.typeId, currencyId: id)),
+              ),
+            if (type)
+              FilterPills<int?>(
+                title: single ? null : 'Tip',
+                options: [('Svi', null), for (final t in types) (t.name, t.id)],
+                selected: value.typeId,
+                onSelected: (id) => change((statusId: value.statusId, typeId: id, currencyId: value.currencyId)),
+              ),
+          ],
+        ),
+      );
+      if (chosen != null && context.mounted) {
+        onChanged(chosen);
+      }
     }
 
-    // Bez statusa filter nudi samo "Sve", pa ekran kaže zašto
+    void setStatus(int? id) => onChanged((statusId: id, typeId: filter.typeId, currencyId: filter.currencyId));
+    final count = [filter.statusId, filter.typeId, filter.currencyId].nonNulls.length;
+    final activeId = idOf(CardStatusCodes.active);
+    final blockedId = idOf(CardStatusCodes.blocked);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppConstants.spacingMD,
       children: [
-        chips,
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppConstants.spacingLG, AppConstants.spacingSM, AppConstants.spacingLG, 0),
-          child: InfoNote('Statusi za filter se nisu učitali. ${ApiException.messageOf(statuses.error!)}'),
+        TorvinSegmented<int?>(
+          options: [
+            ('Sve', null),
+            if (activeId != null) ('Aktivne', activeId),
+            if (blockedId != null) ('Blokirane', blockedId),
+          ],
+          selected: filter.statusId,
+          onSelected: setStatus,
         ),
+        TorvinFilterRow(
+          children: [
+            TorvinFilterButton(count: count, onPressed: () => open(status: true, currency: true, type: true)),
+            TorvinFilterChip(
+              label: 'Status',
+              value: loadedStatuses.where((s) => s.id == filter.statusId).firstOrNull?.name,
+              icon: LucideIcons.activity,
+              onPressed: () => open(status: true),
+              onClear: () => setStatus(null),
+            ),
+            TorvinFilterChip(
+              label: 'Valuta',
+              value: currencies.where((c) => c.id == filter.currencyId).firstOrNull?.code,
+              icon: LucideIcons.coins,
+              onPressed: () => open(currency: true),
+              onClear: () => onChanged((statusId: filter.statusId, typeId: filter.typeId, currencyId: null)),
+            ),
+            TorvinFilterChip(
+              label: 'Tip',
+              value: types.where((t) => t.id == filter.typeId).firstOrNull?.name,
+              icon: LucideIcons.creditCard,
+              onPressed: () => open(type: true),
+              onClear: () => onChanged((statusId: filter.statusId, typeId: null, currencyId: filter.currencyId)),
+            ),
+          ],
+        ),
+        // Bez šifarnika filter nema šta ponuditi, pa ekran kaže zašto
+        if (failed != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
+            child: InfoNote('Filteri se nisu učitali. ${ApiException.messageOf(failed.error!)}'),
+          ),
       ],
     );
   }

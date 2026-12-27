@@ -524,3 +524,276 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: nemam jos pravi kljuc, pa odgovor modela nisam vidio uzivo.
 - Rjesenje/odluke: model stoji iza interfejsa i testira se laznim odgovorom. Pitanja o ulaganju odbija server, ne model. Kontekst se skuplja samo po temi pitanja, bez imena i balansa.
 - Sljedece: ekran asistenta na mobilnoj.
+
+### [2026-12-23] Rezervni model za asistenta
+- Kontekst: besplatan servis ima dnevnu kvotu, a asistent ne bi trebao stati kad se ona potrosi.
+- Danas uradjeno: opcioni rezervni servis u `.env`, klijent ga pita tek kad glavni ne odgovori.
+- Problemi/blokade: lokalni model jos nisam instalirao, pa je rezerva provjerena samo testovima.
+- Rjesenje/odluke: isti format upita za oba servisa, a kljuc glavnog se rezervnom ne salje. Eksterni servis ostaje glavni put.
+- Sljedece: kljuc za glavni servis i lokalni model.
+
+### [2026-12-24] Mobilna: asistent Vin
+- Kontekst: asistent je imao samo API. Trebao je ekran, ulaz s Početne i lik s imenom Vin.
+- Danas uradjeno: razgovor s historijom, prijedlozi pitanja, "Na osnovu" s dugmetom na karticu ili transakciju, nova konverzacija uz potvrdu i animirani Vin koji pokazuje da li razmislja, odgovara ili je doslo do greske.
+- Problemi/blokade: model odgovara sporije od ostalih ruta, a klijent je cekao samo 15 sekundi.
+- Rjesenje/odluke: samo pitanje asistentu ceka 90 sekundi. Asistent nista ne izvrsava, nego vodi na ekran gdje korisnik sam potvrdi. Avatar se crta iz jedne slike, bez novih paketa.
+- Sljedece: provjera na uredjaju u obje teme.
+
+### [2026-12-24] Vin: prikaz odgovora i animacija
+- Kontekst: odgovor je bio dug tekst s nabrojanim transakcijama, a animacija je skakala pri promjeni stanja.
+- Danas uradjeno: kartice i transakcije ispod odgovora crtaju se kao u ostatku aplikacije, tri tacke dok se ceka, Vin kao ikona na Pocetnoj i meki prijelazi.
+- Problemi/blokade: crveni sjaj iza Vina na tamnoj temi je izgledao kao mrlja.
+- Rjesenje/odluke: aplikacija sama ucita zapise po ID-u iz odgovora (jedan poziv po vrsti), pa prikaz ne zavisi od onoga sto model napise. Sjaj je uklonjen.
+- Sljedece: pregled na uredjaju.
+
+### [2026-12-24] PDF izvod kartice
+- Kontekst: korisnik treba izvod jedne kartice za period, s pregledom prije preuzimanja.
+- Danas uradjeno: pregled i PDF s pocetnim i krajnjim stanjem, ekran na mobilnoj s brzim periodima, preuzimanje, dijeljenje i ispis, plocica na Pocetnoj i dugme u Transakcijama.
+- Problemi/blokade: historija balansa se ne cuva, a stednja mijenja balans a nije transakcija.
+- Rjesenje/odluke: stanje se racuna unazad od trenutnog balansa, iz transakcija i pokreta stednje. Ako se kartica promijeni tokom citanja, izvod se cita ponovo.
+- Sljedece: proba na uredjaju.
+
+### [2026-12-24] Profil korisnika
+- Kontekst: korisnik nije mogao mijenjati svoje podatke, lozinku ni sliku.
+- Danas uradjeno: rute `/me`, ekran profila na mobilnoj sa slikom s kamere ili iz galerije, i slika korisnika u admin listi.
+- Problemi/blokade: promjena lozinke mora izbaciti druge prijave, a server pamti samo opozvane tokene koje je sam vidio.
+- Rjesenje/odluke: racun ima verziju tokena koja raste s lozinkom, a tekuca sesija dobije novi token. Klijent ne odjavljuje zbog 401 za token koji je vec zamijenio.
+- Sljedece: slike i u listama primalaca.
+
+### [2026-12-24] Dokumentacija za predaju
+- Kontekst: predaja trazi dokumentaciju algoritama u repou, README i ERD koji odgovaraju kodu.
+- Danas uradjeno: recommender dokument preseljen u root, ERD uskladjen s modelom i ponovo generisan, README dobio sliku arhitekture, preduslove i korak s .env-tajne.zip.
+- Problemi/blokade: ERD nije pratio zadnje migracije (razgovori asistenta i nekoliko kolona).
+- Rjesenje/odluke: izvor dijagrama uporedjen s modelom skriptom, tabela po tabela.
+- Sljedece: seed, provjera cijelog rada i build.
+
+### [2026-12-24] Novosti na Pocetnoj
+- Kontekst: novosti su bile sakrivene iza segmenta na tabu Obavijesti.
+- Danas uradjeno: kartica ukupnog balansa je postala prva strana karusela, a iza nje su tri najnovije novosti.
+- Problemi/blokade: kartica balansa raste s brojem valuta, pa karusel ne moze imati fiksnu visinu.
+- Rjesenje/odluke: obican horizontalni skrol s listanjem po stranama, gdje sve strane dobijaju visinu kartice balansa.
+- Sljedece: primaoci sa slikom u asistentu.
+
+### [2026-12-24] Omiljeni primaoci u asistentu
+- Kontekst: na pitanje o omiljenim kontaktima Vin nije imao sta prikazati, a primaoci su svuda bili samo inicijali.
+- Danas uradjeno: slika primaoca s vlastite liste preko API-ja, nova tema asistenta i redovi primalaca ispod odgovora.
+- Problemi/blokade: imena drugih korisnika ne smiju ici modelu.
+- Rjesenje/odluke: model dobije samo broj primalaca, a aplikacija ih ucita sama po ID-u zapisa.
+- Sljedece: dotjerivanje izgleda prije predaje.
+
+### [2026-12-24] Font i filter cipovi
+- Kontekst: vizuelni pregled ekrana je pokazao da neizabrani filteri nemaju vidljiv tekst, a dio tekstova nije u fontu aplikacije.
+- Danas uradjeno: font usao u tekstualnu skalu teme, cip dobio dva obicna stila, status u redu liste se prelama.
+- Problemi/blokade: testovi su prolazili jer nisu provjeravali boju teksta ni font komponenata.
+- Rjesenje/odluke: dodani testovi koji citaju stvarnu boju i font nacrtanog teksta.
+- Sljedece: ostale primjedbe na izgled.
+
+### [2026-12-25] Zajednicke komponente izgleda
+- Kontekst: novi izgled ekrana trazi iste dijelove na vise mjesta, a dio primjedbi je bio vezan bas za njih.
+- Danas uradjeno: dugme nazad i naslov u temi, jedno dugme za dodavanje, nova poruka poslije akcije, dock bez blijedjenja i sjene, valuta u sredini polja iznosa, razmak slova 0.
+- Problemi/blokade: dugme u zaglavlju ostavlja ikoni najvise 40, a dizajn trazi kvadrat 44.
+- Rjesenje/odluke: kvadrat se crta preko tih granica, a mjesto u rasporedu mu ostaje velicina ikone.
+- Sljedece: isti filteri na svim listama.
+
+### [2026-12-25] Filteri i dijalozi
+- Kontekst: svaka lista je imala svoj izgled filtera, a popup forme dva nacina zatvaranja.
+- Danas uradjeno: isti redoslijed na svim listama (pretraga, segmenti, cipovi, sazetak), filteri u bottom sheetu, filter kartica po valuti na API-ju, forme samo s X i jednim dugmetom.
+- Problemi/blokade: pravilo "dijalog s poljima je forma" je bilo pogresno, jer i prebacivanje novca ima polja.
+- Rjesenje/odluke: forma se oznacava izricito, a potvrde zadrzavaju dva izbora.
+- Sljedece: kartica i ekran Kartice.
+
+### [2026-12-25] Nova kartica i detalji
+- Kontekst: kartica iz paketa nije mogla izgledati kao u novom dizajnu, a primarna kartica se nije mogla birati.
+- Danas uradjeno: vlastita komponenta kartice, snop i stanja na listi, novi detalji, endpoint za primarnu karticu s testom dva istovremena zahtjeva.
+- Problemi/blokade: jedinstveni indeks ne dozvoljava dvije primarne ni na trenutak.
+- Rjesenje/odluke: u jednoj transakciji se prvo gasi stara, pa pali nova.
+- Sljedece: transakcije i Pocetna.
+
+### [2026-12-25] Transakcije i Pocetna
+- Kontekst: red transakcije nije govorio nista o vrsti troska, a Pocetna je imala previse sadrzaja po kartici.
+- Danas uradjeno: ikonica kategorije u redu, dani sa zbirom, kategorija pri slanju, nova Pocetna i slika za novost o praznicima.
+- Problemi/blokade: zbir zadnjeg dana bi bio pogresan dok se lista ne ucita do kraja.
+- Rjesenje/odluke: zbir se pise tek kad je dan sigurno cijeli.
+- Sljedece: profil, stednja, budzet i omiljeni primaoci.
+
+### [2026-12-25] Profil, stednja, budzet i omiljeni
+- Kontekst: ova cetiri ekrana su ostala u starom izgledu, a omiljeni se mogli dodati samo iz transakcije.
+- Danas uradjeno: novi Profil, kartice ciljeva s uplatom, pregled budzeta po mjesecu i dodavanje primaoca s liste.
+- Problemi/blokade: zbir vise budzeta server ne racuna, pa se stanje zbira racuna istim pravilom na klijentu.
+- Rjesenje/odluke: valute se ne sabiraju.
+- Sljedece: Vin, FAQ i animacije.
+
+### [2026-12-25] Cesta pitanja i animacije
+- Kontekst: Vin je uvijek nudio ista tri pitanja, a ekrani su se mijenjali bez prelaza.
+- Danas uradjeno: rotacija pitanja, stranica cestih pitanja s pretragom, blagi prelazi i pojavljivanje sekcija.
+- Problemi/blokade: animacije ne smiju smetati kad su iskljucene na uredjaju.
+- Rjesenje/odluke: pitanja i odgovori su fiksni u aplikaciji, a animacije prate postavku uredjaja.
+- Sljedece: novi okvir desktop aplikacije.
+
+### [2026-12-25] Novi okvir desktop aplikacije
+- Kontekst: meni s punom crvenom stavkom i gornja traka s korisnikom i odjavom su bili pretrpani.
+- Danas uradjeno: novi bocni meni s korisnickim blokom, mirnija gornja traka i dashboard u istom stilu.
+- Problemi/blokade: dizajn crta pretragu i zvono za koje desktop nema funkciju.
+- Rjesenje/odluke: te kontrole su izostavljene.
+- Sljedece: pregled svih ekrana na uredjaju prije predaje.
+
+### [2026-12-25] Karusel na Pocetnoj i dugmad u dijalozima
+- Kontekst: slike novosti su bile odsjecene jer su pratile visinu kartice balansa, a potvrde su imale i X i Odustani.
+- Danas uradjeno: balans i novost su 16:9, a dijalozi imaju X i glavno dugme.
+- Problemi/blokade: balans u vise valuta mora stati u istu visinu, pa se tada sadrzaj smanji.
+- Rjesenje/odluke: Uredi u potvrdi transfera ostaje, jer vraca na formu.
+- Sljedece: nastavak pregleda ekrana na uredjaju.
+
+### [2026-12-25] Admin dodaje sredstva na karticu
+- Kontekst: nova kartica ima 0, a novac se u sistemu samo prebacivao, pa nije bilo nacina da korisnik dodje do prvog iznosa.
+- Danas uradjeno: na detaljima kartice admin dodaje iznos uz razlog, a korisnik dobija obavijest i vidi dopunu kao priliv.
+- Problemi/blokade: transakcija trazi posiljaoca, a dopuna ga nema.
+- Rjesenje/odluke: vlasnik je upisan i kao posiljalac i kao primalac, bez kartice posiljaoca, a ko je dodao pise u auditu.
+- Sljedece: prenos iznosa izmedju vlastitih kartica.
+
+### [2026-12-25] Prenos izmedju vlastitih kartica
+- Kontekst: novac se izmedju svojih kartica mogao prebaciti samo s izgubljene ili ukradene kartice, i to cijeli.
+- Danas uradjeno: s detalja aktivne kartice bira se iznos i druga kartica iste valute.
+- Problemi/blokade: isti endpoint sada ima dva pravila, pa je trebalo jasno odvojiti kad je iznos obavezan, a kad se odbija.
+- Rjesenje/odluke: aktivna trazi iznos, a prijavljena kartica i dalje prebacuje cijeli balans.
+- Sljedece: stednja u historiji kartice.
+
+### [2026-12-25] Stednja u historiji kartice
+- Kontekst: uplata na cilj je skidala novac s kartice, a u historiji kartice se nije vidjela, pa se balans nije mogao objasniti.
+- Danas uradjeno: detalji kartice pokazuju transakcije i stednju zajedno, a dodir na stednju otvara cilj.
+- Problemi/blokade: podaci su u dvije tabele, a stranica mora biti tacna preko obje.
+- Rjesenje/odluke: baza spoji i poreda samo kljuceve, pa se redovi stranice procitaju po njima. Obrisan cilj ostaje u historiji.
+- Sljedece: admin otkazuje zahtjev i trajni nalog.
+
+### [2026-12-25] Admin otkazuje zahtjev i trajni nalog
+- Kontekst: admin je otvoren zahtjev za novac i trajni nalog mogao samo gledati, a upute traze otkazivanje i za njega.
+- Danas uradjeno: oba se otkazuju s desktopa uz obavezan razlog, a korisnici dobijaju obavijest i vide razlog u detaljima.
+- Problemi/blokade: otkazivanje se moze poklopiti s placanjem ili s izvrsenjem naloga u Workeru.
+- Rjesenje/odluke: status je vec token istovremenosti, pa vazi ko prvi snimi. Razlog je nova kolona, odvojena od razloga odbijanja.
+- Sljedece: istek kartice.
+
+### [2026-12-25] Istek kartice
+- Kontekst: datum isteka se provjeravao samo pri dodavanju, pa je kartica radila i poslije njega.
+- Danas uradjeno: Worker jednom dnevno istekle kartice prebaci u novi status, pauzira naloge i obavijesti vlasnika, a balans se moze prebaciti.
+- Problemi/blokade: s istekle kartice se prebacuje balans, pa bi istek zaobisao blokadu administratora.
+- Rjesenje/odluke: kartica koju je blokirao admin ne istice dok je on ne deblokira. Tada istekne odmah, a ne tek sutra.
+- Sljedece: sitnice izgleda na mobilnoj.
+
+### [2026-12-25] Sitnice izgleda na mobilnoj
+- Kontekst: skupljene zamjerke na izgled: prazna kartica balansa, tekst umjesto logotipa mreze, crveni sjaj oko dugmadi i sheet bez osobe.
+- Danas uradjeno: kartica balansa je popunjena, kartice imaju logo mreze, karusel se sam lista, a omiljeni ima kontakt karticu.
+- Problemi/blokade: karusel ne smije trositi bateriju ni listati kad ga niko ne gleda.
+- Rjesenje/odluke: listanje stoji na drugom tabu, u pozadini i kad je na uredjaju iskljuceno kretanje, a dodir ga odgadja.
+- Sljedece: ekran Kartice kao novcanik.
+
+### [2026-12-25] Kartice kao novcanik
+- Kontekst: Snop kartica je bio nepomican, dvije debitne kartice su izgledale isto, a otvaranje detalja je prvo pokazalo sivi skeleton.
+- Danas uradjeno: Snop se rasiri dugmetom ili povlacenjem, a na dijelu koji viri su zadnje cetiri cifre. Dodirnuta kartica odleti na vrh detalja, iz snopa i s Pocetne, i nazad istim putem. Skeletoni imaju oblik i velicinu pravog sadrzaja.
+- Problemi/blokade: Pri povratku je kartica prvo propala na dno ekrana, jer je i njeno mjesto u snopu klizilo s ostalima. Testovi pocetka i kraja to nisu uhvatili, nego tek slika usred animacije.
+- Rjesenje/odluke: Mjesto otvorene kartice stoji, a test sada prati cijeli povratak. Detalji dobiju karticu iz liste, pa je odmah osvjeze sa servera.
+- Sljedece: Ekran QR koda za primanje.
+
+### [2026-12-25] QR za primanje
+- Kontekst: Upisan iznos nije ulazio u kod dok se ne pritisne "Novi kod", a istekao kod je ostajao na ekranu.
+- Danas uradjeno: Novi ekran po dizajnu: iznos sam ide u kod, odbrojavanje, promjena kartice i dijeljenje koda kao slike. Kad kod istekne, novi stigne sam.
+- Problemi/blokade: Znak u sredini prekrije dio koda, a sat na telefonu moze biti pogresan, pa bi nov kod odmah izgledao istekao.
+- Rjesenje/odluke: Najvisi nivo korekcije greske, a nacrtan kod se u testu cita pravim dekoderom. Rok se broji od slanja zahtjeva, ne po satu servera.
+- Sljedece: Desktop, promjena vlastite lozinke i pregledane anomalije.
+
+### [2026-12-25] Lozinka admina i pregled anomalija
+- Kontekst: Admin svoju lozinku nije mogao promijeniti s desktopa, a oznacene transakcije su se mogle samo gledati, pa se nije znalo sta je vec provjereno.
+- Danas uradjeno: Promjena lozinke je u korisnickom meniju, a oznacena transakcija dobija ishod "U redu" ili "Sumnjivo". Lista prvo pokazuje sta ceka pregled.
+- Problemi/blokade: Dva admina mogu istovremeno pregledati istu transakciju, a izbor kartice se gubio pri prelasku na ekran Kartice.
+- Rjesenje/odluke: Vazi prvi ishod, a drugi admin dobije poruku i vidi upisan ishod. Sumnjivo ne blokira karticu samo, nego vodi na nju. Polja za lozinku su zajednicka s mobilnom.
+- Sljedece: zavrsna provjera cijelog projekta.
+
+### [2026-12-25] Blokada administratora se ne moze zaobici prijavom
+- Kontekst: karticu koju je blokirao admin vlasnik je mogao prijaviti kao izgubljenu, a s izgubljene se prebacuje cijeli balans.
+- Danas uradjeno: prijava takve kartice se odbija, na serveru i na mobilnoj. Kod za aktivaciju vise ne moze vratiti blokiranu karticu, a admin moze preuzeti blokadu koju je postavio vlasnik.
+- Problemi/blokade: zabrana samo prebacivanja bi zarobila novac, jer iz statusa Izgubljena nema povratka.
+- Rjesenje/odluke: kartica ostaje blokirana dok admin ne odluci. On je moze deblokirati ili sam oznaciti kao izgubljenu.
+- Sljedece: zavrsna provjera cijelog projekta.
+
+### [2026-12-26] Primjedbe s pregleda aplikacija
+- Kontekst: obje aplikacije su prosle rucni pregled poslije zadnjih izmjena.
+- Danas uradjeno: kontakt kartica omiljenog je obican dijalog, bez leta slike i bez slike koja viri preko ivice. Dodir na obavijest o neuobicajenoj transakciji otvara tu transakciju.
+- Problemi/blokade: obavijest je savjetovala blokiranje kartice, a dodir nije vodio nigdje.
+- Rjesenje/odluke: dijalog koristi zajednicki prozor aplikacije, pa je i kod kraci.
+- Sljedece: nova prijava na desktopu.
+
+### [2026-12-26] Nova prijava na desktopu
+- Kontekst: prijava za administratore je bila bijela kartica na sredini ekrana, bez veze s izgledom aplikacije.
+- Danas uradjeno: tamni ekran po dizajnu, s pozadinskom slikom, logotipom lijevo i formom u panelu desno. Poslije pogresnih podataka ime ostaje, a lozinka se brise.
+- Problemi/blokade: forma je zajednicka s mobilnom, pa izmjena nije smjela promijeniti njen izgled.
+- Rjesenje/odluke: razlike su parametri forme, a mobilna zadrzava stare vrijednosti. Blokiran racun i dalje pokazuje svoj razlog, ne "pogresni podaci".
+- Sljedece: administrator sistema koji dodaje administratore.
+
+### [2026-12-26] Administrator sistema
+- Kontekst: jedini administrator je bio onaj iz seeda, a novi se nije mogao dodati.
+- Danas uradjeno: nova rola Administrator sistema. Dodaje administratore bez registracije, postavlja im novu lozinku i deaktivira ih. Server napravi privremenu lozinku, prikaze je jednom, a administrator je mora promijeniti pri prvoj prijavi.
+- Problemi/blokade: obavezna promjena samo na ekranu bi se zaobisla direktnim pozivom API-ja.
+- Rjesenje/odluke: oznaka je u tokenu, a middleware do promjene pusta samo novu lozinku i odjavu. Odluke administratora sistema (blokada kartice i korisnika, obavijest) mijenja samo on, sto se cita iz audit traga.
+- Sljedece: pretraga na listama koje je nemaju.
+
+### [2026-12-26] Pretraga i filteri na preostalim listama
+- Kontekst: obavijesti, kretanja stednje i pokusaji trajnog naloga su se mogli samo listati.
+- Danas uradjeno: obavijesti imaju pretragu po naslovu i tekstu, stednja filter uplata i povlacenja, a pokusaji filter po ishodu, na mobilnoj i na desktopu.
+- Problemi/blokade: prazna lista poslije filtera ne znaci da podataka nema.
+- Rjesenje/odluke: filter radi server, a prazan rezultat ima svoj tekst, na mobilnoj i dugme za povratak na sve. Tekst upisan neposredno prije prelaska na Novosti se ne gubi.
+- Sljedece: audit zapisi koji nedostaju.
+
+### [2026-12-26] Audit zapisi koji su nedostajali
+- Kontekst: izmjene sifarnika, obavijesti, lozinke i profila nisu ostavljale trag.
+- Danas uradjeno: svaka od njih sada ima zapis u istom snimanju kao izmjena. Sifarnici ga dobijaju na jednom mjestu, u zajednickom servisu.
+- Problemi/blokade: trag ne smije sadrzavati lozinku, a cijeli tekst i slika obavijesti bi ga zatrpali.
+- Rjesenje/odluke: za lozinku se biljezi samo da je promijenjena, a za tekst i sliku da su izmijenjeni. Snimanje bez izmjene ne pravi zapis.
+- Sljedece: slike osoba na svim mjestima.
+
+### [2026-12-26] Slike osoba svuda
+- Kontekst: slika se vidjela samo na profilu, u omiljenim i na ekranu Korisnici, a administratori je nisu mogli imati.
+- Danas uradjeno: gdje god stoji ime osobe, stoji i njena slika, u obje aplikacije. Administrator svoju mijenja iz korisnickog menija. Demo korisnici imaju nacrtane avatare umjesto inicijala.
+- Problemi/blokade: tudja slika po ID-u korisnika bi se mogla skidati redom, a provjera veze za svaku osobu na listi bi trazila mnogo upita.
+- Rjesenje/odluke: slika se cita po nasumicnom kljucu koji server salje samo uz ime. Tri stare rute je zamijenila jedna.
+- Sljedece: potvrda prije svake nepovratne radnje.
+
+### [2026-12-26] Potvrda prije svake nepovratne radnje
+- Kontekst: odjava na tri mjesta je isla na jedan klik, a X na popunjenoj formi je brisao unos bez pitanja.
+- Danas uradjeno: odjava svuda trazi potvrdu. Forma s nesacuvanim unosom pita "Odbaciti izmjene?", a prazna ili nepromijenjena se zatvara odmah.
+- Problemi/blokade: X, Nazad i klik van dijaloga su bila tri razlicita puta, pa bi se pitanje lako zaobislo.
+- Rjesenje/odluke: X sada radi isto sto i Nazad, a pitanje je na jednom mjestu. Kratki dijalozi (razlog, iznos) ne pitaju.
+- Sljedece: mjerenje performansi.
+
+### [2026-12-26] Performanse
+- Kontekst: sistem se mora podici i raditi glatko i na obicnom racunaru, a ne samo na mom.
+- Danas uradjeno: cist klon podignut s `docker compose up --build`, izmjereno 15 ruta s demo podacima i s 10.000 transakcija, memorija i pokretanje obje aplikacije.
+- Problemi/blokade: ocekivao sam da ce liste traziti indekse. Najsporija je pretraga transakcija po imenu (134 ms s 10.000 zapisa), a PDF izvjestaj traje 229 ms.
+- Rjesenje/odluke: sve je ispod granica (300 ms, PDF 2 s), pa kod nije mijenjan. README sada kaze koliko jak racunar treba.
+- Sljedece: provjera cijelog projekta prema uputama.
+
+### [2026-12-26] Provjera cijelog projekta
+- Kontekst: prije predaje sam projekat prosao stavku po stavku prema uputama.
+- Danas uradjeno: korisnik baze je u `.env` (`DB_USER`), uloge se vide u sifarnicima, nazivi u sifarnicima su jedinstveni, a desktop ima "Nazad" kad se s jednog ekrana skoci na drugi.
+- Problemi/blokade: dugme "Nazad" se nije pojavljivalo, jer ruter u trenutku crtanja okvira jos ne zna za novi ekran.
+- Rjesenje/odluke: okvir cita spisak otvorenih ekrana iz rutera, a ne iz navigatora. Provjera naziva je na jednom mjestu, u zajednickom servisu.
+- Sljedece: zadnja verzija Fluttera i paketa.
+
+### [2026-12-27] Flutter 3.50.4 i zadnje verzije paketa
+- Kontekst: upute traze zadnju verziju Fluttera i biblioteka, a projekat je bio na 3.47.5.
+- Danas uradjeno: obje aplikacije su na 3.50.4, paketi su podignuti, a NuGet paketi su na zadnjim verzijama za .NET 10.
+- Problemi/blokade: Flutter je Material widgete izdvojio u paket `material_ui`, a stari uvoz oznacio kao zastario. Ruter je vec presao, pa bi dvije verzije istog widgeta radile jedna pored druge.
+- Rjesenje/odluke: presao sam svuda odjednom, Flutterovim alatom `dart fix`. Uporedio sam 519 ekrana iz testova prije i poslije i izgled je isti. Ruter sada prepoznaje aplikaciju, pa su na mobilnoj proradili prelazi izmedju ekrana, a na desktopu su namjerno iskljuceni. Android je podignut na Gradle 9.5, AGP 9.3 i Kotlin 2.4, jer ih nova verzija trazi.
+- Sljedece: predaja.
+
+### [2026-12-27] Stroga provjera prema originalnim uputama
+- Kontekst: prije predaje sam projekat prosao jos jednom, recenicu po recenicu iz uputa i prijave.
+- Danas uradjeno: pretraga punim imenom radi na svim listama, poruke za karticu i dug razlog su tacne, otvoreni ekrani vide promjene bez rucnog osvjezavanja, uloge imaju CRUD, a kreiranje ostavlja audit zapis.
+- Problemi/blokade: najgore greske se nisu vidjele iz testova, jer su testovi trazili samo ime ili samo prezime, a razlozi su bili kratki.
+- Rjesenje/odluke: nalazi koji se vide u ponasanju su dobili testove. Dok je forma otvorena, osvjezavanje ceka da se ne izgubi unos. Worker sada kaze zasto je izgubio vezu s RabbitMQ-om.
+- Sljedece: predaja.
+
+### [2026-12-27] Računi za pregled rada
+- Kontekst: Ko klonira repo treba odmah imati s čim ući, bez registracije i bez ručnog punjenja baze.
+- Danas uradjeno: Seed ima račune predmetnih nastavnika (`ime.prezime@edu.fit.ba`) i tri neutralna korisnika za ručno testiranje. Svaki ima aktivnu karticu s 1.000 KM. Spisak je u README-u, a na vrhu piše i kako se spojiti na bazu.
+- Problemi/blokade: Seed koristi isti niz slučajnih brojeva, pa bi novi korisnici na početku pomjerili sve ostale podatke.
+- Rjesenje/odluke: Novi računi se dodaju zadnji. Početni novac je obična dopuna administratora, pa ima i audit zapis.
+- Sljedece: Izdanje i predaja.

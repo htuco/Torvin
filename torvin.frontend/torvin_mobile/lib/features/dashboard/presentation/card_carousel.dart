@@ -1,24 +1,22 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-import '../../../app/router/app_routes.dart';
+import '../../cards/presentation/card_opening.dart';
 import '../../cards/presentation/virtual_card_view.dart';
-import '../data/dashboard_providers.dart';
+import 'carousel_dots.dart';
 
-/// Moje otvorene kartice na Početnoj: horizontalna lista s tačkama ispod (1b). Nije `PageView`, jer on traži fiksnu
-/// visinu, a red ispod kartice (tip, status, balans) se na uskom ekranu prelama u dva reda.
-class CardCarousel extends ConsumerStatefulWidget {
+/// Moje otvorene kartice na Početnoj: horizontalna lista s tačkama ispod (v3 §3). Ispod kartica nema ničega: sve
+/// akcije i stanje su na detaljima, koje otvara dodir.
+class CardCarousel extends StatefulWidget {
   const CardCarousel({super.key, required this.cards});
 
   final List<CardResponse> cards;
 
   @override
-  ConsumerState<CardCarousel> createState() => _CardCarouselState();
+  State<CardCarousel> createState() => _CardCarouselState();
 }
 
-class _CardCarouselState extends ConsumerState<CardCarousel> {
+class _CardCarouselState extends State<CardCarousel> {
   static const double _step = AppConstants.carouselCardWidth + AppConstants.spacingRow;
 
   final ScrollController _controller = ScrollController();
@@ -49,7 +47,6 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final hidden = ref.watch(amountsHiddenProvider);
     final cards = widget.cards;
 
     return Column(
@@ -59,6 +56,8 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
         SingleChildScrollView(
           controller: _controller,
           scrollDirection: Axis.horizontal,
+          // Sjena kartice ide van okvira liste
+          clipBehavior: Clip.none,
           padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingLG),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,11 +65,17 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
               for (var i = 0; i < cards.length; i++) ...[
                 if (i > 0) const SizedBox(width: AppConstants.spacingRow),
                 SizedBox(
+                  // Kao u snopu: let prati karticu i kad se redoslijed promijeni
+                  key: ValueKey(cards[i].id),
                   width: AppConstants.carouselCardWidth,
                   child: InkWell(
-                    onTap: () => context.push(AppRoutes.cardDetails(cards[i].id)),
+                    onTap: () => openCard(context, cards[i], from: CardPlace.home),
                     borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-                    child: VirtualCardView(card: cards[i], showName: true, hideBalance: hidden),
+                    child: CardHero(
+                      card: cards[i],
+                      place: CardPlace.home,
+                      child: VirtualCardView.face(cards[i]),
+                    ),
                   ),
                 ),
               ],
@@ -79,36 +84,7 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
         ),
         if (cards.length > 1) ...[
           const SizedBox(height: AppConstants.spacingRow),
-          _Dots(count: cards.length, current: _current),
-        ],
-      ],
-    );
-  }
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.current});
-
-  final int count;
-  final int current;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final inactive = context.torvinColors.carouselDot;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) const SizedBox(width: AppConstants.carouselDotGap),
-          Container(
-            width: i == current ? AppConstants.carouselDotActiveWidth : AppConstants.carouselDotSize,
-            height: AppConstants.carouselDotSize,
-            decoration: BoxDecoration(
-              color: i == current ? scheme.primary : inactive,
-              borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-            ),
-          ),
+          CarouselDots(count: cards.length, current: _current),
         ],
       ],
     );

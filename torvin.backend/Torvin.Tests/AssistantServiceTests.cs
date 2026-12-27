@@ -76,6 +76,10 @@ public class AssistantServiceTests
         var source = Assert.Single(answer.Sources);
         Assert.Equal("Kartica", source.Type);
         Assert.Contains("•••• 1111", source.Description);
+        // Id vodi na vlastiti zapis, a modelu se ne šalje
+        Assert.Equal((await setup.Context.Cards.SingleAsync(c => c.UserId == setup.Me.Id)).Id, source.Id);
+        Assert.Contains($"- Kartica: {source.Description}", system);
+        Assert.EndsWith(source.Description, system);
     }
 
     [Fact]
@@ -100,7 +104,77 @@ public class AssistantServiceTests
         Assert.DoesNotContain("44,44", system);
         Assert.DoesNotContain(setup.Other.LastName, system);
         Assert.Equal(2, answer.Sources.Count);
+        var visible = await setup.Context.Transactions
+            .Where(t => t.Amount == 11.11m || t.Amount == 33.33m)
+            .Select(t => (int?)t.Id)
+            .ToListAsync();
+        Assert.Equal(visible.Order(), answer.Sources.Select(s => s.Id).Order());
     }
+
+    // Vlasnik je na dopuni upisan i kao pošiljalac, a model ne smije reći da je novac poslao
+    [Fact]
+    public async Task TransactionContext_DescribesTopUpAsReceived()
+    {
+        var setup = await NewAsync();
+        var mine = await setup.Context.Cards.SingleAsync(c => c.UserId == setup.Me.Id);
+        await TestTransactions.AddAsync(setup.Context, mine, mine, 55.55m, TransactionTypeCodes.TopUp);
+
+        var answer = await setup.Service().AskAsync(Ask("Koje su mi zadnje transakcije?"));
+
+        Assert.Contains("primljeno 55,55 BAM, Dopuna", Assert.Single(answer.Sources).Description);
+    }
+
+    [Fact]
+    public async Task FavoriteRecipients_AreSourcesOfMineOnly_AndNamesStayOutOfTheModel()
+    {
+        var setup = await NewAsync();
+        var third = await TestUsers.AddAsync(setup.Context, "treci.asistent", AppRoles.User);
+        var mine = new FavoriteRecipient { UserId = setup.Me.Id, RecipientUserId = setup.Other.Id, Nickname = "Komšija" };
+        setup.Context.FavoriteRecipients.AddRange(mine,
+            new FavoriteRecipient { UserId = setup.Other.Id, RecipientUserId = third.Id });
+        await setup.Context.SaveChangesAsync();
+
+        var answer = await setup.Service().AskAsync(Ask("Ko su mi omiljeni kontakti?"));
+
+        var source = Assert.Single(answer.Sources);
+        Assert.Equal(AssistantSourceTypes.Recipient, source.Type);
+        Assert.Equal(mine.Id, source.Id);
+        var system = setup.Ai.Calls.Single()[0].Content;
+        Assert.Contains("primalaca korisnika: 1.", system);
+        Assert.DoesNotContain("Komšija", system);
+        Assert.DoesNotContain(setup.Other.LastName, system);
+        Assert.DoesNotContain(setup.Other.Username, system);
+    }
+
+    [Fact]
+    public async Task FavoriteRecipients_OverTheLimit_TellTheModelTheRealNumber()
+    {
+        var setup = await NewAsync();
+        for (var i = 0; i <= AssistantService.RecipientsInContext; i++)
+        {
+            var user = await TestUsers.AddAsync(setup.Context, $"primalac{i}.asistent", AppRoles.User);
+            setup.Context.FavoriteRecipients.Add(new FavoriteRecipient { UserId = setup.Me.Id, RecipientUserId = user.Id });
+        }
+
+        await setup.Context.SaveChangesAsync();
+
+        var answer = await setup.Service().AskAsync(Ask("Ko su mi omiljeni?"));
+
+        Assert.Equal(AssistantService.RecipientsInContext, answer.Sources.Count);
+        var system = setup.Ai.Calls.Single()[0].Content;
+        Assert.Contains($"primalaca korisnika: {AssistantService.RecipientsInContext + 1}.", system);
+    }
+
+    [Theory]
+    [InlineData("Ko su mi omiljeni?", true)]
+    [InlineData("Prikaži moje kontakte", true)]
+    [InlineData("Kojim primaocima šaljem novac?", true)]
+    [InlineData("Kako da kontaktiram podršku?", false)]
+    [InlineData("Koji je kontakt podrške?", false)]
+    [InlineData("Da li je primalac dobio novac?", false)]
+    [InlineData("Kako da blokiram karticu?", false)]
+    public void RecipientTopic(string question, bool expected) =>
+        Assert.Equal(expected, AssistantPrompt.AsksAboutRecipients(question));
 
     [Theory]
     [InlineData("Zašto mi prenos nije prošao?")]

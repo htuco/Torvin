@@ -18,6 +18,13 @@ public static class InvalidModelStateResponse
                 entry => ToCamelCase(entry.Key),
                 entry => entry.Value!.Errors.Select(ReadMessage).ToArray());
 
+        // Samo nazivi polja: vrijednost može biti lozinka ili broj kartice
+        var request = context.HttpContext.Request;
+        context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+            .CreateLogger(typeof(InvalidModelStateResponse))
+            .LogInformation("Neispravan zahtjev: {Method} {Path}, polja {Fields}", request.Method, request.Path,
+                string.Join(", ", errors.Keys));
+
         return new BadRequestObjectResult(new ErrorResponse(ValidationException.DefaultMessage, errors));
     }
 

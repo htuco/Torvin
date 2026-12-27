@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -38,7 +38,7 @@ void main() {
     });
     await pumpAt(tester, fake, '/standing-orders');
 
-    await tester.tap(find.text('Pauziran'));
+    await tester.tap(find.text('Pauzirani'));
     await tester.pumpAndSettle();
 
     expect(fake.sent('GET', '/standing-orders').last.url.queryParameters['status'], 'Paused');

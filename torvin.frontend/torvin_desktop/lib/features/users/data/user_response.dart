@@ -50,6 +50,7 @@ class UserResponse {
     required this.cardCount,
     required this.createdAt,
     required this.lastLoginAt,
+    required this.photoKey,
   });
 
   factory UserResponse.fromJson(Map<String, dynamic> json) => UserResponse(
@@ -61,6 +62,7 @@ class UserResponse {
     status: UserStatus.fromApi(json['status'] as String),
     cardCount: json['cardCount'] as int,
     createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
+    photoKey: json['photoKey'] as String?,
     lastLoginAt: switch (json['lastLoginAt']) {
       final String value => DateTime.parse(value).toUtc(),
       _ => null,
@@ -79,6 +81,9 @@ class UserResponse {
   /// Posljednja uspješna prijava; `null` kad se korisnik nikad nije prijavio.
   final DateTime? lastLoginAt;
 
+  /// `null` kad korisnik nema profilnu sliku.
+  final String? photoKey;
+
   String get fullName => '$firstName $lastName';
 }
 
@@ -90,6 +95,7 @@ class UserDetailResponse {
     required this.balances,
     required this.cards,
     required this.recentTransactions,
+    this.isBlockedBySystemAdmin = false,
   });
 
   factory UserDetailResponse.fromJson(Map<String, dynamic> json) => UserDetailResponse(
@@ -102,10 +108,14 @@ class UserDetailResponse {
       for (final item in json['recentTransactions'] as List)
         AdminTransactionResponse.fromJson(item as Map<String, dynamic>),
     ],
+    isBlockedBySystemAdmin: json['isBlockedBySystemAdmin'] as bool? ?? false,
   );
 
   final UserResponse user;
   final List<CurrencyBalanceResponse> balances;
   final List<CardResponse> cards;
   final List<AdminTransactionResponse> recentTransactions;
+
+  /// Korisnika je blokirao administrator sistema, pa ga običan administrator ne aktivira.
+  final bool isBlockedBySystemAdmin;
 }

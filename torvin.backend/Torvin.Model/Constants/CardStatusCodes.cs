@@ -10,6 +10,9 @@ public static class CardStatusCodes
     public const string Stolen = "Stolen";
     public const string Closed = "Closed";
 
+    // Prošao je datum isteka. Postavlja ga samo sistem (Worker), a ne vlasnik ni admin
+    public const string Expired = "Expired";
+
     // Sistemski kodovi: ne brišu se, jer se na njih veže logika
-    public static readonly IReadOnlyList<string> All = [Pending, Active, Blocked, Lost, Stolen, Closed];
+    public static readonly IReadOnlyList<string> All = [Pending, Active, Blocked, Lost, Stolen, Closed, Expired];
 }

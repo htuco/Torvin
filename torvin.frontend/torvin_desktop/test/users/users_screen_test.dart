@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:torvin_core/torvin_core.dart';
@@ -168,6 +168,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('dopuna je u profilu priliv od administratora, iako je korisnik upisan kao pošiljalac', (tester) async {
+    final server = _Server();
+    final detail = _detail(_user());
+    final topUp = {
+      ...(detail['recentTransactions'] as List).first as Map<String, dynamic>,
+      'transactionTypeCode': 'TopUp',
+      'receiverUserId': _id,
+    };
+    server.api.routes['GET $_path/$_id'] = (_) => json(200, {...detail, 'recentTransactions': [topUp]});
+    await _open(tester, server);
+
+    expect(find.text('+55,00 BAM'), findsOneWidget);
+    expect(find.textContaining('Administrator ·', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('korisnik s profilnom slikom ima sliku umjesto inicijala', (tester) async {
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    final api = FakeApi({
+      'GET $_path': (_) => _page([
+        {..._user(), 'photoKey': 'k1'},
+      ]),
+      'GET /photos/k1': (_) => http.Response.bytes(png, 200, headers: {'content-type': 'image/png'}),
+      'GET /admin/reversal-requests': (_) => pendingCount(0),
+    });
+    await pumpAdminAt(tester, api, '/users', session: adminSession());
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('AH'), findsNothing);
+  });
+
   testWidgets('panel čiji se detalji ne učitaju može se zatvoriti', (tester) async {
     final server = _Server();
     server.api.routes['GET $_path/$_id'] = (_) => json(503, {'message': 'Servis nije dostupan.'});
@@ -285,7 +317,7 @@ void main() {
     expect(find.textContaining('Korisnik je već blokiran.'), findsOneWidget);
     expect(_inDialog('Pokušaj ponovo'), findsOneWidget);
 
-    await tester.tap(_inDialog('Odustani'));
+    await tester.tap(find.byTooltip('Zatvori').last);
     await tester.pumpAndSettle();
     expect(server.api.sent('GET', '$_path/$_id').length, detailLoads + 1);
   });

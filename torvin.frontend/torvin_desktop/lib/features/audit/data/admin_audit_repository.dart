@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:material_ui/material_ui.dart' show DateTimeRange;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -42,7 +42,7 @@ class AdminAuditRepository {
     return json!['totalCount'] as int;
   }
 
-  /// Promjene statusa kartice, najnovija prva. Kartica u audit tragu ima samo promjene statusa.
+  /// Zapisi o kartici, najnoviji prvi: dodavanje, promjene statusa i izbor primarne.
   Future<PagedResult<AuditLogResponse>> getForCard(int cardId, {required int page, required int pageSize}) async {
     final json = await _api.get(
       '/admin/audit-logs',

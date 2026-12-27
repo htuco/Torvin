@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Torvin.API.Infrastructure;
 using Torvin.Model.Exceptions;
 using Torvin.Model.Responses;
@@ -13,7 +14,8 @@ public class InvalidModelStateResponseTests
 {
     private static ErrorResponse CreateFor(Action<ModelStateDictionary> fill)
     {
-        var context = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor());
+        var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        var context = new ActionContext(new DefaultHttpContext { RequestServices = services }, new RouteData(), new ActionDescriptor());
         fill(context.ModelState);
 
         var result = Assert.IsType<BadRequestObjectResult>(InvalidModelStateResponse.Create(context));

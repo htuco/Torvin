@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
 /// Red liste novosti: naslovna slika, naslov i datum objave.
@@ -33,7 +33,7 @@ class NewsTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    DateFormatter.date(news.publishedAt),
+                    DateFormatter.dateTimeComma(news.publishedAt),
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],

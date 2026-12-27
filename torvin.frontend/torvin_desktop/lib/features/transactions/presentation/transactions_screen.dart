@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:torvin_core/torvin_core.dart';
 
@@ -6,6 +6,7 @@ import '../../../shared/admin_transaction_response.dart';
 import '../../../shared/data_table_card.dart';
 import '../../../shared/master_detail_layout.dart';
 import '../../../shared/report_summary_response.dart';
+import '../../../shared/user_avatar.dart';
 import '../../anomalies/data/anomaly_response.dart';
 import '../data/transaction_providers.dart';
 import 'active_filters_card.dart';
@@ -96,7 +97,8 @@ class TransactionsScreen extends ConsumerWidget {
                 filters: withoutRows ? null : const _SummaryRow(),
                 isSelected: (row) => row.id == selected,
                 onRowTap: (row) => ref.read(selectedTransactionProvider.notifier).select(row.id),
-                cells: (row) => selected == null ? _cells(context, row) : _compactCells(context, row),
+                cells: (row) =>
+                    selected == null ? _cells(context, row) : _compactCells(context, row, selected: row.id == selected),
                 placeholder: switch (list) {
                   AsyncError(:final error) when failed => ErrorState.adminScreen(
                     title: 'Stranica ${view.page} nije učitana',
@@ -177,8 +179,8 @@ class TransactionsScreen extends ConsumerWidget {
     return [
       _Reference(row: row),
       _line(_dateTime(row)),
-      _line(row.sender),
-      _line(row.receiver),
+      TransactionPerson(transaction: row, sender: true, child: _line(row.sender)),
+      TransactionPerson(transaction: row, sender: false, child: _line(row.receiver)),
       _line(
         row.transactionTypeName,
         style: theme.textTheme.bodyMedium?.copyWith(color: context.torvinColors.neutralChip),
@@ -194,7 +196,7 @@ class TransactionsScreen extends ConsumerWidget {
     ];
   }
 
-  List<Widget> _compactCells(BuildContext context, AdminTransactionResponse row) {
+  List<Widget> _compactCells(BuildContext context, AdminTransactionResponse row, {required bool selected}) {
     final theme = Theme.of(context);
 
     return [
@@ -212,7 +214,7 @@ class TransactionsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      _line(row.sender),
+      TransactionPerson(transaction: row, sender: true, selected: selected, child: _line(row.sender)),
       _amount(theme, row),
       _status(row),
     ];
