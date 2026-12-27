@@ -35,7 +35,7 @@ Worker, iz poruka koje objave API ili njegovi zakazivači (trajni nalozi i zakaz
 | Za šta | Treba |
 |---|---|
 | Backend | Docker Desktop (.NET SDK 10 samo za rad bez Dockera) |
-| Mobilna | Flutter 3.50.4 i Android emulator |
+| Mobilna | Flutter 3.50.4 i Android emulator, a za release APK i JDK 21 (dolazi uz Android Studio) |
 | Desktop | Flutter 3.50.4 na Windowsu (Visual Studio s "Desktop development with C++") |
 
 Predaja ima gotove buildove u GitHub Releaseu, pa Flutter treba samo za pokretanje iz koda.
