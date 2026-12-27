@@ -24,6 +24,8 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
     public const string SystemAdministratorUsername = "systemadmin";
     internal const decimal MobileMainInitialBalance = 6000m;
     private const string BamCode = CurrencyCodes.BAM;
+    private const string DemoEmailDomain = "torvin.local";
+    private const string LecturerEmailDomain = "edu.fit.ba";
 
     private static readonly string[] CategoryNames = ["Hrana", "Prijevoz", "Režije", "Zabava", "Zdravlje", "Kupovina", "Ostalo"];
 
@@ -70,7 +72,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             return;
         }
 
-        var email = $"{SystemAdministratorUsername}@torvin.local";
+        var email = $"{SystemAdministratorUsername}@{DemoEmailDomain}";
         if (await context.Users.AnyAsync(u => u.Username == SystemAdministratorUsername || u.Email == email, cancellationToken))
         {
             logger.LogWarning("Administrator sistema nije dodan: korisničko ime {Username} je zauzeto.",
@@ -132,6 +134,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         CreateFavoriteRecipients(users);
         CreateChatConversation(users);
         CreateTopUps(cards);
+        CreateReviewAccounts(users, cards);
         SetBalances();
         await context.SaveChangesAsync(cancellationToken);
 
@@ -180,7 +183,32 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
         return users;
     }
 
-    private User NewUser(string username, string firstName, string lastName, string role, string? avatar, int registeredDaysAgo)
+    // Računi za pregled rada: predmetni nastavnici iz prijave teme i tri neutralna korisnika za ručno testiranje. Dodaju se
+    // poslije svih ostalih, da raspored demo podataka ostane isti
+    private void CreateReviewAccounts(Dictionary<string, User> users, Dictionary<string, Card> cards)
+    {
+        (string Username, string FirstName, string LastName, string EmailDomain)[] accounts =
+        [
+            ("elmir.babovic", "Elmir", "Babović", LecturerEmailDomain),
+            ("denis.music", "Denis", "Mušić", LecturerEmailDomain),
+            ("amel.music", "Amel", "Musić", LecturerEmailDomain),
+            ("adil.joldic", "Adil", "Joldić", LecturerEmailDomain),
+            ("korisnik1", "Korisnik", "Prvi", DemoEmailDomain),
+            ("korisnik2", "Korisnik", "Drugi", DemoEmailDomain),
+            ("korisnik3", "Korisnik", "Treći", DemoEmailDomain),
+        ];
+        foreach (var (username, firstName, lastName, emailDomain) in accounts)
+        {
+            var user = NewUser(username, firstName, lastName, AppRoles.User, null, 30, emailDomain);
+            var card = NewCard(user, "Debitna", CardStatusCodes.Active, BamCode, 0m, isDefault: true, null);
+            users[username] = user;
+            cards[username] = card;
+            AddTopUp(card, 1000m, 28, "Početna dopuna");
+        }
+    }
+
+    private User NewUser(string username, string firstName, string lastName, string role, string? avatar, int registeredDaysAgo,
+        string emailDomain = DemoEmailDomain)
     {
         var registeredAt = DaysAgo(registeredDaysAgo);
         var user = new User
@@ -188,7 +216,7 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
             Username = username,
             FirstName = firstName,
             LastName = lastName,
-            Email = $"{username}@torvin.local",
+            Email = $"{username}@{emailDomain}",
             PhoneNumber = $"+387 61 {_random.Next(100, 1000)} {_random.Next(100, 1000)}",
             Role = _roles[role],
             EmailConfirmed = true,
@@ -332,11 +360,12 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
     // Dopuna administratora: vlasnik je i pošiljalac i primalac, a kartice pošiljaoca nema
     private void CreateTopUps(Dictionary<string, Card> cards)
     {
-        AddTransaction(cards["mobile"], cards["mobile"], 500m, TransactionTypeCodes.TopUp, DaysAgo(70), null,
-            "Početna dopuna po zahtjevu korisnika").SenderCard = null;
-        AddTransaction(cards["tarik"], cards["tarik"], 200m, TransactionTypeCodes.TopUp, DaysAgo(15), null,
-            "Nadoknada za prekid usluge").SenderCard = null;
+        AddTopUp(cards["mobile"], 500m, 70, "Početna dopuna po zahtjevu korisnika");
+        AddTopUp(cards["tarik"], 200m, 15, "Nadoknada za prekid usluge");
     }
+
+    private void AddTopUp(Card card, decimal amount, int daysAgo, string note) =>
+        AddTransaction(card, card, amount, TransactionTypeCodes.TopUp, DaysAgo(daysAgo), null, note).SenderCard = null;
 
     private Transaction AddTransaction(Card sender, Card receiver, decimal amount, string typeCode, DateTime at,
         string? category, string? note = null, string statusCode = TransactionStatusCodes.Completed)

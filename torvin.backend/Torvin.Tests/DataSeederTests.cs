@@ -82,6 +82,32 @@ public class DataSeederTests(SeededDatabase database) : IClassFixture<SeededData
         Assert.True(await context.Users.CountAsync() >= 7);
     }
 
+    // Račun za pregled rada se odmah može prijaviti na mobilnu i poslati novac, a dopuna ima audit zapis kao i svaka druga
+    [Theory]
+    [InlineData("elmir.babovic@edu.fit.ba", "Elmir Babović")]
+    [InlineData("denis.music@edu.fit.ba", "Denis Mušić")]
+    [InlineData("amel.music@edu.fit.ba", "Amel Musić")]
+    [InlineData("adil.joldic@edu.fit.ba", "Adil Joldić")]
+    [InlineData("korisnik1@torvin.local", "Korisnik Prvi")]
+    [InlineData("korisnik2@torvin.local", "Korisnik Drugi")]
+    [InlineData("korisnik3@torvin.local", "Korisnik Treći")]
+    public async Task ReviewAccounts_CanSignInAndHaveMoney(string email, string fullName)
+    {
+        await using var context = NewContext();
+
+        var user = await context.Users.Include(u => u.Role).SingleAsync(u => u.Email == email);
+        var password = await context.UserPasswords.SingleAsync(p => p.UserId == user.Id);
+        var card = await context.Cards.Include(c => c.CardStatus).SingleAsync(c => c.UserId == user.Id);
+        var topUp = await context.Transactions.SingleAsync(t => t.ReceiverCardId == card.Id);
+
+        Assert.Equal((email.Split('@')[0], fullName), (user.Username, $"{user.FirstName} {user.LastName}"));
+        Assert.Equal(AppRoles.User, user.Role.Name);
+        Assert.True(user.IsActive && user.EmailConfirmed);
+        Assert.True(PasswordHasher.Verify(DataSeeder.DemoPassword, password.PasswordHash));
+        Assert.Equal((CardStatusCodes.Active, true, 1000m), (card.CardStatus.Code, card.IsDefault, card.Balance));
+        Assert.True(await context.AuditLogs.AnyAsync(a => a.Action == AuditActions.CardTopUp && a.EntityId == topUp.Id));
+    }
+
     [Fact]
     public async Task Transactions_CoverThreeMonthsAndAllCategories()
     {

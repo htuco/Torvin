@@ -23,6 +23,11 @@ Autor: Hamza Tuco, IB230181.
 | Desktop, administrator | `desktop` | `test` |
 | Desktop, administrator sistema | `systemadmin` | `test` |
 | Mobilna, korisnik | `mobile` | `test` |
+| Mobilna, nastavnik | `ime.prezime@edu.fit.ba` ([spisak](#pristupni-podaci)) | `test` |
+| Mobilna, za ručno testiranje | `korisnik1`, `korisnik2`, `korisnik3` | `test` |
+| SQL Server (`localhost,1401`, baza `230181`) | `sa` | `SQL_SA_PASSWORD` iz `.env` |
+
+Bazu ne treba praviti ni puniti: pri prvom startu API sam primijeni migracije i upiše sve ove račune i demo podatke.
 
 Za dodavanje kartice treba broj s ispravnom kontrolnom cifrom, npr. `4111111111111111` (Visa) ili `5555555555554444`
 (Mastercard), i bilo koji budući datum isteka. Kod za potvrdu stiže u Mailpit, `http://localhost:8025`.
@@ -219,11 +224,22 @@ Testni korisnici nastaju seedom baze pri prvom startu API-ja:
 | Mobilna | `mobile` | `test` |
 | Desktop, administrator sistema | `systemadmin` | `test` |
 
+Računi za pregled rada u mobilnoj aplikaciji. Prijava ide emailom ili korisničkim imenom (dio prije `@`), a svaki ima aktivnu
+karticu s 1.000 KM, pa se novac može odmah slati s jednog na drugi:
+
+| Korisnik | Email | Lozinka |
+|---|---|---|
+| Elmir Babović | `elmir.babovic@edu.fit.ba` | `test` |
+| Denis Mušić | `denis.music@edu.fit.ba` | `test` |
+| Amel Musić | `amel.music@edu.fit.ba` | `test` |
+| Adil Joldić | `adil.joldic@edu.fit.ba` | `test` |
+| Za ručno testiranje | `korisnik1@torvin.local`, `korisnik2@torvin.local`, `korisnik3@torvin.local` | `test` |
+
 Administrator sistema radi sve što i administrator (`desktop`), a uz to dodaje i deaktivira administratore. Ako ga baza nema,
 dobije ga pri startu API-ja i kad već ima druge podatke (osim ako je ime `systemadmin` već zauzeto; tada start upiše upozorenje u log). Baza koja
 već ima administratora sistema pod drugim imenom ga zadržava.
 
-Seed upisuje i još sedam korisnika (lozinka `test`, jedan blokiran), kartice u svim statusima, oko 100
+Seed upisuje i još sedam izmišljenih korisnika (lozinka `test`, jedan blokiran), kartice u svim statusima, oko 100
 transakcija kroz zadnjih 100 dana (i nekoliko današnjih), zahtjeve za novac i poništenja u svim stanjima, trajne naloge, štednju,
 budžete, notifikacije i obavijesti sa slikama. Datumi su računati od trenutka seedanja, pa "ovaj mjesec"
 uvijek ima podatke. Seed se pokreće samo kad u bazi nema korisnika, a ispočetka ga vraća
