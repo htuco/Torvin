@@ -243,7 +243,7 @@ class _SidebarItem extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: radius,
-        hoverColor: selected ? Colors.transparent : scheme.surfaceContainer,
+        hoverColor: selected ? scheme.surfaceContainerHigh : scheme.surfaceContainer,
         onTap: () => context.go(item.route),
         child: SizedBox(
           height: AppConstants.sidebarItemHeight,
