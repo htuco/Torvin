@@ -52,7 +52,7 @@ void main() {
     await pumpAt(tester, api(), '/assistant');
 
     expect(find.text('Zdravo, ja sam Vin.'), findsOneWidget);
-    expect(find.text('Zašto je transakcija na čekanju?'), findsOneWidget);
+    expect(find.text('Zašto je kartica na čekanju?'), findsOneWidget);
     expect(find.text('Asistent ne daje finansijske savjete'), findsOneWidget);
     expect(button(tester, LucideIcons.squarePen).onPressed, isNull);
     expect(vin(tester), VinState.hello);

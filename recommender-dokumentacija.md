@@ -110,8 +110,8 @@ Težine i prag su u `.env` (ne u kodu):
 | `ANOMALY_THRESHOLD` | 0,55 | vidi ispod |
 
 Prag je izabran tako da **jedan signal sam nikad nije anomalija** (najjači, iznos, daje 0,40: plata, kirija ili veća kupovina
-su normalni), a **dva jaka signala jesu**: velik iznos noću (0,55), velik iznos novom primaocu (0,65), velik iznos novom
-primaocu noću (0,80). Sitan iznos novom primaocu danju daje 0,125 i nije anomalija. Težine su postavljene ručno i provjerene
+su normalni), a **velik iznos uz bilo koji drugi jak signal jeste**: noću (0,55), novom primaocu (0,65), novom primaocu noću (0,80). Bez velikog iznosa prag
+se ne pređe ni s dva druga signala (najviše 0,45). Sitan iznos novom primaocu danju daje 0,125 i nije anomalija. Težine su postavljene ručno i provjerene
 na seed podacima (ispod), jer aplikacija nema označen skup stvarnih prevara iz kojeg bi se naučile.
 
 ### Šta se snima

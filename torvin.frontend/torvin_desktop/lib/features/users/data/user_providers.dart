@@ -81,7 +81,7 @@ final userListProvider = AsyncNotifierProvider.autoDispose<UserList, PagedResult
 /// Brojevi u zaglavlju ekrana: svi korisnici i aktivni, nezavisno od filtera tabele.
 final userCountsProvider = FutureProvider.autoDispose<({int total, int active})>((ref) async {
   final repository = ref.read(adminUsersRepositoryProvider);
-  final (total, active) = await (repository.count(), repository.count(status: UserStatus.active)).wait;
+  final [total, active] = await Future.wait([repository.count(), repository.count(status: UserStatus.active)]);
   return (total: total, active: active);
 }, retry: noRetry);
 

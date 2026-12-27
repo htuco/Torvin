@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Torvin.Model.Exceptions;
 using Torvin.Model.Responses;
+using Torvin.Services.Security;
 
 namespace Torvin.API.Middleware;
 
@@ -23,18 +25,22 @@ public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionM
 
             if (statusCode == StatusCodes.Status500InternalServerError)
             {
-                logger.LogError(exception, "Neobrađena greška: {Method} {Path}",
-                    context.Request.Method, context.Request.Path);
+                logger.LogError(exception, "Neobrađena greška: {Method} {Path}, korisnik {UserId}",
+                    context.Request.Method, context.Request.Path, UserId(context));
             }
             else
             {
-                logger.LogWarning("Zahtjev odbijen ({StatusCode}): {Message}", statusCode, exception.Message);
+                logger.LogWarning("Zahtjev odbijen ({StatusCode}): {Method} {Path}, korisnik {UserId}: {Message}", statusCode,
+                    context.Request.Method, context.Request.Path, UserId(context), exception.Message);
             }
 
             context.Response.StatusCode = statusCode;
             await context.Response.WriteAsJsonAsync(body);
         }
     }
+
+    private static string UserId(HttpContext context) =>
+        context.User.FindFirstValue(TorvinClaims.UserId) ?? "bez prijave";
 
     private static (int StatusCode, ErrorResponse Body) Map(Exception exception) => exception switch
     {

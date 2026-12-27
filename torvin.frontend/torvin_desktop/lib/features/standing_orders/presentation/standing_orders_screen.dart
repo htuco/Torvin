@@ -10,7 +10,7 @@ import '../data/standing_order_providers.dart';
 import 'standing_order_details_panel.dart';
 
 /// Nadzor trajnih naloga: svi nalozi s pretragom, statusom i učestalošću, a desno detalji s pokušajima izvršenja.
-/// Samo čitanje.
+/// Nalog se može samo otkazati.
 class StandingOrdersScreen extends ConsumerStatefulWidget {
   const StandingOrdersScreen({super.key});
 

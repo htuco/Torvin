@@ -11,7 +11,7 @@ import '../data/cards_repository.dart';
 import 'receive_code_panel.dart';
 import 'receive_code_qr.dart';
 
-/// QR kod kojim drugi korisnik šalje novac na moju karticu (task 68, `68-qr-dizajn.png`). Kod potpisuje server, važi 15
+/// QR kod kojim drugi korisnik šalje novac na moju karticu. Kod potpisuje server, važi 15
 /// minuta i može nositi iznos. Na ekranu je samo kod koji važi i nosi baš iznos iz polja.
 class ReceiveCodeScreen extends ConsumerStatefulWidget {
   const ReceiveCodeScreen({super.key, required this.cardId});

@@ -269,10 +269,7 @@ public sealed class TransactionService(
 
         // Provjereno i pri podnošenju, ali se ovdje vraća novac, pa se ne oslanja na stanje od prije nekoliko dana
         var original = reversal.Transaction;
-        if (original.TransactionStatus.Code != TransactionStatusCodes.Completed)
-        {
-            throw new BusinessException(ReversalRequestService.NotReversible);
-        }
+        TransactionStateMachine.EnsureCanChange(original.TransactionStatus.Code, TransactionStatusCodes.Reversed);
 
         var fromCard = await ReversalCardAsync(original.ReceiverCardId, cancellationToken);
         var toCard = await ReversalCardAsync(original.SenderCardId, cancellationToken);
@@ -891,9 +888,9 @@ public sealed class TransactionService(
             query = query.Where(t => (t.Note != null && t.Note.Contains(fts))
                 || t.ReferenceNumber.Contains(fts)
                 || (t.SenderUserId == userId
-                    ? t.ReceiverUser.FirstName.Contains(fts) || t.ReceiverUser.LastName.Contains(fts)
+                    ? (t.ReceiverUser.FirstName + " " + t.ReceiverUser.LastName).Contains(fts)
                         || t.ReceiverUser.Username.Contains(fts)
-                    : t.SenderUser.FirstName.Contains(fts) || t.SenderUser.LastName.Contains(fts)
+                    : (t.SenderUser.FirstName + " " + t.SenderUser.LastName).Contains(fts)
                         || t.SenderUser.Username.Contains(fts)));
         }
 

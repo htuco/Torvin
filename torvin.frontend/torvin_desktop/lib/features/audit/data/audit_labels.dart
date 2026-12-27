@@ -11,6 +11,10 @@ abstract final class AuditLabels {
   static const String none = '—';
 
   static const Map<String, String> actions = {
+    'CardCreated': 'Kartica dodana',
+    'MoneyRequestCreated': 'Zahtjev poslan',
+    'StandingOrderCreated': 'Nalog zakazan',
+    'SavingsGoalCreated': 'Cilj štednje dodan',
     'CardBlocked': 'Kartica blokirana',
     'CardStatusChanged': 'Status kartice',
     'TransactionCompleted': 'Transakcija izvršena',
@@ -28,6 +32,7 @@ abstract final class AuditLabels {
     // Isti kod za korisnika i za administratora
     'UserDeactivated': 'Račun blokiran',
     'UserActivated': 'Račun aktiviran',
+    'UserRegistered': 'Račun registrovan',
     'ProfileUpdated': 'Profil izmijenjen',
     'PasswordChanged': 'Lozinka promijenjena',
     'PasswordReset': 'Lozinka resetovana',
@@ -54,6 +59,7 @@ abstract final class AuditLabels {
     'SavingsGoal': 'Cilj štednje',
     'TransactionAnomaly': 'Anomalija',
     'News': 'Obavijest',
+    'Role': 'Uloga',
     'CardType': 'Tip kartice',
     'CardStatus': 'Status kartice',
     'Currency': 'Valuta',
@@ -82,6 +88,7 @@ abstract final class AuditLabels {
     'CardBalance': 'Balans kartice',
     'SavingsAmount': 'Ušteđeno',
     'Amount': 'Iznos',
+    'TargetAmount': 'Ciljni iznos',
     'Frequency': 'Učestalost',
     'StartDate': 'Početak',
     'EndDate': 'Kraj',
@@ -137,7 +144,7 @@ abstract final class AuditLabels {
             null => null,
           },
           // Balans transakcije je u zapisu tekst ("1245.00"), a štednje broj. Valuta nije zapisana.
-          'FromCardBalance' || 'ToCardBalance' || 'CardBalance' || 'SavingsAmount' || 'Amount' => switch (num.tryParse(
+          'FromCardBalance' || 'ToCardBalance' || 'CardBalance' || 'SavingsAmount' || 'TargetAmount' || 'Amount' => switch (num.tryParse(
             '$value',
           )) {
             final amount? => MoneyFormatter.amountText(amount),

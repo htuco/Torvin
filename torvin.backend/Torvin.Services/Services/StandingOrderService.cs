@@ -47,7 +47,7 @@ public interface IStandingOrderService
     Task<PagedResult<StandingOrderExecutionResponse>> GetExecutionsAsync(int id, StandingOrderExecutionSearchObject search,
         CancellationToken cancellationToken = default);
 
-    Task<StandingOrderResponse> CancelByAdminAsync(int id, AdminCancelRequest request,
+    Task<StandingOrderResponse> CancelByAdminAsync(int id, ReasonRequest request,
         CancellationToken cancellationToken = default);
 }
 
@@ -126,8 +126,17 @@ public sealed class StandingOrderService(
             EndDate = endDate,
             NextExecutionAt = NextRunCalculator.ToRunUtc(request.StartDate),
         };
-        context.StandingOrders.Add(order);
-        await context.SaveChangesAsync(cancellationToken);
+        // Nalog i audit s njegovim ID-em su dva snimanja jedne akcije
+        await using (var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken))
+        {
+            context.StandingOrders.Add(order);
+            await context.SaveChangesAsync(cancellationToken);
+            audit.Add(AuditActions.StandingOrderCreated, nameof(StandingOrder), order.Id, userId, null,
+                new { Status = order.Status.ToString(), order.Amount, Frequency = order.Frequency.ToString(), order.StartDate, order.EndDate },
+                "Trajni nalog je zakazan.");
+            await context.SaveChangesAsync(cancellationToken);
+            await dbTransaction.CommitAsync(cancellationToken);
+        }
 
         logger.LogInformation("Trajni nalog {StandingOrderId}: korisnik {UserId} plaća korisniku {RecipientUserId}, {Frequency} od {StartDate}.",
             order.Id, userId, request.RecipientUserId, request.Frequency, request.StartDate);
@@ -232,13 +241,13 @@ public sealed class StandingOrderService(
 
     // Admin zaustavlja tuđi nalog uz razlog koji vidi vlasnik. Račun vlasnika se ne provjerava, jer se otkazuje i nalog
     // blokiranog korisnika
-    public async Task<StandingOrderResponse> CancelByAdminAsync(int id, AdminCancelRequest request,
+    public async Task<StandingOrderResponse> CancelByAdminAsync(int id, ReasonRequest request,
         CancellationToken cancellationToken = default)
     {
         var reason = (request.Reason ?? "").Trim();
-        if (reason.Length is < AdminCancelRequest.ReasonMinLength or > AdminCancelRequest.ReasonMaxLength)
+        if (reason.Length is < ReasonRequest.ReasonMinLength or > ReasonRequest.ReasonMaxLength)
         {
-            throw ValidationException.ForField("reason", AdminCancelRequest.ReasonLengthMessage);
+            throw ValidationException.ForField("reason", ReasonRequest.ReasonLengthMessage);
         }
 
         var order = await context.StandingOrders.FirstOrDefaultAsync(o => o.Id == id, cancellationToken)
@@ -480,6 +489,7 @@ public sealed class StandingOrderService(
         o.SourceCard.Name,
         o.SourceCard.Last4Digits,
         o.SourceCard.Currency.Code,
+        o.SourceCard.CardStatus.Code == CardStatusCodes.Active,
         o.RecipientUserId,
         o.RecipientUser.FirstName,
         o.RecipientUser.LastName,

@@ -9,7 +9,7 @@ import '../data/admin_money_request_response.dart';
 import '../data/money_request_providers.dart';
 import 'money_request_details_panel.dart';
 
-/// Nadzor zahtjeva za novac: svi zahtjevi s pretragom, statusom i periodom, a desno detalji. Samo čitanje.
+/// Nadzor zahtjeva za novac: svi zahtjevi s pretragom, statusom i periodom, a desno detalji. Zahtjev se može samo otkazati.
 class MoneyRequestsScreen extends ConsumerStatefulWidget {
   const MoneyRequestsScreen({super.key});
 

@@ -53,7 +53,7 @@ class NewsDetailsScreen extends ConsumerWidget {
         Text(news.title, style: theme.textTheme.titleLarge),
         const SizedBox(height: AppConstants.spacingSM),
         Text(
-          DateFormatter.date(news.publishedAt),
+          DateFormatter.dateTimeComma(news.publishedAt),
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: AppConstants.spacingMD),

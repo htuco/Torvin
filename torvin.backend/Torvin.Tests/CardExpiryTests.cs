@@ -92,7 +92,7 @@ public class CardExpiryTests
         var notification = await context.Notifications.AsNoTracking().SingleAsync();
         Assert.Equal((owner.Id, NotificationType.CardStatusChanged, card.Id),
             (notification.UserId, notification.Type, notification.RelatedEntityId));
-        Assert.Equal("Kartica •••• 7301 je istekla i više se ne može koristiti. Balans od 80,00 BAM možete prebaciti na svoju drugu aktivnu karticu.",
+        Assert.Equal("Kartica •••• 7301 je istekla i više se ne može koristiti. Trajni nalozi s ove kartice su pauzirani. Balans od 80,00 BAM možete prebaciti na svoju drugu aktivnu karticu.",
             notification.Message);
     }
 

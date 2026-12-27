@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -66,12 +64,6 @@ class FilterSearchField extends StatefulWidget {
     this.iconSize = AppConstants.iconSize,
   });
 
-  /// Koliko se čeka poslije zadnjeg slova.
-  static const Duration delay = Duration(milliseconds: 300);
-
-  /// Najduža pretraga, isto kao `MaxLength` na `BaseSearchObject.Fts`.
-  static const int maxLength = 100;
-
   final String hint;
   final ValueChanged<String> onSearch;
 
@@ -88,51 +80,12 @@ class FilterSearchField extends StatefulWidget {
   State<FilterSearchField> createState() => _FilterSearchFieldState();
 }
 
-class _FilterSearchFieldState extends State<FilterSearchField> {
-  late final TextEditingController _controller = widget.controller ?? TextEditingController();
-  Timer? _debounce;
-
-  /// X se prikazuje dok polje ima tekst, i kad ga ekran sam obriše.
-  bool _hasText = false;
+class _FilterSearchFieldState extends State<FilterSearchField> with SearchDebounce {
+  @override
+  TextEditingController? get givenController => widget.controller;
 
   @override
-  void initState() {
-    super.initState();
-    _hasText = _controller.text.isNotEmpty;
-    _controller.addListener(_syncClear);
-  }
-
-  void _syncClear() {
-    if (_hasText != _controller.text.isNotEmpty) {
-      // Ekran je obrisao tekst ("Ukloni filtere"), pa ni pretraga koja još čeka više ne važi
-      if (_hasText) {
-        _debounce?.cancel();
-      }
-      setState(() => _hasText = _controller.text.isNotEmpty);
-    }
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _controller.removeListener(_syncClear);
-    if (widget.controller == null) {
-      _controller.dispose();
-    }
-    super.dispose();
-  }
-
-  void _onChanged(String value) {
-    _debounce?.cancel();
-    _debounce = Timer(FilterSearchField.delay, () => widget.onSearch(value.trim()));
-  }
-
-  /// Brisanje je odmah, bez zakašnjenja, jer korisnik ne kuca.
-  void _clear() {
-    _debounce?.cancel();
-    _controller.clear();
-    widget.onSearch('');
-  }
+  void search(String text) => widget.onSearch(text);
 
   @override
   Widget build(BuildContext context) {
@@ -140,11 +93,11 @@ class _FilterSearchFieldState extends State<FilterSearchField> {
     final muted = theme.colorScheme.onSurfaceVariant;
 
     return TextField(
-      controller: _controller,
-      onChanged: _onChanged,
+      controller: controller,
+      onChanged: searchLater,
       onSubmitted: (_) => widget.onSubmitted?.call(),
       textInputAction: TextInputAction.search,
-      inputFormatters: [LengthLimitingTextInputFormatter(FilterSearchField.maxLength)],
+      inputFormatters: [LengthLimitingTextInputFormatter(SearchDebounce.maxLength)],
       style: theme.textTheme.bodyMedium,
       decoration: InputDecoration(
         hintText: widget.hint,
@@ -152,7 +105,7 @@ class _FilterSearchFieldState extends State<FilterSearchField> {
         contentPadding: _filterPadding,
         prefixIcon: _leadingIcon(LucideIcons.search, widget.iconSize),
         prefixIconConstraints: const BoxConstraints(),
-        suffixIcon: _hasText ? _clearButton(context, tooltip: 'Obriši pretragu', onPressed: _clear) : null,
+        suffixIcon: hasText ? _clearButton(context, tooltip: 'Obriši pretragu', onPressed: clearSearch) : null,
         suffixIconConstraints: const BoxConstraints(),
       ),
     );

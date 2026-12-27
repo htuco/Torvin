@@ -304,7 +304,7 @@ public class StandingOrderExecutionSqlServerTests(SqlServerFixture database)
         var message = Due(order);
         StandingOrderService Orders(TorvinDbContext context) => new(context, new FixedCurrentUser(owner.Id),
             new FakeMessagePublisher(), new AuditService(context, new HttpContextAccessor()), NullLogger<StandingOrderService>.Instance);
-        var cancel = new AdminCancelRequest { Reason = "Prijava prevare" };
+        var cancel = new ReasonRequest { Reason = "Prijava prevare" };
 
         await using (var context = database.CreateContext(new BeforeFirstSave(async () => await ExecuteAsync(message))))
         {

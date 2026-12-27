@@ -106,7 +106,7 @@ public abstract class BaseCRUDService<TModel, TSearch, TEntity, TInsert, TUpdate
         if (await Context.Set<TEntity>().AnyAsync(
                 other => EF.Property<string>(other, NameProperty) == name && other.Id != entity.Id, cancellationToken))
         {
-            throw new BusinessException($"{Title} s nazivom {name} već postoji.");
+            throw ValidationException.ForField("name", $"{Title} s nazivom {name} već postoji.");
         }
     }
 

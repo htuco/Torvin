@@ -132,7 +132,7 @@ public class MoneyRequestSqlServerTests(SqlServerFixture database)
         });
         await using var context = database.CreateContext(competing);
         var exception = await Assert.ThrowsAsync<BusinessException>(() => Requests(context, requesterId)
-            .CancelByAdminAsync(requestId, new AdminCancelRequest { Reason = "Prijava prevare" }));
+            .CancelByAdminAsync(requestId, new ReasonRequest { Reason = "Prijava prevare" }));
 
         Assert.Equal(MoneyRequestService.Conflict, exception.Message);
         var (status, transactionId, transactions) = await StateAsync(requestId, payerId);

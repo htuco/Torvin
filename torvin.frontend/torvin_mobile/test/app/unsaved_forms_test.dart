@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
 import 'package:torvin_mobile/app/router/app_router.dart';
+import 'package:torvin_mobile/features/notifications/data/notification_providers.dart';
 
 import '../support/fake_api.dart';
 
@@ -91,5 +92,28 @@ void main() {
     await back(tester);
     expect(question, findsNothing);
     expect(input('Ime'), findsNothing);
+  });
+
+  testWidgets('nova notifikacija ne dira otvorenu formu, a podaci se osvježe kad se zatvori', (tester) async {
+    final fake = api();
+    final container = await pumpAt(tester, fake, '/dashboard');
+    unawaited(container.read(routerProvider).push<void>('/transactions/new'));
+    await tester.pumpAndSettle();
+    await type(tester, 'Napomena', 'Kirija');
+    final loads = fake.sent('GET', '/cards').length;
+
+    // Administrator je blokirao karticu izabranu u formi, pa je više nema među aktivnim
+    fake.routes['GET /cards'] = (_) => json(200, page([]));
+    container.read(newNotificationsProvider.notifier).arrived();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Kirija'), findsOneWidget);
+    expect(fake.sent('GET', '/cards'), hasLength(loads));
+
+    final dashboards = fake.sent('GET', '/dashboard').length;
+    await back(tester);
+    await tester.tap(find.text('Odbaci'));
+    await tester.pumpAndSettle();
+    expect(fake.sent('GET', '/dashboard'), hasLength(dashboards + 1));
   });
 }

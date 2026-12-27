@@ -71,7 +71,7 @@ void main() {
       'Tipovi transakcija': ('/transaction-types', ['Naziv', 'Kod', 'Akcije']),
       'Statusi transakcija': ('/transaction-statuses', ['Naziv', 'Kod', 'Akcije']),
       'Kategorije': ('/transaction-categories', ['Naziv', 'Opis', 'Akcije']),
-      'Uloge': ('/roles', ['Naziv', 'Opis']),
+      'Uloge': ('/roles', ['Naziv', 'Opis', 'Akcije']),
     };
     for (final MapEntry(key: tab, value: (path, columns)) in tabs.entries) {
       await _tap(tester, find.text(tab));
@@ -83,19 +83,23 @@ void main() {
     }
   });
 
-  testWidgets('uloge se samo čitaju', (tester) async {
+  testWidgets('sistemska uloga se ne mijenja ni ne briše, a dodana može oboje', (tester) async {
     final api = _api({
       'GET /roles': (_) => page([
+        {'id': 4, 'name': 'Revizor'},
         {'id': 1, 'name': 'Admin'},
       ]),
     });
     await _open(tester, api, tab: 'Uloge');
 
-    expect(find.text('Admin'), findsWidgets);
     expect(find.text(AppRoles.description(AppRoles.admin)!), findsOneWidget);
-    expect(find.byTooltip('Uredi'), findsNothing);
-    expect(find.byTooltip('Obriši'), findsNothing);
-    expect(find.text('Dodaj ulogu'), findsNothing);
+    expect(find.byTooltip('Uredi'), findsOneWidget);
+    expect(find.byTooltip('Obriši'), findsOneWidget);
+    expect(find.byTooltip('Sistemska uloga se ne može mijenjati.'), findsOneWidget);
+    expect(find.byTooltip('Sistemski zapis se ne može obrisati.'), findsOneWidget);
+
+    await _tap(tester, find.text('Dodaj ulogu'));
+    expect(_field('Opis'), findsNothing);
   });
 
   testWidgets('promjena taba briše pretragu, i onu koja još čeka', (tester) async {

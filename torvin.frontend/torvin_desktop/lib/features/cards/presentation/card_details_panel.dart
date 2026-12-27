@@ -301,6 +301,9 @@ class _StatusChangeRow extends StatelessWidget {
             // Status je ostao isti samo kad je administrator preuzeo blokadu vlasnika
             change.from != null && change.from == change.to
                 ? 'Administrator je preuzeo blokadu'
+                // Dodavanje i izbor primarne kartice ne mijenjaju status, pa naslov kaže šta je urađeno
+                : change.from == null || change.to == null
+                ? change.action
                 : [?change.from, ?change.to].join(' → '),
             style: text?.copyWith(fontWeight: FontWeight.w600),
           ),

@@ -198,7 +198,8 @@ public partial class CardServiceTests
         Assert.Equal(QueueNames.CardStatus, queue);
         Assert.Equal((created.Id, CardStatusCodes.Pending, CardStatusCodes.Active, fixture.Owner.Id),
             (changed.CardId, changed.OldStatusCode, changed.NewStatusCode, changed.ChangedByUserId));
-        var audit = await fixture.Context.AuditLogs.SingleAsync(a => a.EntityId == created.Id);
+        Assert.Equal(1, await fixture.Context.AuditLogs.CountAsync(a => a.EntityId == created.Id && a.Action == AuditActions.CardCreated));
+        var audit = await fixture.Context.AuditLogs.SingleAsync(a => a.EntityId == created.Id && a.Action != AuditActions.CardCreated);
         Assert.Equal(AuditActions.CardStatusChanged, audit.Action);
         Assert.Equal("""{"Status":"Pending"}""", audit.OldValues);
         Assert.Equal("""{"Status":"Active"}""", audit.NewValues);
@@ -218,8 +219,9 @@ public partial class CardServiceTests
         await fixture.Service.ReportAsync(created.Id, new CardReportRequest { Reason = CardReportReason.Lost });
 
         var entries = await fixture.Context.AuditLogs.Where(a => a.EntityId == created.Id).ToListAsync();
-        var values = entries.SelectMany(a => new[] { a.OldValues!, a.NewValues! }).ToList();
-        Assert.Equal(8, values.Count);
+        // Dodavanje nema staru vrijednost
+        var values = entries.SelectMany(a => new[] { a.OldValues, a.NewValues }).OfType<string>().ToList();
+        Assert.Equal(9, values.Count);
         Assert.All(values, json =>
         {
             Assert.Equal(["Status"], JsonDocument.Parse(json).RootElement.EnumerateObject().Select(p => p.Name));

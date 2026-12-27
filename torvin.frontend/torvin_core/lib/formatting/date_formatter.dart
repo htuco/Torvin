@@ -44,6 +44,12 @@ class DateFormatter {
     return near == null ? date(local) : '$near, ${time(local)}';
   }
 
+  /// Kao `recent`, ali i stariji red ima vrijeme: "04.05.2026, 09:15". Za notifikacije.
+  static String recentTime(DateTime value, {DateTime? now}) {
+    final near = _nearDay(value.toLocal(), now ?? DateTime.now());
+    return near == null ? dateTimeComma(value) : '$near, ${time(value)}';
+  }
+
   /// "Danas" ili "Jučer" kad je lokalni dan vrijednosti danas ili jučer, inače `null`.
   static String? _nearDay(DateTime local, DateTime clock) {
     final day = DateTime(local.year, local.month, local.day);

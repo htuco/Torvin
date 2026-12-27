@@ -161,9 +161,18 @@ public sealed class CardService(
             Last4Digits = last4,
             ExpiresAt = expiresAt,
         };
-        context.Cards.Add(card);
-        var code = await codes.CreateForCardAsync(card, cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
+        string code;
+        // Kartica i audit s njenim ID-em su dva snimanja jedne akcije
+        await using (var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken))
+        {
+            context.Cards.Add(card);
+            code = await codes.CreateForCardAsync(card, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+            audit.Add(AuditActions.CardCreated, nameof(Card), card.Id, userId, null,
+                new { Status = CardStatusCodes.Pending }, $"Dodana je kartica •••• {last4}.");
+            await context.SaveChangesAsync(cancellationToken);
+            await dbTransaction.CommitAsync(cancellationToken);
+        }
 
         // Mail se traži tek kad je kartica snimljena. Kartica tada već postoji, pa greška reda ne smije javiti da
         // dodavanje nije uspjelo (ponovni pokušaj bi dobio "već dodana"). Korisnik traži novi kod kroz resend-code
@@ -385,7 +394,9 @@ public sealed class CardService(
         var oldCode = await ApplyStatusAsync(card, CardStatusCodes.Expired, CardActor.System,
             "Kartici je prošao datum isteka.", cancellationToken);
         context.Notifications.Add(NotificationTemplates.CardExpired(card.UserId, card.Id, card.Last4Digits,
-            card.Balance > 0 ? NotificationTemplates.Amount(card.Balance, card.Currency.Code) : null)
+            card.Balance > 0 ? NotificationTemplates.Amount(card.Balance, card.Currency.Code) : null,
+            // Pauza još nije snimljena, pa se čita iz ovog snimanja, a ne iz baze
+            context.StandingOrders.Local.Any(o => o.SourceCardId == card.Id && o.Status == StandingOrderStatus.Paused))
             .ToNotification(message.MessageId));
         await SaveAsync(() => context.SaveChangesAsync(cancellationToken));
 
@@ -702,7 +713,12 @@ public sealed class CardService(
     // Iz broja se uzimaju samo mreža i zadnje 4 cifre, a sam broj se dalje ne prosljeđuje
     private static (CardNetwork Network, string Last4) ReadNumber(string number)
     {
-        if (number.Length != CardNumber.Length || !CardNumber.IsValidLuhn(number))
+        if (number.Length != CardNumber.Length || !number.All(char.IsAsciiDigit))
+        {
+            throw ValidationException.ForField("cardNumber", CardNumberAttribute.InvalidLength);
+        }
+
+        if (!CardNumber.IsValidLuhn(number))
         {
             throw ValidationException.ForField("cardNumber", CardNumberAttribute.InvalidNumber);
         }

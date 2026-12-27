@@ -19,6 +19,25 @@ public abstract class QueueConsumer(RabbitMqConnectionProvider connections, ILog
         var connection = await connections.GetAsync(stoppingToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
 
+        // Prekid veze klijent obnavlja sam, zajedno s kanalom. Kanal koji zatvori broker uz živu vezu se ne obnavlja, pa
+        // bi consumer ostao bez poruka: greška tada zaustavi Worker, a Docker ga pokrene ponovo
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        channel.ChannelShutdownAsync += (_, reason) =>
+        {
+            if (reason.Initiator != ShutdownInitiator.Application && connection.IsOpen)
+            {
+                logger.LogCritical("Broker je zatvorio kanal reda {Queue}: {Reason}.", Queue, reason.ReplyText);
+                closed.TrySetException(new InvalidOperationException($"Kanal reda {Queue} je zatvoren: {reason.ReplyText}"));
+            }
+
+            return Task.CompletedTask;
+        };
+        channel.CallbackExceptionAsync += (_, error) =>
+        {
+            logger.LogError(error.Exception, "Neobrađena greška u consumeru reda {Queue}.", Queue);
+            return Task.CompletedTask;
+        };
+
         await DeclareAsync(channel, stoppingToken);
 
         // Jedna poruka odjednom: dok traju ponovni pokušaji, broker ne šalje sljedeću
@@ -42,6 +61,6 @@ public abstract class QueueConsumer(RabbitMqConnectionProvider connections, ILog
         logger.LogInformation("Worker sluša red {Queue}.", Queue);
 
         // Kanal ostaje otvoren dok se Worker ne zaustavi. Nepotvrđena poruka se tada vraća u red
-        await Task.Delay(Timeout.Infinite, stoppingToken);
+        await closed.Task.WaitAsync(stoppingToken);
     }
 }

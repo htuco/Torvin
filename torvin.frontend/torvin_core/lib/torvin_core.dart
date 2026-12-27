@@ -29,6 +29,7 @@ export 'formatting/count_formatter.dart';
 export 'formatting/date_formatter.dart';
 export 'formatting/money_formatter.dart';
 export 'forms/api_form_state.dart';
+export 'forms/search_debounce.dart';
 export 'forms/unsaved_input.dart';
 export 'money_requests/money_request_status.dart';
 export 'news/news_image.dart';

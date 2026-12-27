@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torvin_core/torvin_core.dart';
+import 'package:torvin_mobile/features/notifications/data/notification_providers.dart';
 
 import '../support/fake_api.dart';
 
@@ -22,6 +23,7 @@ Map<String, dynamic> standingOrderJson({
       'sourceCardId': sourceCardId,
       'sourceCardName': 'Glavna',
       'sourceCardLast4': '4821',
+      'isSourceCardActive': true,
       'currencyCode': 'BAM',
       'recipientUserId': 5,
       'recipientFirstName': 'Marko',
@@ -95,6 +97,28 @@ void main() {
     expect(find.text('Pauziran'), findsOneWidget);
     expect(find.text('Nastavi'), findsOneWidget);
     expect(find.text('Sljedeće izvršenje'), findsNothing);
+  });
+
+  testWidgets('nalog s neaktivnom karticom se ne može nastaviti, a ekran kaže zašto', (tester) async {
+    final fake = api({...standingOrderJson(status: 'Paused', nextExecutionAt: null), 'isSourceCardActive': false});
+    await pumpAt(tester, fake, '/standing-orders/9');
+
+    expect(find.textContaining('Kartica •••• 4821 nije aktivna.'), findsOneWidget);
+    await tester.tap(find.text('Nastavi'));
+    await tester.pumpAndSettle();
+    expect(fake.sent('POST', '/standing-orders/9/resume'), isEmpty);
+  });
+
+  testWidgets('nova notifikacija učita otvorene detalje bez ručnog osvježavanja', (tester) async {
+    final fake = api(standingOrderJson());
+    final container = await pumpAt(tester, fake, '/standing-orders/9');
+    expect(find.text('Aktivan'), findsOneWidget);
+
+    fake.routes['GET /standing-orders/9'] = (_) => json(200, standingOrderJson(status: 'Completed', nextExecutionAt: null));
+    container.read(newNotificationsProvider.notifier).arrived();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aktivan'), findsNothing);
   });
 
   testWidgets('otkazivanje traži potvrdu, a X ne šalje ništa', (tester) async {

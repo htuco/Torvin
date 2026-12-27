@@ -614,7 +614,7 @@ Authorization: Bearer {{desktop.response.body.token}}
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
-{ "login": "system", "password": "test", "app": "Desktop" }
+{ "login": "systemadmin", "password": "test", "app": "Desktop" }
 
 ### 99. Novi administrator (201, temporaryPassword samo u ovom odgovoru; s tokenom "desktop" 403)
 # @name administrator

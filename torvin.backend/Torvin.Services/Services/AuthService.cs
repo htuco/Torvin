@@ -181,16 +181,24 @@ public sealed class AuthService(
         context.UserPasswords.Add(new UserPassword { User = user, PasswordHash = PasswordHasher.Hash(request.Password) });
         var code = await codes.CreateAsync(user, EmailTokenPurpose.Registration, cancellationToken);
 
-        try
+        // Račun i audit s njegovim ID-em su dva snimanja jedne akcije
+        await using (var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken))
         {
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                // Dvije istovremene registracije istog imena ili emaila: druga naiđe na unique indeks
+                context.ChangeTracker.Clear();
+                await context.EnsureUsernameAndEmailFreeAsync(username, email, cancellationToken);
+                throw;
+            }
+
+            audit.Add(AuditActions.UserRegistered, nameof(User), user.Id, user.Id, null, null, null);
             await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Dvije istovremene registracije istog imena ili emaila: druga naiđe na unique indeks
-            context.ChangeTracker.Clear();
-            await context.EnsureUsernameAndEmailFreeAsync(username, email, cancellationToken);
-            throw;
+            await dbTransaction.CommitAsync(cancellationToken);
         }
 
         // Mail se traži tek kad je korisnik snimljen, da Worker ne šalje kod za račun koji ne postoji

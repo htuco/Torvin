@@ -212,9 +212,9 @@ public class SystemAdministratorSqlServerTests(SqlServerFixture database)
         var (system, admin, _) = await AddPeopleAsync(context);
         var service = Administrators(context, system);
 
-        Assert.False((await service.DeactivateAsync(admin.Id, new UserBlockRequest { Reason = Reason })).IsActive);
+        Assert.False((await service.DeactivateAsync(admin.Id, new ReasonRequest { Reason = Reason })).IsActive);
         var again = await Assert.ThrowsAsync<BusinessException>(
-            () => service.DeactivateAsync(admin.Id, new UserBlockRequest { Reason = Reason }));
+            () => service.DeactivateAsync(admin.Id, new ReasonRequest { Reason = Reason }));
         Assert.Equal(AdministratorService.AlreadyInactive, again.Message);
 
         Assert.True((await service.ActivateAsync(admin.Id)).IsActive);
@@ -237,7 +237,7 @@ public class SystemAdministratorSqlServerTests(SqlServerFixture database)
         foreach (var action in new Func<int, Task>[]
         {
             id => service.ResetPasswordAsync(id),
-            id => service.DeactivateAsync(id, new UserBlockRequest { Reason = Reason }),
+            id => service.DeactivateAsync(id, new ReasonRequest { Reason = Reason }),
             id => service.ActivateAsync(id),
         })
         {
@@ -283,7 +283,7 @@ public class SystemAdministratorSqlServerTests(SqlServerFixture database)
     {
         await using var context = database.CreateContext();
         var (system, admin, user) = await AddPeopleAsync(context);
-        var request = new UserBlockRequest { Reason = "Sumnja na zloupotrebu." };
+        var request = new ReasonRequest { Reason = "Sumnja na zloupotrebu." };
 
         var card = await TestCards.AddAsync(context, user, 0m, last4: "7171");
         var activeId = await context.CardStatuses.Where(s => s.Code == CardStatusCodes.Active).Select(s => s.Id).SingleAsync();

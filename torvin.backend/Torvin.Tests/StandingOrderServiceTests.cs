@@ -157,6 +157,8 @@ public class StandingOrderServiceTests
         Assert.Equal(CurrencyCodes.BAM, response.CurrencyCode);
         Assert.Equal("Kirija", response.Note);
         Assert.Null(response.EndDate);
+        var audit = await fixture.Context.AuditLogs.AsNoTracking().SingleAsync();
+        Assert.Equal((AuditActions.StandingOrderCreated, response.Id, fixture.Owner.Id), (audit.Action, audit.EntityId, audit.ActorUserId));
     }
 
     [Fact]

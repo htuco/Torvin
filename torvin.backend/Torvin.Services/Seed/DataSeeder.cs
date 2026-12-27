@@ -21,7 +21,7 @@ namespace Torvin.Services.Seed;
 public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyDetector, ILogger<DataSeeder> logger)
 {
     public const string DemoPassword = "test";
-    public const string SystemAdministratorUsername = "system";
+    public const string SystemAdministratorUsername = "systemadmin";
     internal const decimal MobileMainInitialBalance = 6000m;
     private const string BamCode = CurrencyCodes.BAM;
 
@@ -1173,13 +1173,11 @@ public sealed class DataSeeder(TorvinDbContext context, AnomalyDetector anomalyD
 
     private static string FullName(User user) => $"{user.FirstName} {user.LastName}";
 
-    private static string Amount(Transaction transaction) => Format(transaction.Amount, transaction.Currency.Symbol);
+    // Isti format kao u pravim notifikacijama
+    private static string Amount(Transaction transaction) =>
+        NotificationTemplates.Amount(transaction.Amount, transaction.Currency.Code);
 
-    private static string Km(decimal amount) => Format(amount, "KM");
-
-    // 1234.5 → "1 234,50 KM", bez zavisnosti od kulture servera
-    private static string Format(decimal amount, string symbol) =>
-        $"{amount.ToString("N2", CultureInfo.InvariantCulture).Replace(",", " ").Replace(".", ",")} {symbol}";
+    private static string Km(decimal amount) => NotificationTemplates.Amount(amount, CurrencyCodes.BAM);
 
     private static byte[] LoadImage(string fileName)
     {

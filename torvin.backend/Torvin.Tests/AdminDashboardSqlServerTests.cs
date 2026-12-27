@@ -97,6 +97,8 @@ public class AdminDashboardSqlServerTests(SqlServerFixture database)
                 createdAt: inPeriod);
             await TestTransactions.AddAsync(context, bam, bam2, 60m, TransactionTypeCodes.OwnCardTransfer,
                 createdAt: inPeriod);
+            // Povrat poništenog prenosa ne smije zamijeniti njegov promet
+            await TestTransactions.AddAsync(context, bam2, bam, 40m, TransactionTypeCodes.Correction, createdAt: inPeriod);
             await TestTransactions.AddAsync(context, bam, bam2, 25m, createdAt: inPrevious);
             await TestTransactions.AddAsync(context, bam, bam2, 1000m, createdAt: beforePrevious);
             await TestTransactions.AddAsync(context, usd, usd, 9m, createdAt: inPeriod);

@@ -62,6 +62,7 @@ class StandingOrderResponse {
     required this.sourceCardId,
     required this.sourceCardName,
     required this.sourceCardLast4,
+    required this.isSourceCardActive,
     required this.currencyCode,
     required this.recipientFirstName,
     required this.recipientLastName,
@@ -81,6 +82,7 @@ class StandingOrderResponse {
     sourceCardId: json['sourceCardId'] as int,
     sourceCardName: json['sourceCardName'] as String?,
     sourceCardLast4: json['sourceCardLast4'] as String,
+    isSourceCardActive: json['isSourceCardActive'] as bool,
     currencyCode: json['currencyCode'] as String,
     recipientFirstName: json['recipientFirstName'] as String,
     recipientLastName: json['recipientLastName'] as String,
@@ -101,6 +103,9 @@ class StandingOrderResponse {
   final int sourceCardId;
   final String? sourceCardName;
   final String sourceCardLast4;
+
+  /// Nalog se ne može nastaviti dok njegova kartica nije aktivna.
+  final bool isSourceCardActive;
   final String currencyCode;
   final String recipientFirstName;
   final String recipientLastName;

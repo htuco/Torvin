@@ -4,7 +4,7 @@ import 'package:torvin_core/torvin_core.dart';
 
 import 'admin_auth_frame.dart';
 
-/// Prijava za administratore (`dizajn-admin-auth`, task 75).
+/// Prijava za administratore.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 

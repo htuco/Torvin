@@ -89,6 +89,8 @@ public class SavingsGoalServiceTests
         Assert.Equal(("Auto", 0m, 8000m, 0, 30, CurrencyCodes.BAM), (goal.Name, goal.CurrentAmount, goal.RemainingAmount,
             goal.Percent, goal.DaysLeft, goal.CurrencyCode));
         Assert.Null(goal.AchievedAt);
+        var audit = await f.Context.AuditLogs.AsNoTracking().SingleAsync();
+        Assert.Equal((AuditActions.SavingsGoalCreated, goal.Id, f.Owner.Id), (audit.Action, audit.EntityId, audit.ActorUserId));
     }
 
     [Fact]

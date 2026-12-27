@@ -42,7 +42,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'amra');
     await tester.pump(const Duration(milliseconds: 100));
     controller.clear();
-    await tester.pump(FilterSearchField.delay);
+    await tester.pump(SearchDebounce.delay);
 
     expect(searches, isEmpty);
   });
@@ -51,9 +51,9 @@ void main() {
     await pumpBar(tester, [Expanded(child: FilterSearchField(hint: 'Pretraga', onSearch: (_) {}))]);
 
     await tester.enterText(find.byType(TextField), 'a' * 120);
-    await tester.pump(FilterSearchField.delay);
+    await tester.pump(SearchDebounce.delay);
 
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text.length, FilterSearchField.maxLength);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text.length, SearchDebounce.maxLength);
   });
 
   testWidgets('padajuća lista vraća izbor, i "Svi" kao null', (tester) async {

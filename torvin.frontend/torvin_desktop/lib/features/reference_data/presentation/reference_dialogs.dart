@@ -32,7 +32,6 @@ class _ReferenceFormDialog extends StatefulWidget {
   const _ReferenceFormDialog({required this.kind, required this.item, required this.onSave, required this.outcome});
 
   /// Granice iz requesta šifarnika na backendu.
-  static const int nameMaxLength = 50;
   static const int descriptionMaxLength = 200;
   static const int symbolMaxLength = 5;
 
@@ -103,8 +102,8 @@ class _ReferenceFormDialogState extends State<_ReferenceFormDialog> with ApiForm
         validator: Validators.combine([
           Validators.required('Naziv je obavezan.'),
           Validators.trimmedMaxLength(
-            _ReferenceFormDialog.nameMaxLength,
-            'Naziv može imati najviše ${_ReferenceFormDialog.nameMaxLength} znakova.',
+            kind.nameMaxLength,
+            'Naziv može imati najviše ${kind.nameMaxLength} znakova.',
           ),
         ]),
         forceErrorText: serverError('name'),

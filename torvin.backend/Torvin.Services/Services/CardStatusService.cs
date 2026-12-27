@@ -50,7 +50,7 @@ public sealed class CardStatusService(
     {
         if (await Context.CardStatuses.AnyAsync(item => item.Code == request.Code, cancellationToken))
         {
-            throw new BusinessException($"Status kartice s kodom {request.Code} već postoji.");
+            throw ValidationException.ForField("code", $"Status kartice s kodom {request.Code} već postoji.");
         }
     }
 

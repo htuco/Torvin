@@ -137,7 +137,7 @@ public class FavoriteRecipientServiceTests
         Assert.DoesNotContain(all.Items, f => f.Nickname == "Tuđi nadimak");
         Assert.Equal("amina.h", Assert.Single(byNickname.Items).Username);
         Assert.Equal("tarik.k", Assert.Single(byUsername.Items).Username);
-        Assert.Equal("tarik.k", Assert.Single(page.Items).Username);
+        Assert.Equal("amina.h", Assert.Single(page.Items).Username);
     }
 
     [Fact]

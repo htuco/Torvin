@@ -152,7 +152,7 @@ class AppConstants {
   static const double sheetTitleSize = 20;
   static const double sheetTitleLineHeight = 28;
 
-  /// QR za primanje (task 68): kod 212 na bijeloj podlozi s paddingom 16, pa odbrojavanje i "Novi kod". Zadnji minut
+  /// QR za primanje: kod 212 na bijeloj podlozi s paddingom 16, pa odbrojavanje i "Novi kod". Zadnji minut
   /// je u boji upozorenja, a kucanje iznosa traži novi kod poslije 600 ms.
   static const double qrSize = 212;
   static const double qrFrameSize = qrSize + 2 * spacingMD;
@@ -278,7 +278,7 @@ class AppConstants {
   static const double summaryPadding = 20;
   static const double dialCodeGap = 10;
 
-  /// Admin okvir (v3 `ADMIN-SHELL.md`): kartica zaobljenja 12, stavka menija 8 s ikonom 17, dugme trake 34.
+  /// Admin okvir: kartica zaobljenja 12, stavka menija 8 s ikonom 17, dugme trake 34.
   static const double adminRadius = 12;
   static const double navRadius = 8;
   static const double navIconSize = 17;

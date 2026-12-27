@@ -6,7 +6,8 @@ namespace Torvin.Model.Validation;
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class CardNumberAttribute : ValidationAttribute
 {
-    public const string InvalidNumber = "Broj kartice nije ispravan. Unesite 16 cifara bez razmaka.";
+    public const string InvalidLength = "Broj kartice ima tačno 16 cifara, bez razmaka.";
+    public const string InvalidNumber = "Broj kartice nije važeći. Provjerite cifre (npr. 4111111111111111).";
     public const string UnsupportedNetwork = "Podržane su samo Visa i Mastercard kartice.";
 
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
@@ -16,7 +17,13 @@ public sealed class CardNumberAttribute : ValidationAttribute
             return ValidationResult.Success;
         }
 
-        if (number.Length != CardNumber.Length || !CardNumber.IsValidLuhn(number))
+        if (number.Length != CardNumber.Length || !number.All(char.IsAsciiDigit))
+        {
+            return new ValidationResult(InvalidLength, MemberNames(validationContext));
+        }
+
+        // Kontrolna cifra (Luhn) otkriva grešku u kucanju, pa poruka ne smije govoriti o dužini
+        if (!CardNumber.IsValidLuhn(number))
         {
             return new ValidationResult(InvalidNumber, MemberNames(validationContext));
         }

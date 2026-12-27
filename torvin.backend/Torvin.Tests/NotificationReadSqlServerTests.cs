@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
-using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using Torvin.Services.Security;
 using Torvin.Services.Services;

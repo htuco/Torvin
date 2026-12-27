@@ -50,14 +50,12 @@ public sealed class FavoriteRecipientService(
         if (!string.IsNullOrEmpty(fts))
         {
             query = query.Where(f => (f.Nickname != null && f.Nickname.Contains(fts))
-                || f.RecipientUser.FirstName.Contains(fts) || f.RecipientUser.LastName.Contains(fts)
+                || (f.RecipientUser.FirstName + " " + f.RecipientUser.LastName).Contains(fts)
                 || f.RecipientUser.Username.Contains(fts));
         }
 
         return query
-            .OrderBy(f => f.RecipientUser.LastName)
-            .ThenBy(f => f.RecipientUser.FirstName)
-            .ThenBy(f => f.Id)
+            .OrderByDescending(f => f.Id)
             .Select(ToResponse)
             .ToPagedResultAsync(search, cancellationToken);
     }

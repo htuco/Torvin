@@ -2,10 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Responses;
 using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
+using Torvin.Services.Services;
 
 namespace Torvin.Tests;
 
@@ -140,14 +142,23 @@ public class ReferenceDataApiTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
-    public async Task Roles_AreReadOnly()
+    public async Task Roles_NewOneCanBeEditedAndDeleted_ButSystemOnesCannot()
     {
         var client = await AdminAsync();
+        var admin = (await client.GetFromJsonAsync<PagedResult<RoleResponse>>("/roles?fts=Admin"))!.Items
+            .Single(role => role.Name == AppRoles.Admin);
 
-        var list = await client.GetFromJsonAsync<PagedResult<RoleResponse>>("/roles");
         var create = await client.PostAsJsonAsync("/roles", new { name = "Auditor" });
+        var created = await create.Content.ReadFromJsonAsync<RoleResponse>();
+        var rename = await client.PutAsJsonAsync($"/roles/{created!.Id}", new { name = "Kontrolor" });
+        var delete = await client.DeleteAsync($"/roles/{created.Id}");
+        var renameSystem = await client.PutAsJsonAsync($"/roles/{admin.Id}", new { name = "Sef" });
+        var deleteSystem = await client.DeleteAsync($"/roles/{admin.Id}");
 
-        Assert.Equal(3, list!.TotalCount);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, create.StatusCode);
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.OK, HttpStatusCode.NoContent),
+            (create.StatusCode, rename.StatusCode, delete.StatusCode));
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (renameSystem.StatusCode, deleteSystem.StatusCode));
+        Assert.Equal(RoleService.SystemRole(AppRoles.Admin),
+            (await deleteSystem.Content.ReadFromJsonAsync<ErrorResponse>())!.Message);
     }
 }

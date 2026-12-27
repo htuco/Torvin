@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:torvin_core/torvin_core.dart';
@@ -33,12 +31,6 @@ class SearchField extends StatefulWidget {
 
   final bool plain;
 
-  /// Koliko se čeka poslije zadnjeg slova.
-  static const Duration delay = Duration(milliseconds: 300);
-
-  /// Najduža pretraga, isto kao `MaxLength` na `BaseSearchObject.Fts`.
-  static const int maxLength = 100;
-
   final String label;
   final String hint;
   final ValueChanged<String> onSearch;
@@ -59,52 +51,21 @@ class SearchField extends StatefulWidget {
   State<SearchField> createState() => _SearchFieldState();
 }
 
-class _SearchFieldState extends State<SearchField> {
-  late final TextEditingController _controller = widget.controller ?? TextEditingController();
-  Timer? _debounce;
-
-  /// X se prikazuje dok polje ima tekst, i kad ga ekran sam obriše (npr. "Ukloni filtere").
-  bool _hasText = false;
+class _SearchFieldState extends State<SearchField> with SearchDebounce {
+  @override
+  TextEditingController? get givenController => widget.controller;
 
   @override
-  void initState() {
-    super.initState();
-    _hasText = _controller.text.isNotEmpty;
-    _controller.addListener(_syncClear);
-  }
-
-  void _syncClear() {
-    if (_hasText != _controller.text.isNotEmpty) {
-      // Ekran je obrisao tekst, pa ni pretraga koja još čeka više ne važi. Brisanje tastaturom poslije ovoga zakaže novu
-      if (_hasText) {
-        _debounce?.cancel();
-      }
-      setState(() => _hasText = _controller.text.isNotEmpty);
-    }
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _controller.removeListener(_syncClear);
-    if (widget.controller == null) {
-      _controller.dispose();
-    }
-    super.dispose();
-  }
+  void search(String text) => widget.onSearch(text);
 
   void _onChanged(String value) {
     widget.onChanged?.call(value);
-    _debounce?.cancel();
-    _debounce = Timer(SearchField.delay, () => widget.onSearch(value.trim()));
+    searchLater(value);
   }
 
-  /// Brisanje je odmah, bez zakašnjenja, jer korisnik ne kuca.
   void _clear() {
-    _debounce?.cancel();
-    _controller.clear();
     widget.onChanged?.call('');
-    widget.onSearch('');
+    clearSearch();
   }
 
   @override
@@ -113,18 +74,18 @@ class _SearchFieldState extends State<SearchField> {
       return _listField(context);
     }
     return TorvinTextField(
-      controller: _controller,
+      controller: controller,
       label: widget.label,
       hint: widget.hint,
       helper: widget.helper,
       textInputAction: TextInputAction.search,
-      inputFormatters: [LengthLimitingTextInputFormatter(SearchField.maxLength)],
+      inputFormatters: [LengthLimitingTextInputFormatter(SearchDebounce.maxLength)],
       autovalidateMode: AutovalidateMode.disabled,
       validator: widget.validator,
       forceErrorText: widget.forceErrorText,
       onChanged: _onChanged,
       prefix: const Icon(LucideIcons.search, size: AppConstants.iconSize),
-      suffix: widget.suffix ?? (_hasText ? _clearButton(context) : null),
+      suffix: widget.suffix ?? (hasText ? _clearButton(context) : null),
     );
   }
 
@@ -143,9 +104,9 @@ class _SearchFieldState extends State<SearchField> {
     return Semantics(
       label: widget.label,
       child: TextField(
-        controller: _controller,
+        controller: controller,
         textInputAction: TextInputAction.search,
-        inputFormatters: [LengthLimitingTextInputFormatter(SearchField.maxLength)],
+        inputFormatters: [LengthLimitingTextInputFormatter(SearchDebounce.maxLength)],
         onChanged: _onChanged,
         decoration: InputDecoration(
           hintText: widget.hint,
@@ -155,7 +116,7 @@ class _SearchFieldState extends State<SearchField> {
             child: Icon(LucideIcons.search, size: AppConstants.iconSize),
           ),
           prefixIconConstraints: const BoxConstraints(),
-          suffixIcon: _hasText ? _clearButton(context) : null,
+          suffixIcon: hasText ? _clearButton(context) : null,
           border: border,
           enabledBorder: border,
           focusedBorder: border,

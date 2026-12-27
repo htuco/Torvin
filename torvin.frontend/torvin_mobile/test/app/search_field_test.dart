@@ -35,7 +35,7 @@ void main() {
     expect(find.byTooltip('Obriši pretragu'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'Selma');
-    await tester.pump(SearchField.delay);
+    await tester.pump(SearchDebounce.delay);
     expect(searches, ['Selma']);
     expect(find.byTooltip('Obriši pretragu'), findsOneWidget);
 

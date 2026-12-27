@@ -2,8 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Torvin.Model.Requests;
 
-// Odbijanje zahtjeva za novac uvijek ima razlog. Podnosilac ga vidi u notifikaciji i u detaljima zahtjeva
-public sealed class MoneyRequestRejectRequest
+// Obavezan razlog odluke o tuđem zapisu: odbijanje i otkazivanje zahtjeva za novac, otkazivanje naloga, blokada
+// korisnika i deaktivacija administratora. Vidi ga onaj koga se tiče, a ostaje i u audit tragu
+public sealed class ReasonRequest
 {
     public const int ReasonMinLength = 5;
     public const int ReasonMaxLength = 200;

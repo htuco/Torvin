@@ -24,7 +24,7 @@ public interface IAdministratorService
 
     Task<AdministratorPasswordResponse> ResetPasswordAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<AdministratorResponse> DeactivateAsync(int id, UserBlockRequest request,
+    Task<AdministratorResponse> DeactivateAsync(int id, ReasonRequest request,
         CancellationToken cancellationToken = default);
 
     Task<AdministratorResponse> ActivateAsync(int id, CancellationToken cancellationToken = default);
@@ -151,14 +151,14 @@ public sealed class AdministratorService(
         return new AdministratorPasswordResponse(await GetAsync(id, cancellationToken), password);
     }
 
-    public async Task<AdministratorResponse> DeactivateAsync(int id, UserBlockRequest request,
+    public async Task<AdministratorResponse> DeactivateAsync(int id, ReasonRequest request,
         CancellationToken cancellationToken = default)
     {
         // Dužina se provjerava i poslije Trim, da razmaci ne prođu kao razlog u audit tragu i emailu
         var reason = (request.Reason ?? "").Trim();
-        if (reason.Length < UserBlockRequest.ReasonMinLength)
+        if (reason.Length < ReasonRequest.ReasonMinLength)
         {
-            throw ValidationException.ForField("reason", UserBlockRequest.ReasonLengthMessage);
+            throw ValidationException.ForField("reason", ReasonRequest.ReasonLengthMessage);
         }
 
         var administrator = await LoadForChangeAsync(id, cancellationToken);
