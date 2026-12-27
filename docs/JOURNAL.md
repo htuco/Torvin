@@ -790,3 +790,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: najgore greske se nisu vidjele iz testova, jer su testovi trazili samo ime ili samo prezime, a razlozi su bili kratki.
 - Rjesenje/odluke: nalazi koji se vide u ponasanju su dobili testove. Dok je forma otvorena, osvjezavanje ceka da se ne izgubi unos. Worker sada kaze zasto je izgubio vezu s RabbitMQ-om.
 - Sljedece: predaja.
+
+### [2026-12-27] Računi za pregled rada
+- Kontekst: Ko klonira repo treba odmah imati s čim ući, bez registracije i bez ručnog punjenja baze.
+- Danas uradjeno: Seed ima račune predmetnih nastavnika (`ime.prezime@edu.fit.ba`) i tri neutralna korisnika za ručno testiranje. Svaki ima aktivnu karticu s 1.000 KM. Spisak je u README-u, a na vrhu piše i kako se spojiti na bazu.
+- Problemi/blokade: Seed koristi isti niz slučajnih brojeva, pa bi novi korisnici na početku pomjerili sve ostale podatke.
+- Rjesenje/odluke: Novi računi se dodaju zadnji. Početni novac je obična dopuna administratora, pa ima i audit zapis.
+- Sljedece: Izdanje i predaja.
