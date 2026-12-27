@@ -188,10 +188,10 @@ public class ReferenceDataServiceTests
     {
         await using var context = await NewContextAsync();
 
-        var exception = await Assert.ThrowsAsync<BusinessException>(() => Currencies(context).InsertAsync(
+        var exception = await Assert.ThrowsAsync<ValidationException>(() => Currencies(context).InsertAsync(
             new CurrencyInsertRequest { Code = CurrencyCodes.EUR, Name = "Euro", Symbol = "€" }));
 
-        Assert.Equal("Valuta s kodom EUR već postoji.", exception.Message);
+        Assert.Equal(["Valuta s kodom EUR već postoji."], exception.Errors["code"]);
     }
 
     [Fact]
@@ -200,14 +200,14 @@ public class ReferenceDataServiceTests
         await using var context = await NewContextAsync();
         var service = Currencies(context);
 
-        var insert = await Assert.ThrowsAsync<BusinessException>(() => service.InsertAsync(
+        var insert = await Assert.ThrowsAsync<ValidationException>(() => service.InsertAsync(
             new CurrencyInsertRequest { Code = "CHF", Name = " Euro ", Symbol = "Fr" }));
         var created = await service.InsertAsync(new CurrencyInsertRequest { Code = "CHF", Name = " Franak", Symbol = "Fr" });
-        var update = await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(created.Id,
+        var update = await Assert.ThrowsAsync<ValidationException>(() => service.UpdateAsync(created.Id,
             new CurrencyUpdateRequest { Name = "Euro", Symbol = "Fr" }));
 
-        Assert.Equal("Valuta s nazivom Euro već postoji.", insert.Message);
-        Assert.Equal(insert.Message, update.Message);
+        Assert.Equal(["Valuta s nazivom Euro već postoji."], insert.Errors["name"]);
+        Assert.Equal(insert.Errors["name"], update.Errors["name"]);
         Assert.Equal("Franak", created.Name);
     }
 
@@ -217,12 +217,12 @@ public class ReferenceDataServiceTests
         await using var context = await NewContextAsync();
         var service = Categories(context);
 
-        var exception = await Assert.ThrowsAsync<BusinessException>(
+        var exception = await Assert.ThrowsAsync<ValidationException>(
             () => service.InsertAsync(new TransactionCategoryRequest { Name = "Hrana" }));
         var updated = await service.UpdateAsync(FoodCategoryId,
             new TransactionCategoryRequest { Name = "Hrana", Description = "Novi opis." });
 
-        Assert.Equal("Kategorija s nazivom Hrana već postoji.", exception.Message);
+        Assert.Equal(["Kategorija s nazivom Hrana već postoji."], exception.Errors["name"]);
         Assert.Equal("Novi opis.", updated.Description);
     }
 

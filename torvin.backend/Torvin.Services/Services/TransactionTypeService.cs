@@ -50,7 +50,7 @@ public sealed class TransactionTypeService(
     {
         if (await Context.TransactionTypes.AnyAsync(item => item.Code == request.Code, cancellationToken))
         {
-            throw new BusinessException($"Tip transakcije s kodom {request.Code} već postoji.");
+            throw ValidationException.ForField("code", $"Tip transakcije s kodom {request.Code} već postoji.");
         }
     }
 

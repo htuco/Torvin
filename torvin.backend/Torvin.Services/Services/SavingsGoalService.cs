@@ -136,8 +136,16 @@ public sealed class SavingsGoalService(
             CurrencyId = request.CurrencyId,
             Deadline = request.Deadline,
         };
-        context.SavingsGoals.Add(goal);
-        await context.SaveChangesAsync(cancellationToken);
+        // Cilj i audit s njegovim ID-em su dva snimanja jedne akcije
+        await using (var dbTransaction = await context.Database.BeginTransactionAsync(cancellationToken))
+        {
+            context.SavingsGoals.Add(goal);
+            await context.SaveChangesAsync(cancellationToken);
+            audit.Add(AuditActions.SavingsGoalCreated, nameof(SavingsGoal), goal.Id, userId, null,
+                new { goal.Name, goal.TargetAmount }, $"Napravljen je cilj štednje „{name}”.");
+            await context.SaveChangesAsync(cancellationToken);
+            await dbTransaction.CommitAsync(cancellationToken);
+        }
 
         logger.LogInformation("Cilj štednje {SavingsGoalId} napravio korisnik {UserId}.", goal.Id, userId);
         return await GetMineByIdAsync(goal.Id, cancellationToken);

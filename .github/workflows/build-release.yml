@@ -31,6 +31,15 @@ jobs:
           flutter pub get
           flutter build windows --release --dart-define=API_BASE_URL=http://localhost:5080
 
+      # Bez ovih biblioteka se .exe ne pokreće na računaru koji nema Visual Studio ni Visual C++ Redistributable
+      - name: Visual C++ biblioteke uz aplikaciju
+        shell: pwsh
+        run: |
+          $crt = Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT' -Directory | Select-Object -Last 1
+          if (-not $crt) { throw 'Visual C++ biblioteke nisu nađene.' }
+          $release = 'torvin.frontend/torvin_desktop/build/windows/x64/runner/Release'
+          'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll' | ForEach-Object { Copy-Item (Join-Path $crt.FullName $_) $release -ErrorAction Stop }
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release

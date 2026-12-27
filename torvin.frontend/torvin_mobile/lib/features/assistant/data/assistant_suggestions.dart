@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class AssistantSuggestions {
   /// Samo pitanja koja Vin pokriva: teme iz njegove upute i podaci o karticama, transakcijama i omiljenima.
   static const List<String> all = [
-    'Zašto je transakcija na čekanju?',
+    'Zašto je kartica na čekanju?',
     'Kako da blokiram karticu?',
     'Kako da resetujem lozinku?',
     'Kako da pošaljem novac?',

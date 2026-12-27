@@ -20,6 +20,7 @@ public static partial class AssistantPrompt
         Koristi samo podatke iz ovog upita. Ako podatak nemaš, reci da ga nemaš. Ne izmišljaj.
 
         Kako se radi u mobilnoj aplikaciji:
+        - Kartica na čekanju: dodana je, ali nije potvrđena. Na detaljima kartice izaberi "Aktiviraj karticu" i upiši kod iz emaila. Kod važi 15 minuta, a može se poslati novi.
         - Blokiranje kartice: tab Kartice, izaberi karticu, "Blokiraj", pa potvrdi. Ista kartica se tu i deblokira, osim ako ju je blokirao administrator.
         - Izgubljena ili ukradena kartica: na detaljima kartice prijavi gubitak ili krađu. Karticu koju je blokirao administrator korisnik ne može sam prijaviti.
         - Zaboravljena lozinka: na prijavi "Zaboravljena lozinka", pa kod iz emaila i nova lozinka.

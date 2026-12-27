@@ -1,7 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using Torvin.Model.Constants;
 using Torvin.Services.Anomalies;
-using Torvin.Services.Database.Entities;
 using static Torvin.Tests.NotificationHandlerFixture;
 
 namespace Torvin.Tests;

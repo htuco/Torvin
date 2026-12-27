@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Torvin.Model.Constants;
+using Torvin.Model.Enums;
 using Torvin.Model.Messages;
 using Torvin.Services.Database;
 using Torvin.Services.Notifications;
@@ -50,8 +51,11 @@ public sealed class CardStatusChangedHandler(
                 .Where(s => s.Code == message.NewStatusCode)
                 .Select(s => s.Name)
                 .FirstOrDefaultAsync(ct) ?? message.NewStatusCode;
+            // Nalozi se pauziraju uz svaki izlazak kartice iz upotrebe, a vlasnik ih mora sam nastaviti
+            var hasPausedOrders = message.NewStatusCode != CardStatusCodes.Active && await context.StandingOrders
+                .AnyAsync(o => o.SourceCardId == message.CardId && o.Status == StandingOrderStatus.Paused, ct);
             var draft = NotificationTemplates.CardStatusChanged(card.UserId, message.CardId, card.Last4Digits,
-                message.NewStatusCode, statusName, changedByAdmin, message.Reason);
+                message.NewStatusCode, statusName, changedByAdmin, message.Reason, hasPausedOrders);
             if (!await writer.AddOnceAsync(message.MessageId, [draft], ct))
             {
                 logger.LogInformation("Poruka {MessageId} je već obrađena, notifikacija se ne ponavlja.", messageId);

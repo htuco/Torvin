@@ -142,15 +142,19 @@ public static class NotificationTemplates
     public static NotificationDraft NewsPublished(int userId, int newsId, string newsTitle) =>
         new(userId, NotificationType.System, "Nova obavijest", newsTitle, newsId);
 
+    // Nalozi staju zajedno s karticom, a ne nastavljaju se sami
+    private const string OrdersPaused = " Trajni nalozi s ove kartice su pauzirani.";
+
     // Istek javlja sistem. Balans nije izgubljen, pa poruka kaže i šta se s njim može
-    public static NotificationDraft CardExpired(int ownerUserId, int cardId, string last4, string? balance) =>
+    public static NotificationDraft CardExpired(int ownerUserId, int cardId, string last4, string? balance, bool hasPausedOrders) =>
         new(ownerUserId, NotificationType.CardStatusChanged, "Kartica je istekla",
             $"Kartica •••• {last4} je istekla i više se ne može koristiti." +
+            (hasPausedOrders ? OrdersPaused : "") +
             (balance is null ? "" : $" Balans od {balance} možete prebaciti na svoju drugu aktivnu karticu."), cardId);
 
     // Razlog se dodaje samo kad je status mijenjao administrator, jer vlasnik zna zašto je sam mijenjao
     public static NotificationDraft CardStatusChanged(int ownerUserId, int cardId, string last4, string newStatusCode,
-        string newStatusName, bool changedByAdmin, string? reason)
+        string newStatusName, bool changedByAdmin, string? reason, bool hasPausedOrders)
     {
         var (type, title, message) = newStatusCode switch
         {
@@ -163,6 +167,12 @@ public static class NotificationTemplates
             _ => (NotificationType.CardStatusChanged, "Status kartice promijenjen",
                 $"Administrator je promijenio status kartice •••• {last4} u \"{newStatusName}\"."),
         };
+
+        // Prije razloga, koji može biti dug, da se u listi vidi i kad je poruka skraćena
+        if (hasPausedOrders)
+        {
+            message += OrdersPaused;
+        }
 
         if (changedByAdmin && !string.IsNullOrWhiteSpace(reason))
         {

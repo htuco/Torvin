@@ -95,6 +95,7 @@ class _SavingsGoalDetailsScreenState extends ConsumerState<SavingsGoalDetailsScr
         // Obrisan cilj se ne traži ponovo (404 dok ekran odlazi), nego samo lista, Početna i
         // historija kartica, iz koje se više ne otvara
         ref.invalidate(savingsGoalListProvider);
+        ref.invalidate(savingsSummaryProvider);
         ref.invalidate(dashboardProvider);
         ref.invalidate(cardMovementsProvider);
       }

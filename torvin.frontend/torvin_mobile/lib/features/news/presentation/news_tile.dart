@@ -33,7 +33,7 @@ class NewsTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    DateFormatter.date(news.publishedAt),
+                    DateFormatter.dateTimeComma(news.publishedAt),
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],

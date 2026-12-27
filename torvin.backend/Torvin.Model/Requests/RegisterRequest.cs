@@ -21,7 +21,7 @@ public sealed class RegisterRequest
 
     [Required(ErrorMessage = "Email je obavezan.")]
     [MaxLength(256, ErrorMessage = "Email može imati najviše 256 znakova.")]
-    [EmailAddress(ErrorMessage = "Email nije u ispravnom formatu (npr. ime@domena.ba).")]
+    [EmailFormat]
     public string Email { get; set; } = "";
 
     // 6–15 cifara (najduži međunarodni broj ima 15), s po jednim razmakom između, pa stane u 30 znakova

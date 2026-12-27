@@ -73,16 +73,16 @@ enum ReferenceKind {
     descriptionExample: 'Karte, hoteli i izleti',
   ),
 
-  /// Prava su vezana za uloge u kodu, pa se samo čitaju: nova ne bi imala nikakvo dejstvo.
   roles(
     path: '/roles',
     label: 'Uloge',
     singular: 'Uloga',
     accusative: 'ulogu',
     feminine: true,
-    nameExample: AppRoles.admin,
-    descriptionExample: 'Vodi korisnike i kartice',
-    readOnly: true,
+    nameExample: 'Revizor',
+    nameMaxLength: 20,
+    // Uloga nema kod, pa se sistemska prepozna po nazivu
+    systemCodes: {AppRoles.admin, AppRoles.user, AppRoles.systemAdmin},
   );
 
   const ReferenceKind({
@@ -96,7 +96,7 @@ enum ReferenceKind {
     this.descriptionExample,
     this.systemCodes = const {},
     this.hasSymbol = false,
-    this.readOnly = false,
+    this.nameMaxLength = 50,
   });
 
   final String path;
@@ -120,10 +120,15 @@ enum ReferenceKind {
   final Set<String> systemCodes;
   final bool hasSymbol;
 
-  /// Bez dodavanja, izmjene i brisanja.
-  final bool readOnly;
+  /// Granica iz requesta na backendu.
+  final int nameMaxLength;
 
   bool get hasCode => codeExample != null;
+
+  /// Uloge imaju opis iz aplikacije, a ne iz baze.
+  bool get showsDescription => hasDescription || this == roles;
+
+  bool isSystem({required String name, required String? code}) => systemCodes.contains(this == roles ? name : code);
 
   bool get hasDescription => descriptionExample != null;
 

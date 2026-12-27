@@ -160,7 +160,7 @@ class _AddCardFormState extends ConsumerState<_AddCardForm> with ApiFormState<_A
               controller: _number,
               label: 'Broj kartice',
               hint: '16 cifara',
-              helper: '16 cifara bez razmaka. Čuvaju se samo zadnje 4.',
+              helper: '16 cifara bez razmaka, npr. 4111111111111111. Čuvaju se samo zadnje 4.',
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
               inputFormatters: [

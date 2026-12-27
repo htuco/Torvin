@@ -50,7 +50,7 @@ class _ReportCardDialogState extends State<_ReportCardDialog> {
       icon: LucideIcons.triangleAlert,
       destructive: true,
       title: 'Prijaviti karticu ${card.maskedNumber}?',
-      message: 'Prijava je trajna: kartica se odmah gasi i više se ne može aktivirati.',
+      message: 'Prijava je trajna: kartica se odmah gasi i više se ne može aktivirati, a aktivni trajni nalozi s nje se pauziraju.',
       // Blokada je povratna, pa je savjet za aktivnu karticu. Blokirana kartica je već privremeno ugašena
       note: card.cardStatusCode == CardStatusCodes.active
           ? 'Ako ste je samo zagubili, možete je privremeno blokirati.'

@@ -49,7 +49,7 @@ public sealed class CurrencyService(
     {
         if (await Context.Currencies.AnyAsync(currency => currency.Code == request.Code, cancellationToken))
         {
-            throw new BusinessException($"Valuta s kodom {request.Code} već postoji.");
+            throw ValidationException.ForField("code", $"Valuta s kodom {request.Code} već postoji.");
         }
     }
 

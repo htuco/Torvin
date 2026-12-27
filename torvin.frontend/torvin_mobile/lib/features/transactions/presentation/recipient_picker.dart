@@ -90,7 +90,7 @@ class _RecipientPickerState extends ConsumerState<RecipientPicker> {
             controller: _query,
             label: 'Primalac',
             hint: 'Ime, korisničko ime ili email',
-            helper: 'Unesite od ${RecipientPicker.minQueryLength} do ${SearchField.maxLength} znakova.',
+            helper: 'Unesite od ${RecipientPicker.minQueryLength} do ${SearchDebounce.maxLength} znakova.',
             forceErrorText: widget.error,
             onChanged: (_) => widget.onEdited(),
             onSearch: (text) => setState(() => _search = text),

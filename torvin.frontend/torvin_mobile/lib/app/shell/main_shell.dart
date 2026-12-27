@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/notifications/data/notification_providers.dart';
+import '../refresh.dart';
 import 'torvin_dock.dart';
 
 /// Okvir prijavljenog korisnika: tab u tijelu i dock ispod njega. Svaki tab je grana `StatefulShellRoute`, pa
@@ -64,7 +65,7 @@ class MainShell extends ConsumerWidget {
       child: Scaffold(
         // Sadržaj ide i iza docka, a razmak koliki je dock dobija kroz `MediaQuery.padding.bottom`
         extendBody: true,
-        body: navigationShell,
+        body: RefreshOnNotification(child: navigationShell),
         bottomNavigationBar: _hideWhileMenuOpen(
           TorvinDock(currentIndex: navigationShell.currentIndex, onTap: _select, notificationsCount: unreadCount),
         ),

@@ -9,7 +9,8 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
     {
         builder.Property(a => a.Action).IsRequired().HasMaxLength(50);
         builder.Property(a => a.EntityType).IsRequired().HasMaxLength(50);
-        builder.Property(a => a.Description).HasMaxLength(500);
+        // Opis uz tekst akcije nosi i cijeli razlog, a on može imati do 500 znakova
+        builder.Property(a => a.Description).HasMaxLength(1000);
         builder.Property(a => a.CorrelationId).HasMaxLength(64);
 
         // Admin lista filtrira po entitetu, akciji i periodu, a admin blokada kartice čita po entitetu

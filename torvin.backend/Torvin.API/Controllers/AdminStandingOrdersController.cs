@@ -30,6 +30,6 @@ public sealed class AdminStandingOrdersController(IStandingOrderService standing
         standingOrderService.GetExecutionsAsync(id, search, cancellationToken);
 
     [HttpPost("{id:int}/cancel")]
-    public Task<StandingOrderResponse> Cancel(int id, AdminCancelRequest request, CancellationToken cancellationToken) =>
+    public Task<StandingOrderResponse> Cancel(int id, ReasonRequest request, CancellationToken cancellationToken) =>
         standingOrderService.CancelByAdminAsync(id, request, cancellationToken);
 }

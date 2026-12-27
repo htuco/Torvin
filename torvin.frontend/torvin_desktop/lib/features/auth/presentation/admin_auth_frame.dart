@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:torvin_core/torvin_core.dart';
 
-/// Mjere i boje prijave za administratore (`dizajn-admin-auth`), koje ostatak desktopa nema.
+/// Mjere i boje prijave za administratore, koje ostatak desktopa nema.
 abstract final class AdminAuthStyle {
   static const double panelWidth = 540;
   static const double narrowPanelWidth = 480;

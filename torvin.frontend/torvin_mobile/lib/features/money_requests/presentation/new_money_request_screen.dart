@@ -173,6 +173,7 @@ class _NewMoneyRequestFormState extends ConsumerState<_NewMoneyRequestForm> with
       return;
     }
     refreshMoneyRequests(ref);
+    ref.read(sentMoneyRequestsProvider.notifier).sent();
     final amount = MoneyFormatter.format(request.amount, currency: request.currencyCode);
     showTorvinSnackBar(context, 'Zahtjev za $amount je poslan.');
     context.pushReplacement(AppRoutes.moneyRequestDetails(request.id));

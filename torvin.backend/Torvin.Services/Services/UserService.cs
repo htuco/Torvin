@@ -22,7 +22,7 @@ public interface IUserService
 
     Task<UserDetailResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<UserDetailResponse> BlockAsync(int id, UserBlockRequest request, CancellationToken cancellationToken = default);
+    Task<UserDetailResponse> BlockAsync(int id, ReasonRequest request, CancellationToken cancellationToken = default);
 
     Task<UserDetailResponse> ActivateAsync(int id, CancellationToken cancellationToken = default);
 }
@@ -59,7 +59,7 @@ public sealed class UserService(
         if (!string.IsNullOrWhiteSpace(search.Fts))
         {
             var fts = search.Fts.Trim();
-            rows = rows.Where(r => r.User.FirstName.Contains(fts) || r.User.LastName.Contains(fts)
+            rows = rows.Where(r => (r.User.FirstName + " " + r.User.LastName).Contains(fts)
                 || r.User.Username.Contains(fts) || r.User.Email.Contains(fts));
         }
 
@@ -94,7 +94,7 @@ public sealed class UserService(
         return new UserDetailResponse(user, balances, cards.Items, transactions.Items, blockedBySystemAdmin);
     }
 
-    public async Task<UserDetailResponse> BlockAsync(int id, UserBlockRequest request,
+    public async Task<UserDetailResponse> BlockAsync(int id, ReasonRequest request,
         CancellationToken cancellationToken = default)
     {
         var user = await LoadForChangeAsync(id, cancellationToken);
@@ -102,9 +102,9 @@ public sealed class UserService(
 
         // Dužina se provjerava i poslije Trim, da razmaci ne prođu kao razlog u audit tragu i emailu
         var reason = (request.Reason ?? "").Trim();
-        if (reason.Length < UserBlockRequest.ReasonMinLength)
+        if (reason.Length < ReasonRequest.ReasonMinLength)
         {
-            throw ValidationException.ForField("reason", UserBlockRequest.ReasonLengthMessage);
+            throw ValidationException.ForField("reason", ReasonRequest.ReasonLengthMessage);
         }
 
         await using (var transaction = await context.Database.BeginTransactionAsync(cancellationToken))

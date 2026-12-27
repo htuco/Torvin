@@ -24,7 +24,7 @@ class AppTheme {
   static ThemeData get desktopDarkTheme =>
       theme(adminDarkScheme(), TorvinColors.adminDark, AppConstants.buttonHeightDesktop);
 
-  /// Tamna tema desktopa (dizajn v3, `ADMIN-SHELL.md`): skoro crna pozadina, površine i ivice u neutralnim sivim.
+  /// Tamna tema desktopa: skoro crna pozadina, površine i ivice u neutralnim sivim.
   static ColorScheme adminDarkScheme() => darkScheme().copyWith(
     surface: const Color(0xFF0B0B0D),
     onSurface: const Color(0xFFF4F4F5),

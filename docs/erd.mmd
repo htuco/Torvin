@@ -193,7 +193,7 @@ erDiagram
         int EntityId
         string OldValues "max, null"
         string NewValues "max, null"
-        string Description "500, null"
+        string Description "1000, null"
         string CorrelationId "64, null" }
     FavoriteRecipients { int Id PK
         int UserId FK
@@ -218,18 +218,18 @@ erDiagram
         string Description "200, null" }
     CardStatuses { int Id PK
         string Code UK "30"
-        string Name "50"
+        string Name UK "50"
         string Description "200, null" }
     Currencies { int Id PK
         string Code UK "3"
-        string Name "50"
+        string Name UK "50"
         string Symbol "5" }
     TransactionTypes { int Id PK
         string Code UK "30"
-        string Name "50" }
+        string Name UK "50" }
     TransactionStatuses { int Id PK
         string Code UK "30"
-        string Name "50" }
+        string Name UK "50" }
     TransactionCategories { int Id PK
         string Name UK "50"
         string Description "200, null" }

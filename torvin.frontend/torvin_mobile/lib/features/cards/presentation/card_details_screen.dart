@@ -73,7 +73,9 @@ class _CardDetailsScreenState extends ConsumerState<CardDetailsScreen> {
       context,
       icon: LucideIcons.lock,
       title: 'Blokirati karticu ${card.maskedNumber}?',
-      message: 'Blokirana kartica ne može slati ni primati novac. Deblokirati je možete kad god želite.',
+      message:
+          'Blokirana kartica ne može slati ni primati novac, a aktivni trajni nalozi s nje se pauziraju. Deblokirati je '
+          'možete kad god želite.',
       confirmLabel: 'Blokiraj',
     );
     if (confirmed) {

@@ -35,7 +35,8 @@ public class CardNumberTests
     [Theory]
     [InlineData("4111111111111111", null)]
     [InlineData("", null)]
-    [InlineData("4111 1111 1111 1111", CardNumberAttribute.InvalidNumber)]
+    [InlineData("4111 1111 1111 1111", CardNumberAttribute.InvalidLength)]
+    [InlineData("411111111111111a", CardNumberAttribute.InvalidLength)]
     [InlineData("4111111111111112", CardNumberAttribute.InvalidNumber)]
     [InlineData("6011111111111117", CardNumberAttribute.UnsupportedNetwork)]
     public void Attribute_ReturnsMessageForField(string number, string? message)

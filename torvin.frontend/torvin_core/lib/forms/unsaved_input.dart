@@ -6,7 +6,22 @@ import 'api_form_state.dart';
 /// Forma koja pita prije izlaska kad unos nije sačuvan. Nazad, X i klik van dijaloga zovu `maybePop`, pa svi dođu
 /// ovdje, a snimanje zatvara formu s `pop` i ne pita ništa.
 mixin UnsavedInput<T extends StatefulWidget> on ApiFormState<T> {
+  /// Broj otvorenih formi. Dok ih ima, podaci od kojih je forma napravljena se ne smiju zamijeniti ispod nje.
+  static final ValueNotifier<int> openForms = ValueNotifier(0);
+
   Object? _initialInput;
+
+  @override
+  void initState() {
+    super.initState();
+    openForms.value++;
+  }
+
+  @override
+  void dispose() {
+    openForms.value--;
+    super.dispose();
+  }
 
   /// Sve što korisnik može promijeniti, kao record vrijednosti koje se porede.
   Object get input;

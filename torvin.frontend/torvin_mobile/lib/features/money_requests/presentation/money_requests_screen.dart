@@ -53,6 +53,11 @@ class _MoneyRequestsScreenState extends ConsumerState<MoneyRequestsScreen> {
   Widget build(BuildContext context) {
     final filter = _filter;
     final requests = ref.watch(moneyRequestListProvider(filter));
+    // Lista ispod forme pređe na poslane tek kad je zahtjev poslan, da ga korisnik vidi na vrhu kad se vrati
+    ref.listen(
+      sentMoneyRequestsProvider,
+      (_, _) => setState(() => _filter = (direction: TransactionDirection.sent, status: null)),
+    );
 
     return Scaffold(
       appBar: AppBar(

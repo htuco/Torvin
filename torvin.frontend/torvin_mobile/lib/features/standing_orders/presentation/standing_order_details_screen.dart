@@ -178,14 +178,22 @@ class _StandingOrderDetailsScreenState extends ConsumerState<StandingOrderDetail
           icon: const Icon(LucideIcons.pause, size: AppConstants.iconSize),
           label: const Text('Pauziraj'),
         )
-      else
+      else ...[
         FilledButton.icon(
-          onPressed: enabled(
-            () => _run(() => _repository.resume(order.id), 'Nalog za ${_amount(order)} je nastavljen.'),
-          ),
+          onPressed: order.isSourceCardActive
+              ? enabled(() => _run(() => _repository.resume(order.id), 'Nalog za ${_amount(order)} je nastavljen.'))
+              : null,
           icon: const Icon(LucideIcons.play, size: AppConstants.iconSize),
           label: const Text('Nastavi'),
         ),
+        if (!order.isSourceCardActive) ...[
+          const SizedBox(height: AppConstants.spacingSM),
+          InfoNote(
+            'Kartica •••• ${order.sourceCardLast4} nije aktivna. Kroz "Izmijeni" izaberite drugu, ili deblokirajte ovu ako '
+            'je blokirana.',
+          ),
+        ],
+      ],
       const SizedBox(height: AppConstants.spacingSM),
       OutlinedButton.icon(
         onPressed: enabled(() => context.push(AppRoutes.editStandingOrder(order.id))),

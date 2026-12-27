@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Torvin.Model.Constants;
 using Torvin.Model.Enums;
 using Torvin.Model.Messages;
-using Torvin.Services.Database;
 using Torvin.Services.Database.Entities;
 using static Torvin.Tests.NotificationHandlerFixture;
 

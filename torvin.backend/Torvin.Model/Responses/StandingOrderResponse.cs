@@ -15,6 +15,7 @@ public sealed record StandingOrderResponse(
     string? SourceCardName,
     string SourceCardLast4,
     string CurrencyCode,
+    bool IsSourceCardActive,
     int RecipientUserId,
     string RecipientFirstName,
     string RecipientLastName,

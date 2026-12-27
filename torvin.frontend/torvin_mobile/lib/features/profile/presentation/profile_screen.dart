@@ -172,6 +172,9 @@ class _IdentityState extends ConsumerState<_Identity> {
     }
     await repository.setPhoto(upload);
     container.invalidate(profileProvider);
+    if (mounted) {
+      showTorvinSnackBar(context, 'Slika je promijenjena.');
+    }
   });
 
   Future<void> _remove() async {
@@ -187,6 +190,9 @@ class _IdentityState extends ConsumerState<_Identity> {
         final container = ProviderScope.containerOf(context, listen: false);
         await ref.read(profileRepositoryProvider).deletePhoto();
         container.invalidate(profileProvider);
+        if (mounted) {
+          showTorvinSnackBar(context, 'Slika je uklonjena.');
+        }
       });
     }
   }

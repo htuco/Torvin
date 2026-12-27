@@ -3,6 +3,12 @@ namespace Torvin.Model.Constants;
 // Akcije u audit tragu
 public static class AuditActions
 {
+    // Korisnik je napravio karticu, zahtjev, nalog ili cilj štednje
+    public const string CardCreated = "CardCreated";
+    public const string MoneyRequestCreated = "MoneyRequestCreated";
+    public const string StandingOrderCreated = "StandingOrderCreated";
+    public const string SavingsGoalCreated = "SavingsGoalCreated";
+
     public const string CardBlocked = "CardBlocked";
 
     // Svaki prelaz statusa kartice osim blokiranja, koje ima svoju akciju
@@ -46,6 +52,9 @@ public static class AuditActions
     public const string NewsCreated = "NewsCreated";
     public const string NewsUpdated = "NewsUpdated";
     public const string NewsDeleted = "NewsDeleted";
+
+    // Novi račun iz registracije. Podaci računa ne ulaze u zapis
+    public const string UserRegistered = "UserRegistered";
 
     // Vlastiti račun. Uz lozinku se ne bilježi nijedna vrijednost, a uz sliku samo da je promijenjena
     public const string PasswordChanged = "PasswordChanged";

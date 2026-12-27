@@ -52,9 +52,13 @@ void main() {
     expect(container.read(notificationPollerProvider), 2);
     expect(api.sent('GET', '/notifications/unread-count'), hasLength(1));
 
+    // Prvo čitanje nije nova notifikacija, a svaki rast poslije njega jeste
+    expect(container.read(newNotificationsProvider), 0);
+
     count = 5;
     await tester.pump(NotificationPoller.interval);
     expect(container.read(notificationPollerProvider), 5);
+    expect(container.read(newNotificationsProvider), 1);
     expect(api.sent('GET', '/notifications/unread-count'), hasLength(2));
     container.dispose();
   });

@@ -81,7 +81,8 @@ abstract final class Validators {
 
   static final RegExp _cardNumber = RegExp(r'^[0-9]{16}$');
 
-  static const String cardNumberMessage = 'Broj kartice nije ispravan. Unesite 16 cifara bez razmaka.';
+  static const String cardNumberLengthMessage = 'Broj kartice ima tačno 16 cifara, bez razmaka.';
+  static const String cardNumberMessage = 'Broj kartice nije važeći. Provjerite cifre (npr. 4111111111111111).';
   static const String cardNetworkMessage = 'Podržane su samo Visa i Mastercard kartice.';
 
   /// Isto kao `CardNumberAttribute` na backendu: 16 cifara, kontrolna cifra (Luhn) i mreža Visa ili Mastercard.
@@ -89,7 +90,11 @@ abstract final class Validators {
     if (value == null || value.isEmpty) {
       return null;
     }
-    if (!_cardNumber.hasMatch(value) || !_isValidLuhn(value)) {
+    if (!_cardNumber.hasMatch(value)) {
+      return cardNumberLengthMessage;
+    }
+    // Kontrolna cifra otkriva grešku u kucanju, pa poruka ne govori o dužini
+    if (!_isValidLuhn(value)) {
       return cardNumberMessage;
     }
     return _isSupportedNetwork(value) ? null : cardNetworkMessage;

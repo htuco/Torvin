@@ -49,7 +49,7 @@ public sealed class ReversalRequestService(
 
     public const string NotFound = "Zahtjev za poništenje nije pronađen.";
     public const string OnlySender = "Poništenje može tražiti samo pošiljalac transakcije.";
-    public const string NotReversible = "Poništiti se može samo uspješan prenos ili plaćen zahtjev za novac.";
+    public const string NotReversible = TransactionStateMachine.NotReversible;
     public const string TooOld = "Poništenje se može tražiti najviše 30 dana od transakcije.";
     public const string AlreadyRequested = "Za ovu transakciju već postoji zahtjev za poništenje.";
     public const string Conflict = "Zahtjev je u međuvremenu promijenjen. Osvježite podatke i pokušajte ponovo.";
@@ -102,10 +102,7 @@ public sealed class ReversalRequestService(
             throw new BusinessException(AlreadyRequested);
         }
 
-        if (transaction.StatusCode != TransactionStatusCodes.Completed)
-        {
-            throw new BusinessException(NotReversible);
-        }
+        TransactionStateMachine.EnsureCanChange(transaction.StatusCode, TransactionStatusCodes.Reversed);
 
         if (transaction.CreatedAt < DateTime.UtcNow.AddDays(-MaxAgeDays))
         {
@@ -185,7 +182,7 @@ public sealed class ReversalRequestService(
         {
             var fts = search.Fts.Trim();
             query = query.Where(r => r.Transaction.ReferenceNumber.Contains(fts) || r.Reason.Contains(fts)
-                || r.RequestedByUser.FirstName.Contains(fts) || r.RequestedByUser.LastName.Contains(fts)
+                || (r.RequestedByUser.FirstName + " " + r.RequestedByUser.LastName).Contains(fts)
                 || r.RequestedByUser.Username.Contains(fts));
         }
 
@@ -290,7 +287,6 @@ public sealed class ReversalRequestService(
         }
     }
 
-    // Token blokiranog korisnika važi do isteka, pa se račun provjerava prije svake izmjene
     // Moji zahtjevi: oni koje sam podnio
     private IQueryable<ReversalRequest> Mine(int userId) =>
         context.ReversalRequests.AsNoTracking().Where(r => r.RequestedByUserId == userId);

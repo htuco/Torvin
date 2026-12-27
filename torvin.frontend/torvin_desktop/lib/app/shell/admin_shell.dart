@@ -11,7 +11,7 @@ import '../../shared/user_avatar.dart';
 import '../router/app_routes.dart';
 import 'password_dialog.dart';
 
-/// Okvir admin aplikacije (dizajn v3, `ADMIN-SHELL.md`): meni s grupama modula i korisničkim blokom lijevo, gornja
+/// Okvir admin aplikacije: meni s grupama modula i korisničkim blokom lijevo, gornja
 /// traka i sadržaj rute desno.
 class AdminShell extends ConsumerWidget {
   const AdminShell({super.key, required this.location, required this.canGoBack, required this.child});

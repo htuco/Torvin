@@ -12,6 +12,21 @@ Autor: Hamza Tuco, IB230181.
 - **Backend** se sastoji od REST API-ja i zasebnog Worker servisa povezanih preko RabbitMQ-a,
   nad SQL Server bazom.
 
+## Brzi start
+
+1. Pokreni Docker Desktop, raspakuj `.env-tajne.zip` u root repoa (za razvoj je dovoljno `cp .env.example .env`).
+2. `docker compose up -d --build`, pa sačekaj da `docker compose ps` pokaže pet servisa.
+3. Desktop: `Release/torvin_desktop.exe` iz predatog ZIP-a. Mobilna: `app-release.apk` prevučen u Android emulator.
+
+| Aplikacija | Korisničko ime | Lozinka |
+|---|---|---|
+| Desktop, administrator | `desktop` | `test` |
+| Desktop, administrator sistema | `systemadmin` | `test` |
+| Mobilna, korisnik | `mobile` | `test` |
+
+Za dodavanje kartice treba broj s ispravnom kontrolnom cifrom, npr. `4111111111111111` (Visa) ili `5555555555554444`
+(Mastercard), i bilo koji budući datum isteka. Kod za potvrdu stiže u Mailpit, `http://localhost:8025`.
+
 ## Arhitektura
 
 ```mermaid
@@ -28,7 +43,7 @@ flowchart LR
 ```
 
 API obrađuje zahtjeve, a sve pozadinsko (email, notifikacije, detekcija anomalija, trajni nalozi, upozorenja) radi
-Worker, iz poruka koje objave API ili njegovi zakazivači (trajni nalozi i zakazane obavijesti).
+Worker, iz poruka koje objave API ili njegovi zakazivači (trajni nalozi, istek kartica i zakazane obavijesti).
 
 ## Preduslovi
 
@@ -187,7 +202,7 @@ Prijava je s korisnicima iz sljedećeg poglavlja.
 ### Windows i Android build
 
 Release build se pravi u GitHub Actions, jer Windows build traži Windows mašinu. Workflow `build-release` se pokreće
-ručno (Actions → build-release → Run workflow) i daje dva artefakta: `windows-release` (folder `Release/` s
+ručno (Actions → build-release → Run workflow) i daje dva artefakta: `windows-release` (sadržaj foldera `Release/`, s
 `torvin_desktop.exe`, API na `http://localhost:5080`) i `android-apk` (`app-release.apk`, API na `http://10.0.2.2:5080`). Za telefon na USB kablu
 pri pokretanju upiši `http://localhost:5080`, pa prije otvaranja aplikacije pokreni `adb reverse tcp:5080 tcp:5080`.
 Prvi Windows build preuzima biblioteku pdfium (ispis izvještaja), pa traži internet.
@@ -202,10 +217,11 @@ Testni korisnici nastaju seedom baze pri prvom startu API-ja:
 |---|---|---|
 | Desktop | `desktop` | `test` |
 | Mobilna | `mobile` | `test` |
-| Desktop, administrator sistema | `system` | `test` |
+| Desktop, administrator sistema | `systemadmin` | `test` |
 
 Administrator sistema radi sve što i administrator (`desktop`), a uz to dodaje i deaktivira administratore. Ako ga baza nema,
-dobije ga pri startu API-ja i kad već ima druge podatke (osim ako je ime `system` već zauzeto; tada start upiše upozorenje u log).
+dobije ga pri startu API-ja i kad već ima druge podatke (osim ako je ime `systemadmin` već zauzeto; tada start upiše upozorenje u log). Baza koja
+već ima administratora sistema pod drugim imenom ga zadržava.
 
 Seed upisuje i još sedam korisnika (lozinka `test`, jedan blokiran), kartice u svim statusima, oko 100
 transakcija kroz zadnjih 100 dana (i nekoliko današnjih), zahtjeve za novac i poništenja u svim stanjima, trajne naloge, štednju,
@@ -316,7 +332,7 @@ je redoslijed stalan, za padajuće liste.
 | `/transaction-types` | tipovi transakcija | `code` |
 | `/transaction-statuses` | statusi transakcija | `code` |
 | `/transaction-categories` | kategorije transakcija | — |
-| `/roles` | role, samo čitanje | — |
+| `/roles` | uloge | — |
 
 - `GET` liste i `GET /{id}` su za svakog prijavljenog korisnika, jer pune padajuće liste u obje aplikacije.
   `POST`, `PUT /{id}` i `DELETE /{id}` su samo za administratora (ostali dobijaju 403).
@@ -328,8 +344,8 @@ je redoslijed stalan, za padajuće liste.
 - Zapis koji se koristi ne može se obrisati, a poruka kaže gdje se koristi, npr. "Valuta EUR se koristi i ne
   može se obrisati (kartice: 2, transakcije: 3)." Broje se i mekano obrisani budžeti i ciljevi štednje, jer
   red u bazi i dalje postoji.
-- **Role se samo čitaju.** Prava u kodu su vezana za tri role (`User`, `Admin` i `SystemAdmin`), pa nova rola ne bi
-  imala nikakvo dejstvo, a brisanje postojeće bi zaključalo sve njene korisnike. Desktop ih prikazuje u tabu Uloge.
+- **Sistemske uloge** (`User`, `Admin` i `SystemAdmin`) se ne preimenuju i ne brišu, jer su prava u kodu vezana za njihove
+  nazive. Administrator može dodati novu ulogu, urediti je i obrisati, ali ona nema prava dok ih kod ne uvede.
 - Prva stranica bez pretrage i filtera (ono što puni dropdown) je keširana 10 minuta, a svaka izmjena preko
   API-ja odmah poništi keš tog šifarnika. Pretraga i `newestFirst=true` uvijek idu u bazu.
 
@@ -340,7 +356,7 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 
 | Ruta | Ko | Šta |
 |---|---|---|
-| `GET /cards` | korisnik | moje kartice, najnovija prva; filteri `cardStatusId`, `cardTypeId`, `fts` (naziv, zadnje 4 cifre) |
+| `GET /cards` | korisnik | moje kartice, najnovija prva; filteri `cardStatusId`, `cardTypeId`, `currencyId`, `fts` (naziv, zadnje 4 cifre) |
 | `GET /cards/{id}` | korisnik | detalji kartice |
 | `GET /cards/{id}/movements` | korisnik | historija kartice, najnovija prva: transakcije i štednja zajedno; `fts` traži i po nazivu cilja |
 | `POST /cards` | korisnik | nova kartica: tip, valuta, naziv, broj i datum isteka (`MM/GG`), status `Pending` |
@@ -348,9 +364,10 @@ Korisnik (mobilna) radi samo sa svojim karticama, a tuđa kartica vraća 404, is
 | `POST /cards/{id}/resend-code` | korisnik | novi kod (najviše jednom u minuti) |
 | `POST /cards/{id}/block`, `/unblock` | korisnik | blokiranje i deblokiranje |
 | `POST /cards/{id}/report` | korisnik | prijava gubitka ili krađe (`Lost`, `Stolen`) uz napomenu |
+| `POST /cards/{id}/default` | korisnik | primarna kartica, na koju stiže novac |
 | `POST /cards/{id}/cancel` | korisnik | otkazivanje kartice na čekanju (`Pending` → `Closed`) |
 | `POST /cards/{id}/move-balance` | korisnik | prenos na moju drugu aktivnu karticu iste valute (`toCardId`): s aktivne iznos (`amount`), a s izgubljene, ukradene ili istekle cijeli balans, bez iznosa |
-| `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, korisnika (`userId`) i pretraga po vlasniku |
+| `GET /admin/cards` | admin | sve kartice; filteri statusa, tipa, valute, korisnika (`userId`), prijavljenih (`isReported`) i pretraga po vlasniku |
 | `GET /admin/cards/{id}` | admin | detalji bilo koje kartice; historija statusa je u audit tragu (`entityType=Card`), a transakcije u `GET /admin/transactions?cardId=` |
 | `PUT /admin/cards/{id}/status` | admin | ručna promjena statusa uz obavezan razlog |
 | `POST /admin/cards/{id}/top-up` | admin | dopuna aktivne kartice (`amount`, obavezan `reason`), vraća transakciju tipa `TopUp` |
@@ -575,6 +592,7 @@ Worker upozorava kad se limit približi ili pređe. Tok je u `torvin.backend/Tor
 |---|---|
 | `PUT /transactions/{id}/category` | kategorija moje poslane transakcije (`transactionCategoryId`, null je uklanja); primalac dobija 403 |
 | `GET /budgets?month=2026-05` | budžeti mjeseca (bez `month` tekući): limit, potrošeno, preostalo, procenat i stanje `Ok`/`Near`/`Over` |
+| `GET /budgets/{id}` | jedan moj budžet, za izmjenu |
 | `POST /budgets`, `PUT /budgets/{id}`, `DELETE /budgets/{id}` | budžet za kategoriju, valutu i mjesec (jedan po kategoriji i mjesecu), izmjena limita, meko brisanje |
 
 - **Potrošnja** su moje uspješne (`Completed`) transakcije drugom korisniku (prenos, plaćen zahtjev, trajni nalog) u
@@ -641,11 +659,11 @@ Korisnik čuva primaoce kojima često šalje novac, a QR kodom drugima daje svoj
 
 ## Početna (mobilna)
 
-Mobilna Početna dobija sve jednim pozivom. Korak 35 u `torvin.backend/Torvin.API/Torvin.API.http`.
+Glavni dio Početne dolazi jednim pozivom, a novosti i brojevi u "Uslugama" (zahtjevi, nalozi) svojim. Korak 35 u `torvin.backend/Torvin.API/Torvin.API.http`.
 
 | Ruta | Ko | Šta |
 |---|---|---|
-| `GET /dashboard` | korisnik | ukupan balans po valuti, otvorene kartice i zadnjih 5 transakcija |
+| `GET /dashboard` | korisnik | ukupan balans po valuti, otvorene kartice, zadnjih 5 transakcija, najbliži cilj štednje (`topSavingsGoal`) i budžet mjeseca (`monthBudget`) |
 
 - **Ukupan balans je zbir svih mojih kartica, po valuti.** Konverzije nema, pa BAM, EUR i USD imaju svaki svoj red.
   Ulaze i izgubljene i ukradene kartice, jer novac na njima ostaje korisnikov (zatvorena kartica ima balans 0).
@@ -667,6 +685,8 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | `POST /notifications/{id}/read` | označi pročitanom; već pročitana ostaje s vremenom prvog čitanja, odgovor je notifikacija |
 | `POST /notifications/read-all` | sve moje nepročitane jednim `UPDATE`-om nad bazom (204) |
 
+- Kad polling nađe novu notifikaciju, mobilna ponovo učita i kartice, transakcije, zahtjeve, naloge, štednju i budžet, jer je
+  Worker, administrator ili drugi korisnik upravo promijenio neki od njih.
 - **Polling umjesto SignalR-a:** upute dozvoljavaju oba, a polling ne traži poseban hub ni njegovu autorizaciju.
   Mobilna pita za broj odmah i onda svakih 30 sekundi dok je aplikacija na ekranu. U pozadini ne pita ništa, a kad se
   aplikacija vrati, broj se odmah osvježi. Greška mreže ostavlja zadnji broj, a sljedeći krug pokuša ponovo.
@@ -679,14 +699,14 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 | `TransactionCompleted` (`transaction-completed.notifications`) | primalac (i plaćanja trajnog naloga) | "Primili ste 1.245,00 BAM na karticu •••• 8241. Pošiljalac: Emir Kovačević." |
 | | pošiljalac (potvrda; kod trajnog naloga ne, jer ga obavještava izvršenje) | "Poslali ste 1.245,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik, kod prenosa između svojih kartica (jedna poruka) | "Prebačeno 120,00 BAM s kartice •••• 1111 na karticu •••• 2222." |
-| `CardExpiryDue` (`card-expiry-due`) | vlasnik, kad kartici prođe datum isteka | "Kartica •••• 4821 je istekla i više se ne može koristiti. Balans od 45,00 BAM možete prebaciti na svoju drugu aktivnu karticu." |
+| `CardExpiryDue` (`card-expiry-due`) | vlasnik, kad kartici prođe datum isteka | "Kartica •••• 4821 je istekla i više se ne može koristiti. Trajni nalozi s ove kartice su pauzirani. Balans od 45,00 BAM možete prebaciti na svoju drugu aktivnu karticu." |
 | `CardStatusChanged` (`card-status`) | vlasnik, kad je kartica blokirana, izgubljena ili ukradena | "Kartica •••• 4821 je blokirana." |
 | | vlasnik, za svaku promjenu koju uradi administrator (s razlogom) | "Administrator je promijenio status kartice •••• 4821 u "Zatvorena". Razlog: …" |
 | `MoneyRequestStatusChanged` (`money-request-status`) | platilac, za novi zahtjev | "Traži se 30,00 BAM: Poklon za Ajlu. Podnosilac: Selma Delić." |
 | | podnosilac, kad platilac prihvati | "Vaš zahtjev za 25,00 BAM je prihvaćen. Platilac: Emir Kovačević." |
 | | podnosilac, kad platilac odbije (s razlogom) | "Vaš zahtjev za 200,00 BAM je odbijen. Platilac: Emir Kovačević. Razlog: …" |
 | | platilac, kad podnosilac otkaže | "Zahtjev za 15,00 BAM je otkazan. Podnosilac: Kenan Ibrahimović." |
-| | obje strane, kad otkaže administrator | "Administrator je otkazao zahtjev za 15,00 BAM. Platilac: Amina Hadžić. Razlog: Prijava prevare" |
+| | obje strane, kad otkaže administrator | "Administrator je otkazao zahtjev za 15,00 BAM. Platilac: Amina Hodžić. Razlog: Prijava prevare" |
 | `StandingOrderDue` (`standing-order-due`) | vlasnik naloga, uspjeh | "Plaćeno 50,00 BAM s kartice •••• 3020. Primalac: Tarik Begić." |
 | | vlasnik naloga, neuspjeh s razlogom | "Plaćanje 50,00 BAM nije izvršeno. Nedovoljno sredstava na kartici •••• 3020. Novi pokušaj je za sat. Primalac: Tarik Begić." |
 | `TransactionCompleted` (`transaction-completed.budget`) i `TransactionCategorized` (`transaction-categorized`) | vlasnik budžeta, pri prvom prelazu u blizu i preko limita | "Potrošili ste 82 % budžeta za kategoriju Hrana (05/2026): 410,00 BAM od 500,00 BAM." |
@@ -714,7 +734,8 @@ notifikacija (403). Tok je u `torvin.backend/Torvin.API/Torvin.API.http` (koraci
 ## Audit trag
 
 Svaka ključna akcija ostavlja zapis: ko ju je uradio, šta, kad, nad kojim zapisom, stara i nova vrijednost i opis
-ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjela akcija ne ostavlja trag. Bilježe se promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju), svaki knjiženi prenos, s
+ili razlog. Zapis se snima u istoj transakciji baze kao sama akcija, pa neuspjela akcija ne ostavlja trag. Bilježe se registracija, nova
+kartica, zahtjev za novac, trajni nalog i cilj štednje, promjene statusa kartice (vlasnik i admin, blokiranje ima svoju akciju), svaki knjiženi prenos, s
 balansima obje kartice prije i poslije, svaki prelaz zahtjeva za novac (razlog odbijanja ili otkazivanja je u novoj vrijednosti) i
 zahtjeva za poništenje: podnošenje i otkazivanje (korisnik), odobravanje i odbijanje (admin, obrazloženje je u novoj
 vrijednosti). Knjiženje korektivne transakcije ima admina kao aktera. Bilježe se i izmjene i statusi trajnih naloga, uplate i povlačenja

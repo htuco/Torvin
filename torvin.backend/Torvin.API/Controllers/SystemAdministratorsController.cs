@@ -28,7 +28,7 @@ public sealed class SystemAdministratorsController(IAdministratorService adminis
         administratorService.ResetPasswordAsync(id, cancellationToken);
 
     [HttpPost("{id:int}/deactivate")]
-    public Task<AdministratorResponse> Deactivate(int id, UserBlockRequest request, CancellationToken cancellationToken) =>
+    public Task<AdministratorResponse> Deactivate(int id, ReasonRequest request, CancellationToken cancellationToken) =>
         administratorService.DeactivateAsync(id, request, cancellationToken);
 
     [HttpPost("{id:int}/activate")]

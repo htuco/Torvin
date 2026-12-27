@@ -25,6 +25,6 @@ public sealed class AdminMoneyRequestsController(IMoneyRequestService moneyReque
         moneyRequestService.GetByIdAsync(id, cancellationToken);
 
     [HttpPost("{id:int}/cancel")]
-    public Task<AdminMoneyRequestResponse> Cancel(int id, AdminCancelRequest request, CancellationToken cancellationToken) =>
+    public Task<AdminMoneyRequestResponse> Cancel(int id, ReasonRequest request, CancellationToken cancellationToken) =>
         moneyRequestService.CancelByAdminAsync(id, request, cancellationToken);
 }

@@ -140,11 +140,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Obrisati cilj „Auto”?'), findsOneWidget);
     final loads = fake.sent('GET', '/savings-goals/3').length;
+    final lists = fake.sent('GET', '/savings-goals').length;
     await tester.tap(inDialog(find.text('Obriši cilj')));
     await tester.pumpAndSettle();
 
     // Obrisan cilj se ne traži ponovo dok ekran odlazi
     expect(fake.sent('GET', '/savings-goals/3'), hasLength(loads));
+    // Lista i sažetak iznad nje
+    expect(fake.sent('GET', '/savings-goals'), hasLength(lists + 2));
 
     expect(fake.sent('DELETE', '/savings-goals/3'), hasLength(1));
     expect(find.text('Cilj „Auto” je obrisan.'), findsOneWidget);

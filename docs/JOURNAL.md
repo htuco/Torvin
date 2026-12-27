@@ -783,3 +783,10 @@ Mjesto za biljeske o avanturi razvoja aplikacije.
 - Problemi/blokade: Flutter je Material widgete izdvojio u paket `material_ui`, a stari uvoz oznacio kao zastario. Ruter je vec presao, pa bi dvije verzije istog widgeta radile jedna pored druge.
 - Rjesenje/odluke: presao sam svuda odjednom, Flutterovim alatom `dart fix`. Uporedio sam 519 ekrana iz testova prije i poslije i izgled je isti. Ruter sada prepoznaje aplikaciju, pa su na mobilnoj proradili prelazi izmedju ekrana, a na desktopu su namjerno iskljuceni. Android je podignut na Gradle 9.5, AGP 9.3 i Kotlin 2.4, jer ih nova verzija trazi.
 - Sljedece: predaja.
+
+### [2026-12-27] Stroga provjera prema originalnim uputama
+- Kontekst: prije predaje sam projekat prosao jos jednom, recenicu po recenicu iz uputa i prijave.
+- Danas uradjeno: pretraga punim imenom radi na svim listama, poruke za karticu i dug razlog su tacne, otvoreni ekrani vide promjene bez rucnog osvjezavanja, uloge imaju CRUD, a kreiranje ostavlja audit zapis.
+- Problemi/blokade: najgore greske se nisu vidjele iz testova, jer su testovi trazili samo ime ili samo prezime, a razlozi su bili kratki.
+- Rjesenje/odluke: nalazi koji se vide u ponasanju su dobili testove. Dok je forma otvorena, osvjezavanje ceka da se ne izgubi unos. Worker sada kaze zasto je izgubio vezu s RabbitMQ-om.
+- Sljedece: predaja.

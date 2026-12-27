@@ -90,7 +90,7 @@ public class AdminCancellationTests(ApiFactory factory) : IClassFixture<ApiFacto
         return order;
     }
 
-    private static AdminCancelRequest With(string? reason = Reason) => new() { Reason = reason };
+    private static ReasonRequest With(string? reason = Reason) => new() { Reason = reason };
 
     [Theory]
     [InlineData(MoneyRequestStatus.Pending)]
@@ -187,12 +187,12 @@ public class AdminCancellationTests(ApiFactory factory) : IClassFixture<ApiFacto
         var order = await AddOrderAsync(setup.Context, setup.First, setup.Second, setup.Card, StandingOrderStatus.Active);
         var request = await AddRequestAsync(setup.Context, setup.First, setup.Second, setup.Card, MoneyRequestStatus.Pending);
 
-        foreach (var reason in new[] { null, "      ", " ab ", new string('x', AdminCancelRequest.ReasonMaxLength + 1) })
+        foreach (var reason in new[] { null, "      ", " ab ", new string('x', ReasonRequest.ReasonMaxLength + 1) })
         {
             var onOrder = await Assert.ThrowsAsync<ValidationException>(() => setup.Orders.CancelByAdminAsync(order.Id, With(reason)));
             var onRequest = await Assert.ThrowsAsync<ValidationException>(() => setup.Requests.CancelByAdminAsync(request.Id, With(reason)));
-            Assert.Equal([AdminCancelRequest.ReasonLengthMessage], onOrder.Errors["reason"]);
-            Assert.Equal([AdminCancelRequest.ReasonLengthMessage], onRequest.Errors["reason"]);
+            Assert.Equal([ReasonRequest.ReasonLengthMessage], onOrder.Errors["reason"]);
+            Assert.Equal([ReasonRequest.ReasonLengthMessage], onRequest.Errors["reason"]);
         }
 
         await Assert.ThrowsAsync<NotFoundException>(() => setup.Orders.CancelByAdminAsync(9999, With()));

@@ -3,12 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Torvin.Model.Constants;
-using Torvin.Model.Enums;
 using Torvin.Model.Responses;
-using Torvin.Services.Database;
 
 namespace Torvin.Tests;
 

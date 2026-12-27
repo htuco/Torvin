@@ -126,10 +126,10 @@ void main() {
     });
 
     test('pogrešna dužina, slova ili kontrolna cifra daju poruku o broju', () {
-      expect(Validators.cardNumber('411111111111111'), Validators.cardNumberMessage);
-      expect(Validators.cardNumber('41111111111111111'), Validators.cardNumberMessage);
-      expect(Validators.cardNumber('4111 1111 1111 1111'), Validators.cardNumberMessage);
-      expect(Validators.cardNumber('411111111111111a'), Validators.cardNumberMessage);
+      expect(Validators.cardNumber('411111111111111'), Validators.cardNumberLengthMessage);
+      expect(Validators.cardNumber('41111111111111111'), Validators.cardNumberLengthMessage);
+      expect(Validators.cardNumber('4111 1111 1111 1111'), Validators.cardNumberLengthMessage);
+      expect(Validators.cardNumber('411111111111111a'), Validators.cardNumberLengthMessage);
       expect(Validators.cardNumber('4111111111111112'), Validators.cardNumberMessage);
     });
 

@@ -238,7 +238,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> with ApiFormSta
           controller: _phone,
           label: 'Telefon',
           labelNote: '(nije obavezan)',
-          helper: 'Za brže slanje novca prijateljima iz imenika.',
+          helper: 'Bez prve nule, npr. 61 234 567.',
           prefix: const DialCode(),
           prefixPadding: const EdgeInsets.only(left: AppConstants.spacingSM, right: AppConstants.dialCodeGap),
           keyboardType: TextInputType.phone,

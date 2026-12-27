@@ -40,6 +40,16 @@ final pendingReceivedCountProvider = FutureProvider.autoDispose<int>(
   retry: noRetry,
 );
 
+/// Raste sa svakim poslanim zahtjevom, pa lista ispod forme zna da treba pokazati poslane.
+class SentMoneyRequests extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void sent() => state++;
+}
+
+final sentMoneyRequestsProvider = NotifierProvider<SentMoneyRequests, int>(SentMoneyRequests.new);
+
 /// Poslije svake promjene zahtjeva: liste (svi filteri), detalji i broj na čekanju.
 void refreshMoneyRequests(WidgetRef ref) {
   ref.invalidate(moneyRequestListProvider);

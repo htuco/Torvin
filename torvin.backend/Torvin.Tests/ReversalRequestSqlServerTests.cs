@@ -75,6 +75,23 @@ public class ReversalRequestSqlServerTests(SqlServerFixture database)
         return (status, corrections, senderBalance, receiverBalance);
     }
 
+    // Razlog od 500 znakova uz prefiks ide i u opis audit zapisa, pa kolona mora primiti oba
+    [Fact]
+    public async Task LongestReasons_AreSaved_OnRequestAndRejection()
+    {
+        var setup = await SetupAsync(withRequest: false);
+        var reason = new string('x', ReversalRequestInsertRequest.ReasonMaxLength);
+
+        await using var context = database.CreateContext();
+        var request = await Reversals(context, setup.SenderId)
+            .CreateAsync(setup.TransactionId, new ReversalRequestInsertRequest { Reason = reason });
+        await using var adminContext = database.CreateContext();
+        await Reversals(adminContext, setup.AdminId).RejectAsync(request.Id, new ReversalRejectRequest { Reason = reason });
+
+        var saved = await adminContext.ReversalRequests.AsNoTracking().SingleAsync(r => r.Id == request.Id);
+        Assert.Equal((ReversalRequestStatus.Rejected, reason), (saved.Status, saved.DecisionReason));
+    }
+
     [Fact]
     public async Task TwoApprovalsAtSameTime_ReturnMoneyOnce()
     {

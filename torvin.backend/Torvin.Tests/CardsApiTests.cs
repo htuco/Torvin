@@ -111,7 +111,7 @@ public class CardsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsy
     }
 
     [Theory]
-    [InlineData("4111111111111112", "Broj kartice nije ispravan. Unesite 16 cifara bez razmaka.")]
+    [InlineData("4111111111111112", "Broj kartice nije važeći. Provjerite cifre (npr. 4111111111111111).")]
     [InlineData("6011111111111117", "Podržane su samo Visa i Mastercard kartice.")]
     public async Task Create_WithInvalidNumber_GetsFieldError(string number, string message)
     {

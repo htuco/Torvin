@@ -1,6 +1,5 @@
 using Torvin.Model.Constants;
 using Torvin.Model.Requests;
-using Torvin.Services.Services;
 using static Torvin.Tests.AuthFlowTestHelpers;
 
 namespace Torvin.Tests;
